@@ -1,0 +1,15 @@
+<x-layout titolo="Gestione orario">
+    <x-scheda titolo="Anni scolastici"><x-tabella :colonne="['Anno', 'Periodi', '']" vuoto="Nessun anno definito.">
+        @foreach ($anni as $a)<tr><td><strong>{{ $a->nome }}</strong></td><td>@foreach ($a->periodi as $p){{ $p->nome }}: @giorno($p->inizio) - @giorno($p->fine)<br>@endforeach</td><td>@if ($a->corrente)In corso @elseif ($iscritti){{ $a->attivato_il || $a->fine->isPast() ? 'Concluso' : 'Non attivo' }}@else<x-azione :url="route('impostazioni.annoCorrente', $a)" conferma="Passare a questo anno scolastico per tutta la scuola?">Imposta come corrente</x-azione>@endif</td></tr>@endforeach
+    </x-tabella>
+    <p>Per passare all'anno successivo con classi, cattedre e studenti usa <a href="{{ route('passaggio.index') }}">Nuovo anno scolastico</a>.</p>
+    <details><summary>Aggiungi un anno scolastico</summary><form method="post" action="{{ route('impostazioni.anno') }}" class="pt-4">@csrf<div class="row">
+        <x-campo nome="nome" etichetta="Anno (es. 2027/2028)" col="col-md-4" required pattern="\d{4}/\d{4}" /><x-campo nome="inizio" etichetta="Inizio lezioni" tipo="date" col="col-md-4" required /><x-campo nome="fine" etichetta="Fine lezioni" tipo="date" col="col-md-4" required />
+        <x-scelta nome="suddivisione" etichetta="Suddivisione" :opzioni="['quadrimestri' => 'Due quadrimestri', 'trimestre' => 'Trimestre e pentamestre']" /><x-campo nome="fine_primo" etichetta="Fine del primo periodo" tipo="date" required />
+    </div><button class="btn btn-primary btn-sm">Crea</button></form></details></x-scheda>
+    <x-scheda titolo="Sospensione delle lezioni"><x-tabella :colonne="['Dal', 'Al', 'Descrizione', '']" vuoto="Nessuna sospensione.">@foreach ($chiusure as $c)<tr><td>@giorno($c->dal)</td><td>@giorno($c->al)</td><td>{{ $c->descrizione }}</td><td><x-azione :url="route('impostazioni.eliminaChiusura', $c)" metodo="delete" classe="btn btn-link btn-xs">Elimina</x-azione></td></tr>@endforeach</x-tabella>
+        <details><summary>Aggiungi una sospensione</summary><form method="post" action="{{ route('impostazioni.chiusura') }}" class="pt-4">@csrf<div class="row"><x-campo nome="dal" etichetta="Dal" tipo="date" col="col-md-3" required /><x-campo nome="al" etichetta="Al" tipo="date" col="col-md-3" required /><x-campo nome="descrizione" etichetta="Descrizione" col="col-md-6" required /></div><button class="btn btn-primary btn-sm">Aggiungi</button></form></details></x-scheda>
+    <x-scheda titolo="Scansione oraria"><form method="post" action="{{ route('impostazioni.ore') }}">@csrf @method('put')<x-tabella :colonne="['Ora', 'Inizio', 'Fine']">
+        @for ($i = 0; $i < 10; $i++)<tr><td>{{ $i + 1 }}ª</td>@foreach (['inizio', 'fine'] as $c)<td><input class="form-control" style="max-width:9rem" type="time" name="ore[{{ $i }}][{{ $c }}]" value="{{ $ore[$i]->$c ?? '' }}" aria-label="{{ ucfirst($c) }} della {{ $i + 1 }}ª ora"></td>@endforeach</tr>@endfor
+    </x-tabella><button class="btn btn-primary btn-sm">Salva gli orari</button></form></x-scheda>
+</x-layout>

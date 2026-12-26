@@ -1,0 +1,3 @@
+@props(['voto', 'link' => null, 'dati' => null])
+@php($info = etichetta('tipi_voto', $voto->tipo).' del '.$voto->data->format('d/m/Y').($voto->peso !== 100 ? " - peso {$voto->peso}%" : '').($voto->recuperato ? ' - recuperato, non fa media' : '').($voto->descrizione ? " - {$voto->descrizione}" : ''))
+<{{ $link ? 'a' : 'span' }} @if ($link) href="{{ $link }}" @endif @if ($dati) data-modale="#modale-voto" data-dati="{{ json_encode($dati) }}" @endif class="voto voto-{{ $voto->colore }} {{ $voto->peso === 0 || $voto->recuperato ? 'voto-senza-peso' : '' }}" title="{{ $info }}">{{ $voto->testo }}<span class="visually-hidden">, {{ $info }}{{ $link ? ', modifica' : '' }}</span></{{ $link ? 'a' : 'span' }}>

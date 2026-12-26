@@ -1,0 +1,3 @@
+@if (! $v->chiave || $v->contenuto_id)<button type="button" class="btn btn-outline-primary btn-xs" data-modale="#modifica-voce" data-dati="{{ json_encode(['azione' => route('gestione-sito.menu.aggiorna', $v), 'titolo' => 'Modifica '.$v->nome, 'campi' => $v->only(['nome', 'url', 'contenuto_id', 'genitore_id'])]) }}">Modifica</button>@endif
+<x-azione :url="route('gestione-sito.menu.aggiorna', $v)" metodo="put" :dati="['visibile_solo' => 1]">{{ $v->visibile ? 'Nascondi' : 'Mostra' }}</x-azione>
+@if (! $v->chiave)<x-azione :url="route('gestione-sito.menu.elimina', $v)" metodo="delete" conferma="Eliminare la voce dal menu?" classe="btn btn-outline-danger btn-xs">Elimina</x-azione>@endif

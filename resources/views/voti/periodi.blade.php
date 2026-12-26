@@ -1,0 +1,1 @@
+<ul class="nav nav-tabs mb-4">@foreach (anno_corrente()->periodi as $p)<li class="nav-item"><a @class(['nav-link', 'active' => $p->is($periodo)]) href="{{ request()->fullUrlWithQuery(['periodo' => $p->id]) }}">{{ $p->nome }}</a></li>@endforeach</ul>

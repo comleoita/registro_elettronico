@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Alunno;
+use App\Models\Classe;
+use App\Models\Periodo;
+use App\Models\Scrutinio;
+use App\Models\ScrutinioEsito;
+use App\Models\ScrutinioVoto;
+use App\Models\Voto;
+use App\Support\CreditoScolastico;
+use App\Support\Valutazione;
+use Illuminate\Support\Collection;
+
+class GestoreScrutinio
+{
+    public function __construct(private Frequenza $frequenza) {}
+
+    public function apri(Classe $classe, Periodo $periodo): Scrutinio
+    {
+        abort_unless($classe->anno_scolastico_id === $periodo->anno_scolastico_id, 404);
+        $s = Scrutinio::firstOrCreate(['classe_id' => $classe->id, 'periodo_id' => $periodo->id], ['stato' => 'aperto', 'segretario_id' => $classe->segretario_id]);
+
+        return $s->setRelation('classe', $classe)->setRelation('periodo', $periodo);
+    }
+
+    /** Alunni da scrutinare: chi frequentava alla fine del periodo (o oggi, se il periodo è in corso). */
+    public function alunni(Scrutinio $s): Collection
+    {
+        $data = $s->periodo->fine->isFuture() ? today()->max($s->periodo->inizio) : $s->periodo->fine;
+
+        return $s->classe->alunniIl($data);
+    }
+
+    /** Medie dei voti del periodo: [alunno_id => media]. Nel periodo finale la proposta usa solo i voti di quel periodo. */
+    public function medie(Scrutinio $s, int $materiaId): Collection
+    {
+        return Voto::where('classe_id', $s->classe_id)->where('materia_id', $materiaId)
+            ->whereBetween('data', [$s->periodo->inizio->format('Y-m-d'), $s->periodo->fine->format('Y-m-d')])
+            ->get()->groupBy('alunno_id')->map(fn ($v) => Valutazione::media($v));
+    }
+
+    public function oreAssenza(Scrutinio $s, int $materiaId): array
+    {
+        return $this->frequenza->orePerMateria($s->classe, $materiaId, $s->periodo->inizio, $s->periodo->fine);
+    }
+
+    /** Se cambiano il gruppo o la scelta su religione, negli scrutini aperti non restano voti di materie non più seguite. */
+    public static function allinea(Alunno $a): void
+    {
+        $a->unsetRelation('iscrizioneCorrente');
+        if ($classe = $a->classe) {
+            ScrutinioVoto::with('materia')->where('alunno_id', $a->id)->whereHas('scrutinio', fn ($q) => $q->where('classe_id', $classe->id)->where('stato', '!=', 'chiuso'))->get()
+                ->reject(fn ($v) => $classe->segue($a, $v->materia))->each->delete();
+        }
+    }
+
+    /** Copia i voti proposti nei definitivi. */
+    public function importaProposte(Scrutinio $s, bool $sovrascrivi): int
+    {
+        $n = 0;
+        foreach ($s->voti()->whereNotNull('proposto')->get() as $v) {
+            if ($sovrascrivi || $v->definitivo === null) {
+                $v->update(['definitivo' => $v->proposto, 'non_classificato' => false]);
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    /** Media dello scrutinio: materie che fanno media più comportamento, usando i voti dopo il recupero se presenti. */
+    public function media(Collection $votiAlunno, ?ScrutinioEsito $esito): ?float
+    {
+        $valori = $votiAlunno->filter(fn ($v) => $v->materia->fa_media)->map(fn ($v) => $v->voto_recupero ?? $v->definitivo)->filter(fn ($v) => $v !== null);
+        if ($esito?->comportamento !== null) {
+            $valori->push($esito->comportamento);
+        }
+
+        return $valori->isEmpty() ? null : round($valori->avg(), 2);
+    }
+
+    /**
+     * Suggerisce l'esito finale in base alla norma; la decisione resta al Consiglio di classe.
+     *
+     * @return array{0:?string,1:string} esito e motivazione
+     */
+    public function suggerisci(Scrutinio $s, Alunno $alunno, Collection $voti, ?ScrutinioEsito $esito, array $frequenza): array
+    {
+        $classe = $s->classe;
+        $esame = $classe->terminale();
+        $si = $esame ? 'ammesso_esame' : 'ammesso';
+        $no = $esame ? 'non_ammesso_esame' : 'non_ammesso';
+        $insufficienze = $voti->filter->insufficiente()->count();
+        $comp = $esito?->comportamento;
+
+        if ($classe->ordine === 'primaria') {
+            return ['ammesso', 'Nella primaria la non ammissione è eccezionale e richiede l\'unanimità (art. 3 D.Lgs. 62/2017).'];
+        }
+        if ($frequenza['percentuale'] > config('registro.soglia_assenze') && ! $esito?->deroga_frequenza) {
+            return ['non_validato', 'Assenze oltre un quarto del monte ore annuale: serve una deroga motivata per scrutinare.'];
+        }
+        if ($comp !== null && $comp < 6) {
+            return [$no, 'Comportamento inferiore a sei decimi: non ammissione (L. 150/2024).'];
+        }
+        if ($classe->ordine === 'secondo_grado' && ! $esame) {
+            if ($comp === 6) {
+                return ['sospeso', 'Comportamento pari a sei decimi: giudizio sospeso ed elaborato di cittadinanza attiva e solidale (L. 150/2024).'];
+            }
+
+            return $insufficienze > 0 ? ['sospeso', "$insufficienze insufficienze: il Consiglio valuta la sospensione del giudizio o la non ammissione."] : [$si, 'Tutte le discipline sufficienti.'];
+        }
+        if ($insufficienze > 0) {
+            return $classe->ordine === 'secondo_grado' && $insufficienze > 1
+                ? [$no, 'Più di una disciplina insufficiente (art. 13 D.Lgs. 62/2017).']
+                : [$si, 'Presenza di insufficienze: l\'ammissione richiede una delibera motivata.'];
+        }
+
+        return [$si, 'Requisiti di ammissione soddisfatti.'];
+    }
+
+    public function credito(Scrutinio $s, ?float $media, ?int $comportamento): ?int
+    {
+        return $s->classe->haCredito() ? CreditoScolastico::proposta($s->classe->anno, $media, $comportamento) : null;
+    }
+
+    /** Controlli che impediscono la chiusura dello scrutinio. */
+    public function problemi(Scrutinio $s): array
+    {
+        $errori = [];
+        $materie = $s->classe->materie();
+        $voti = $s->voti()->with('materia')->get()->groupBy('alunno_id');
+        $esiti = $s->esiti()->get()->keyBy('alunno_id');
+        foreach ($this->alunni($s) as $a) {
+            $e = $esiti[$a->id] ?? null;
+            $manca = [];
+            if ($e?->esito !== 'non_validato') {
+                foreach ($s->classe->materiePer($a, $materie) as $m) {
+                    $v = ($voti[$a->id] ?? collect())->firstWhere('materia_id', $m->id);
+                    if ($v === null || ($v->definitivo === null && ! $v->non_classificato)) {
+                        $manca[] = $m->sigla;
+                    } elseif ($v->insufficiente() && ! $v->recupero && ! in_array($e?->esito, ['non_ammesso', 'non_ammesso_esame'], true)) {
+                        $manca[] = "recupero {$m->sigla}";
+                    }
+                }
+                if ($e?->comportamento === null) {
+                    $manca[] = 'comportamento';
+                }
+            }
+            if ($s->periodo->finale && ! $e?->esito) {
+                $manca[] = 'esito';
+            }
+            if ($s->periodo->finale && $s->classe->haCredito() && $e && $e->credito === null && in_array($e->esito, ['ammesso', 'ammesso_esame'], true)) {
+                $manca[] = 'credito';
+            }
+            if ($manca) {
+                $errori[] = $a->nominativo.': '.implode(', ', $manca);
+            }
+        }
+        if (! $s->data || ! $s->presidente || ! $s->segretario_id) {
+            $errori[] = 'Dati della seduta: indicare data, presidente e segretario';
+        }
+
+        return $errori;
+    }
+}

@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Enums\Ruolo;
+use App\Services\Accesso;
+use App\Services\DueFattori;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+/** Blocca le utenze disattivate o fuori servizio e le sessioni precedenti al cambio password; impone password personale e codice temporaneo. */
+class ControllaUtente
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $u = $request->user();
+        if ($u && ($motivo = self::bloccato($u))) {
+            Auth::logout();
+            $request->session()->invalidate();
+
+            return redirect()->route('login')->withErrors(['username' => $motivo]);
+        }
+        if ($u && ! Accesso::versioneValida($request, $u)) {
+            Auth::logout();
+            $request->session()->invalidate();
+
+            return redirect()->route('login')->withErrors(['username' => 'La password è cambiata: accedi di nuovo.']);
+        }
+        if ($u && self::daCompletare($u) && $request->routeIs('sso.autorizza')) {
+            $request->session()->put('url.intended', $request->fullUrl()); // Si riprende da qui appena completati i passaggi.
+        }
+        if ($u && self::passwordDaCambiare($u) && ! $request->routeIs('password.*', 'logout')) {
+            return redirect()->route('password.modifica');
+        }
+        if ($u && ! self::passwordDaCambiare($u) && self::codiceDaAttivare($u) && ! $request->routeIs('profilo.codice*', 'password.*', 'logout')) {
+            return redirect()->route('profilo.codice');
+        }
+
+        return $next($request);
+    }
+
+    /** Chi entra con Google, SPID o CIE non usa la password temporanea e può non conoscerla. */
+    public static function passwordDaCambiare($u): bool
+    {
+        return $u->cambio_password && session('accesso.metodo', 'password') === 'password';
+    }
+
+    public static function codiceDaAttivare($u): bool
+    {
+        return DueFattori::obbligatorio($u) && ! DueFattori::sostituito(session('accesso.metodo')) && ! app(DueFattori::class)->attivo($u);
+    }
+
+    /** Finché mancano questi passaggi le altre pagine non si aprono e il menu resta nascosto. */
+    public static function daCompletare($u): bool
+    {
+        return self::passwordDaCambiare($u) || self::codiceDaAttivare($u);
+    }
+
+    public static function bloccato($u): ?string
+    {
+        if (! $u->attivo) {
+            return 'Utenza disattivata: rivolgiti alla segreteria.';
+        }
+        if ($u->ruolo === Ruolo::Docente && ! $u->docente?->inServizio()) {
+            return 'Non risulta un contratto in corso: rivolgiti alla segreteria.';
+        }
+
+        return null;
+    }
+}

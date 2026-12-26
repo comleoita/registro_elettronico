@@ -1,0 +1,1 @@
+<ul class="sito-file">@foreach ($file as $f)<li><x-sito.icona nome="{{ $f->mime === 'application/pdf' ? 'file-pdf' : 'file' }}" /><span><a href="{{ $f->indirizzo }}">{{ $f->titolo }}</a><br><small>{{ $f->estensione }}, {{ $f->peso }}</small></span></li>@endforeach</ul>

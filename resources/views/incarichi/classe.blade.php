@@ -1,0 +1,2 @@
+@php($rappresentanti = \App\Models\Incarico::attivi()->with('user')->where('classe_id', $classe->id)->get()->groupBy('tipo'))
+<p>Rappresentanti dei genitori: {{ ($rappresentanti['rappresentante_genitori'] ?? collect())->map(fn ($i) => $i->user->nominativo)->join(', ') ?: 'da indicare' }}.@if ($classe->ordine === 'secondo_grado') Rappresentanti degli studenti: {{ ($rappresentanti['rappresentante_studenti'] ?? collect())->map(fn ($i) => $i->user->nominativo)->join(', ') ?: 'da indicare' }}.@endif</p>

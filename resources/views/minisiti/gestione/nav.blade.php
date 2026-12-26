@@ -1,0 +1,10 @@
+{{-- Schede di un minisito: ognuno vede solo quelle del proprio ruolo. --}}
+@php
+    $utente = auth()->user();
+    $amministra = $m->amministra($utente);
+    $web = $utente->gestisceSito();
+    $schede = ['show' => 'Contenuti', 'immagini' => 'Immagini', 'file' => 'File'] + ($amministra ? ['aspetto' => 'Aspetto', 'menu' => 'Menu', 'persone' => 'Persone'] : []) + ($web ? ['indirizzo' => 'Indirizzo'] : []);
+@endphp
+<nav class="schede-sito" aria-label="Gestione del minisito"><ul>
+    @foreach ($schede as $r => $n)<li><a href="{{ route('gestione-minisiti.'.$r, $m) }}" @if (request()->routeIs("gestione-minisiti.$r") || ($r === 'show' && request()->routeIs('gestione-minisiti.contenuti.*', 'gestione-minisiti.nuovo'))) aria-current="page" @endif>{{ $n }}</a></li>@endforeach
+</ul></nav>

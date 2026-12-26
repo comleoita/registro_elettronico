@@ -1,0 +1,8 @@
+@php($righe = max(18, $materie->count()))
+@php($e = $pagella->esito($scrutinio, $a))
+<table><tr><td style="width:71%;vertical-align:top;padding:0"><table class="m"><tr><th rowspan="2" class="c">DISCIPLINE</th><th colspan="2" class="c">SCRUTINIO FINALE</th></tr><tr><td class="c g">VOTO UNICO<br><span class="e">in lettere</span></td><td class="c g">Totale ore<br>assenza</td></tr>
+@for ($i = 0; $i < $righe; $i++)@php($m = $materie[$i] ?? null)@php($v = $m ? $pagella->voto($scrutinio, $a, $m->id) : null)<tr class="voci"><td class="d">{{ $m?->nome ?? ' ' }}</td><td class="c">{{ $pagella->testo($v, $ordine)[1] }}</td><td class="c">{{ $v?->ore_assenza }}</td></tr>@endfor
+<tr class="voci"><td class="d">Comportamento</td><td class="c">{{ $pagella->numero($e?->comportamento, $ordine)[1] }}</td><td></td></tr></table></td>
+<td style="vertical-align:top;padding:0 0 0 6pt"><table class="m"><tr><th class="c">ESAMI (5)</th></tr><tr><td class="c" style="height:80pt;vertical-align:top"><span class="e">voto unico in lettere</span></td></tr><tr><th class="c">CREDITO SCOLASTICO</th></tr><tr><td class="c" style="height:150pt">Media dei voti conseguiti nello scrutinio finale:<br><br><em>{{ $classe->haCredito() ? \App\Support\Valutazione::numero($pagella->media($scrutinio, $a)) : '' }}</em><br><br>Credito scolastico attribuito nell'anno scolastico in corso:<br><br><em>{{ $e?->credito }}</em></td></tr></table></td></tr></table>
+<table class="m"><tr><td class="c g">ANNOTAZIONI (4)</td></tr><tr><td style="height:42pt;vertical-align:top">{{ $e?->giudizio }}</td></tr></table>
+@include('pdf.pagella.firme')

@@ -1,0 +1,3 @@
+<form class="row align-items-end"><x-scelta nome="classe" etichetta="Classe" :opzioni="$classi->mapWithKeys(fn ($c) => [$c->id => $c->nome_completo])" :valore="$filtri['classe']" vuoto="Tutte" col="col-md-3" data-invia />
+    @if ($classe)<x-scelta nome="alunno" etichetta="Studente" :opzioni="$alunni->mapWithKeys(fn ($a) => [$a->id => $a->nominativo])" :valore="$filtri['alunno']" vuoto="Tutti" col="col-md-3" data-invia />@endif
+    <x-campo nome="dal" etichetta="Dal" tipo="date" :valore="$filtri['dal']" col="col-md-2" /><x-campo nome="al" etichetta="Al" tipo="date" :valore="$filtri['al']" col="col-md-2" /><div class="col-md-2 mb-4"><button class="btn btn-primary btn-sm">Filtra</button></div></form>

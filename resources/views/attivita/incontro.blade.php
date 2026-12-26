@@ -1,0 +1,9 @@
+@php($p = $incontro->presenze->keyBy('alunno_id'))
+@php($modifica = $puoFirmare && ! $attivita->conclusa_il && $incontro->data <= today())
+<x-layout :titolo="'Incontro del '.$incontro->data->format('d/m/Y')" :percorso="['Attività' => route('attivita.index'), $attivita->titolo => route('attivita.show', $attivita)]">
+    <p>{{ $incontro->inizio }} - {{ $incontro->fine }}{{ $incontro->aula ? ', '.$incontro->aula->nome : '' }}{{ $incontro->gruppo ? ', '.$incontro->gruppo->nome : '' }}.@if ($incontro->data > today()) Le presenze si registrano dal giorno dell'incontro.@endif</p>
+    <form method="post" action="{{ route('attivita.presenze', $incontro) }}">@csrf @method('put')<x-scheda titolo="Presenze"><fieldset @disabled(! $modifica)>
+        <div class="row"><x-campo nome="argomento" etichetta="Argomento" :valore="$incontro->argomento" maxlength="500" col="col-12" required /></div>
+        <x-tabella :colonne="['Presente', 'Studente', 'Classe', 'Minuti']" vuoto="Nessuno studente per questo incontro.">@foreach ($alunni as $a)<tr><td><input type="checkbox" name="presenti[{{ $a->id }}]" value="1" aria-label="{{ $a->nominativo }} presente" @checked($incontro->registrato_il ? ($p[$a->id]->minuti ?? 0) > 0 : true)></td><td>{{ $a->nominativo }}</td><td>{{ $a->classe?->nome }}</td><td><input class="form-control campo-corto" type="number" min="1" max="{{ $incontro->minuti }}" name="minuti[{{ $a->id }}]" placeholder="{{ $incontro->minuti }}" value="{{ ($p[$a->id]->minuti ?? 0) && $p[$a->id]->minuti !== $incontro->minuti ? $p[$a->id]->minuti : '' }}" aria-label="Minuti di {{ $a->nominativo }}"></td></tr>@endforeach</x-tabella>
+        <p class="small text-secondary">I minuti servono solo per chi arriva dopo o esce prima.</p>@if ($modifica)<button class="btn btn-primary">Salva le presenze</button>@endif</fieldset></x-scheda></form>
+</x-layout>

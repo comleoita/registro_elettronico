@@ -1,0 +1,1 @@
+@foreach ($voci as $o)<p class="mb-1"><span class="testo-libero">{{ $o->testo }}</span> <small class="text-secondary nota">{{ $o->autore->nominativo }}, {{ $o->data->format('d/m/Y') }}</small></p>@endforeach

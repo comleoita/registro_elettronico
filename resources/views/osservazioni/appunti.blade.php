@@ -1,0 +1,11 @@
+<x-layout titolo="Appunti personali" :percorso="['Osservazioni' => route('osservazioni.index')]">
+    <x-slot:azioni><button type="button" class="btn btn-primary btn-sm" data-modale="#modale-nuovo-appunto">Nuovo appunto</button></x-slot:azioni>
+    <p class="mb-4">Li vedi solo tu: nemmeno la dirigenza può leggerli dal registro. Sono conservati cifrati e non compaiono nel registro delle attività.</p>
+    @include('osservazioni.filtri')
+    <x-tabella :colonne="['Data', 'Riguarda', 'Appunto', '']" vuoto="Nessun appunto.">
+        @foreach ($appunti as $a)<tr><td class="text-nowrap">@giorno($a->data)</td><td>{{ $a->alunno?->nominativo ?? $a->classe?->nome ?? '-' }}</td><td class="testo-libero">{{ $a->testo }}</td>
+            <td><button type="button" class="btn btn-link btn-xs" data-modale="#modale-appunto" data-dati="{{ json_encode(['azione' => route('osservazioni.appunti.update', $a->id), 'campi' => ['data' => $a->data->format('Y-m-d'), 'testo' => $a->testo]]) }}">Modifica</button><x-azione :url="route('osservazioni.appunti.destroy', $a->id)" metodo="delete" conferma="Eliminare l'appunto?" classe="btn btn-link btn-xs">Elimina</x-azione></td></tr>@endforeach
+    </x-tabella>{{ $appunti->links('pagine') }}
+    <x-modale id="modale-appunto" titolo="Modifica l'appunto" azione="" metodo="put"><x-campo nome="data" etichetta="Data" tipo="date" max="{{ today()->format('Y-m-d') }}" required /><x-area nome="testo" etichetta="Testo" righe="5" maxlength="3000" required /></x-modale>
+    <x-modale id="modale-nuovo-appunto" titolo="Nuovo appunto" :azione="route('osservazioni.store')"><input type="hidden" name="voce" value="appunto">@if ($classe)<input type="hidden" name="classe_id" value="{{ $classe->id }}"><x-scelta nome="alunno_id" etichetta="Riguarda" :opzioni="$alunni->mapWithKeys(fn ($a) => [$a->id => $a->nominativo])" :valore="$filtri['alunno']" :vuoto="'Classe '.$classe->nome" />@endif<x-campo nome="data" etichetta="Data" tipo="date" :valore="today()" max="{{ today()->format('Y-m-d') }}" required /><x-area nome="testo" etichetta="Testo" righe="5" maxlength="3000" required />@if (! $classe)<p class="small text-secondary mb-0">Per collegarlo a uno studente scegli prima la classe nella pagina.</p>@endif</x-modale>
+</x-layout>

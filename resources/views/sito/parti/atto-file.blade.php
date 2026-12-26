@@ -1,0 +1,1 @@
+<div class="atti-azioni">@if ($f->pdf())<a href="{{ route('sito.atto', [$a, $f]) }}" title="Leggi" aria-label="Leggi {{ $f->nome }}"><x-sito.icona nome="password-visible" /></a>@endif<a href="{{ route('sito.atto', [$a, $f, 'scarica' => 1]) }}" title="Scarica" aria-label="Scarica {{ $f->nome }}"><x-sito.icona nome="download" /></a></div>

@@ -1,0 +1,4 @@
+<x-famiglia :alunno="$alunno" :classe="$classe" :sezione="$sezione" :sezioni="$sezioni">
+    @if ($attivita->isNotEmpty())<x-pannello titolo="Attività con il docente di sostegno">@foreach ($attivita as $s)<p class="mb-2"><strong>@giorno($s->data)</strong> <small class="text-secondary">{{ $s->docente->nominativo }}</small><br><span class="testo-libero">{{ $s->testo }}</span></p>@endforeach</x-pannello>@endif
+    <x-tabella :colonne="['Data', 'Ora', 'Materia', 'Argomento', 'Docente']" vuoto="Nessuna lezione registrata.">@foreach ($lezioni as $l)<tr><td>@giorno($l->data)</td><td>{{ $l->ora }}ª</td><td>{{ $l->materia?->nome ?? 'Supplenza' }}</td><td class="testo-libero">{{ $l->argomento }}</td><td>{{ $l->docente->nominativo }}</td></tr>@endforeach</x-tabella>{{ $lezioni->links('pagine') }}
+</x-famiglia>

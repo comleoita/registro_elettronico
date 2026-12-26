@@ -1,0 +1,6 @@
+{
+    "nome": "Bootstrap Italia",
+    "descrizione": "Tema istituzionale basato sul design system della Pubblica Amministrazione (Bootstrap Italia 2.18).",
+    "css": ["css/bootstrap-italia.min.css"],
+    "js": ["js/bootstrap-italia.bundle.min.js"]
+}

@@ -1,0 +1,10 @@
+<x-layout :titolo="$modello->nome" :percorso="$modello->attivita_id ? ['Attività' => route('attivita.index'), $modello->attivita->titolo => route('attivita.show', $modello->attivita_id)] : ['Modelli' => route('modelli.index')]">
+    @if ($modello->attivita_id)<x-slot:azioni><a class="btn btn-outline-primary btn-sm" href="{{ route('attivita.anteprima', $modello->attivita_id) }}">Anteprima PDF</a></x-slot:azioni> @endif
+    <form method="post" action="{{ route('modelli.update', $modello) }}">@csrf @method('put')<x-scheda titolo="Testo"><div class="row"><x-campo nome="nome" etichetta="Nome" :valore="$modello->nome" maxlength="100" col="col-12" required /><x-area nome="testo" etichetta="Testo" :valore="$modello->testo" righe="18" required data-editor /></div>
+        <details class="mb-3"><summary>Segnaposto disponibili</summary><p class="small mt-2">Scrivili fra parentesi quadre: verranno sostituiti con i dati del documento.</p><ul class="segnaposto">@foreach (\App\Models\Modello::segnaposto($modello->tipo) as $k => $n)<li><code>[{{ $k }}]</code> {{ $n }}</li>@endforeach</ul></details>
+        <button class="btn btn-primary">Salva</button></x-scheda></form>
+    <x-scheda titolo="Copie di riserva"><x-tabella :colonne="['Versione', 'Sostituita da', '']">
+        @foreach ($versioni as $v)<tr><td>{{ $v->created_at->format('d/m/Y H:i') }}<details><summary class="small">Leggi</summary><div class="testo-formattato">{!! $v->testo !!}</div></details></td><td>{{ $v->autore?->nominativo }}</td><td><x-azione :url="route('modelli.ripristina', $modello)" :dati="['versione' => $v->id]" conferma="Ripristinare questa versione?">Ripristina</x-azione></td></tr>@endforeach
+        <tr><td><strong>Testo originale</strong><details><summary class="small">Leggi</summary><div class="testo-formattato">{!! $modello->originale !!}</div></details></td><td></td><td><x-azione :url="route('modelli.ripristina', $modello)" conferma="Ripristinare il testo originale?">Ripristina</x-azione></td></tr>
+    </x-tabella></x-scheda>
+</x-layout>

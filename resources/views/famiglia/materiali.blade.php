@@ -1,0 +1,3 @@
+<x-famiglia :alunno="$alunno" :classe="$classe" :sezione="$sezione" :sezioni="$sezioni">
+    <x-tabella :colonne="['Titolo', 'Materia', 'Contenuto', 'Data']" vuoto="Nessun materiale condiviso.">@foreach ($materiali as $m)<tr><td><strong>{{ $m->titolo }}</strong><br><small class="testo-libero">{{ $m->descrizione }}</small></td><td>{{ $m->materia->nome }}<br><small class="text-secondary">{{ $m->docente->nominativo }}</small></td><td>@if ($m->link)<a href="{{ $m->link }}" target="_blank" rel="noopener noreferrer">Link</a><br>@endif @foreach ($m->allegati as $f)<a href="{{ route('allegati.scarica', $f) }}">{{ $f->nome }}</a><br>@endforeach</td><td>@giorno($m->created_at)</td></tr>@endforeach</x-tabella>
+</x-famiglia>

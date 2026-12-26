@@ -1,0 +1,35 @@
+<?php
+
+use App\Http\Middleware\ApplicaTema;
+use App\Http\Middleware\ControllaUtente;
+use App\Http\Middleware\DominioMinisito;
+use App\Http\Middleware\IntestazioniSicurezza;
+use App\Http\Middleware\SitoAttivo;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        // I domini dei minisiti si fermano qui, prima di sessione, cookie e rotte del registro.
+        $middleware->prepend(DominioMinisito::class);
+        $middleware->web(append: [
+            IntestazioniSicurezza::class,
+            ApplicaTema::class,
+        ]);
+        $middleware->alias(['utente' => ControllaUtente::class, 'sito' => SitoAttivo::class]);
+        $middleware->redirectUsersTo('/');
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        // Password e chiavi non tornano mai nella sessione dopo un errore di compilazione.
+        $exceptions->dontFlash(['attuale', 'password_email', 'password_codice', 'posta_password', 'telegram_token', 'google_segreto', 'spid_segreto']);
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+    })->create();

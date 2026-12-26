@@ -1,0 +1,31 @@
+<x-layout titolo="Istituto"><form method="post" action="{{ route('impostazioni.istituto') }}" enctype="multipart/form-data">@csrf @method('put')
+    @if ($scuola)
+    <x-scheda titolo="Dati della scuola"><div class="row">
+        @foreach ($campi as $k => $n)<x-campo :nome="$k" :etichetta="$n" :valore="impostazione($k)" :required="$k === 'istituto_nome'" />@endforeach
+        <x-campo nome="sito_motto" etichetta="Frase di presentazione" :valore="impostazione('sito_motto')" maxlength="300" col="col-12" aiuto="Compare nella pagina iniziale del sito." />
+    </div><p class="small text-secondary mb-0">Valgono per il registro, le stampe, il protocollo e il sito web.</p></x-scheda>
+    <x-scheda titolo="Logo"><div class="row align-items-center">
+        <x-campo nome="logo" etichetta="Logo della scuola" tipo="file" accept="image/png,image/jpeg" aiuto="PNG o JPG, massimo 1 MB. Meglio con lo sfondo trasparente." />
+        @if (logo_scuola())<div class="col-md-6 mb-4"><img src="{{ logo_scuola() }}" alt="Logo attuale" class="logo-attuale"><x-spunta nome="togli_logo" etichetta="Togli il logo" col="" /></div>@endif
+    </div><p class="small text-secondary mb-0">Compare nella testata del registro e del sito, nel piè di pagina del sito accanto all'emblema della Repubblica e nelle circolari. Pagelle, verbali, ricevute e altri documenti ufficiali riportano solo l'emblema e il Ministero.</p></x-scheda>
+    <x-scheda titolo="Registro di classe"><div class="row"><x-spunta nome="firma_sostituzione_libera" etichetta="Ogni docente può firmare in sostituzione in qualsiasi classe" :valore="impostazione('firma_sostituzione_libera', '1') === '1'" col="col-12" /></div><p class="small text-secondary mb-0">Se disattivato, serve una supplenza assegnata dalla segreteria o dalla dirigenza.</p></x-scheda>
+    <x-scheda titolo="Studenti maggiorenni"><div class="row"><x-spunta nome="maggiorenni_genitori" etichetta="Anche i genitori possono ancora giustificare, inviare richieste e prenotare colloqui" :valore="impostazione('maggiorenni_genitori', '1') === '1'" col="col-12" /></div><p class="small text-secondary mb-0">Lo studente maggiorenne può sempre farlo da solo. Le autorizzazioni per uscite e viaggi le firma solo lui.</p></x-scheda>
+    <x-scheda titolo="Voti"><div class="row"><x-campo nome="voti_giorni_modifica" etichetta="Giorni entro cui il docente può modificare un voto" tipo="number" min="1" max="365" :valore="\App\Models\Voto::giorniModifica()" :disabled="! auth()->user()->dirigente()" aiuto="Si contano dall'inserimento. Dopo può modificarlo solo il dirigente scolastico, che è anche l'unico a poter cambiare questo valore." /></div></x-scheda>
+    @endif
+    @if ($pagine !== null)
+    <x-scheda titolo="Sito web: piè di pagina"><div class="row">
+        <x-area nome="sito_testo_piede" etichetta="Altre informazioni" :valore="impostazione('sito_testo_piede')" righe="2" />
+        @foreach (['sito_usr' => 'Ufficio scolastico regionale', 'sito_ust' => 'Ufficio scolastico territoriale', 'sito_comune' => 'Comune'] as $k => $n)<x-campo :nome="$k" :etichetta="$n" tipo="url" :valore="impostazione($k)" placeholder="https://" />@endforeach
+        <x-spunta nome="sito_europa" etichetta="Mostra il logo dell'Unione europea, per i siti finanziati con il PNRR" :valore="impostazione('sito_europa') === '1'" col="col-12" />
+    </div></x-scheda>
+    <x-scheda titolo="Sito web: canali social"><div class="row">@foreach (config('sito.sociali') as $k => $n)<x-campo :nome="'sito_'.$k" :etichetta="$n" tipo="url" :valore="impostazione('sito_'.$k)" placeholder="https://" />@endforeach</div></x-scheda>
+    <x-scheda titolo="Sito web: accessibilità e privacy" id="accessibilita"><div class="row">
+        <x-campo nome="sito_accessibilita" etichetta="Dichiarazione di accessibilità" tipo="url" :valore="impostazione('sito_accessibilita')" placeholder="https://form.agid.gov.it/" aiuto="La compila la scuola sul sito di AgID entro il 23 settembre." />
+        <x-campo nome="sito_obiettivi" etichetta="Obiettivi di accessibilità" tipo="url" :valore="impostazione('sito_obiettivi')" placeholder="https://" aiuto="Entro il 31 marzo di ogni anno." />
+        <x-campo nome="sito_whistleblowing" etichetta="Segnalazione di illeciti" tipo="url" :valore="impostazione('sito_whistleblowing')" placeholder="https://" />
+        @if ($pagine->isNotEmpty())<div class="w-100"></div>
+        <x-scelta nome="sito_pagina_privacy" etichetta="Pagina della privacy" :opzioni="$pagine" :valore="impostazione('sito_pagina_privacy')" /><x-scelta nome="sito_pagina_note" etichetta="Pagina delle note legali" :opzioni="$pagine" :valore="impostazione('sito_pagina_note')" />@endif
+        <x-spunta nome="sito_mostra_data" etichetta="Mostra la data dell'ultimo aggiornamento nelle pagine" :valore="impostazione('sito_mostra_data', '1') === '1'" col="col-12" />
+    </div></x-scheda>
+    @endif
+    <button class="btn btn-primary">Salva</button></form></x-layout>

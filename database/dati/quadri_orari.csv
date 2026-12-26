@@ -1,0 +1,1269 @@
+indirizzo;materia;ore1;ore2;ore3;ore4;ore5;classi_concorso
+LI-ART-FIG;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-ART-FIG;Lingua inglese;3;3;3;3;3;A-22
+LI-ART-FIG;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-ART-FIG;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-ART-FIG;Filosofia;0;0;2;2;2;A-18,A-19
+LI-ART-FIG;Matematica;3;3;2;2;2;A-27
+LI-ART-FIG;Fisica;0;0;2;2;2;A-27
+LI-ART-FIG;Storia dell'arte;3;3;3;3;3;A-54
+LI-ART-FIG;Discipline grafiche e pittoriche;4;4;0;0;0;A-09,A-10
+LI-ART-FIG;Discipline geometriche;3;3;0;0;0;A-08
+LI-ART-FIG;Discipline plastiche e scultoree;3;3;0;0;0;A-14
+LI-ART-FIG;Laboratorio artistico;3;3;0;0;0;A-02,A-03,A-04,A-05,A-06,A-07,A-08,A-09,A-10,A-14,A-61
+LI-ART-FIG;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-ART-FIG;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-ART-FIG;Scienze naturali;2;2;0;0;0;A-50
+LI-ART-FIG;Chimica dei materiali;0;0;2;2;0;A-34
+LI-ART-FIG;Laboratorio della figurazione;0;0;6;6;8;A-09,A-14
+LI-ART-FIG;Discipline pittoriche e discipline plastiche e scultoree;0;0;6;6;6;A-09,A-14
+LI-ART-ARC;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-ART-ARC;Lingua inglese;3;3;3;3;3;A-22
+LI-ART-ARC;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-ART-ARC;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-ART-ARC;Filosofia;0;0;2;2;2;A-18,A-19
+LI-ART-ARC;Matematica;3;3;2;2;2;A-27
+LI-ART-ARC;Fisica;0;0;2;2;2;A-27
+LI-ART-ARC;Storia dell'arte;3;3;3;3;3;A-54
+LI-ART-ARC;Discipline grafiche e pittoriche;4;4;0;0;0;A-09,A-10
+LI-ART-ARC;Discipline geometriche;3;3;0;0;0;A-08
+LI-ART-ARC;Discipline plastiche e scultoree;3;3;0;0;0;A-14
+LI-ART-ARC;Laboratorio artistico;3;3;0;0;0;A-02,A-03,A-04,A-05,A-06,A-07,A-08,A-09,A-10,A-14,A-61
+LI-ART-ARC;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-ART-ARC;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-ART-ARC;Scienze naturali;2;2;0;0;0;A-50
+LI-ART-ARC;Chimica dei materiali;0;0;2;2;0;A-34
+LI-ART-ARC;Laboratorio di architettura;0;0;6;6;8;A-08
+LI-ART-ARC;Discipline progettuali architettura e ambiente;0;0;6;6;6;A-08
+LI-ART-AUD;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-ART-AUD;Lingua inglese;3;3;3;3;3;A-22
+LI-ART-AUD;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-ART-AUD;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-ART-AUD;Filosofia;0;0;2;2;2;A-18,A-19
+LI-ART-AUD;Matematica;3;3;2;2;2;A-27
+LI-ART-AUD;Fisica;0;0;2;2;2;A-27
+LI-ART-AUD;Storia dell'arte;3;3;3;3;3;A-54
+LI-ART-AUD;Discipline grafiche e pittoriche;4;4;0;0;0;A-09,A-10
+LI-ART-AUD;Discipline geometriche;3;3;0;0;0;A-08
+LI-ART-AUD;Discipline plastiche e scultoree;3;3;0;0;0;A-14
+LI-ART-AUD;Laboratorio artistico;3;3;0;0;0;A-02,A-03,A-04,A-05,A-06,A-07,A-08,A-09,A-10,A-14,A-61
+LI-ART-AUD;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-ART-AUD;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-ART-AUD;Scienze naturali;2;2;2;2;0;A-50
+LI-ART-AUD;Laboratorio audiovisivo e multimediale;0;0;6;6;8;A-07,A-61
+LI-ART-AUD;Discipline audiovisive e multimediali;0;0;6;6;6;A-07,A-61
+LI-ART-DES;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-ART-DES;Lingua inglese;3;3;3;3;3;A-22
+LI-ART-DES;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-ART-DES;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-ART-DES;Filosofia;0;0;2;2;2;A-18,A-19
+LI-ART-DES;Matematica;3;3;2;2;2;A-27
+LI-ART-DES;Fisica;0;0;2;2;2;A-27
+LI-ART-DES;Storia dell'arte;3;3;3;3;3;A-54
+LI-ART-DES;Discipline grafiche e pittoriche;4;4;0;0;0;A-09,A-10
+LI-ART-DES;Discipline geometriche;3;3;0;0;0;A-08
+LI-ART-DES;Discipline plastiche e scultoree;3;3;0;0;0;A-14
+LI-ART-DES;Laboratorio artistico;3;3;0;0;0;A-02,A-03,A-04,A-05,A-06,A-07,A-08,A-09,A-10,A-14,A-61
+LI-ART-DES;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-ART-DES;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-ART-DES;Scienze naturali;2;2;0;0;0;A-50
+LI-ART-DES;Chimica dei materiali;0;0;2;2;0;A-34
+LI-ART-DES;Laboratorio del design;0;0;6;6;8;A-02,A-03,A-04,A-05,A-06,A-08
+LI-ART-DES;Discipline progettuali design;0;0;6;6;6;A-02,A-03,A-04,A-05,A-06,A-08
+LI-ART-GRA;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-ART-GRA;Lingua inglese;3;3;3;3;3;A-22
+LI-ART-GRA;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-ART-GRA;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-ART-GRA;Filosofia;0;0;2;2;2;A-18,A-19
+LI-ART-GRA;Matematica;3;3;2;2;2;A-27
+LI-ART-GRA;Fisica;0;0;2;2;2;A-27
+LI-ART-GRA;Storia dell'arte;3;3;3;3;3;A-54
+LI-ART-GRA;Discipline grafiche e pittoriche;4;4;0;0;0;A-09,A-10
+LI-ART-GRA;Discipline geometriche;3;3;0;0;0;A-08
+LI-ART-GRA;Discipline plastiche e scultoree;3;3;0;0;0;A-14
+LI-ART-GRA;Laboratorio artistico;3;3;0;0;0;A-02,A-03,A-04,A-05,A-06,A-07,A-08,A-09,A-10,A-14,A-61
+LI-ART-GRA;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-ART-GRA;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-ART-GRA;Scienze naturali;2;2;2;2;0;A-50
+LI-ART-GRA;Laboratorio di grafica;0;0;6;6;8;A-09,A-10
+LI-ART-GRA;Discipline grafiche;0;0;6;6;6;A-09,A-10
+LI-ART-SCE;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-ART-SCE;Lingua inglese;3;3;3;3;3;A-22
+LI-ART-SCE;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-ART-SCE;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-ART-SCE;Filosofia;0;0;2;2;2;A-18,A-19
+LI-ART-SCE;Matematica;3;3;2;2;2;A-27
+LI-ART-SCE;Fisica;0;0;2;2;2;A-27
+LI-ART-SCE;Storia dell'arte;3;3;3;3;3;A-54
+LI-ART-SCE;Discipline grafiche e pittoriche;4;4;0;0;0;A-09,A-10
+LI-ART-SCE;Discipline geometriche;3;3;0;0;0;A-08
+LI-ART-SCE;Discipline plastiche e scultoree;3;3;0;0;0;A-14
+LI-ART-SCE;Laboratorio artistico;3;3;0;0;0;A-02,A-03,A-04,A-05,A-06,A-07,A-08,A-09,A-10,A-14,A-61
+LI-ART-SCE;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-ART-SCE;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-ART-SCE;Scienze naturali;2;2;0;0;0;A-50
+LI-ART-SCE;Chimica dei materiali;0;0;2;2;0;A-34
+LI-ART-SCE;Laboratorio di scenografia;0;0;5;5;7;A-08,A-09,A-14
+LI-ART-SCE;Discipline geometriche e scenotecniche;0;0;2;2;2;A-08
+LI-ART-SCE;Discipline progettuali scenografiche;0;0;5;5;5;A-08,A-09,A-14
+LI-CLA;Lingua e letteratura italiana;4;4;4;4;4;A-13,A-11
+LI-CLA;Lingua e cultura latina;5;5;4;4;4;A-13,A-11
+LI-CLA;Lingua e cultura greca;4;4;3;3;3;A-13
+LI-CLA;Lingua inglese;3;3;3;3;3;A-22
+LI-CLA;Storia e geografia;3;3;0;0;0;A-13,A-11
+LI-CLA;Storia;0;0;3;3;3;A-19
+LI-CLA;Filosofia;0;0;3;3;3;A-19
+LI-CLA;Matematica;3;3;2;2;2;A-27,A-26
+LI-CLA;Fisica;0;0;2;2;2;A-27
+LI-CLA;Scienze naturali;2;2;2;2;2;A-50
+LI-CLA;Storia dell'arte;0;0;2;2;2;A-54
+LI-CLA;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-CLA;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-LIN;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-LIN;Lingua e cultura latina;2;2;0;0;0;A-11
+LI-LIN;Lingua inglese;4;4;3;3;3;A-22
+LI-LIN;Seconda lingua comunitaria;3;3;4;4;4;A-22
+LI-LIN;Terza lingua straniera;3;3;4;4;4;A-22
+LI-LIN;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-LIN;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-LIN;Filosofia;0;0;2;2;2;A-18,A-19
+LI-LIN;Matematica;3;3;2;2;2;A-26,A-27
+LI-LIN;Fisica;0;0;2;2;2;A-27
+LI-LIN;Scienze naturali;2;2;2;2;2;A-50
+LI-LIN;Storia dell'arte;0;0;2;2;2;A-54,A-01
+LI-LIN;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-LIN;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-MUS;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-MUS;Lingua inglese;3;3;3;3;3;A-22
+LI-MUS;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-MUS;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-MUS;Filosofia;0;0;2;2;2;A-18,A-19
+LI-MUS;Matematica;3;3;2;2;2;A-27
+LI-MUS;Fisica;0;0;2;2;2;A-27
+LI-MUS;Scienze naturali;2;2;0;0;0;A-50
+LI-MUS;Storia dell'arte;2;2;2;2;2;A-54,A-01
+LI-MUS;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-MUS;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-MUS;Esecuzione e interpretazione;3;3;2;2;2;A-55
+LI-MUS;Teoria, analisi e composizione;3;3;3;3;3;A-64
+LI-MUS;Storia della musica;2;2;2;2;2;A-53
+LI-MUS;Laboratorio di musica d'insieme;2;2;3;3;3;A-55
+LI-MUS;Tecnologie musicali;2;2;2;2;2;A-63
+LI-COR;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-COR;Lingua inglese;3;3;3;3;3;A-22
+LI-COR;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-COR;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-COR;Filosofia;0;0;2;2;2;A-18,A-19
+LI-COR;Matematica;3;3;2;2;2;A-27
+LI-COR;Fisica;0;0;2;2;2;A-27
+LI-COR;Scienze naturali;2;2;0;0;0;A-50
+LI-COR;Storia dell'arte;2;2;2;2;2;A-54,A-01
+LI-COR;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-COR;Storia della danza;0;0;2;2;2;A-57,A-58
+LI-COR;Storia della musica;0;0;1;1;1;A-53
+LI-COR;Tecniche della danza;8;8;8;8;8;A-57,A-58,A-59
+LI-COR;Laboratorio coreutico;4;4;0;0;0;A-57,A-58,A-59
+LI-COR;Laboratorio coreografico;0;0;3;3;3;A-57,A-58,A-59
+LI-COR;Teoria e pratica musicale per la danza;2;2;0;0;0;A-59
+LI-SCI;Lingua e letteratura italiana;4;4;4;4;4;A-11,A-12
+LI-SCI;Lingua e cultura latina;3;3;3;3;3;A-11
+LI-SCI;Lingua inglese;3;3;3;3;3;A-22
+LI-SCI;Storia e geografia;3;3;0;0;0;A-11,A-12
+LI-SCI;Storia;0;0;2;2;2;A-19
+LI-SCI;Filosofia;0;0;3;3;3;A-19
+LI-SCI;Matematica;5;5;4;4;4;A-27,A-26
+LI-SCI;Fisica;2;2;3;3;3;A-27,A-20
+LI-SCI;Scienze naturali;2;2;3;3;3;A-50
+LI-SCI;Disegno e storia dell'arte;2;2;2;2;2;A-01
+LI-SCI;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-SCI;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-SCA;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-SCA;Lingua inglese;3;3;3;3;3;A-22
+LI-SCA;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-SCA;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-SCA;Filosofia;0;0;2;2;2;A-18,A-19
+LI-SCA;Matematica;5;4;4;4;4;A-26,A-27,A-47
+LI-SCA;Informatica;2;2;2;2;2;A-41,A-40
+LI-SCA;Fisica;2;2;3;3;3;A-20,A-27
+LI-SCA;Scienze naturali;3;4;5;5;5;A-50,A-34
+LI-SCA;Disegno e storia dell'arte;2;2;2;2;2;A-01,A-16,A-37
+LI-SCA;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-SCA;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-SPO;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-SPO;Lingua inglese;3;3;3;3;3;A-22
+LI-SPO;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-SPO;Storia;0;0;2;2;2;A-19
+LI-SPO;Filosofia;0;0;2;2;2;A-19
+LI-SPO;Matematica;5;5;4;4;4;A-26,A-27
+LI-SPO;Fisica;2;2;3;3;3;A-20,A-27
+LI-SPO;Scienze naturali;3;3;3;3;3;A-50
+LI-SPO;Diritto ed economia dello sport;0;0;3;3;3;A-46
+LI-SPO;Scienze motorie e sportive;3;3;3;3;3;A-48
+LI-SPO;Discipline sportive;3;3;2;2;2;A-48
+LI-SPO;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-SUM;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-SUM;Lingua e cultura latina;3;3;2;2;2;A-11
+LI-SUM;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-SUM;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-SUM;Filosofia;0;0;3;3;3;A-18,A-19
+LI-SUM;Scienze umane;4;4;5;5;5;A-18
+LI-SUM;Diritto ed economia;2;2;0;0;0;A-46
+LI-SUM;Lingua inglese;3;3;3;3;3;A-22
+LI-SUM;Matematica;3;3;2;2;2;A-26,A-27
+LI-SUM;Fisica;0;0;2;2;2;A-27
+LI-SUM;Scienze naturali;2;2;2;2;2;A-50
+LI-SUM;Storia dell'arte;0;0;2;2;2;A-54,A-01
+LI-SUM;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-SUM;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-LES;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-LES;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-LES;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-LES;Filosofia;0;0;2;2;2;A-18,A-19
+LI-LES;Scienze umane;3;3;3;3;3;A-18
+LI-LES;Diritto ed economia politica;3;3;3;3;3;A-46
+LI-LES;Lingua inglese;3;3;3;3;3;A-22
+LI-LES;Seconda lingua comunitaria;3;3;3;3;3;A-22
+LI-LES;Matematica;3;3;3;3;3;A-26,A-27
+LI-LES;Fisica;0;0;2;2;2;A-27
+LI-LES;Scienze naturali;2;2;0;0;0;A-50
+LI-LES;Storia dell'arte;0;0;2;2;2;A-54,A-01
+LI-LES;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-LES;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+LI-MII;Lingua e letteratura italiana;4;4;4;4;4;A-12,A-11
+LI-MII;Storia e geografia;3;3;0;0;0;A-12,A-11
+LI-MII;Storia;0;0;2;2;2;A-19,A-12,A-11
+LI-MII;Filosofia;0;0;2;2;2;A-18,A-19
+LI-MII;Diritto;3;3;0;0;0;A-46
+LI-MII;Economia politica;3;3;0;0;0;A-46
+LI-MII;Scienze giuridiche per il made in Italy;0;0;3;3;3;A-46
+LI-MII;Scienze economiche per il made in Italy;0;0;3;3;3;A-46
+LI-MII;Lingua inglese;3;3;3;3;3;A-22
+LI-MII;Seconda lingua comunitaria;2;2;3;3;3;A-22
+LI-MII;Matematica;3;3;3;3;3;A-26,A-27
+LI-MII;Fisica;0;0;2;2;2;A-27
+LI-MII;Scienze naturali;2;2;0;0;0;A-50
+LI-MII;Storia dell'arte e del design;1;1;2;2;2;A-01,A-54
+LI-MII;Scienze motorie e sportive;2;2;2;2;2;A-48
+LI-MII;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TE-AFM;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TE-AFM;Lingua inglese;3;3;3;3;3;A-22
+TE-AFM;Storia;2;2;2;2;2;A-12
+TE-AFM;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TE-AFM;Diritto ed economia;2;2;0;0;0;A-46
+TE-AFM;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TE-AFM;Scienze motorie e sportive;2;2;2;2;2;A-48
+TE-AFM;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TE-AFM;Scienze integrate (Fisica);2;0;0;0;0;A-20,A-27,A-50
+TE-AFM;Scienze integrate (Chimica);0;2;0;0;0;A-34,A-50
+TE-AFM;Geografia;3;3;0;0;0;A-21,A-50
+TE-AFM;Informatica;2;2;2;2;0;A-41,A-66
+TE-AFM;Seconda lingua comunitaria;3;3;3;3;3;A-22
+TE-AFM;Economia aziendale;2;2;6;7;8;A-45
+TE-AFM;Diritto;0;0;3;3;3;A-46
+TE-AFM;Economia politica;0;0;3;2;3;A-46
+TE-RIM;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TE-RIM;Lingua inglese;3;3;3;3;3;A-22
+TE-RIM;Storia;2;2;2;2;2;A-12
+TE-RIM;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TE-RIM;Diritto ed economia;2;2;0;0;0;A-46
+TE-RIM;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TE-RIM;Scienze motorie e sportive;2;2;2;2;2;A-48
+TE-RIM;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TE-RIM;Scienze integrate (Fisica);2;0;0;0;0;A-20,A-27,A-50
+TE-RIM;Scienze integrate (Chimica);0;2;0;0;0;A-34,A-50
+TE-RIM;Geografia;3;3;0;0;0;A-21,A-50
+TE-RIM;Informatica;2;2;0;0;0;A-41,A-66
+TE-RIM;Seconda lingua comunitaria;3;3;3;3;3;A-22
+TE-RIM;Terza lingua straniera;0;0;3;3;3;A-22
+TE-RIM;Economia aziendale;2;2;0;0;0;A-45
+TE-RIM;Economia aziendale e geo-politica;0;0;5;5;6;A-45
+TE-RIM;Diritto;0;0;2;2;2;A-46
+TE-RIM;Relazioni internazionali;0;0;2;2;3;A-46
+TE-RIM;Tecnologie della comunicazione;0;0;2;2;0;A-41
+TE-SIA;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TE-SIA;Lingua inglese;3;3;3;3;3;A-22
+TE-SIA;Storia;2;2;2;2;2;A-12
+TE-SIA;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TE-SIA;Diritto ed economia;2;2;0;0;0;A-46
+TE-SIA;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TE-SIA;Scienze motorie e sportive;2;2;2;2;2;A-48
+TE-SIA;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TE-SIA;Scienze integrate (Fisica);2;0;0;0;0;A-20,A-27,A-50
+TE-SIA;Scienze integrate (Chimica);0;2;0;0;0;A-34,A-50
+TE-SIA;Geografia;3;3;0;0;0;A-21,A-50
+TE-SIA;Informatica;2;2;4;5;5;A-41,A-66
+TE-SIA;Seconda lingua comunitaria;3;3;3;0;0;A-22
+TE-SIA;Economia aziendale;2;2;4;7;7;A-45
+TE-SIA;Diritto;0;0;3;3;2;A-46
+TE-SIA;Economia politica;0;0;3;2;3;A-46
+TE-TUR;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TE-TUR;Lingua inglese;3;3;3;3;3;A-22
+TE-TUR;Storia;2;2;2;2;2;A-12
+TE-TUR;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TE-TUR;Diritto ed economia;2;2;0;0;0;A-46
+TE-TUR;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TE-TUR;Scienze motorie e sportive;2;2;2;2;2;A-48
+TE-TUR;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TE-TUR;Scienze integrate (Fisica);2;0;0;0;0;A-20,A-27,A-50
+TE-TUR;Scienze integrate (Chimica);0;2;0;0;0;A-34,A-50
+TE-TUR;Geografia;3;3;0;0;0;A-21,A-50
+TE-TUR;Informatica;2;2;0;0;0;A-41,A-66
+TE-TUR;Economia aziendale;2;2;0;0;0;A-45
+TE-TUR;Seconda lingua comunitaria;3;3;3;3;3;A-22
+TE-TUR;Terza lingua straniera;0;0;3;3;3;A-22
+TE-TUR;Discipline turistiche e aziendali;0;0;4;4;4;A-45
+TE-TUR;Geografia turistica;0;0;2;2;2;A-21
+TE-TUR;Diritto e legislazione turistica;0;0;3;3;3;A-46
+TE-TUR;Arte e territorio;0;0;2;2;2;A-54
+TT-MEC;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-MEC;Lingua inglese;3;3;3;3;3;A-22
+TT-MEC;Storia;2;2;2;2;2;A-12
+TT-MEC;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-MEC;Diritto ed economia;2;2;0;0;0;A-46
+TT-MEC;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-MEC;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-MEC;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-MEC;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-MEC;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-MEC;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-MEC;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-MEC;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-MEC;Scienze e tecnologie applicate;0;3;0;0;0;A-42
+TT-MEC;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-MEC;Meccanica, macchine ed energia;0;0;4;4;4;A-42
+TT-MEC;Sistemi e automazione;0;0;4;3;3;A-42
+TT-MEC;Tecnologie meccaniche di processo e prodotto;0;0;5;5;5;A-42
+TT-MEC;Disegno, progettazione e organizzazione industriale;0;0;3;4;5;A-42
+TT-ENE;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-ENE;Lingua inglese;3;3;3;3;3;A-22
+TT-ENE;Storia;2;2;2;2;2;A-12
+TT-ENE;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-ENE;Diritto ed economia;2;2;0;0;0;A-46
+TT-ENE;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-ENE;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-ENE;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-ENE;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-ENE;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-ENE;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-ENE;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-ENE;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-ENE;Scienze e tecnologie applicate;0;3;0;0;0;A-42
+TT-ENE;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-ENE;Meccanica, macchine ed energia;0;0;5;5;5;A-42
+TT-ENE;Sistemi e automazione;0;0;4;4;4;A-42
+TT-ENE;Tecnologie meccaniche di processo e prodotto;0;0;4;2;2;A-42
+TT-ENE;Impianti energetici, disegno e progettazione;0;0;3;5;6;A-42
+TT-TCM;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-TCM;Lingua inglese;3;3;3;3;3;A-22
+TT-TCM;Storia;2;2;2;2;2;A-12
+TT-TCM;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-TCM;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-TCM;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-TCM;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-TCM;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-TCM;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-TCM;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-TCM;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-TCM;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-TCM;Scienze e tecnologie applicate;0;3;0;0;0;A-33,A-36,A-38,A-39,A-42,A-43
+TT-TCM;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-TCM;Elettrotecnica, elettronica e automazione;0;0;3;3;3;A-40
+TT-TCM;Diritto ed economia;2;2;2;2;2;A-46
+TT-TCM;Struttura, costruzione, sistemi e impianti del mezzo;0;0;5;5;8;A-38,A-39,A-42
+TT-TCM;Meccanica, macchine e sistemi propulsivi;0;0;3;3;4;A-38,A-39,A-42
+TT-TCM;Logistica;0;0;3;3;0;A-33,A-36,A-38,A-39,A-42,A-43
+TT-TCO;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-TCO;Lingua inglese;3;3;3;3;3;A-22
+TT-TCO;Storia;2;2;2;2;2;A-12
+TT-TCO;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-TCO;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-TCO;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-TCO;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-TCO;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-TCO;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-TCO;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-TCO;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-TCO;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-TCO;Scienze e tecnologie applicate;0;3;0;0;0;A-33,A-36,A-38,A-39,A-42,A-43
+TT-TCO;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-TCO;Elettrotecnica, elettronica e automazione;0;0;3;3;3;A-40
+TT-TCO;Diritto ed economia;2;2;2;2;2;A-46
+TT-TCO;Scienze della navigazione, struttura e costruzione del mezzo;0;0;5;5;8;A-33,A-43
+TT-TCO;Meccanica e macchine;0;0;3;3;4;A-42
+TT-TCO;Logistica;0;0;3;3;0;A-33,A-36,A-38,A-39,A-42,A-43
+TT-TCA;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-TCA;Lingua inglese;3;3;3;3;3;A-22
+TT-TCA;Storia;2;2;2;2;2;A-12
+TT-TCA;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-TCA;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-TCA;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-TCA;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-TCA;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-TCA;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-TCA;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-TCA;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-TCA;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-TCA;Scienze e tecnologie applicate;0;3;0;0;0;A-33,A-36,A-38,A-39,A-42,A-43
+TT-TCA;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-TCA;Elettrotecnica, elettronica e automazione;0;0;3;3;3;A-40
+TT-TCA;Diritto ed economia;2;2;2;2;2;A-46
+TT-TCA;Scienze della navigazione, struttura e costruzione del mezzo;0;0;3;3;4;A-33,A-43
+TT-TCA;Meccanica e macchine;0;0;5;5;8;A-42
+TT-TCA;Logistica;0;0;3;3;0;A-33,A-36,A-38,A-39,A-42,A-43
+TT-TLO;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-TLO;Lingua inglese;3;3;3;3;3;A-22
+TT-TLO;Storia;2;2;2;2;2;A-12
+TT-TLO;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-TLO;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-TLO;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-TLO;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-TLO;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-TLO;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-TLO;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-TLO;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-TLO;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-TLO;Scienze e tecnologie applicate;0;3;0;0;0;A-33,A-36,A-38,A-39,A-42,A-43
+TT-TLO;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-TLO;Elettrotecnica, elettronica e automazione;0;0;3;3;3;A-40
+TT-TLO;Diritto ed economia;2;2;2;2;2;A-46
+TT-TLO;Scienze della navigazione e struttura dei mezzi di trasporto;0;0;3;3;3;A-33,A-43
+TT-TLO;Meccanica e macchine;0;0;3;3;3;A-42
+TT-TLO;Logistica;0;0;5;5;6;A-33,A-36,A-43
+TT-ELN;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-ELN;Lingua inglese;3;3;3;3;3;A-22
+TT-ELN;Storia;2;2;2;2;2;A-12
+TT-ELN;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-ELN;Diritto ed economia;2;2;0;0;0;A-46
+TT-ELN;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-ELN;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-ELN;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-ELN;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-ELN;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-ELN;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-ELN;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-ELN;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-ELN;Scienze e tecnologie applicate;0;3;0;0;0;A-40
+TT-ELN;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-ELN;Tecnologie e progettazione di sistemi elettrici ed elettronici;0;0;5;5;6;A-40
+TT-ELN;Elettrotecnica ed elettronica;0;0;7;6;6;A-40
+TT-ELN;Sistemi automatici;0;0;4;5;5;A-40
+TT-ELT;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-ELT;Lingua inglese;3;3;3;3;3;A-22
+TT-ELT;Storia;2;2;2;2;2;A-12
+TT-ELT;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-ELT;Diritto ed economia;2;2;0;0;0;A-46
+TT-ELT;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-ELT;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-ELT;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-ELT;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-ELT;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-ELT;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-ELT;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-ELT;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-ELT;Scienze e tecnologie applicate;0;3;0;0;0;A-40
+TT-ELT;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-ELT;Tecnologie e progettazione di sistemi elettrici ed elettronici;0;0;5;5;6;A-40
+TT-ELT;Elettrotecnica ed elettronica;0;0;7;6;6;A-40
+TT-ELT;Sistemi automatici;0;0;4;5;5;A-40
+TT-AUT;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-AUT;Lingua inglese;3;3;3;3;3;A-22
+TT-AUT;Storia;2;2;2;2;2;A-12
+TT-AUT;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-AUT;Diritto ed economia;2;2;0;0;0;A-46
+TT-AUT;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-AUT;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-AUT;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-AUT;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-AUT;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-AUT;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-AUT;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-AUT;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-AUT;Scienze e tecnologie applicate;0;3;0;0;0;A-40
+TT-AUT;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-AUT;Tecnologie e progettazione di sistemi elettrici ed elettronici;0;0;5;5;6;A-40
+TT-AUT;Elettrotecnica ed elettronica;0;0;7;5;5;A-40
+TT-AUT;Sistemi automatici;0;0;4;6;6;A-40
+TT-INF;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-INF;Lingua inglese;3;3;3;3;3;A-22
+TT-INF;Storia;2;2;2;2;2;A-12
+TT-INF;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-INF;Diritto ed economia;2;2;0;0;0;A-46
+TT-INF;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-INF;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-INF;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-INF;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-INF;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-INF;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-INF;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-INF;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-INF;Scienze e tecnologie applicate;0;3;0;0;0;A-40,A-41
+TT-INF;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-INF;Informatica;0;0;6;6;6;A-41
+TT-INF;Telecomunicazioni;0;0;3;3;0;A-40
+TT-INF;Sistemi e reti;0;0;4;4;4;A-41
+TT-INF;Tecnologie e progettazione di sistemi informatici e di telecomunicazioni;0;0;3;3;4;A-41
+TT-INF;Gestione progetto, organizzazione d'impresa;0;0;0;0;3;A-41
+TT-TLC;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-TLC;Lingua inglese;3;3;3;3;3;A-22
+TT-TLC;Storia;2;2;2;2;2;A-12
+TT-TLC;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-TLC;Diritto ed economia;2;2;0;0;0;A-46
+TT-TLC;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-TLC;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-TLC;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-TLC;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-TLC;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-TLC;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-TLC;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-TLC;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-TLC;Scienze e tecnologie applicate;0;3;0;0;0;A-40,A-41
+TT-TLC;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-TLC;Informatica;0;0;3;3;0;A-41
+TT-TLC;Telecomunicazioni;0;0;6;6;6;A-40
+TT-TLC;Sistemi e reti;0;0;4;4;4;A-40
+TT-TLC;Tecnologie e progettazione di sistemi informatici e di telecomunicazioni;0;0;3;3;4;A-40
+TT-TLC;Gestione progetto, organizzazione d'impresa;0;0;0;0;3;A-40
+TT-GRA;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-GRA;Lingua inglese;3;3;3;3;3;A-22
+TT-GRA;Storia;2;2;2;2;2;A-12
+TT-GRA;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-GRA;Diritto ed economia;2;2;0;0;0;A-46
+TT-GRA;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-GRA;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-GRA;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-GRA;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-GRA;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-GRA;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-GRA;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-GRA;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-GRA;Scienze e tecnologie applicate;0;3;0;0;0;A-10,A-41,A-61
+TT-GRA;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-GRA;Teoria della comunicazione;0;0;2;3;0;A-18,A-65
+TT-GRA;Progettazione multimediale;0;0;4;3;4;A-07,A-10,A-41,A-61,A-62
+TT-GRA;Tecnologie dei processi di produzione;0;0;4;4;3;A-10,A-61,A-62
+TT-GRA;Organizzazione e gestione dei processi produttivi;0;0;0;0;4;A-10,A-61,A-62
+TT-GRA;Laboratori tecnici;0;0;6;6;6;A-10,A-61,A-62
+TT-CHI;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-CHI;Lingua inglese;3;3;3;3;3;A-22
+TT-CHI;Storia;2;2;2;2;2;A-12
+TT-CHI;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-CHI;Diritto ed economia;2;2;0;0;0;A-46
+TT-CHI;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-CHI;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-CHI;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-CHI;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-CHI;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-CHI;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-CHI;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-CHI;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-CHI;Scienze e tecnologie applicate;0;3;0;0;0;A-15,A-31,A-34,A-50
+TT-CHI;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-CHI;Chimica analitica e strumentale;0;0;7;6;8;A-34
+TT-CHI;Chimica organica e biochimica;0;0;5;5;3;A-34
+TT-CHI;Tecnologie chimiche industriali;0;0;4;5;6;A-34
+TT-BAM;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-BAM;Lingua inglese;3;3;3;3;3;A-22
+TT-BAM;Storia;2;2;2;2;2;A-12
+TT-BAM;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-BAM;Diritto ed economia;2;2;0;0;0;A-46
+TT-BAM;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-BAM;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-BAM;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-BAM;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-BAM;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-BAM;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-BAM;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-BAM;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-BAM;Scienze e tecnologie applicate;0;3;0;0;0;A-15,A-31,A-34,A-50
+TT-BAM;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-BAM;Chimica analitica e strumentale;0;0;4;4;4;A-34
+TT-BAM;Chimica organica e biochimica;0;0;4;4;4;A-34
+TT-BAM;Biologia, microbiologia e tecnologie di controllo ambientale;0;0;6;6;6;A-50
+TT-BAM;Fisica ambientale;0;0;2;2;3;A-20
+TT-BSA;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-BSA;Lingua inglese;3;3;3;3;3;A-22
+TT-BSA;Storia;2;2;2;2;2;A-12
+TT-BSA;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-BSA;Diritto ed economia;2;2;0;0;0;A-46
+TT-BSA;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-BSA;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-BSA;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-BSA;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-BSA;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-BSA;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-BSA;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-BSA;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-BSA;Scienze e tecnologie applicate;0;3;0;0;0;A-15,A-31,A-34,A-50
+TT-BSA;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-BSA;Chimica analitica e strumentale;0;0;3;3;0;A-34
+TT-BSA;Chimica organica e biochimica;0;0;3;3;4;A-34
+TT-BSA;Biologia, microbiologia e tecnologie di controllo sanitario;0;0;4;4;4;A-50
+TT-BSA;Igiene, anatomia, fisiologia, patologia;0;0;6;6;6;A-15,A-31,A-50
+TT-BSA;Legislazione sanitaria;0;0;0;0;3;A-46
+TT-MOD;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-MOD;Lingua inglese;3;3;3;3;3;A-22
+TT-MOD;Storia;2;2;2;2;2;A-12
+TT-MOD;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-MOD;Diritto ed economia;2;2;0;0;0;A-46
+TT-MOD;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-MOD;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-MOD;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-MOD;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-MOD;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-MOD;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-MOD;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-MOD;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-MOD;Scienze e tecnologie applicate;0;3;0;0;0;A-35,A-44
+TT-MOD;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-MOD;Chimica applicata e nobilitazione dei materiali per i prodotti moda;0;0;3;3;3;A-34
+TT-MOD;Economia e marketing delle aziende della moda;0;0;2;3;3;A-45,A-46
+TT-MOD;Tecnologie dei materiali e dei processi produttivi e organizzativi della moda;0;0;5;4;5;A-44
+TT-MOD;Ideazione, progettazione e industrializzazione dei prodotti moda;0;0;6;6;6;A-44
+TT-CAL;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-CAL;Lingua inglese;3;3;3;3;3;A-22
+TT-CAL;Storia;2;2;2;2;2;A-12
+TT-CAL;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-CAL;Diritto ed economia;2;2;0;0;0;A-46
+TT-CAL;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-CAL;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-CAL;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-CAL;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-CAL;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-CAL;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-CAL;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-CAL;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-CAL;Scienze e tecnologie applicate;0;3;0;0;0;A-35,A-44
+TT-CAL;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-CAL;Chimica applicata e nobilitazione dei materiali per i prodotti moda;0;0;3;3;3;A-34
+TT-CAL;Economia e marketing delle aziende della moda;0;0;2;3;3;A-45,A-46
+TT-CAL;Tecnologie dei materiali e dei processi produttivi e organizzativi della moda;0;0;5;4;5;A-35,A-44
+TT-CAL;Ideazione, progettazione e industrializzazione dei prodotti moda;0;0;6;6;6;A-35,A-44
+TT-APT;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-APT;Lingua inglese;3;3;3;3;3;A-22
+TT-APT;Storia;2;2;2;2;2;A-12
+TT-APT;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-APT;Diritto ed economia;2;2;0;0;0;A-46
+TT-APT;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-APT;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-APT;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-APT;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-APT;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-APT;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-APT;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-APT;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-APT;Scienze e tecnologie applicate;0;3;0;0;0;A-51
+TT-APT;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-APT;Produzioni animali;0;0;3;3;2;A-52
+TT-APT;Produzioni vegetali;0;0;5;4;4;A-51
+TT-APT;Trasformazione dei prodotti;0;0;2;3;3;A-34,A-51
+TT-APT;Economia, estimo, marketing e legislazione;0;0;3;2;3;A-51
+TT-APT;Genio rurale;0;0;3;2;0;A-37,A-51
+TT-APT;Biotecnologie agrarie;0;0;0;2;3;A-50,A-51,A-52
+TT-APT;Gestione dell'ambiente e del territorio;0;0;0;0;2;A-51
+TT-AGE;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-AGE;Lingua inglese;3;3;3;3;3;A-22
+TT-AGE;Storia;2;2;2;2;2;A-12
+TT-AGE;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-AGE;Diritto ed economia;2;2;0;0;0;A-46
+TT-AGE;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-AGE;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-AGE;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-AGE;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-AGE;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-AGE;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-AGE;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-AGE;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-AGE;Scienze e tecnologie applicate;0;3;0;0;0;A-51
+TT-AGE;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-AGE;Produzioni animali;0;0;3;3;2;A-52
+TT-AGE;Produzioni vegetali;0;0;5;4;4;A-51
+TT-AGE;Trasformazione dei prodotti;0;0;2;2;2;A-34,A-51
+TT-AGE;Genio rurale;0;0;2;2;2;A-37,A-51
+TT-AGE;Economia, estimo, marketing e legislazione;0;0;2;3;3;A-51
+TT-AGE;Gestione dell'ambiente e del territorio;0;0;0;0;4;A-51
+TT-AGE;Biotecnologie agrarie;0;0;2;2;0;A-50,A-51,A-52
+TT-AVE;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-AVE;Lingua inglese;3;3;3;3;3;A-22
+TT-AVE;Storia;2;2;2;2;2;A-12
+TT-AVE;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-AVE;Diritto ed economia;2;2;0;0;0;A-46
+TT-AVE;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-AVE;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-AVE;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-AVE;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-AVE;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-AVE;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-AVE;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-AVE;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-AVE;Scienze e tecnologie applicate;0;3;0;0;0;A-51
+TT-AVE;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-AVE;Produzioni animali;0;0;3;3;2;A-52
+TT-AVE;Produzioni vegetali;0;0;5;4;0;A-51
+TT-AVE;Viticoltura e difesa della vite;0;0;0;0;4;A-51
+TT-AVE;Trasformazione dei prodotti;0;0;2;2;0;A-34,A-51
+TT-AVE;Enologia;0;0;0;0;4;A-51
+TT-AVE;Economia, estimo, marketing e legislazione;0;0;3;2;2;A-51
+TT-AVE;Genio rurale;0;0;3;2;0;A-37,A-51
+TT-AVE;Biotecnologie agrarie;0;0;0;3;0;A-50,A-51
+TT-AVE;Biotecnologie vitivinicole;0;0;0;0;3;A-51
+TT-AVE;Gestione dell'ambiente e del territorio;0;0;0;0;2;A-51
+TT-CAT;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-CAT;Lingua inglese;3;3;3;3;3;A-22
+TT-CAT;Storia;2;2;2;2;2;A-12
+TT-CAT;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-CAT;Diritto ed economia;2;2;0;0;0;A-46
+TT-CAT;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-CAT;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-CAT;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-CAT;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-CAT;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-CAT;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-CAT;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-CAT;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-CAT;Scienze e tecnologie applicate;0;3;0;0;0;A-32,A-37
+TT-CAT;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-CAT;Gestione del cantiere e sicurezza dell'ambiente di lavoro;0;0;2;2;2;A-37
+TT-CAT;Progettazione, costruzioni e impianti;0;0;7;6;7;A-37,A-42
+TT-CAT;Geopedologia, economia ed estimo;0;0;3;4;4;A-51
+TT-CAT;Topografia;0;0;4;4;4;A-37
+TT-GEO;Lingua e letteratura italiana;4;4;4;4;4;A-12
+TT-GEO;Lingua inglese;3;3;3;3;3;A-22
+TT-GEO;Storia;2;2;2;2;2;A-12
+TT-GEO;Matematica;4;4;3;3;3;A-26,A-27,A-47
+TT-GEO;Diritto ed economia;2;2;0;0;0;A-46
+TT-GEO;Scienze integrate (Scienze della Terra e Biologia);2;2;0;0;0;A-50
+TT-GEO;Scienze motorie e sportive;2;2;2;2;2;A-48
+TT-GEO;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+TT-GEO;Geografia generale ed economica;1;0;0;0;0;A-21
+TT-GEO;Scienze integrate (Fisica);3;3;0;0;0;A-20,A-50
+TT-GEO;Scienze integrate (Chimica);3;3;0;0;0;A-34,A-50
+TT-GEO;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+TT-GEO;Tecnologie informatiche;3;0;0;0;0;A-40,A-41
+TT-GEO;Scienze e tecnologie applicate;0;3;0;0;0;A-32,A-37
+TT-GEO;Complementi di matematica;0;0;1;1;0;A-26,A-27
+TT-GEO;Gestione del cantiere e sicurezza dell'ambiente di lavoro;0;0;2;2;2;A-37
+TT-GEO;Geologia e geologia applicata;0;0;5;5;5;A-32
+TT-GEO;Topografia e costruzioni;0;0;3;3;4;A-37
+TT-GEO;Tecnologie per la gestione del territorio e dell'ambiente;0;0;6;6;6;A-32
+NE-AFM;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NE-AFM;Lingua inglese;3;3;3;3;3;A-22
+NE-AFM;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NE-AFM;Storia;2;2;2;2;2;A-12
+NE-AFM;Geografia;1;0;0;0;0;A-21
+NE-AFM;Diritto ed economia;2;2;0;0;0;A-46
+NE-AFM;Scienze motorie e sportive;2;2;2;2;2;A-48
+NE-AFM;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NE-AFM;Scienze sperimentali;4;4;0;0;0;A-20,A-34,A-50
+NE-AFM;Tecnologie dell'informazione e della comunicazione;2;2;0;0;0;A-41,A-66
+NE-AFM;Geografia economica;1;2;0;0;0;A-21,A-50
+NE-AFM;Economia aziendale;2;2;6;6;4;A-45
+NE-AFM;Seconda lingua comunitaria;2;2;1;1;1;A-22
+NE-AFM;Informatica applicata;0;0;2;2;0;A-41
+NE-AFM;Diritto;0;0;3;3;2;A-46
+NE-AFM;Economia politica;0;0;2;2;2;A-46
+NE-RIM;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NE-RIM;Lingua inglese;3;3;3;3;3;A-22
+NE-RIM;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NE-RIM;Storia;2;2;2;2;2;A-12
+NE-RIM;Geografia;1;0;0;0;0;A-21
+NE-RIM;Diritto ed economia;2;2;0;0;0;A-46
+NE-RIM;Scienze motorie e sportive;2;2;2;2;2;A-48
+NE-RIM;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NE-RIM;Scienze sperimentali;4;4;0;0;0;A-20,A-34,A-50
+NE-RIM;Tecnologie dell'informazione e della comunicazione;2;2;0;0;0;A-41,A-66
+NE-RIM;Geografia economica;1;2;0;0;0;A-21,A-50
+NE-RIM;Economia aziendale;2;2;5;5;3;A-45
+NE-RIM;Seconda lingua comunitaria;2;2;2;2;1;A-22
+NE-RIM;Terza lingua straniera;0;0;1;1;1;A-22
+NE-RIM;Informatica applicata;0;0;2;2;0;A-41
+NE-RIM;Diritto;0;0;2;2;2;A-46
+NE-RIM;Relazioni internazionali;0;0;2;2;2;A-46
+NE-SIA;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NE-SIA;Lingua inglese;3;3;3;3;3;A-22
+NE-SIA;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NE-SIA;Storia;2;2;2;2;2;A-12
+NE-SIA;Geografia;1;0;0;0;0;A-21
+NE-SIA;Diritto ed economia;2;2;0;0;0;A-46
+NE-SIA;Scienze motorie e sportive;2;2;2;2;2;A-48
+NE-SIA;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NE-SIA;Scienze sperimentali;4;4;0;0;0;A-20,A-34,A-50
+NE-SIA;Tecnologie dell'informazione e della comunicazione;2;2;0;0;0;A-41,A-66
+NE-SIA;Geografia economica;1;2;0;0;0;A-21,A-50
+NE-SIA;Economia aziendale;2;2;4;5;3;A-45
+NE-SIA;Seconda lingua comunitaria;2;2;0;0;1;A-22
+NE-SIA;Informatica applicata;0;0;4;5;3;A-41
+NE-SIA;Diritto;0;0;3;2;2;A-46
+NE-SIA;Economia politica;0;0;2;2;1;A-46
+NE-TUR;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NE-TUR;Lingua inglese;3;3;3;3;3;A-22
+NE-TUR;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NE-TUR;Storia;2;2;2;2;2;A-12
+NE-TUR;Geografia;1;0;0;0;0;A-21
+NE-TUR;Diritto ed economia;2;2;0;0;0;A-46
+NE-TUR;Scienze motorie e sportive;2;2;2;2;2;A-48
+NE-TUR;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NE-TUR;Scienze sperimentali;4;4;0;0;0;A-20,A-34,A-50
+NE-TUR;Tecnologie dell'informazione e della comunicazione;2;2;0;0;0;A-41,A-66
+NE-TUR;Seconda lingua comunitaria;2;2;3;3;3;A-22
+NE-TUR;Economia aziendale;2;2;0;0;0;A-45
+NE-TUR;Geografia turistica;1;2;0;0;0;A-21
+NE-TUR;Terza lingua straniera;0;0;3;3;3;A-22
+NE-TUR;Discipline turistiche aziendali;0;0;3;3;3;A-45
+NE-TUR;Legislazione turistica e dei beni culturali;0;0;2;2;0;A-46
+NE-TUR;Territorio e turismo;0;0;3;3;0;A-21,A-54
+NT-APT;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-APT;Lingua inglese;3;3;3;3;3;A-22
+NT-APT;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-APT;Storia;2;2;2;2;2;A-12
+NT-APT;Geografia;1;0;0;0;0;A-21
+NT-APT;Diritto ed economia;2;2;0;0;0;A-46
+NT-APT;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-APT;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-APT;Scienze sperimentali;4;5;0;0;0;A-20,A-34,A-50
+NT-APT;Informatica e smart farming;3;0;0;0;0;A-40,A-41
+NT-APT;Tecnologie e tecniche di rappresentazione grafica;0;3;0;0;0;A-37
+NT-APT;Agrobiologia;2;2;0;0;0;A-50,A-51
+NT-APT;Fondamenti di scienze agrarie;2;2;0;0;0;A-51
+NT-APT;Produzioni animali;0;0;2;2;0;A-52
+NT-APT;Produzioni vegetali;0;0;4;3;3;A-51
+NT-APT;Trasformazione dei prodotti;0;0;3;3;3;A-34,A-51
+NT-APT;Economia, estimo, marketing e legislazione;0;0;3;3;3;A-51
+NT-APT;Genio rurale;0;0;2;0;1;A-37,A-51
+NT-APT;Biotecnologie agrarie e sicurezza alimentare;0;0;0;0;2;A-50,A-51,A-52
+NT-AGE;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-AGE;Lingua inglese;3;3;3;3;3;A-22
+NT-AGE;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-AGE;Storia;2;2;2;2;2;A-12
+NT-AGE;Geografia;1;0;0;0;0;A-21
+NT-AGE;Diritto ed economia;2;2;0;0;0;A-46
+NT-AGE;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-AGE;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-AGE;Scienze sperimentali;4;5;0;0;0;A-20,A-34,A-50
+NT-AGE;Informatica e smart farming;3;0;0;0;0;A-40,A-41
+NT-AGE;Tecnologie e tecniche di rappresentazione grafica;0;3;0;0;0;A-37
+NT-AGE;Agrobiologia;2;2;0;0;0;A-50,A-51
+NT-AGE;Scienze agrarie;2;2;0;0;0;A-51
+NT-AGE;Produzioni animali;0;0;2;2;0;A-52
+NT-AGE;Produzioni vegetali;0;0;3;2;3;A-51
+NT-AGE;Trasformazione dei prodotti;0;0;2;2;0;A-34,A-51
+NT-AGE;Economia, estimo, marketing e legislazione;0;0;3;2;3;A-51
+NT-AGE;Genio rurale;0;0;2;2;0;A-37,A-51
+NT-AGE;Gestione dell'ambiente e del territorio;0;0;0;2;3;A-51,A-52
+NT-AGE;Biotecnologie agrarie e sicurezza alimentare;0;0;2;2;0;A-50,A-51,A-52
+NT-AVE;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-AVE;Lingua inglese;3;3;3;3;3;A-22
+NT-AVE;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-AVE;Storia;2;2;2;2;2;A-12
+NT-AVE;Geografia;1;0;0;0;0;A-21
+NT-AVE;Diritto ed economia;2;2;0;0;0;A-46
+NT-AVE;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-AVE;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-AVE;Scienze sperimentali;4;5;0;0;0;A-20,A-34,A-50
+NT-AVE;Informatica e smart farming;3;0;0;0;0;A-40,A-41
+NT-AVE;Tecnologie e tecniche di rappresentazione grafica;0;3;0;0;0;A-37
+NT-AVE;Agrobiologia;2;2;0;0;0;A-50,A-51
+NT-AVE;Scienze agrarie;2;2;0;0;0;A-51
+NT-AVE;Produzioni vegetali;0;0;4;2;0;A-51
+NT-AVE;Trasformazione dei prodotti;0;0;3;2;0;A-34,A-51
+NT-AVE;Economia, estimo, marketing e legislazione;0;0;3;2;0;A-51
+NT-AVE;Genio rurale;0;0;2;0;1;A-37,A-51
+NT-AVE;Viticoltura e difesa della vite;0;0;0;2;3;A-51
+NT-AVE;Enologia;0;0;0;2;3;A-51
+NT-AVE;Microbiologia e chimica enologica;0;0;0;2;3;A-34,A-51
+NT-CHI;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-CHI;Lingua inglese;3;3;3;3;3;A-22
+NT-CHI;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-CHI;Storia;2;2;2;2;2;A-12
+NT-CHI;Geografia;1;0;0;0;0;A-21
+NT-CHI;Diritto ed economia;2;2;0;0;0;A-46
+NT-CHI;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-CHI;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-CHI;Scienze sperimentali;4;5;0;0;0;A-20,A-34,A-50
+NT-CHI;Tecnologie dell'informazione e della comunicazione;2;0;0;0;0;A-40,A-41
+NT-CHI;Tecnologie e tecniche di rappresentazione grafica;2;2;0;0;0;A-37
+NT-CHI;Chimica applicata;3;5;0;0;0;A-34
+NT-CHI;Tecnologie chimiche industriali;0;0;4;4;3;A-34
+NT-CHI;Chimica analitica e strumentale;0;0;6;6;4;A-34
+NT-CHI;Chimica organica e biochimica;0;0;4;4;2;A-34
+NT-BAM;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-BAM;Lingua inglese;3;3;3;3;3;A-22
+NT-BAM;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-BAM;Storia;2;2;2;2;2;A-12
+NT-BAM;Geografia;1;0;0;0;0;A-21
+NT-BAM;Diritto ed economia;2;2;0;0;0;A-46
+NT-BAM;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-BAM;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-BAM;Scienze sperimentali;4;5;0;0;0;A-20,A-34,A-50
+NT-BAM;Tecnologie dell'informazione e della comunicazione;2;0;0;0;0;A-40,A-41
+NT-BAM;Tecnologie e tecniche di rappresentazione grafica;2;2;0;0;0;A-37
+NT-BAM;Chimica applicata;3;5;0;0;0;A-34
+NT-BAM;Chimica organica e biochimica;0;0;4;4;2;A-34
+NT-BAM;Chimica analitica e strumentale;0;0;4;4;2;A-34
+NT-BAM;Biologia, microbiologia e tecnologie di controllo ambientale;0;0;4;4;3;A-50
+NT-BAM;Fisica ambientale;0;0;2;2;2;A-20
+NT-BSA;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-BSA;Lingua inglese;3;3;3;3;3;A-22
+NT-BSA;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-BSA;Storia;2;2;2;2;2;A-12
+NT-BSA;Geografia;1;0;0;0;0;A-21
+NT-BSA;Diritto ed economia;2;2;0;0;0;A-46
+NT-BSA;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-BSA;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-BSA;Scienze sperimentali;4;5;0;0;0;A-20,A-34,A-50
+NT-BSA;Tecnologie dell'informazione e della comunicazione;2;0;0;0;0;A-40,A-41
+NT-BSA;Tecnologie e tecniche di rappresentazione grafica;2;2;0;0;0;A-37
+NT-BSA;Chimica applicata;3;5;0;0;0;A-34
+NT-BSA;Chimica organica e biochimica;0;0;4;4;2;A-34
+NT-BSA;Igiene, anatomia, fisiologia, patologia;0;0;4;4;4;A-15,A-31,A-50
+NT-BSA;Biologia, microbiologia e tecnologie di controllo sanitario;0;0;3;4;3;A-50
+NT-BSA;Chimica analitica e strumentale;0;0;0;0;3;A-34
+NT-BSA;Legislazione sanitaria;0;0;0;0;2;A-46
+NT-CAT;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-CAT;Lingua inglese;3;3;3;3;3;A-22
+NT-CAT;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-CAT;Storia;2;2;2;2;2;A-12
+NT-CAT;Geografia;1;0;0;0;0;A-21
+NT-CAT;Diritto ed economia;2;2;0;0;0;A-46
+NT-CAT;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-CAT;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-CAT;Scienze sperimentali;4;5;0;0;0;A-20,A-34,A-50
+NT-CAT;Tecnologie dell'informazione e della comunicazione;3;0;0;0;0;A-40,A-41
+NT-CAT;Tecnologie e tecniche di rappresentazione grafica;0;3;0;0;0;A-37
+NT-CAT;Fondamenti di progettazione edilizia e ambiente;4;0;0;0;0;A-37
+NT-CAT;Fisica applicata alle strutture e all'ambiente;0;4;0;0;0;A-20
+NT-CAT;Progettazione, edilizia, sostenibilità e sicurezza;0;0;7;6;5;A-37,A-42
+NT-CAT;Salvaguardia, valorizzazione e valutazione dei beni e del territorio;0;0;3;4;2;A-51
+NT-CAT;Rilievo e geomatica;0;0;4;4;2;A-37
+NT-ELE;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-ELE;Lingua inglese;3;3;3;3;3;A-22
+NT-ELE;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-ELE;Storia;2;2;2;2;2;A-12
+NT-ELE;Geografia;1;0;0;0;0;A-21
+NT-ELE;Diritto ed economia;2;2;0;0;0;A-46
+NT-ELE;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-ELE;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-ELE;Scienze sperimentali;4;5;0;0;0;A-20,A-34,A-50
+NT-ELE;Tecnologie dell'informazione e della comunicazione;3;0;0;0;0;A-40,A-41
+NT-ELE;Tecnologie e tecniche di rappresentazione grafica;0;3;0;0;0;A-37
+NT-ELE;Fondamenti di elettrotecnica e di elettronica;4;4;0;0;0;A-20,A-40
+NT-ELE;Elettrotecnica ed elettronica;0;0;5;5;3;A-40
+NT-ELE;Sistemi automatici;0;0;4;4;3;A-40
+NT-ELE;Tecnologie e progettazione;0;0;4;4;3;A-40
+NT-ELE;Complementi di matematica;0;0;1;1;0;A-26,A-27
+NT-GRA;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-GRA;Lingua inglese;3;3;3;3;3;A-22
+NT-GRA;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-GRA;Storia;2;2;2;2;2;A-12
+NT-GRA;Geografia;1;0;0;0;0;A-21
+NT-GRA;Diritto ed economia;2;2;0;0;0;A-46
+NT-GRA;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-GRA;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-GRA;Scienze sperimentali;5;4;0;0;0;A-20,A-34,A-50
+NT-GRA;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+NT-GRA;Laboratorio di tecnologie digitali;3;3;0;0;0;A-40,A-41
+NT-GRA;Teoria e tecnica della comunicazione;2;0;2;2;2;A-10,A-65
+NT-GRA;Progettazione multimediale;0;0;4;4;2;A-07,A-10,A-41,A-61,A-62
+NT-GRA;Tecnologie, organizzazione e gestione dei processi produttivi;0;0;4;4;2;A-10,A-61,A-62
+NT-GRA;Laboratori tecnici;0;0;4;4;3;A-10,A-34,A-61,A-62
+NT-INF;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-INF;Lingua inglese;3;3;3;3;3;A-22
+NT-INF;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-INF;Storia;2;2;2;2;2;A-12
+NT-INF;Geografia;1;0;0;0;0;A-21
+NT-INF;Diritto ed economia;2;2;0;0;0;A-46
+NT-INF;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-INF;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-INF;Scienze sperimentali;4;5;0;0;0;A-20,A-34,A-50
+NT-INF;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+NT-INF;Informatica e reti di comunicazione;4;4;0;0;0;A-40,A-41
+NT-INF;Complementi di matematica;0;0;1;1;0;A-26,A-27
+NT-INF;Sistemi e reti;0;0;3;3;2;A-41
+NT-INF;Tecnologie e progettazione di sistemi informatici;0;0;2;2;2;A-41
+NT-INF;Informatica;0;0;6;6;5;A-41
+NT-INF;Telecomunicazioni;0;0;2;2;0;A-40
+NT-TLC;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-TLC;Lingua inglese;3;3;3;3;3;A-22
+NT-TLC;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-TLC;Storia;2;2;2;2;2;A-12
+NT-TLC;Geografia;1;0;0;0;0;A-21
+NT-TLC;Diritto ed economia;2;2;0;0;0;A-46
+NT-TLC;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-TLC;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-TLC;Scienze sperimentali;4;5;0;0;0;A-20,A-34,A-50
+NT-TLC;Tecnologie e tecniche di rappresentazione grafica;3;3;0;0;0;A-37
+NT-TLC;Informatica e reti di comunicazione;4;4;0;0;0;A-40,A-41
+NT-TLC;Complementi di matematica;0;0;1;1;0;A-26,A-27
+NT-TLC;Sistemi e reti;0;0;3;3;2;A-40
+NT-TLC;Tecnologie e progettazione di sistemi di telecomunicazione;0;0;2;2;2;A-40
+NT-TLC;Telecomunicazioni;0;0;6;6;5;A-40
+NT-TLC;Informatica;0;0;2;2;0;A-41
+NT-MEC;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-MEC;Lingua inglese;3;3;3;3;3;A-22
+NT-MEC;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-MEC;Storia;2;2;2;2;2;A-12
+NT-MEC;Geografia;1;0;0;0;0;A-21
+NT-MEC;Diritto ed economia;2;2;0;0;0;A-46
+NT-MEC;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-MEC;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-MEC;Scienze sperimentali;4;5;0;0;0;A-20,A-34,A-50
+NT-MEC;Tecnologie dell'informazione e della comunicazione;3;0;0;0;0;A-40,A-41
+NT-MEC;Tecnologie e tecniche di rappresentazione grafica;0;3;0;0;0;A-37
+NT-MEC;Fondamenti di meccanica ed elementi di disegno;2;2;0;0;0;A-42
+NT-MEC;Elementi di elettrotecnica ed elettronica;0;2;0;0;0;A-20,A-40,A-42
+NT-MEC;Tecnologie dei materiali;0;2;0;0;0;A-34,A-42
+NT-MEC;Meccanica, meccatronica e robotica industriale;0;0;6;6;5;A-42
+NT-MEC;Tecniche di produzione e digitalizzazione del processo;0;0;4;4;4;A-42
+NT-MOD;Lingua e letteratura italiana;4;4;4;4;3;A-12
+NT-MOD;Lingua inglese;3;3;3;3;3;A-22
+NT-MOD;Matematica;4;4;3;3;3;A-26,A-27,A-47
+NT-MOD;Storia;2;2;2;2;2;A-12
+NT-MOD;Geografia;1;0;0;0;0;A-21
+NT-MOD;Diritto ed economia;2;2;0;0;0;A-46
+NT-MOD;Scienze motorie e sportive;2;2;2;2;2;A-48
+NT-MOD;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+NT-MOD;Scienze sperimentali;4;5;0;0;0;A-20,A-34,A-50
+NT-MOD;Tecnologie dell'informazione e della comunicazione;3;0;0;0;0;A-40,A-41
+NT-MOD;Laboratorio di tecniche creative per il tessile e la moda;4;4;0;0;0;A-34,A-35,A-44
+NT-MOD;Tecnologie dei materiali e processi produttivi;0;0;4;4;4;A-44
+NT-MOD;Ideazione e progettazione di prodotti tessili e moda con laboratorio CAD;0;0;6;6;5;A-44
+NT-MOD;Chimica applicata, nobilitazione e sostenibilità;0;0;2;2;0;A-34
+NT-MOD;Economia e marketing delle aziende della moda;0;0;2;2;0;A-45,A-46
+PR-AGR;Lingua e letteratura italiana;4;4;4;4;4;A-12
+PR-AGR;Lingua inglese;3;3;2;2;2;A-22
+PR-AGR;Matematica;4;4;3;3;3;A-26,A-27,A-47
+PR-AGR;Storia;1;1;2;2;2;A-12
+PR-AGR;Geografia;1;1;0;0;0;A-21,A-12
+PR-AGR;Diritto ed economia;2;2;0;0;0;A-46
+PR-AGR;Scienze motorie e sportive;2;2;2;2;2;A-48
+PR-AGR;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+PR-AGR;Scienze integrate;4-5;4-5;0;0;0;A-20,A-34,A-50
+PR-AGR;Ecologia e pedologia;3-4;3-4;0;0;0;A-51
+PR-AGR;TIC;2;2;0;0;0;A-41,A-40,A-66
+PR-AGR;Laboratorio di scienze e tecnologie agrarie;4-5;4-5;0;0;0;B-11
+PR-AGR;Laboratorio di biologia e di chimica applicata ai processi di trasformazione;0;0;2-3;2-3;0;B-11,B-12
+PR-AGR;Agronomia del territorio agrario e forestale;0;0;2-3;2-3;2-3;A-51
+PR-AGR;Tecniche delle produzioni vegetali e zootecniche;0;0;2-3;2-3;2-3;A-51,A-52
+PR-AGR;Economia agraria e legislazione di settore agraria e forestale;0;0;3-4;3-4;4;A-51
+PR-AGR;Gestione e valorizzazione delle attività produttive e sviluppo del territorio e sociologia rurale;0;0;3;3;3;A-51
+PR-AGR;Logistica e marketing dei prodotti agroalimentari;0;0;0-3;0-3;0-3;A-45
+PR-AGR;Agricoltura sostenibile e biologica;0;0;0-3;0-4;0-4;A-51
+PR-AGR;Selvicoltura, dendrometria e utilizzazioni forestali;0;0;0-4;0-4;0-5;A-51
+PR-AGR;Assestamento forestale, gestione parchi, aree protette e fauna selvatica;0;0;0-2;0-3;0-2;A-51
+PR-PES;Lingua e letteratura italiana;4;4;4;4;4;A-12
+PR-PES;Lingua inglese;3;3;2;2;2;A-22
+PR-PES;Matematica;4;4;3;3;3;A-26,A-27,A-47
+PR-PES;Storia;1;1;2;2;2;A-12
+PR-PES;Geografia;1;1;0;0;0;A-21,A-12
+PR-PES;Diritto ed economia;2;2;0;0;0;A-46
+PR-PES;Scienze motorie e sportive;2;2;2;2;2;A-48
+PR-PES;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+PR-PES;Scienze integrate;2-3;2-3;0;0;0;A-20,A-34,A-50
+PR-PES;TIC;2-3;2-3;0;0;0;A-41,A-40,A-66
+PR-PES;Laboratori tecnologici ed esercitazioni;4-5;4-5;0;0;0;B-11,B-24
+PR-PES;Ecologia applicata alla pesca e all'acquacoltura;3-4;3-4;3;3-4;3-4;A-50,A-51
+PR-PES;Tecnologie e tecniche di gestione e conduzione delle imbarcazioni da pesca;0;0;4-5;4-5;4-5;A-43
+PR-PES;Tecnologie e tecniche di pesca ed acquacoltura sostenibili;0;0;4-5;4-5;4-5;A-51,A-50
+PR-PES;Diritto ed economia della filiera ittica;0;0;2;2;2-3;A-45,A-46
+PR-PES;Tecnologie e tecniche di conduzione e manutenzione di apparati ed impianti;0;0;3-4;3-4;3-4;A-42
+PR-IAM;Lingua e letteratura italiana;4;4;4;4;4;A-12
+PR-IAM;Lingua inglese;3;3;2;2;2;A-22
+PR-IAM;Matematica;4;4;3;3;3;A-26,A-27,A-47
+PR-IAM;Storia;1;1;2;2;2;A-12
+PR-IAM;Geografia;1;1;0;0;0;A-21,A-12
+PR-IAM;Diritto ed economia;2;2;0;0;0;A-46
+PR-IAM;Scienze motorie e sportive;2;2;2;2;2;A-48
+PR-IAM;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+PR-IAM;Scienze integrate;2-3;2-3;0;0;0;A-20,A-34,A-50
+PR-IAM;TIC;2-3;2-3;0;0;0;A-41,A-40,A-66
+PR-IAM;Laboratori tecnologici ed esercitazioni;5-6;5-6;6-9;6-9;6-9;B-04,B-08,B-12,B-14,B-15,B-17,B-18,B-22,B-24,B-25,B-26,B-27,B-28
+PR-IAM;Tecnologie, disegno e progettazione;3-4;3-4;0;0;0;A-01,A-02,A-03,A-04,A-07,A-08,A-09,A-14,A-16,A-34,A-37,A-39,A-40,A-42,A-44,A-61,A-62
+PR-IAM;Tecnologie applicate ai materiali e ai processi produttivi;0;0;3-5;3-5;3-5;A-02,A-03,A-07,A-34,A-42,A-44,A-61,A-62
+PR-IAM;Progettazione e produzione;0;0;4-6;4-6;4-6;A-01,A-02,A-03,A-04,A-08,A-09,A-16,A-34,A-37,A-39,A-42,A-44
+PR-IAM;Tecniche di gestione e organizzazione del processo produttivo;0;0;0-3;0-3;0-3;A-01,A-07,A-34,A-42,A-44,A-50,A-61,A-62
+PR-IAM;Tecniche di distribuzione e marketing;0;0;0-2;0-3;0-3;A-45
+PR-IAM;Storia delle arti applicate;0;0;0-2;0-3;0-3;A-01,A-16,A-54
+PR-MAT;Lingua e letteratura italiana;4;4;4;4;4;A-12
+PR-MAT;Lingua inglese;3;3;2;2;2;A-22
+PR-MAT;Matematica;4;4;3;3;3;A-26,A-27,A-47
+PR-MAT;Storia;1;1;2;2;2;A-12
+PR-MAT;Geografia;1;1;0;0;0;A-21,A-12
+PR-MAT;Diritto ed economia;2;2;0;0;0;A-46
+PR-MAT;Scienze motorie e sportive;2;2;2;2;2;A-48
+PR-MAT;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+PR-MAT;Scienze integrate;3-4;3-4;0;0;0;A-20,A-34,A-50
+PR-MAT;TIC;2-3;2-3;0;0;0;A-41,A-40,A-66
+PR-MAT;Tecnologie e tecniche di rappresentazione grafica;2-3;2-3;0;0;0;A-16,A-37,A-40,A-42
+PR-MAT;Laboratori tecnologici ed esercitazioni;5-6;5-6;4-5;4-5;5-6;B-15,B-16,B-17
+PR-MAT;Tecnologie meccaniche e applicazioni;0;0;4-5;4-5;3-4;A-42
+PR-MAT;Tecnologie elettrico-elettroniche e applicazioni;0;0;4-5;4-5;3-4;A-40
+PR-MAT;Tecnologie e tecniche di installazione, di manutenzione e di diagnostica;0;0;4-5;4-5;5-6;A-40,A-42
+PR-ACQ;Lingua e letteratura italiana;4;4;4;4;4;A-12
+PR-ACQ;Lingua inglese;3;3;2;2;2;A-22
+PR-ACQ;Matematica;4;4;3;3;3;A-26,A-27,A-47
+PR-ACQ;Storia;1;1;2;2;2;A-12
+PR-ACQ;Geografia;1;1;0;0;0;A-21,A-12
+PR-ACQ;Diritto ed economia;2;2;0;0;0;A-46
+PR-ACQ;Scienze motorie e sportive;2;2;2;2;2;A-48
+PR-ACQ;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+PR-ACQ;Scienze integrate;4;4;0;0;0;A-20,A-34,A-50
+PR-ACQ;TIC;2;2;0;0;0;A-41,A-40,A-66
+PR-ACQ;Laboratori tecnologici ed esercitazioni;4-5;4-5;0;0;0;B-11,B-12
+PR-ACQ;Tecnologie delle risorse idriche e geologiche;4-5;4-5;4-5;4-5;4-5;A-42,A-32,A-51
+PR-ACQ;Chimica applicata alla gestione delle risorse idriche e risanamento ambientale;0;0;4-5;4-5;4-5;A-34
+PR-ACQ;Microbiologia applicata alla gestione e risanamento ambientale;0;0;3-4;3-4;3-4;A-50
+PR-ACQ;Tecniche di gestione e controllo delle reti ed impianti civili ed industriali;0;0;5-6;5-6;5-6;A-40,A-42
+PR-COM;Lingua e letteratura italiana;4;4;4;4;4;A-12
+PR-COM;Lingua inglese;3;3;2;2;2;A-22
+PR-COM;Matematica;4;4;3;3;3;A-26,A-27,A-47
+PR-COM;Storia;1;1;2;2;2;A-12
+PR-COM;Geografia;1;1;0;0;0;A-21,A-12
+PR-COM;Diritto ed economia;2;2;0;0;0;A-46
+PR-COM;Scienze motorie e sportive;2;2;2;2;2;A-48
+PR-COM;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+PR-COM;Scienze integrate;2;2;0;0;0;A-20,A-34,A-50
+PR-COM;TIC;2-3;2-3;0;0;0;A-41,A-40,A-66
+PR-COM;Seconda lingua comunitaria;2-4;2-4;2-3;2-3;2-3;A-22
+PR-COM;Tecniche professionali dei servizi commerciali;5-6;5-6;8-9;8-9;8-9;A-45,A-10
+PR-COM;Laboratorio di espressioni grafico-artistiche;0-2;0-2;0;0;0;A-01,A-10
+PR-COM;Diritto ed economia (area di indirizzo);0;0;0-4;0-4;0-4;A-46
+PR-COM;Tecniche di comunicazione;0;0;0-3;0-3;0-3;A-18
+PR-COM;Informatica;0;0;0-3;0-3;0-3;A-41
+PR-COM;Economia aziendale;0;0;0-3;0-3;0-3;A-45
+PR-COM;Storia dell'arte ed espressioni grafico-artistiche;0;0;0-2;0-2;0-2;A-01,A-54
+PR-ENO;Lingua e letteratura italiana;4;4;4;4;4;A-12
+PR-ENO;Lingua inglese;3;3;2;2;2;A-22
+PR-ENO;Matematica;4;4;3;3;3;A-26,A-27,A-47
+PR-ENO;Storia;1;1;2;2;2;A-12
+PR-ENO;Geografia;1;1;0;0;0;A-21,A-12
+PR-ENO;Diritto ed economia;2;2;0;0;0;A-46
+PR-ENO;Scienze motorie e sportive;2;2;2;2;2;A-48
+PR-ENO;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+PR-ENO;Seconda lingua comunitaria;1-2;1-2;3;3;3-4;A-22
+PR-ENO;Scienze integrate;1-2;1-2;0;0;0;A-20,A-34,A-50
+PR-ENO;TIC;1-2;1-2;0;0;0;A-41
+PR-ENO;Scienza degli alimenti;2;2;0;0;0;A-31
+PR-ENO;Laboratorio dei servizi enogastronomici - cucina;2-3;2-3;0;0;0;B-20
+PR-ENO;Laboratorio dei servizi enogastronomici - bar, sala e vendita;2-3;2-3;0;0;0;B-21
+PR-ENO;Laboratorio dei servizi di accoglienza turistica;2-3;2-3;0;0;0;B-19
+PR-ENO;Scienza e cultura dell'alimentazione;0;0;0-5;0-4;0-5;A-31
+PR-ENO;Laboratorio di enogastronomia - cucina;0;0;0-7;0-7;0-6;B-20
+PR-ENO;Laboratorio di enogastronomia - bar, sala e vendita;0;0;0-7;0-6;0-5;B-21
+PR-ENO;Laboratorio di accoglienza turistica;0;0;0-7;0-6;0-5;B-19
+PR-ENO;Laboratorio di arte bianca e pasticceria;0;0;0-7;0-5;0-5;B-20
+PR-ENO;Diritto e tecniche amministrative;0;0;3-4;3-4;3-4;A-45,A-46
+PR-ENO;Tecniche di comunicazione;0;0;0-2;0-2;0-2;A-18
+PR-ENO;Arte e territorio;0;0;0-3;0-3;0-3;A-54
+PR-ENO;Tecniche di organizzazione e gestione dei processi produttivi;0;0;0-2;0-2;0;A-42
+PR-CUL;Lingua e letteratura italiana;4;4;4;4;4;A-12
+PR-CUL;Lingua inglese;3;3;2;2;2;A-22
+PR-CUL;Matematica;4;4;3;3;3;A-26,A-27,A-47
+PR-CUL;Storia;1;1;2;2;2;A-12
+PR-CUL;Geografia;1;1;0;0;0;A-21,A-12
+PR-CUL;Diritto ed economia;2;2;0;0;0;A-46
+PR-CUL;Scienze motorie e sportive;2;2;2;2;2;A-48
+PR-CUL;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+PR-CUL;Scienze integrate;2;2;0;0;0;A-20,A-34,A-50
+PR-CUL;TIC;2;2;0;0;0;A-41,A-40,A-66
+PR-CUL;Tecniche e tecnologie della comunicazione visiva;3;3;0;0;0;A-07,A-61
+PR-CUL;Linguaggi fotografici e dell'audiovisivo;2;2;0;0;0;A-07,A-61
+PR-CUL;Laboratori tecnologici ed esercitazioni;5;5;3-5;3-5;3-5;B-22
+PR-CUL;Tecnologie della fotografia e degli audiovisivi;0;0;3;3;3;A-07,A-61
+PR-CUL;Progettazione e realizzazione del prodotto fotografico e audiovisivo;0;0;5-7;5-7;5-7;A-07,A-61
+PR-CUL;Storia delle arti visive;0;0;2;2;2;A-01,A-54
+PR-CUL;Linguaggi e tecniche della fotografia e dell'audiovisivo;0;0;2-3;2-3;2-3;A-07,A-61
+PR-SAN;Lingua e letteratura italiana;4;4;4;4;4;A-12
+PR-SAN;Lingua inglese;3;3;2;2;2;A-22
+PR-SAN;Matematica;4;4;3;3;3;A-26,A-27,A-47
+PR-SAN;Storia;1;1;2;2;2;A-12
+PR-SAN;Geografia;1;1;0;0;0;A-21,A-12
+PR-SAN;Diritto ed economia;2;2;0;0;0;A-46
+PR-SAN;Scienze motorie e sportive;2;2;2;2;2;A-48
+PR-SAN;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+PR-SAN;Seconda lingua comunitaria;2-3;2-3;2-3;2-3;2-3;A-22
+PR-SAN;TIC;2-3;2-3;0;0;0;A-41
+PR-SAN;Scienze integrate;2-3;2-3;0;0;0;A-20,A-34,A-50
+PR-SAN;Metodologie operative;3-5;3-5;3-4;2-3;2-3;B-23
+PR-SAN;Scienze umane e sociali;2-4;2-4;0;0;0;A-18
+PR-SAN;Igiene e cultura medico-sanitaria;0;0;4-5;4-5;4-5;A-15
+PR-SAN;Psicologia generale e applicata;0;0;3-5;3-5;3-5;A-18
+PR-SAN;Diritto, economia e tecnica amministrativa del settore socio-sanitario;0;0;3-4;4-5;4-5;A-45,A-46
+PR-ODO;Lingua e letteratura italiana;4;4;4;4;4;A-12
+PR-ODO;Lingua inglese;3;3;2;2;2;A-22
+PR-ODO;Matematica;4;4;3;3;3;A-26,A-27,A-47
+PR-ODO;Storia;1;1;2;2;2;A-12
+PR-ODO;Geografia;1;1;0;0;0;A-21,A-12
+PR-ODO;Diritto ed economia;2;2;0;0;0;A-46
+PR-ODO;Scienze motorie e sportive;2;2;2;2;2;A-48
+PR-ODO;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+PR-ODO;Scienze integrate;2-4;2-4;0;0;0;A-20,A-34,A-50
+PR-ODO;TIC;2;2;0;0;0;A-41
+PR-ODO;Anatomia, fisiologia e igiene;2-3;2-3;2-3;0;0;A-15
+PR-ODO;Rappresentazione e modellazione odontotecnica;2-3;2-3;4-5;4-5;0;A-16
+PR-ODO;Esercitazioni di laboratorio di odontotecnica;4-5;4-5;6-8;6-8;7-9;B-06
+PR-ODO;Gnatologia;0;0;0;2-3;2-3;A-15
+PR-ODO;Scienze dei materiali dentali;0;0;4-5;4-5;4-5;A-34
+PR-ODO;Diritto e legislazione socio-sanitaria;0;0;0;0;2;A-46
+PR-OTT;Lingua e letteratura italiana;4;4;4;4;4;A-12
+PR-OTT;Lingua inglese;3;3;2;2;2;A-22
+PR-OTT;Matematica;4;4;3;3;3;A-26,A-27,A-47
+PR-OTT;Storia;1;1;2;2;2;A-12
+PR-OTT;Geografia;1;1;0;0;0;A-21,A-12
+PR-OTT;Diritto ed economia;2;2;0;0;0;A-46
+PR-OTT;Scienze motorie e sportive;2;2;2;2;2;A-48
+PR-OTT;Religione cattolica o attività alternative;1;1;1;1;1;IRC
+PR-OTT;Scienze integrate;2-4;2-4;0;0;0;A-20,A-34,A-50
+PR-OTT;TIC;2;2;0;0;0;A-41
+PR-OTT;Discipline sanitarie;2-3;2-3;2-4;4-5;4-5;A-15
+PR-OTT;Ottica, ottica applicata;2-3;2-3;3-5;4-5;4-5;A-20
+PR-OTT;Esercitazioni di lenti oftalmiche;4-5;4-5;4-5;2;2;B-07
+PR-OTT;Esercitazioni di optometria;0;0;3-4;4-5;3-4;B-07
+PR-OTT;Esercitazioni di contattologia;0;0;2;2-3;2;B-07
+PR-OTT;Diritto e legislazione socio-sanitaria;0;0;0;0;2;A-46
+SM-30;Italiano;6;6;6;0;0;A-12
+SM-30;Storia;2;2;2;0;0;A-12
+SM-30;Geografia;2;2;2;0;0;A-12
+SM-30;Lingua inglese;3;3;3;0;0;A-22
+SM-30;Seconda lingua comunitaria;2;2;2;0;0;A-22
+SM-30;Matematica;4;4;4;0;0;A-28
+SM-30;Scienze;2;2;2;0;0;A-28
+SM-30;Tecnologia;2;2;2;0;0;A-60
+SM-30;Arte e immagine;2;2;2;0;0;A-01
+SM-30;Musica;2;2;2;0;0;A-30
+SM-30;Educazione fisica;2;2;2;0;0;A-48
+SM-30;Religione cattolica o attività alternative;1;1;1;0;0;IRC
+SM-TP;Italiano;10;10;10;0;0;A-12
+SM-TP;Storia;3;3;3;0;0;A-12
+SM-TP;Geografia;2;2;2;0;0;A-12
+SM-TP;Lingua inglese;3;3;3;0;0;A-22
+SM-TP;Seconda lingua comunitaria;2;2;2;0;0;A-22
+SM-TP;Matematica;6;6;6;0;0;A-28
+SM-TP;Scienze;3;3;3;0;0;A-28
+SM-TP;Tecnologia;2;2;2;0;0;A-60
+SM-TP;Arte e immagine;2;2;2;0;0;A-01
+SM-TP;Musica;2;2;2;0;0;A-30
+SM-TP;Educazione fisica;2;2;2;0;0;A-48
+SM-TP;Religione cattolica o attività alternative;1;1;1;0;0;IRC
+SM-MU;Italiano;6;6;6;0;0;A-12
+SM-MU;Storia;2;2;2;0;0;A-12
+SM-MU;Geografia;2;2;2;0;0;A-12
+SM-MU;Lingua inglese;3;3;3;0;0;A-22
+SM-MU;Seconda lingua comunitaria;2;2;2;0;0;A-22
+SM-MU;Matematica;4;4;4;0;0;A-28
+SM-MU;Scienze;2;2;2;0;0;A-28
+SM-MU;Tecnologia;2;2;2;0;0;A-60
+SM-MU;Arte e immagine;2;2;2;0;0;A-01
+SM-MU;Musica;2;2;2;0;0;A-30
+SM-MU;Educazione fisica;2;2;2;0;0;A-48
+SM-MU;Religione cattolica o attività alternative;1;1;1;0;0;IRC
+SM-MU;Strumento musicale;3;3;3;0;0;A-56
+SP;Italiano;?;?;?;?;?;EEEE
+SP;Lingua inglese;1;2;3;3;3;EEEE
+SP;Storia;?;?;?;?;?;EEEE
+SP;Geografia;?;?;?;?;?;EEEE
+SP;Matematica;?;?;?;?;?;EEEE
+SP;Scienze;?;?;?;?;?;EEEE
+SP;Tecnologia;?;?;?;?;?;EEEE
+SP;Musica;?;?;?;?;?;EEEE
+SP;Arte e immagine;?;?;?;?;?;EEEE
+SP;Educazione fisica;?;?;?;2;2;EEEE,A-48
+SP;Religione cattolica o attività alternative;2;2;2;2;2;IRC

@@ -1,0 +1,4 @@
+<x-famiglia :alunno="$alunno" :classe="$classe" :sezione="$sezione" :sezioni="$sezioni">
+    @forelse ($note as $n)<x-scheda :titolo="etichetta('tipi_nota', $n->tipo).' del '.$n->data->format('d/m/Y')"><p class="testo-libero">{{ $n->testo }}</p>@if ($n->provvedimento)<p><strong>Provvedimento:</strong> {{ $n->provvedimento }}</p>@endif<small class="text-secondary">{{ $n->autore->nominativo }}{{ $n->alunno_id ? '' : ($n->gruppo ? ' - nota al gruppo '.$n->gruppo->nome : ' - nota a tutta la classe') }}</small></x-scheda>@empty<p>Nessuna nota.</p>@endforelse
+    @if ($osservazioni->isNotEmpty())<h2 class="h4 mt-4">Osservazioni dei docenti</h2>@foreach ($osservazioni as $o)<x-scheda :titolo="'Osservazione del '.$o->data->format('d/m/Y')"><p class="testo-libero">{{ $o->testo }}</p><small class="text-secondary">{{ $o->autore->nominativo }}</small></x-scheda>@endforeach @endif
+</x-famiglia>

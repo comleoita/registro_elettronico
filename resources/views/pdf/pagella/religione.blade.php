@@ -1,0 +1,4 @@
+<p class="c g" style="margin-top:14pt">NOTA PER LA VALUTAZIONE<br>{{ mb_strtoupper($religione->nome) }}</p><p class="c">({{ $religione->tipo === 'irc' ? 'Art. 309 del D.Lgs. 16/04/1994, n. 297; ' : ($secondo ? '' : 'Art. 2, c. 7, del D.Lgs. 13/04/2017, n. 62; ') }}classe {{ $classe->nome }}{{ $indirizzo ? ' - '.$indirizzo : '' }})</p>
+<table class="m" style="margin-top:12pt"><tr><th class="c">PERIODO</th><th class="c">GIUDIZIO</th><th class="c">ORE DI ASSENZA</th></tr>
+@foreach ($scrutini as $s)@php($v = $pagella->voto($s, $a, $religione->id))<tr><td>{{ $s->periodo->nome }}</td><td class="c g">{{ $v?->non_classificato ? 'NON CLASSIFICATO' : mb_strtoupper(\App\Support\Valutazione::finale($v?->definitivo, $ordine, 'irc')) }}</td><td class="c">{{ $v?->ore_assenza }}</td></tr>@endforeach</table>
+@include('pdf.pagella.firme')

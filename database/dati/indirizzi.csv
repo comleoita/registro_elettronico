@@ -1,0 +1,75 @@
+codice;nome;ordine;gruppo;coorte_da;coorte_a;autonomia;compresenza;ore;da_verificare;fonte
+LI-ART-FIG;Liceo artistico - arti figurative;secondo_grado;Licei;;;;;34 34 35 35 35;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-ART-ARC;Liceo artistico - architettura e ambiente;secondo_grado;Licei;;;;;34 34 35 35 35;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-ART-AUD;Liceo artistico - audiovisivo e multimediale;secondo_grado;Licei;;;;;34 34 35 35 35;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-ART-DES;Liceo artistico - design;secondo_grado;Licei;;;;;34 34 35 35 35;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-ART-GRA;Liceo artistico - grafica;secondo_grado;Licei;;;;;34 34 35 35 35;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-ART-SCE;Liceo artistico - scenografia;secondo_grado;Licei;;;;;34 34 35 35 35;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-CLA;Liceo classico;secondo_grado;Licei;;;;;27 27 31 31 31;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-LIN;Liceo linguistico;secondo_grado;Licei;;;;B-02;27 27 30 30 30;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-MUS;Liceo musicale e coreutico - sezione musicale;secondo_grado;Licei;;;;;32 32 32 32 32;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-COR;Liceo musicale e coreutico - sezione coreutica;secondo_grado;Licei;;;;;32 32 32 32 32;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-SCI;Liceo scientifico;secondo_grado;Licei;;;;;27 27 30 30 30;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-SCA;Liceo scientifico - opzione scienze applicate;secondo_grado;Licei;;;;;27 27 30 30 30;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-SPO;Liceo scientifico - sezione a indirizzo sportivo;secondo_grado;Licei;;;;;27 27 30 30 30;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-SUM;Liceo delle scienze umane;secondo_grado;Licei;;;;;27 27 30 30 30;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-LES;Liceo delle scienze umane - opzione economico-sociale;secondo_grado;Licei;;;;;27 27 30 30 30;;D.P.R. 89/2010, D.M. 259/2017 all. E, D.M. 255/2023
+LI-MII;Liceo del made in Italy;secondo_grado;Licei;2024;;;;27 27 30 30 30;;D.P.R. 222/2024
+TE-AFM;Amministrazione, finanza e marketing;secondo_grado;Istituti tecnici, settore economico;;2025;;B-16,B-02;32 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TE-RIM;AFM - articolazione relazioni internazionali per il marketing;secondo_grado;Istituti tecnici, settore economico;;2025;;B-16,B-02;32 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TE-SIA;AFM - articolazione sistemi informativi aziendali;secondo_grado;Istituti tecnici, settore economico;;2025;;B-16,B-02;32 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TE-TUR;Turismo;secondo_grado;Istituti tecnici, settore economico;;2025;;B-16,B-02;32 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-MEC;Meccanica, meccatronica ed energia - meccanica e meccatronica;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-ENE;Meccanica, meccatronica ed energia - energia;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-TCM;Trasporti e logistica - costruzione del mezzo;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-05,B-10,B-15,B-25;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-TCO;Trasporti e logistica - conduzione del mezzo;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-05,B-09,B-15,B-24;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-TCA;Trasporti e logistica - conduzione del mezzo, apparati e impianti marittimi;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-05,B-09,B-15,B-24;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-TLO;Trasporti e logistica - logistica;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-05,B-09,B-10,B-15,B-24,B-25;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-ELN;Elettronica ed elettrotecnica - elettronica;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-15;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-ELT;Elettronica ed elettrotecnica - elettrotecnica;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-15;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-AUT;Elettronica ed elettrotecnica - automazione;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-15;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-INF;Informatica e telecomunicazioni - informatica;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-15;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-TLC;Informatica e telecomunicazioni - telecomunicazioni;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-15;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-GRA;Grafica e comunicazione;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-22;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-CHI;Chimica, materiali e biotecnologie - chimica e materiali;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-BAM;Chimica, materiali e biotecnologie - biotecnologie ambientali;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-BSA;Chimica, materiali e biotecnologie - biotecnologie sanitarie;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-MOD;Sistema moda - tessile, abbigliamento e moda;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-13,B-18;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-CAL;Sistema moda - calzature e moda;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-13,B-18;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-APT;Agraria, agroalimentare e agroindustria - produzioni e trasformazioni;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-11;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-AGE;Agraria, agroalimentare e agroindustria - gestione dell'ambiente e del territorio;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-11;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-AVE;Agraria, agroalimentare e agroindustria - viticoltura ed enologia;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-11;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-CAT;Costruzioni, ambiente e territorio;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-14;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+TT-GEO;Costruzioni, ambiente e territorio - geotecnico;secondo_grado;Istituti tecnici, settore tecnologico;;2025;;B-03,B-12,B-16,B-17,B-14;33 32 32 32 32;;D.P.R. 88/2010, D.M. 259/2017 all. D, D.M. 255/2023
+NE-AFM;Amministrazione, finanza e marketing (nuovo ordinamento);secondo_grado;Istituti tecnici, settore economico;2026;;2 2 3 3 7;B-02,B-16;32 32 32 32 30;;D.M. 29/2026 e D.M. 71/2026
+NE-RIM;AFM - relazioni internazionali per il marketing (nuovo ordinamento);secondo_grado;Istituti tecnici, settore economico;2026;;2 2 3 3 7;B-02,B-16;32 32 32 32 30;;D.M. 29/2026 e D.M. 71/2026
+NE-SIA;AFM - sistemi informativi aziendali (nuovo ordinamento);secondo_grado;Istituti tecnici, settore economico;2026;;2 2 3 3 7;B-02,B-16;32 32 32 32 30;3 5;D.M. 29/2026 e D.M. 71/2026
+NE-TUR;Turismo, beni culturali e ambientali (nuovo ordinamento);secondo_grado;Istituti tecnici, settore economico;2026;;2 2 3 3 7;B-02,B-16;32 32 32 32 30;;D.M. 29/2026 e D.M. 71/2026
+NT-APT;Agraria - produzioni e tecnologie agroalimentari per il made in Italy (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17,B-11;32 32 32 32 30;4 5;D.M. 29/2026 e D.M. 71/2026
+NT-AGE;Agraria - scienze agrarie e ambientali (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17,B-11;32 32 32 32 30;;D.M. 29/2026 e D.M. 71/2026
+NT-AVE;Agraria - viticoltura ed enologia (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17,B-11;32 32 32 32 30;3 4 5;D.M. 29/2026 e D.M. 71/2026
+NT-CHI;Chimica, materiali e biotecnologie - chimica e materiali (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17;32 32 32 32 30;;D.M. 29/2026 e D.M. 71/2026
+NT-BAM;Chimica, materiali e biotecnologie - biotecnologie ambientali (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17;32 32 32 32 30;;D.M. 29/2026 e D.M. 71/2026
+NT-BSA;Chimica, materiali e biotecnologie - biotecnologie sanitarie (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17;32 32 32 32 30;3 4 5;D.M. 29/2026 e D.M. 71/2026
+NT-CAT;Costruzioni, ambiente e territorio (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17,B-14;32 32 32 32 30;;D.M. 29/2026 e D.M. 71/2026
+NT-ELE;Elettronica ed elettrotecnica (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17,B-15;32 32 32 32 30;;D.M. 29/2026 e D.M. 71/2026
+NT-GRA;Grafica e comunicazione (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17,B-22;32 32 32 32 30;1 2;D.M. 29/2026 e D.M. 71/2026
+NT-INF;Informatica e telecomunicazioni - informatica (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17,B-15;32 32 32 32 30;;D.M. 29/2026 e D.M. 71/2026
+NT-TLC;Informatica e telecomunicazioni - telecomunicazioni (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17,B-15;32 32 32 32 30;;D.M. 29/2026 e D.M. 71/2026
+NT-MEC;Meccanica, meccatronica ed energia (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17;32 32 32 32 30;1 2 3 4;D.M. 29/2026 e D.M. 71/2026
+NT-MOD;Sistema moda - progettazione e processi produttivi per il tessile e la moda (nuovo ordinamento);secondo_grado;Istituti tecnici, settore tecnologico;2026;;2 2 3 3 7;B-03,B-12,B-16,B-17,B-13,B-18;32 32 32 32 30;2;D.M. 29/2026 e D.M. 71/2026
+PR-AGR;Agricoltura, sviluppo rurale, valorizzazione dei prodotti del territorio e gestione delle risorse forestali e montane;secondo_grado;Istituti professionali;;;;B-03,B-11,B-12,B-16;32 32 32 32 32;;D.I. 92/2018 all. 3, D.M. 33/2020, D.M. 255/2023
+PR-PES;Pesca commerciale e produzioni ittiche;secondo_grado;Istituti professionali;;;;B-03,B-11,B-12,B-16,B-17,B-24;32 32 32 32 32;;D.I. 92/2018 all. 3, D.M. 33/2020, D.M. 255/2023
+PR-IAM;Industria e artigianato per il made in Italy;secondo_grado;Istituti professionali;;;;B-03,B-16,B-04,B-08,B-12,B-14,B-15,B-17,B-18,B-22,B-24,B-25,B-26,B-27,B-28;32 32 32 32 32;;D.I. 92/2018 all. 3, D.M. 33/2020, D.M. 255/2023
+PR-MAT;Manutenzione e assistenza tecnica;secondo_grado;Istituti professionali;;;;B-03,B-12,B-15,B-16,B-17;32 32 32 32 32;;D.I. 92/2018 all. 3, D.M. 33/2020, D.M. 255/2023
+PR-ACQ;Gestione delle acque e risanamento ambientale;secondo_grado;Istituti professionali;;;;B-03,B-11,B-12,B-15,B-16,B-17;32 32 32 32 32;;D.I. 92/2018 all. 3, D.M. 33/2020, D.M. 255/2023
+PR-COM;Servizi commerciali;secondo_grado;Istituti professionali;;;;B-03,B-12,B-16,B-22,A-66;32 32 32 32 32;;D.I. 92/2018 all. 3, D.M. 33/2020, D.M. 255/2023
+PR-ENO;Enogastronomia e ospitalità alberghiera;secondo_grado;Istituti professionali;;;;B-03,B-12,B-16,B-19,B-20,B-21;32 32 32 32 32;;D.I. 92/2018 all. 3, D.M. 33/2020, D.M. 255/2023
+PR-CUL;Servizi culturali e dello spettacolo;secondo_grado;Istituti professionali;;;;B-03,B-12,B-16,B-22;32 32 32 32 32;;D.I. 92/2018 all. 3, D.M. 33/2020, D.M. 255/2023
+PR-SAN;Servizi per la sanità e l'assistenza sociale;secondo_grado;Istituti professionali;;;;B-03,B-12,B-16,B-23;32 32 32 32 32;;D.I. 92/2018 all. 3, D.M. 33/2020, D.M. 255/2023
+PR-ODO;Arti ausiliarie delle professioni sanitarie: odontotecnico;secondo_grado;Istituti professionali;;;;B-03,B-06,B-12,B-16;32 32 32 32 32;;D.I. 92/2018 all. 3, D.M. 33/2020, D.M. 255/2023
+PR-OTT;Arti ausiliarie delle professioni sanitarie: ottico;secondo_grado;Istituti professionali;;;;B-03,B-07,B-12,B-16;32 32 32 32 32;;D.I. 92/2018 all. 3, D.M. 33/2020, D.M. 255/2023
+SM-30;Scuola secondaria di primo grado - 30 ore;primo_grado;Primo ciclo;;;;;30 30 30;;D.P.R. 89/2009, D.M. 259/2017 all. B, D.M. 255/2023
+SM-TP;Scuola secondaria di primo grado - tempo prolungato;primo_grado;Primo ciclo;;;;;38 38 38;;D.P.R. 89/2009, D.M. 259/2017 all. B, D.M. 255/2023
+SM-MU;Scuola secondaria di primo grado - indirizzo musicale;primo_grado;Primo ciclo;;;;;33 33 33;;D.P.R. 89/2009, D.M. 259/2017 all. B, D.M. 255/2023, D.I. 176/2022
+SP;Scuola primaria;primaria;Primo ciclo;;;;;27 27 27 29 29;;D.P.R. 89/2009, L. 234/2021

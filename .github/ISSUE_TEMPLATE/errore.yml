@@ -1,0 +1,31 @@
+name: Errore
+description: Qualcosa non funziona come dovrebbe
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Non inserire dati di persone vere**, nemmeno nelle schermate. Per i problemi di sicurezza usa la segnalazione privata."
+  - type: textarea
+    id: passi
+    attributes:
+      label: Come si ripete
+      description: Ruolo usato, pagina aperta e passi fatti.
+    validations:
+      required: true
+  - type: textarea
+    id: atteso
+    attributes:
+      label: Che cosa ti aspettavi e che cosa succede
+    validations:
+      required: true
+  - type: input
+    id: versione
+    attributes:
+      label: Versione o commit, PHP e database
+  - type: checkboxes
+    id: conferma
+    attributes:
+      label: Conferma
+      options:
+        - label: Non ho inserito dati personali reali.
+          required: true

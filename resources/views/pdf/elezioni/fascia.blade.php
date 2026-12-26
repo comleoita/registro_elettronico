@@ -1,0 +1,1 @@
+<tr><td class="fascia" colspan="2">{{ $c->componente_nome }} <small>- {{ $c->seggi === 1 ? 'un posto' : "{$c->seggi} posti" }}, {{ $c->preferenze === 1 ? 'una preferenza' : "{$c->preferenze} preferenze" }}</small></td></tr>

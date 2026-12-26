@@ -1,0 +1,1 @@
+<button type="button" class="btn btn-link btn-xs non-stampare" data-modale="#modale-osservazione" data-dati="{{ json_encode(['titolo' => 'Osservazione: '.$alunno->nominativo, 'campi' => ['alunno_id' => $alunno->id, 'visibile_famiglia' => false]]) }}" aria-label="Aggiungi un'osservazione su {{ $alunno->nominativo }}">+ Osservazione</button>

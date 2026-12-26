@@ -1,0 +1,6 @@
+<x-layout titolo="Argomenti del sito" :percorso="['Sito web' => route('gestione-sito.index')]">
+    @include('sito.gestione.nav')
+    <p>Gli argomenti nascono scrivendoli nei contenuti. Qui scegli i tre che compaiono in alto a destra, accanto al menu.</p>
+    <x-tabella :colonne="['Argomento', 'Contenuti', 'Accanto al menu', '']" vuoto="Nessun argomento.">@foreach ($argomenti as $a)<tr><td><a href="{{ $a->url }}">{{ $a->nome }}</a></td><td>{{ $a->contenuti_count }}</td><td>{{ $a->nel_menu ? 'Sì' : 'No' }}</td><td class="text-end"><button type="button" class="btn btn-outline-primary btn-xs" data-modale="#modifica-argomento" data-dati="{{ json_encode(['azione' => route('gestione-sito.argomenti.aggiorna', $a), 'campi' => $a->only(['nome', 'nel_menu'])]) }}">Modifica</button> <x-azione :url="route('gestione-sito.argomenti.elimina', $a)" metodo="delete" conferma="Eliminare l'argomento? I contenuti restano." classe="btn btn-outline-danger btn-xs">Elimina</x-azione></td></tr>@endforeach</x-tabella>
+    <x-modale id="modifica-argomento" titolo="Modifica argomento" azione="#" metodo="put"><x-campo nome="nome" etichetta="Nome" col="col-12" maxlength="60" required /><x-spunta nome="nel_menu" etichetta="Mostra accanto al menu" col="col-12" /></x-modale>
+</x-layout>

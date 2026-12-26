@@ -1,0 +1,6 @@
+<x-layout titolo="Documenti delle riunioni" :percorso="['Riunioni' => route('riunioni.index')]">
+    <form class="row align-items-end"><x-scelta nome="tipo" etichetta="Tipo" :opzioni="['verbale' => 'Verbali', 'convocazione' => 'Convocazioni', 'delibera' => 'Delibere', 'allegato' => 'Altri allegati']" :valore="request('tipo')" vuoto="Tutti" col="col-md-3" data-invia /><x-campo nome="q" etichetta="Titolo della riunione" :valore="request('q')" col="col-md-3" /><x-campo nome="dal" etichetta="Dal" tipo="date" :valore="request('dal')" col="col-6 col-md-2" /><x-campo nome="al" etichetta="Al" tipo="date" :valore="request('al')" col="col-6 col-md-2" /><div class="col-md-2 mb-5"><button class="btn btn-primary btn-sm">Cerca</button></div></form>
+    <x-tabella :colonne="['Data', 'Documento', 'Riunione', 'Firme', '']" vuoto="Nessun documento.">
+        @foreach ($documenti as $d)<tr><td>@giorno($d->riunione->data)</td><td>{{ $d->nome }}</td><td><a href="{{ route('riunioni.show', $d->riunione) }}">{{ $d->riunione->titolo }}</a></td><td>{{ $d->firme ?? '-' }}</td><td><a href="{{ $d->url }}">Scarica<span class="visually-hidden"> {{ $d->nome }}</span></a></td></tr>@endforeach
+    </x-tabella>{{ $documenti->links('pagine') }}
+</x-layout>

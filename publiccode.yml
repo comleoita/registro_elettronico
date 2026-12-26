@@ -1,0 +1,69 @@
+publiccodeYmlVersion: "0"
+
+name: Registro elettronico
+url: "https://github.com/comleoita/registro_elettronico.git"
+landingURL: "https://github.com/comleoita/registro_elettronico"
+softwareVersion: "0.1.0-beta"
+releaseDate: "2026-12-27"
+
+platforms:
+  - web
+
+categories:
+  - learning-management-system
+  - document-management
+  - time-management
+  - website-builder
+
+developmentStatus: beta
+softwareType: "standalone/web"
+
+intendedAudience:
+  scope:
+    - education
+  countries:
+    - IT
+
+description:
+  it:
+    localisedName: Registro elettronico
+    shortDescription: Registro elettronico libero per le scuole italiane, con scrutini, orario, protocollo e sito.
+    longDescription: |
+      Registro elettronico open source per le scuole italiane, dalla primaria alla
+      secondaria di secondo grado. Riunisce in un solo programma il registro di classe,
+      i voti, gli scrutini con pagelle, l'orario generato in automatico, le sostituzioni,
+      le circolari, i moduli per le famiglie, le riunioni e le elezioni degli organi
+      collegiali, il protocollo con i fascicoli e il sito della scuola.
+
+      Ogni ruolo (dirigente, vicedirigenti, segreteria, docenti, coordinatori, studenti
+      e genitori) vede solo ciò che gli spetta. L'interfaccia usa Bootstrap Italia.
+
+      È una versione beta, da valutare con dati inventati. Non è un prodotto del
+      Ministero dell'Istruzione e del Merito e non ha certificazioni: prima dell'uso
+      reale la scuola deve verificare norme, sicurezza e protezione dei dati.
+    documentation: "https://github.com/comleoita/registro_elettronico#readme"
+    features:
+      - Registro di classe con presenze, firme, argomenti e note
+      - Voti, scrutini, pagelle e certificazione delle competenze
+      - Generazione automatica dell'orario e sostituzioni dei docenti
+      - Circolari, moduli, autorizzazioni e consultazioni
+      - Protocollo, fascicoli, albo online e amministrazione trasparente
+      - Sito della scuola e minisiti tematici
+      - Accesso con SPID, CIE, Google e codice temporaneo
+    screenshots:
+      - .github/schermate/registro.jpg
+      - .github/schermate/voti.jpg
+      - .github/schermate/sito.jpg
+
+legal:
+  license: AGPL-3.0-or-later
+
+maintenance:
+  type: "community"
+  contacts:
+    - name: comleoita
+
+localisation:
+  localisationReady: false
+  availableLanguages:
+    - it

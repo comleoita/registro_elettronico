@@ -1,0 +1,9 @@
+<x-layout titolo="Avvisi in evidenza" :percorso="['Sito web' => route('gestione-sito.index')]">
+    <x-slot:azioni><button class="btn btn-primary btn-sm" type="button" data-modale="#nuovo-avviso">Nuovo avviso</button></x-slot:azioni>
+    @include('sito.gestione.nav')
+    <p>Una riga colorata in cima alla home, per chiusure e urgenze. Alla scadenza sparisce da sola.</p>
+    <x-tabella :colonne="['Avviso', 'Periodo', 'Aspetto', '']" vuoto="Nessun avviso.">@foreach ($avvisi as $a)<tr><td>{{ $a->testo }}</td><td>{{ $a->dal ? 'dal '.$a->dal->format('d/m/Y') : 'da subito' }}, {{ $a->al ? 'fino al '.$a->al->format('d/m/Y') : 'senza scadenza' }}</td><td>{{ config('sito.colori_avviso')[$a->colore] }}</td><td class="text-end"><button type="button" class="btn btn-outline-primary btn-xs" data-modale="#modifica-avviso" data-dati="{{ json_encode(['azione' => route('gestione-sito.avvisi.aggiorna', $a), 'campi' => ['testo' => $a->testo, 'colore' => $a->colore, 'url' => $a->url, 'dal' => $a->dal?->format('Y-m-d'), 'al' => $a->al?->format('Y-m-d')]]) }}">Modifica</button> <x-azione :url="route('gestione-sito.avvisi.elimina', $a)" metodo="delete" conferma="Eliminare l'avviso?" classe="btn btn-outline-danger btn-xs">Elimina</x-azione></td></tr>@endforeach</x-tabella>
+    @foreach (['nuovo-avviso' => ['Nuovo avviso', 'post', route('gestione-sito.avvisi.crea')], 'modifica-avviso' => ['Modifica avviso', 'put', '#']] as $id => [$n, $m, $url])
+        <x-modale :id="$id" :titolo="$n" :azione="$url" :metodo="$m"><x-area nome="testo" etichetta="Testo" righe="2" maxlength="300" required /><x-scelta nome="colore" etichetta="Aspetto" :opzioni="config('sito.colori_avviso')" col="col-12" /><x-campo nome="url" etichetta="Collegamento" col="col-12" placeholder="https://" /><x-campo nome="dal" etichetta="Dal" tipo="date" /><x-campo nome="al" etichetta="Fino al" tipo="date" /></x-modale>
+    @endforeach
+</x-layout>

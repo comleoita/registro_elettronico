@@ -1,0 +1,3 @@
+<x-campo nome="nome" etichetta="Nome breve" :valore="$g?->nome" maxlength="40" col="col-md-4" required aiuto="Ad esempio Informatica." />
+<x-scelta nome="indirizzo_id" etichetta="Indirizzo di studio" :opzioni="$indirizzi" :valore="$g?->indirizzo_id" vuoto="Scegli" col="col-md-8" required />
+<x-campo nome="indirizzo" etichetta="Denominazione nelle stampe" :valore="$g?->indirizzo" col="col-md-8" aiuto="Facoltativa." /><x-campo nome="ore_settimanali" etichetta="Ore settimanali" tipo="number" min="20" max="45" :valore="$g?->ore_settimanali" col="col-md-4" aiuto="Vuoto: quelle del quadro orario." />

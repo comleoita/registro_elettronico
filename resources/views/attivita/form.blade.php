@@ -1,0 +1,10 @@
+<x-layout :titolo="$attivita->exists ? 'Modifica attività' : 'Nuova attività'" :percorso="['Attività' => route('attivita.index')]">
+    <form method="post" action="{{ $attivita->exists ? route('attivita.update', $attivita) : route('attivita.store') }}">@csrf @if ($attivita->exists) @method('put') @endif<x-scheda><div class="row">
+        <x-campo nome="titolo" etichetta="Titolo" :valore="$attivita->titolo" maxlength="150" col="col-md-8" required /><x-campo nome="categoria" etichetta="Categoria" :valore="$attivita->categoria" maxlength="60" col="col-md-4" aiuto="Ad esempio teatro, sport, lingue." />
+        @can('gestione')<x-scelta nome="referente_id" etichetta="Docente referente" :opzioni="$docenti" :valore="$attivita->referente_id" vuoto="Scegli" required />@endcan
+        <x-scelta nome="docenti[]" etichetta="Altri docenti del corso" :opzioni="$docenti" :valore="$attivita->exists ? $attivita->docenti->pluck('id')->all() : []" multiple size="6" />
+        <x-campo nome="dal" etichetta="Dal" tipo="date" :valore="$attivita->dal" col="col-md-3" required /><x-campo nome="al" etichetta="Al" tipo="date" :valore="$attivita->al" col="col-md-3" required /><x-campo nome="ore_previste" etichetta="Ore previste" tipo="number" min="1" :valore="$attivita->ore_previste" col="col-md-3" /><x-campo nome="soglia" etichetta="Frequenza minima (%)" tipo="number" min="0" max="100" :valore="$attivita->soglia" col="col-md-3" required aiuto="Per ricevere l'attestato." />
+        <x-campo nome="luogo" etichetta="Luogo" :valore="$attivita->luogo" maxlength="120" aiuto="Se diverso dalle aule della scuola." /><x-area nome="descrizione" etichetta="Descrizione" :valore="$attivita->descrizione" righe="6" data-editor="breve" />
+        @if (app(\App\Services\Sito::class)->attivo())<x-spunta nome="sul_sito" etichetta="Mostra sul sito della scuola, tra i progetti (titolo, periodo, luogo e descrizione: mai i nomi degli iscritti)" :valore="old('sul_sito', $attivita->sul_sito)" col="col-12 mb-4" />@endif
+    </div><button class="btn btn-primary">Salva</button></x-scheda></form>
+</x-layout>

@@ -1,0 +1,1 @@
+<div class="sito-galleria" @isset($colonne) style="--colonne: {{ (int) $colonne }}" @endisset>@foreach ($foto as $f)<figure><a href="{{ $f->indirizzo }}" data-ingrandisci><img src="{{ $f->indirizzo }}" alt="{{ $f->descrizione }}" loading="lazy"></a>@if ($f->descrizione)<figcaption>{{ $f->descrizione }}</figcaption>@endif</figure>@endforeach</div>

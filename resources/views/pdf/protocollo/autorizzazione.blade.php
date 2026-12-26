@@ -1,0 +1,4 @@
+<x-pdf :titolo="$a->titolo">@include('pdf.testata')<h1>{{ \App\Models\Autorizzazione::TIPI[$a->tipo] }}: {{ $a->titolo }}</h1>
+<table class="dati"><tr><th style="width:32%">Quando</th><td>{{ $a->periodo }}{{ $a->orario ? ', '.$a->orario : '' }}</td></tr>@if ($classi->isNotEmpty())<tr><th>Classi</th><td>{{ $classi->map->nome->join(', ') }}</td></tr>@endif<tr><th>Studenti coinvolti</th><td>{{ $a->alunni()->count() }}</td></tr>@if ($a->accompagnatori->isNotEmpty())<tr><th>Accompagnatori</th><td>{{ $a->accompagnatori->map->nominativo->join(', ') }}</td></tr>@endif<tr><th>Risposta delle famiglie entro il</th><td>{{ $a->scadenza->format('d/m/Y') }}</td></tr></table>
+<h2>Testo inviato alle famiglie</h2><div class="testo">{!! $a->testoPer() !!}</div>
+<p class="nota">Pubblicata sul registro elettronico il {{ $a->pubblicata_il?->format('d/m/Y H:i') }} da {{ $a->autore?->nominativo }}.</p></x-pdf>

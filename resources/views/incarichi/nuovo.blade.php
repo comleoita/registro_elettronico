@@ -1,0 +1,16 @@
+<x-layout titolo="Nuovo incarico" :percorso="['Incarichi e rappresentanti' => route('incarichi.index')]">
+    <form class="row align-items-end"><x-scelta nome="tipo" etichetta="Incarico" :opzioni="$tipi" :valore="$tipo" vuoto="Scegli" col="col-md-4" data-invia />
+        @if ($diClasse)<x-scelta nome="classe" etichetta="Classe" :opzioni="$classi->mapWithKeys(fn ($c) => [$c->id => $c->nome_completo])" :valore="$classe?->id" vuoto="Scegli" col="col-md-4" data-invia />@endif
+        @if ($tipo)<x-campo nome="q" etichetta="Cerca per nome" :valore="$q" col="col-md-2" />@endif<div class="col-md-2 mb-4"><button class="btn btn-outline-primary btn-sm">{{ $tipo ? 'Cerca' : 'Avanti' }}</button></div></form>
+    @if ($persone !== null)
+        <form method="post" action="{{ route('incarichi.store') }}">@csrf<input type="hidden" name="tipo" value="{{ $tipo }}">@if ($classe)<input type="hidden" name="classe_id" value="{{ $classe->id }}">@endif
+            <x-scheda titolo="Persone">
+                @if ($tipo === 'responsabile_bes')<p>Potrà vedere e gestire PEI, PDP e gli altri documenti nel fascicolo di tutti gli studenti. Non riceve altri permessi.</p>@endif
+                @if ($persone->isEmpty())<p class="mb-0">Nessuna persona trovata. Servono un'utenza attiva e il ruolo adatto{{ $classe ? ', con iscrizione in questa classe' : '' }}.</p>@else
+                <fieldset class="scelta-alunni mb-4"><legend class="visually-hidden">Persone</legend>@foreach ($persone->take(60) as $p)<label><input type="checkbox" name="persone[]" value="{{ $p->id }}" @checked(in_array($p->id, (array) old('persone', [])))> {{ $p->nominativo }}@if ($p->alunno?->classe && ! $classe) <small class="text-secondary">{{ $p->alunno->classe->nome }}</small>@endif @if (count(\App\Models\Incarico::TIPI[$tipo][1]) > 1) <small class="text-secondary">{{ $p->ruolo->etichetta() }}</small>@endif</label>@endforeach</fieldset>
+                @if ($persone->count() > 60)<p class="small text-secondary">Sono mostrate le prime 60 persone: cerca per nome per trovare le altre.</p>@endif
+                <div class="row"><x-campo nome="dal" etichetta="Dal" tipo="date" :valore="today()" col="col-md-3" required /><x-campo nome="al" etichetta="Al" tipo="date" col="col-md-3" :aiuto="\App\Models\Incarico::TIPI[$tipo][3] ? 'Vuoto: finché non lo chiudi.' : 'Vuoto: per tutto l\'anno scolastico.'" /><x-campo nome="note" etichetta="Note" maxlength="200" /></div>
+                <button class="btn btn-primary btn-sm">Assegna l'incarico</button>@endif
+            </x-scheda></form>
+    @endif
+</x-layout>

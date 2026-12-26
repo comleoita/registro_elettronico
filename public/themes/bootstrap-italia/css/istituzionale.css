@@ -1,0 +1,79 @@
+/* Tema istituzionale: una sola barra, pagine ariose, moduli e tabelle facili da leggere. */
+.istituzionale { --blu: #06c; --blu-scuro: #003366; --velo: #f2f6fa; background: #fff; font-size: 1rem; }
+.istituzionale main { padding-top: 2rem !important; padding-bottom: 4rem !important; }
+
+/* Barra */
+.testa { position: sticky; top: 0; z-index: 1020; background: var(--blu); color: #fff; box-shadow: 0 2px 8px rgba(0, 32, 77, .18); }
+.testa-riga { display: flex; align-items: center; gap: .5rem; min-height: 4.25rem; }
+.testa-scuola { display: flex; align-items: center; gap: .75rem; min-width: 0; color: #fff !important; text-decoration: none; }
+.testa-scuola .icon { width: 2.25rem; height: 2.25rem; flex: none; }
+.testa-scuola span { min-width: 0; line-height: 1.2; }
+.testa-scuola strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 17rem; font-size: 1rem; }
+.testa-scuola small { font-size: .8rem; }
+.testa-menu { flex: 1; } .testa-menu > ul { display: flex; justify-content: center; list-style: none; margin: 0; padding: 0; }
+.testa-voce { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; padding: .4rem .85rem; border: 0; border-radius: 4px; background: none; color: #fff !important; font-size: 1.05rem; line-height: 1.2; text-decoration: none; white-space: nowrap; }
+.testa-voce:hover, .testa-voce[aria-expanded="true"] { background: rgba(0, 0, 0, .18); }
+.testa-voce.attiva { font-weight: 700; box-shadow: inset 0 -3px #fff; border-radius: 4px 4px 0 0; }
+.testa-voce[aria-expanded="true"] .icon-xs { transform: rotate(180deg); }
+.testa-strumenti { display: flex; align-items: center; margin-left: auto; }
+.testa .dropdown-menu { animation: none !important; opacity: 1; background: #fff; border: 0; border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 32, 77, .22); padding: .5rem 0; margin-top: .5rem; } .testa .dropdown-menu::before { display: none; }
+.testa-colonne { display: flex; padding: .25rem .5rem; } .testa-colonne > div { min-width: 13rem; } .testa-colonne > div + div { border-left: 1px solid #dfe5ec; }
+.testa-colonne ul { list-style: none; margin: 0; padding: 0; } .testa-colonne h2 { margin: .5rem 1rem .25rem; font-size: .85rem; font-weight: 700; color: #455a70; }
+.testa-colonne a { display: block; padding: .55rem 1rem; color: var(--blu); font-weight: 600; text-decoration: none; white-space: nowrap; border-radius: 4px; } .testa-colonne a:hover { background: var(--velo); text-decoration: underline; } .testa-colonne a[aria-current] { background: var(--velo); color: var(--blu-scuro); }
+.testa-apri { display: none; }
+.istituzionale .it-footer { background: var(--blu-scuro); }
+
+/* Titoli e azioni */
+.istituzionale main h1 { font-size: 2.25rem; font-weight: 700; color: var(--blu-scuro); letter-spacing: -.01em; }
+.istituzionale main h2 { color: var(--blu-scuro); } .istituzionale main .lead { font-size: 1.2rem; color: #455a70; }
+.istituzionale main .btn { border-radius: 4px; } .istituzionale main .btn-sm { padding: .65rem 1.1rem; font-size: 1rem; }
+.istituzionale .breadcrumb-container { font-size: .9rem; margin-bottom: .25rem; }
+
+/* Scorciatoie della pagina iniziale */
+.scorciatoie { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; list-style: none; margin: 0 0 2.5rem; padding: 0; }
+.scorciatoie a { display: grid; grid-template-columns: 2.5rem 1fr; column-gap: 1rem; align-content: center; height: 100%; padding: 1.15rem 1.25rem; border-radius: 6px; background: var(--velo); color: #17324d; text-decoration: none; transition: background .15s; }
+.scorciatoie a:hover { background: #dce9f7; } .scorciatoie .icon { grid-row: span 2; width: 2.25rem; height: 2.25rem; align-self: center; }
+.scorciatoie strong { font-size: 1.2rem; line-height: 1.3; color: var(--blu); } .scorciatoie a:hover strong { text-decoration: underline; } .scorciatoie span { font-size: .95rem; line-height: 1.35; }
+
+/* Riquadri */
+.istituzionale .scheda { border: 1px solid #dfe5ec; border-radius: 6px; padding: 1.5rem; } .istituzionale .scheda h2 { font-size: 1.35rem; font-weight: 700; }
+.istituzionale .numeri > div { border: 0; border-radius: 6px; background: var(--velo); padding: 1rem 1.25rem; } .istituzionale .numeri strong { font-size: 2.1rem; color: var(--blu-scuro); }
+.istituzionale .griglia-schede > a { border: 1px solid #c5d3e2; border-radius: 6px; padding: 1.15rem 1.25rem; } .istituzionale .griglia-schede > a strong { font-size: 1.35rem; } .istituzionale .griglia-schede > a:hover { background: var(--velo); border-color: var(--blu); }
+
+/* Moduli che si aprono: un pulsante riconoscibile al posto del triangolo del browser */
+.istituzionale main details:not(.evento) > summary { display: inline-flex; align-items: center; gap: .5rem; list-style: none; cursor: pointer; padding: .55rem 1rem; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--blu); color: var(--blu); font-size: 1rem; font-weight: 600; }
+.istituzionale main details:not(.evento) > summary::-webkit-details-marker { display: none; }
+.istituzionale main details:not(.evento) > summary::before { content: "+"; font-size: 1.35rem; line-height: 1; font-weight: 700; } .istituzionale main details:not(.evento)[open] > summary::before { content: "\2212"; }
+.istituzionale main details:not(.evento) > summary:hover { background: var(--velo); }
+.istituzionale main details.pannello { border: 0; padding: 0; } .istituzionale main details.pannello > summary { background: var(--blu); color: #fff; font-size: 1rem; } .istituzionale main details.pannello > summary:hover { background: #0052a3; }
+.istituzionale main details.pannello[open] { border: 1px solid #dfe5ec; padding: 1.5rem; }
+
+/* Tabelle */
+.istituzionale .table { font-size: 1rem; } .istituzionale .table > :not(caption) > * > * { padding: .7rem .8rem; border-bottom-color: #dfe5ec; }
+.istituzionale .table thead th { background: var(--velo); color: var(--blu-scuro); font-weight: 700; border-bottom: 0; } .istituzionale .table td a:not(.btn):not(.voto) { font-weight: 600; }
+.istituzionale .table tbody tr:last-child > * { border-bottom: 0; } .istituzionale .table tbody tr:hover > * { background: #f7fafd; }
+.istituzionale .tabellone > :not(caption) > * > * { padding: .5rem; }
+
+/* Appello: un tasto presente o assente, comodo anche da telefono */
+.istituzionale [data-appello] .form-check label { width: 6.5rem; height: 2.25rem; padding: 0; } .istituzionale [data-appello] .form-check label::after { display: none; }
+.istituzionale [data-appello] .form-check label::before { content: "Presente"; position: static; transform: none !important; display: block; width: 6.5rem; height: 2.25rem; line-height: 2.25rem; margin: 0; border: 0; border-radius: 4px; text-align: center; font-weight: 600; font-size: 1rem; color: #00452e; background: #d3ecdf; }
+.istituzionale [data-appello] .form-check input:checked + label::before { content: "Assente"; color: #fff; background: #b3253b; } .istituzionale [data-appello] .form-check input:focus-visible + label::before { outline: 3px solid #f90; outline-offset: 2px; }
+
+/* Accesso */
+.ospite main { max-width: 34rem; } .ospite main h1 { font-size: 2rem; } .ospite main .row > [class*="col-"] { width: 100%; } .ospite main .btn-primary { font-size: 1.1rem; padding: .85rem; }
+
+@media (max-width: 1199px) {
+    .testa-riga { flex-wrap: wrap; } .testa-apri { display: inline-flex; order: 3; } .testa-strumenti { order: 2; } .testa-scuola { flex: 1; }
+    .testa-menu { order: 4; flex: 0 0 100%; max-height: calc(100vh - 4.5rem); overflow-y: auto; padding-bottom: .75rem; } .testa-menu > ul { flex-direction: column; }
+    .testa-menu .testa-voce { width: 100%; justify-content: space-between; min-height: 3rem; } .testa-voce.attiva { box-shadow: inset 4px 0 #fff; border-radius: 0; }
+    .testa-menu .dropdown-menu { position: static !important; transform: none !important; width: 100%; box-shadow: none; margin: .25rem 0; } .testa-colonne { flex-direction: column; } .testa-colonne > div + div { border-left: 0; }
+}
+@media (min-width: 1200px) { .testa-menu.collapse { display: block; } }
+@media (max-width: 767px) {
+    .testa-nome, .testa-scuola small { display: none; } .testa-scuola .icon { display: none; } .testa-voce { padding: .4rem .6rem; }
+    .istituzionale main { padding-top: 1.25rem !important; } .istituzionale main h1 { font-size: 1.75rem; } .istituzionale .scheda { padding: 1rem; }
+    .scorciatoie { grid-template-columns: 1fr 1fr; gap: .6rem; } .scorciatoie a { grid-template-columns: 1fr; padding: .9rem; } .scorciatoie .icon { grid-row: auto; } .scorciatoie strong { font-size: 1.05rem; } .scorciatoie span { display: none; }
+}
+
+/* Il pulsante per salvare l'appello resta sempre a portata di mano. */
+.istituzionale [data-appello] > .btn { display: block; margin-left: auto; position: sticky; bottom: 1rem; z-index: 5; box-shadow: 0 4px 14px rgba(0, 32, 77, .3); }

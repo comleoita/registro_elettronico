@@ -1,0 +1,5 @@
+<div class="row">
+    @foreach (['nome' => ['Nome', 'col-md-6', 'text'], 'sigla' => ['Sigla', 'col-md-3', 'text'], 'ordine' => ['Ordine nelle stampe', 'col-md-3', 'number']] as $c => [$n, $col, $t])<div class="{{ $col }} mb-3"><label class="w-100">{{ $n }}<input class="form-control" type="{{ $t }}" name="{{ $c }}" value="{{ $m?->$c ?? ($c === 'ordine' ? 100 : '') }}" required></label></div>@endforeach
+    <div class="col-md-6 mb-3"><label class="w-100">Tipo<select name="tipo" class="form-select">@foreach (config('registro.tipi_materia') as $k => $n)<option value="{{ $k }}" @selected($m?->tipo === $k)>{{ $n }}</option>@endforeach</select></label><x-spunta nome="fa_media" etichetta="Conta nella media dello scrutinio" :valore="$m?->fa_media ?? true" col="mt-3" /></div>
+    <div class="col-md-6 mb-3"><label class="w-100">Classi di concorso che la possono insegnare<select name="concorso[]" class="scelta-multipla w-100" multiple size="6">@foreach ($concorso as $x)<option value="{{ $x->id }}" @selected($m?->classiConcorso->contains($x))>{{ $x->etichetta }}</option>@endforeach</select></label></div>
+</div><button class="btn btn-primary btn-sm">Salva</button>

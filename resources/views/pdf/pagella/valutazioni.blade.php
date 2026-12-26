@@ -1,0 +1,6 @@
+@php($voti = $ordine === 'primaria' ? 'Giudizio sintetico' : 'Voto (in cifre e in lettere)')
+<table class="m"><tr><th colspan="{{ 1 + $scrutini->count() * 2 }}" class="c">VALUTAZIONI PERIODICHE</th></tr>
+<tr><td class="c g">DISCIPLINE<br><span class="e">{{ $voti }}</span></td>@foreach ($scrutini as $s)<td colspan="2" class="c">{{ $s->periodo->nome }}</td>@endforeach</tr>
+@foreach ($materie as $m)<tr><td class="d">{{ $m->nome }}</td>@foreach ($scrutini as $s)@php([$cifre, $lettere] = $pagella->testo($pagella->voto($s, $a, $m->id), $ordine))@if ($ordine === 'primaria')<td class="c" colspan="2">{{ $lettere }}</td>@else<td class="c">{{ $cifre !== '' && $cifre !== 'N.C.' ? "$cifre/10" : $cifre }}</td><td class="c">{{ $lettere }}{{ $cifre !== '' && $cifre !== 'N.C.' ? '/decimi' : '' }}</td>@endif @endforeach</tr>@endforeach
+<tr><td class="d g">Comportamento</td>@foreach ($scrutini as $s)@php($e = $pagella->esito($s, $a))@php([$cifre, $lettere] = $pagella->numero($e?->comportamento, $ordine))@if ($ordine === 'primaria')<td class="c" colspan="2">{{ $lettere }}</td>@else<td class="c">{{ $cifre !== '' ? "$cifre/10" : '' }}</td><td class="c">{{ $lettere }}{{ $cifre !== '' ? '/decimi' : '' }}</td>@endif @endforeach</tr></table>
+@include('pdf.pagella.firme')

@@ -1,0 +1,6 @@
+@use('App\Models\Autorizzazione')
+<x-pdf :titolo="$a->titolo">@include('pdf.testata')<h1>{{ $esito ? 'Risposta alla richiesta' : 'Richiesta' }}: {{ mb_strtolower(Autorizzazione::TIPI[$a->tipo]) }}</h1>
+<table class="dati"><tr><th style="width:32%">Iniziativa</th><td>{{ $a->titolo }}</td></tr><tr><th>Organizza</th><td>{{ $a->autore->nominativo }}</td></tr><tr><th>Quando</th><td>{{ $a->periodo }}, {{ $a->orario }}</td></tr><tr><th>Luogo</th><td>{{ $a->luogo ?? 'a scuola' }}</td></tr>
+<tr><th>Classi</th><td>{{ $classi->map->nome->join(', ') ?: '-' }}</td></tr><tr><th>Studenti coinvolti</th><td>{{ $a->alunni()->count() }}</td></tr><tr><th>Accompagnatori</th><td>{{ $a->elenco_accompagnatori }}</td></tr>@if ($a->costo > 0)<tr><th>Costo per studente</th><td>{{ number_format((float) $a->costo, 2, ',', '.') }} euro</td></tr>@endif</table>
+@if ($esito)<h2>Decisione</h2><p><strong>{{ $a->approvata_il ? 'Approvata' : 'Non approvata' }}</strong> da {{ $a->approvatore?->nominativo }}{{ $a->approvata_il ? ' il '.$a->approvata_il->format('d/m/Y') : '' }}.</p>@if ($a->motivo_rifiuto)<p>{{ $a->motivo_rifiuto }}</p>@endif
+@else<h2>Programma</h2><div class="testo">{!! $a->testoPer() !!}</div>@endif</x-pdf>

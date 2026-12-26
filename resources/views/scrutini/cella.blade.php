@@ -1,0 +1,1 @@
+@if (! $scrutinio->classe->segue($a, $m))<small>n.a.</small>@elseif ($v?->non_classificato)NC @elseif ($v?->definitivo !== null){{ \App\Support\Valutazione::finale($v->definitivo, $ordine, $m->tipo, true) }}@elseif ($v?->proposto)<small class="text-secondary">({{ \App\Support\Valutazione::finale($v->proposto, $ordine, $m->tipo, true) }})</small>@endif

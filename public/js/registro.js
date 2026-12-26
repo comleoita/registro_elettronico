@@ -1,0 +1,724 @@
+// Finestre di conferma e di avviso al posto di quelle del browser.
+const chiedi = (testo, { titolo = 'Conferma', ok = 'Conferma', annulla = 'Annulla', pericolo = false } = {}) => new Promise((risposta) => {
+    const m = document.createElement('div');
+    m.className = 'modal fade finestra-conferma';
+    m.tabIndex = -1;
+    m.setAttribute('role', 'alertdialog');
+    m.setAttribute('aria-labelledby', 'conferma-titolo');
+    m.setAttribute('aria-describedby', 'conferma-testo');
+    m.innerHTML = '<div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title h5" id="conferma-titolo"></h2></div><div class="modal-body"><p id="conferma-testo" class="mb-0"></p></div><div class="modal-footer"><button type="button" class="btn btn-outline-primary btn-sm" data-bs-dismiss="modal"></button><button type="button" class="btn btn-sm" data-ok></button></div></div></div>';
+    m.querySelector('h2').textContent = titolo;
+    m.querySelector('p').textContent = testo;
+    const [no, si] = m.querySelectorAll('button');
+    no.textContent = annulla;
+    no.hidden = !annulla;
+    si.textContent = ok;
+    si.classList.add(pericolo ? 'btn-danger' : 'btn-primary');
+    document.body.append(m);
+    const sotto = document.querySelector('.modal.show');
+    const finestra = new window.bootstrap.Modal(m);
+    let esito = false;
+    si.addEventListener('click', () => { esito = true; finestra.hide(); });
+    m.addEventListener('shown.bs.modal', () => (pericolo && annulla ? no : si).focus());
+    m.addEventListener('hidden.bs.modal', () => {
+        m.remove();
+        // Se sotto c'era un'altra finestra, la pagina resta bloccata finché non si chiude anche quella.
+        if (sotto?.classList.contains('show')) document.body.classList.add('modal-open');
+        risposta(esito);
+    });
+    finestra.show();
+    if (sotto) [...document.querySelectorAll('.modal-backdrop')].pop()?.classList.add('sopra');
+});
+window.chiedi = chiedi;
+window.avvisa = (testo, titolo = 'Attenzione') => chiedi(testo, { titolo, ok: 'Ho capito', annulla: '' });
+
+// Conferma prima delle azioni importanti. Si ascolta prima degli altri comandi, che partono solo dopo il sì.
+document.addEventListener('submit', async (e) => {
+    const modulo = e.target;
+    if (!modulo.dataset.conferma || modulo.dataset.confermato) {
+        delete modulo.dataset.confermato;
+        return;
+    }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const comando = e.submitter;
+    const nome = (comando?.querySelector('.visually-hidden') ?? comando)?.textContent.trim();
+    if (!await chiedi(modulo.dataset.conferma, { ok: nome && nome.length < 32 ? nome : 'Conferma', pericolo: /danger/.test(comando?.className ?? '') })) return;
+    modulo.dataset.confermato = '1';
+    modulo.requestSubmit(comando ?? undefined);
+}, true);
+
+// Filtri che si applicano al cambio di selezione.
+document.addEventListener('change', (e) => {
+    if (e.target.matches('[data-invia]')) e.target.form.requestSubmit();
+});
+
+// Presenze: gli studenti spuntati si aggiornano insieme.
+document.querySelectorAll('[data-presenze]').forEach((box) => {
+    const comando = box.querySelector('[data-scelti]');
+    const tutti = box.querySelector('[data-tutti]');
+    if (!comando) return;
+    const spunte = [...box.querySelectorAll('input[data-studente]')];
+    const aggiorna = () => {
+        const scelti = spunte.filter((s) => s.checked);
+        comando.disabled = !scelti.length;
+        comando.querySelector('span').textContent = scelti.length ? ` (${scelti.length})` : '';
+        comando.dataset.dati = JSON.stringify({ ...JSON.parse(comando.dataset.base), alunni: scelti.map((s) => s.value), titolo: scelti.length === 1 ? scelti[0].dataset.studente : `${scelti.length} studenti` });
+        tutti.checked = scelti.length === spunte.length;
+        spunte.forEach((s) => s.closest('tr').classList.toggle('riga-scelta', s.checked));
+    };
+    box.addEventListener('change', (e) => { if (e.target === tutti) spunte.forEach((s) => { s.checked = tutti.checked; }); aggiorna(); });
+    aggiorna();
+});
+
+// Dopo una modifica alle presenze si resta allo stesso punto della pagina.
+if (document.querySelector('[data-presenze]')) {
+    const punto = sessionStorage.getItem('presenze');
+    sessionStorage.removeItem('presenze');
+    if (punto) window.scrollTo({ top: Number(punto), behavior: 'instant' });
+    ['#cambia-presenza', '#cambia-ora'].forEach((id) => document.querySelector(id)?.addEventListener('submit', () => sessionStorage.setItem('presenze', window.scrollY)));
+}
+
+// Finestra della presenza: l'ora serve solo per ritardo e uscita.
+document.querySelectorAll('[data-stati]').forEach((modale) => {
+    const aggiorna = () => {
+        const stato = modale.querySelector('input[name=stato]:checked')?.value;
+        modale.querySelectorAll('[data-per-stato]').forEach((el) => { el.hidden = !el.dataset.perStato.split(' ').includes(stato); });
+        const etichetta = modale.querySelector('[data-per-stato="ritardo uscita"] label');
+        if (etichetta) etichetta.textContent = stato === 'uscita' ? 'Esce dopo la' : 'Entra alla';
+    };
+    modale.addEventListener('change', aggiorna);
+    modale.closest('.modal').addEventListener('show.bs.modal', aggiorna);
+    aggiorna();
+});
+
+// Agenda: compiti e verifiche chiedono la cattedra, le comunicazioni le classi.
+document.querySelectorAll('[data-tipo-evento]').forEach((select) => {
+    const aggiorna = () => {
+        const com = select.value === 'comunicazione';
+        select.form.querySelectorAll('[data-per="cattedra"]').forEach((el) => { el.hidden = com; });
+        select.form.querySelectorAll('[data-per="classi"]').forEach((el) => { el.hidden = !com; });
+    };
+    select.addEventListener('change', aggiorna);
+    aggiorna();
+});
+
+// Circolari: composizione dell'elenco dei destinatari.
+document.querySelectorAll('[data-destinatari]').forEach((box) => {
+    const gruppo = box.querySelector('[data-gruppo]');
+    const riferimenti = box.querySelectorAll('[data-riferimento]');
+    const lista = box.querySelector('[data-lista]');
+    const mostra = () => {
+        const tipo = gruppo.selectedOptions[0].dataset.tipo;
+        riferimenti.forEach((r) => { r.hidden = r.dataset.riferimento !== tipo; });
+    };
+    gruppo.addEventListener('change', mostra);
+    mostra();
+    box.querySelector('[data-aggiungi]').addEventListener('click', () => {
+        const opzione = gruppo.selectedOptions[0];
+        const tipo = opzione.dataset.tipo;
+        const select = tipo ? box.querySelector(`[data-riferimento="${tipo}"] select`) : null;
+        const scelte = select ? [...select.selectedOptions] : [null];
+        scelte.forEach((s) => {
+            const valore = opzione.value + (s ? ':' + s.value : '');
+            if ([...lista.querySelectorAll('input')].some((i) => i.value === valore)) return;
+            const li = document.createElement('li');
+            const input = Object.assign(document.createElement('input'), { type: 'hidden', name: 'destinatari[]', value: valore });
+            const testo = document.createElement('span');
+            testo.textContent = opzione.textContent.trim() + (s ? ': ' + s.textContent.trim() : '');
+            const togli = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-link btn-xs', textContent: 'Rimuovi' });
+            togli.dataset.rimuovi = '';
+            li.append(input, testo, togli);
+            lista.append(li);
+        });
+    });
+    lista.addEventListener('click', (e) => { if (e.target.closest('[data-rimuovi]')) e.target.closest('li').remove(); });
+});
+
+
+// Finestre: data-modale apre, data-dati compila modulo, titolo ed elenchi.
+const riempi = (modale, dati) => {
+    const modulo = modale.querySelector('.modal-body form');
+    if (dati.azione) {
+        modulo.action = dati.azione;
+        modulo.elements._azione.value = dati.azione;
+        modale.querySelectorAll('[data-stessa-azione]').forEach((f) => { f.action = dati.azione; });
+    }
+    if (dati.titolo) {
+        modale.querySelector('[data-titolo]').textContent = dati.titolo;
+        modulo.elements._titolo.value = dati.titolo;
+    }
+    Object.entries(dati.testi ?? {}).forEach(([n, t]) => modale.querySelectorAll(`[data-testo="${n}"]`).forEach((el) => { el.textContent = t; }));
+    Object.entries(dati.opzioni ?? {}).forEach(([n, voci]) => {
+        const select = modulo.elements[n];
+        [...select.options].filter((o) => o.value !== '').forEach((o) => o.remove());
+        Object.entries(voci).sort((a, b) => a[0] - b[0]).forEach(([k, t]) => select.add(new Option(t, k)));
+    });
+    if (dati.alunni) modale.querySelector('[data-alunni]').replaceChildren(...dati.alunni.map((value) => Object.assign(document.createElement('input'), { type: 'hidden', name: 'alunni[]', value })));
+    Object.entries(dati.campi ?? {}).forEach(([n, v]) => {
+        const campo = modulo.elements[n];
+        if (!campo) return;
+        if (Array.isArray(v)) { [campo].flatMap((c) => (c instanceof RadioNodeList ? [...c] : [c])).forEach((c) => { c.checked = v.includes(c.value); }); return; }
+        if (campo.type === 'checkbox') campo.checked = Boolean(v);
+        else {
+            // Un voto scritto con decimali insoliti non sta nell'elenco: si aggiunge.
+            if (campo.tagName === 'SELECT' && v != null && ![...campo.options].some((o) => o.value === String(v))) campo.add(new Option(v, v));
+            campo.value = v ?? '';
+        }
+        campo.dispatchEvent?.(new CustomEvent('riempito'));
+        if (campo.id) window.tinymce?.get(campo.id)?.setContent(v ?? '');
+    });
+};
+const apri = (modale) => window.bootstrap.Modal.getOrCreateInstance(modale).show();
+document.addEventListener('click', (e) => {
+    const giorno = e.target.closest('[data-giorno]');
+    // Nel calendario vale tutta la casella, tranne gli eventi già presenti.
+    const comando = e.target.closest('[data-modale]') ?? (giorno && !e.target.closest('details, a, button') ? giorno.querySelector('[data-modale]') : null);
+    const modale = comando && document.querySelector(comando.dataset.modale);
+    if (!modale || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    modale.querySelector('.modal-body .alert-danger')?.remove();
+    riempi(modale, JSON.parse(comando.dataset.dati ?? '{}'));
+    apri(modale);
+});
+document.querySelectorAll('.modal[data-apri]').forEach(apri);
+
+// Immagini: caricamento dall'editor e scelta dalla raccolta a quadratini.
+const inviaImmagine = async (campo, url, dati) => {
+    const r = await fetch(url, { method: 'POST', headers: { 'X-CSRF-TOKEN': campo.form.elements._token.value, Accept: 'application/json' }, body: dati }).catch(() => null);
+    const esito = await r?.json().catch(() => ({})) ?? {};
+    if (!r?.ok) throw new Error(esito.message || 'Immagine non caricata.');
+    return esito.location;
+};
+const scegliImmagine = (url) => new Promise((ok) => {
+    const finestra = Object.assign(document.createElement('dialog'), { className: 'raccolta' });
+    finestra.setAttribute('aria-label', 'Scegli un\'immagine');
+    finestra.innerHTML = '<div class="d-flex gap-2 align-items-center mb-3"><input type="search" class="form-control" placeholder="Cerca per nome o parola chiave" aria-label="Cerca per nome o parola chiave"><button type="button" class="btn btn-outline-primary btn-sm" data-fine>Chiudi</button></div><p role="status"></p><ul class="quadratini"></ul><button type="button" class="btn btn-outline-primary btn-sm" data-altre hidden>Mostra altre</button>';
+    const [cerca, lista, altre, stato] = ['input', 'ul', '[data-altre]', 'p'].map((s) => finestra.querySelector(s));
+    let pagina = 1, attesa = null, giro = 0;
+    const mostra = async (nuova) => {
+        pagina = nuova ? 1 : pagina + 1;
+        const mio = ++giro;
+        const r = await fetch(`${url}?${new URLSearchParams({ q: cerca.value, page: pagina })}`, { headers: { Accept: 'application/json' } }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+        if (mio !== giro) return;
+        if (nuova) lista.replaceChildren();
+        (r?.immagini ?? []).forEach((i) => {
+            const b = Object.assign(document.createElement('button'), { type: 'button' });
+            b.append(Object.assign(document.createElement('img'), { src: i.miniatura, alt: '', loading: 'lazy' }), Object.assign(document.createElement('span'), { textContent: i.nome }));
+            b.addEventListener('click', () => { ok(i); finestra.close(); });
+            const li = document.createElement('li');
+            li.append(b);
+            lista.append(li);
+        });
+        altre.hidden = !r?.altre;
+        stato.textContent = !r ? 'Elenco non disponibile: riprova.' : lista.children.length ? '' : 'Nessuna immagine trovata.';
+    };
+    cerca.addEventListener('input', () => { clearTimeout(attesa); attesa = setTimeout(() => mostra(true), 250); });
+    altre.addEventListener('click', () => mostra(false));
+    finestra.addEventListener('click', (e) => { if (e.target === finestra || e.target.closest('[data-fine]')) finestra.close(); });
+    finestra.addEventListener('close', () => { finestra.remove(); ok(null); });
+    document.body.append(finestra);
+    finestra.showModal();
+    mostra(true);
+});
+document.querySelectorAll('[data-scegli]').forEach((box) => {
+    const valore = box.querySelector('input[type=hidden]');
+    const anteprima = box.querySelector('img');
+    const togli = box.querySelector('[data-togli]');
+    const mostra = () => {
+        anteprima.hidden = togli.hidden = !valore.value;
+        if (valore.value) anteprima.src = box.dataset.miniature + valore.value; else anteprima.removeAttribute('src');
+        valore.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    valore.addEventListener('riempito', mostra);
+    togli.addEventListener('click', () => { valore.value = ''; mostra(); });
+    box.querySelector('[data-apri]').addEventListener('click', async () => {
+        const img = await scegliImmagine(box.dataset.scegli);
+        if (img) { valore.value = img.id; mostra(); }
+    });
+});
+
+// Editor per circolari, verbali e comunicazioni. Senza JavaScript resta un normale campo di testo.
+const campiEditor = document.querySelectorAll('textarea[data-editor]');
+if (campiEditor.length) {
+    const base = new URL('../', document.querySelector('script[src*="js/registro.js"]').src).href;
+    const carica = (src) => new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: base + src, onload: ok, onerror: no })));
+    carica('vendor/tinymce/tinymce.min.js').then(() => carica('js/editor-it.js')).then(() => {
+        campiEditor.forEach((campo) => {
+            const breve = campo.dataset.editor === 'breve';
+            // Nel sito della scuola si inseriscono anche immagini, file e collegamenti ad altre pagine.
+            const sito = campo.dataset.editor === 'sito';
+            const immagini = Boolean(campo.dataset.carica) && campo.form;
+            const pulsanti = immagini ? ` | image${campo.dataset.raccolta ? ' raccolta' : ''}` : '';
+            const elenco = (cosa) => (ok) => fetch(`${campo.dataset.elenchi}/${cosa}`, { headers: { Accept: 'application/json' } }).then((r) => r.json()).then(ok).catch(() => ok([]));
+            const bloccato = campo.matches(':disabled');
+            const inserti = JSON.parse(campo.dataset.inserisci ?? '[]');
+            campo.removeAttribute('required');
+            window.tinymce.init({
+                target: campo,
+                license_key: 'gpl',
+                base_url: base + 'vendor/tinymce',
+                suffix: '.min',
+                language: 'it',
+                language_load: false,
+                height: breve ? 220 : 480,
+                menubar: false,
+                promotion: false,
+                disabled: bloccato,
+                plugins: `lists link table wordcount${immagini ? ' image' : ''}${sito ? ' code' : ''}`,
+                toolbar: breve ? `bold italic underline | bullist numlist | link${pulsanti} | removeformat`
+                    : `undo redo | blocks | bold italic underline${pulsanti} | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | table link | removeformat${sito ? ' code' : ''}${inserti.length ? ' | delibere' : ''}`,
+                block_formats: 'Paragrafo=p; Titolo=h2; Sottotitolo=h3',
+                table_use_colgroups: false,
+                table_sizing_mode: 'relative',
+                table_default_attributes: {},
+                table_default_styles: { width: '100%' },
+                table_advtab: false, table_cell_advtab: false, table_row_advtab: false,
+                table_toolbar: 'tableinsertrowafter tableinsertcolafter | tabledeleterow tabledeletecol | tabledelete',
+                link_target_list: false,
+                ...(sito ? {
+                    link_list: elenco('collegamenti'),
+                    link_class_list: [{ title: 'Collegamento', value: '' }, { title: 'Pulsante', value: 'btn btn-primary' }, { title: 'Pulsante chiaro', value: 'btn btn-outline-primary' }],
+                } : {}),
+                paste_data_images: Boolean(immagini),
+                ...(immagini ? {
+                    image_description: true,
+                    images_file_types: 'jpg,jpeg,png,gif,webp',
+                    images_upload_handler: (blob) => {
+                        const dati = new FormData();
+                        dati.append('file', blob.blob(), blob.filename());
+                        // Se il caricamento non riesce l'immagine si toglie: nel testo non deve restare una copia inutilizzabile.
+                        return inviaImmagine(campo, campo.dataset.carica, dati).catch((e) => { throw { message: e.message, remove: true }; });
+                    },
+                } : {}),
+                convert_urls: false,
+                content_style: 'body{font-family:"Titillium Web",Arial,sans-serif;font-size:16px;line-height:1.5;margin:12px} table{border-collapse:collapse} td,th{border:1px solid #888;padding:4px 6px} img{max-width:100%;height:auto}',
+                setup: (ed) => {
+                    ed.on('change input undo redo', () => ed.save());
+                    ed.ui.registry.addButton('raccolta', { icon: 'gallery', tooltip: 'Scegli dalla raccolta', onAction: async () => {
+                        const img = await scegliImmagine(campo.dataset.raccolta);
+                        if (!img) return;
+                        try {
+                            const dati = new FormData();
+                            dati.append('id', img.id);
+                            const src = campo.dataset.copia ? await inviaImmagine(campo, campo.dataset.copia, dati) : img.url;
+                            ed.insertContent(ed.dom.createHTML('img', { src, alt: img.alt }));
+                        } catch (e) { window.avvisa(e.message); }
+                    } });
+                    // Delibere già registrate, da inserire dove si trova il cursore.
+                    ed.ui.registry.addMenuButton('delibere', { text: 'Inserisci delibera', fetch: (ok) => ok(inserti.map(([text, html]) => ({ type: 'menuitem', text, onAction: () => ed.insertContent(html) }))) });
+                },
+            });
+        });
+    }).catch(() => {});
+    // Chi salva subito dopo aver incollato una foto aspetta che sia caricata.
+    document.addEventListener('submit', (e) => {
+        const editor = [...e.target.querySelectorAll('textarea[data-editor]')].map((t) => window.tinymce?.get(t.id)).filter((ed) => ed && [...ed.getBody().querySelectorAll('img')].some((i) => /^(blob|data):/.test(i.src)));
+        if (!editor.length) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        Promise.all(editor.map((ed) => ed.uploadImages().then(() => { ed.dom.remove(ed.dom.select('img[src^="blob:"],img[src^="data:"]')); ed.save(); }))).then(() => e.target.requestSubmit(e.submitter));
+    }, true);
+    // Le finestre dell'editor stanno fuori dalla modale: senza questo il cursore non ci entra.
+    document.addEventListener('focusin', (e) => { if (e.target.closest('.tox-tinymce-aux, .tox-dialog, .raccolta')) e.stopImmediatePropagation(); }, true);
+}
+
+// Classe: solo gli indirizzi validi per ordine e anno di corso, con le ore del quadro.
+document.querySelectorAll('[data-indirizzi]').forEach((select) => {
+    const { anno, ordine, ore_settimanali: ore } = select.form.elements;
+    const aggiorna = () => {
+        const coorte = Number(select.dataset.indirizzi) - Number(anno.value || 1) + 1;
+        [...select.options].filter((o) => o.value).forEach((o) => {
+            const d = o.dataset;
+            const vale = d.ordine === ordine.value && (!d.da || coorte >= Number(d.da)) && (!d.a || coorte <= Number(d.a)) && Number(anno.value || 1) <= d.ore.split(' ').length;
+            o.hidden = o.disabled = !vale;
+        });
+        select.querySelectorAll('optgroup').forEach((g) => { g.hidden = [...g.children].every((o) => o.hidden); });
+        if (select.selectedOptions[0]?.disabled) select.value = '';
+    };
+    const proponi = () => {
+        const valore = select.selectedOptions[0]?.dataset.ore?.split(' ')[Number(anno.value) - 1];
+        // Le ore della classe sono quelle del primo indirizzo.
+        if (valore && select.name === 'indirizzo_id') ore.value = valore;
+    };
+    [anno, ordine].forEach((c) => c.addEventListener('change', () => { aggiorna(); proponi(); }));
+    select.addEventListener('change', proponi);
+    aggiorna();
+});
+
+// Cattedre: le materie dipendono dal quadro orario delle classi scelte.
+document.querySelectorAll('[data-quadri]').forEach((select) => {
+    const quadri = JSON.parse(select.dataset.quadri);
+    const { tipo, ore_settimanali: ore } = select.form.elements;
+    const classi = select.form.elements['classi[]'];
+    const nota = select.form.querySelector('[data-ammesse]');
+    const scelte = () => [...classi.selectedOptions].map((o) => quadri[o.value]).filter(Boolean);
+    const dettaglio = () => {
+        const riga = scelte().map((q) => q[select.selectedOptions[0]?.dataset.nome]).find(Boolean);
+        nota.textContent = riga ? `Classi di concorso ammesse: ${riga[1].join(', ')}.` : '';
+        if (riga) ore.value = riga[0];
+    };
+    const aggiorna = () => {
+        const libera = ['potenziamento', 'sostegno'].includes(tipo.value);
+        [...select.options].forEach((o) => {
+            o.hidden = o.disabled = !(libera || ['civica', 'sostegno', 'alternativa', 'studio'].includes(o.dataset.tipo) || scelte().every((q) => q[o.dataset.nome]));
+        });
+        if (select.selectedOptions[0]?.disabled) select.value = [...select.options].find((o) => !o.disabled)?.value ?? '';
+        dettaglio();
+    };
+    [classi, tipo].forEach((c) => c.addEventListener('change', aggiorna));
+    select.addEventListener('change', dettaglio);
+    aggiorna();
+});
+
+// Orario: colore delle ore non disponibili e scambio di due ore nella bozza.
+document.querySelectorAll('.disponibilita').forEach((s) => s.addEventListener('change', () => { s.dataset.stato = s.value; }));
+document.querySelectorAll('[data-scambio]').forEach((tabella) => {
+    const modulo = document.getElementById('scambio');
+    const pulsanti = [...tabella.querySelectorAll('[data-cella]')];
+    const testo = (scelto) => pulsanti.forEach((b) => {
+        b.setAttribute('aria-pressed', String(b === scelto));
+        b.closest('td').classList.toggle('scelta', b === scelto);
+        b.firstElementChild.textContent = scelto ? (b === scelto ? 'Annulla' : 'Metti qui') : 'Sposta';
+    });
+    let primo = null;
+    tabella.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-cella]');
+        if (!b) return;
+        if (primo && primo !== b) {
+            modulo.elements.da.value = primo.dataset.cella;
+            modulo.elements.a.value = b.dataset.cella;
+            modulo.submit();
+            return;
+        }
+        primo = primo === b ? null : b;
+        testo(primo);
+    });
+});
+
+// Operazioni lunghe: il pulsante mostra che il lavoro è in corso.
+document.addEventListener('submit', (e) => {
+    const attesa = e.target.dataset.attesa;
+    if (!attesa || e.defaultPrevented) return;
+    const b = e.target.querySelector('button:not([type=button])');
+    setTimeout(() => { b.disabled = true; b.textContent = `${attesa}…`; }, 0);
+});
+
+// Elenchi di caselle: "Tutti" seleziona o deseleziona il gruppo.
+document.addEventListener('click', (e) => {
+    const gruppo = e.target.closest('[data-tutti]')?.closest('[data-gruppo-caselle]');
+    if (!gruppo) return;
+    const caselle = [...gruppo.querySelectorAll('input[type=checkbox]')];
+    const segna = caselle.some((c) => !c.checked);
+    caselle.forEach((c) => { c.checked = segna; });
+});
+
+// Nuova riunione: classi o materie secondo il tipo, con il suo ordine del giorno.
+document.querySelectorAll('[data-riunione]').forEach((modulo) => {
+    const tipi = JSON.parse(modulo.dataset.riunione);
+    const { tipo_id: tipo, odg } = modulo.elements;
+    let proposto = '';
+    const aggiorna = () => {
+        const t = tipi[tipo.value];
+        modulo.querySelectorAll('[data-ambito]').forEach((b) => { b.hidden = b.dataset.ambito !== t?.ambito; });
+        modulo.querySelectorAll('[data-solo-scrutinio]').forEach((b) => { b.hidden = !t?.scrutinio; });
+        if (odg.value === proposto) odg.value = proposto = t?.odg ?? '';
+    };
+    tipo.addEventListener('change', aggiorna);
+    aggiorna();
+});
+
+// Riunione in corso: votazioni aggiornate senza ricaricare, tranne mentre si sta scegliendo una risposta.
+document.querySelectorAll('[data-aggiorna]').forEach((riquadro) => {
+    setInterval(async () => {
+        if (document.hidden || riquadro.contains(document.activeElement) || riquadro.querySelector('input[type=radio]:checked')) return;
+        const r = await fetch(riquadro.dataset.aggiorna, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).catch(() => null);
+        if (r?.ok && !r.redirected) riquadro.innerHTML = await r.text();
+    }, 5000);
+});
+
+document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-tutti-presenti]')) {
+        e.target.closest('form').querySelectorAll('[data-presenza]').forEach((s) => { if (!s.value) s.value = 'presente'; });
+    }
+});
+
+// Convocazione: il messaggio pronto compila oggetto e testo.
+document.querySelectorAll('[data-messaggio]').forEach((s) => s.addEventListener('change', () => {
+    const [oggetto, testo] = JSON.parse(s.dataset.testi)[s.value] ?? ['', ''];
+    s.form.elements.oggetto.value = oggetto;
+    s.form.elements.messaggio.value = testo;
+}));
+
+// Delibera: riporta i voti della votazione collegata.
+document.querySelectorAll('[data-votazione]').forEach((s) => s.addEventListener('change', () => {
+    const esito = JSON.parse(s.dataset.esiti)[s.value];
+    if (esito) ['favorevoli', 'contrari', 'astenuti'].forEach((n, i) => { s.form.elements[n].value = esito[i] ?? 0; });
+}));
+
+// Firma disegnata, inviata come immagine JPEG su fondo bianco.
+document.querySelectorAll('[data-firma]').forEach((modulo) => {
+    const tela = modulo.querySelector('canvas');
+    const c = tela.getContext('2d');
+    let segni = 0;
+    let premuto = false;
+    const pulisci = () => { c.fillStyle = '#fff'; c.fillRect(0, 0, tela.width, tela.height); segni = 0; modulo.elements.immagine.value = ''; };
+    const punto = (e) => { const r = tela.getBoundingClientRect(); return [(e.clientX - r.left) * tela.width / r.width, (e.clientY - r.top) * tela.height / r.height]; };
+    pulisci();
+    Object.assign(c, { lineWidth: 3, lineCap: 'round', lineJoin: 'round', strokeStyle: '#13274f' });
+    tela.addEventListener('pointerdown', (e) => { premuto = true; tela.setPointerCapture(e.pointerId); c.beginPath(); c.moveTo(...punto(e)); });
+    tela.addEventListener('pointermove', (e) => { if (!premuto) return; c.lineTo(...punto(e)); c.stroke(); segni += 1; });
+    tela.addEventListener('pointerup', () => { premuto = false; if (segni > 5) modulo.elements.immagine.value = tela.toDataURL('image/jpeg', 0.8); });
+    modulo.querySelector('[data-pulisci]').addEventListener('click', pulisci);
+});
+
+// Moduli per le famiglie: domande da aggiungere, ordinare e togliere. L'ordine è quello delle righe inviate.
+document.querySelectorAll('[data-costruttore]').forEach((box) => {
+    const lista = box.querySelector('[data-righe]');
+    const modello = box.querySelector('template');
+    let prossima = Date.now();
+    const adatta = (riga) => {
+        const tipo = riga.querySelector('[data-tipo-campo]')?.value;
+        const opzioni = riga.querySelector('[data-opzioni]');
+        if (!opzioni) return;
+        const scala = tipo.startsWith('scala');
+        opzioni.hidden = !scala && !['scelta', 'multipla'].includes(tipo);
+        opzioni.querySelector('[data-per="scelta"]').hidden = scala;
+        opzioni.querySelector('[data-per="scala"]').hidden = !scala;
+    };
+    const aggiungi = () => {
+        const riga = document.createElement('div');
+        prossima += 1;
+        riga.innerHTML = modello.innerHTML.replaceAll('__n__', prossima);
+        const nuova = riga.querySelector('[data-riga]');
+        lista.append(nuova);
+        adatta(nuova);
+        return nuova;
+    };
+    lista.querySelectorAll('[data-riga]').forEach(adatta);
+    if (!lista.children.length) aggiungi();
+    box.querySelector('[data-aggiungi-riga]').addEventListener('click', () => aggiungi().querySelector('input:not([type=hidden])').focus());
+    lista.addEventListener('change', (e) => { if (e.target.matches('[data-tipo-campo]')) adatta(e.target.closest('[data-riga]')); });
+    lista.addEventListener('click', (e) => {
+        const riga = e.target.closest('[data-riga]');
+        const verso = e.target.closest('[data-sposta]')?.dataset.sposta;
+        if (verso === 'su') riga.previousElementSibling?.before(riga);
+        if (verso === 'giu') riga.nextElementSibling?.after(riga);
+        if (verso) e.target.focus();
+        if (e.target.closest('[data-togli-riga]')) riga.remove();
+    });
+});
+
+// Archivio dei registri: crea i documenti a gruppi e mostra a che punto è.
+document.querySelectorAll('form[data-archivia]').forEach((modulo) => {
+    const pulsante = modulo.querySelector('button');
+    const stato = modulo.querySelector('[data-stato]');
+    const barra = modulo.querySelector('progress');
+    modulo.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        pulsante.disabled = true;
+        barra.hidden = false;
+        let restano = barra.max;
+        while (restano > 0) {
+            const r = await fetch(modulo.action, { method: 'POST', headers: { 'X-CSRF-TOKEN': modulo.elements._token.value, Accept: 'application/json' } }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+            if (!r) {
+                stato.textContent = 'La creazione si è interrotta. Premi di nuovo il pulsante: riprende da dove era arrivata.';
+                pulsante.disabled = false;
+                return;
+            }
+            restano = r.restano;
+            barra.value = barra.max - restano;
+            stato.textContent = restano ? `Ne restano ${restano}. Lascia aperta questa pagina.` : 'Archivio completo.';
+        }
+        location.reload();
+    });
+});
+
+// Protocollo: ricerca dei fascicoli e scelta di tutte le righe.
+document.querySelectorAll('[data-fascicoli]').forEach((box) => {
+    const campo = box.querySelector('input[type=search]');
+    const esiti = box.querySelector('[data-esiti]');
+    const scelti = box.querySelector('[data-scelti]');
+    let attesa;
+    let ultima = '';
+    const cerca = async () => {
+        const q = campo.value.trim();
+        ultima = q;
+        const trovati = q.length < 2 ? [] : await fetch(`${box.dataset.fascicoli}?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+        if (q !== ultima) return;
+        esiti.replaceChildren(...trovati.map((f) => {
+            const li = document.createElement('li');
+            const b = Object.assign(document.createElement('button'), { type: 'button', textContent: f.nome });
+            b.append(Object.assign(document.createElement('small'), { textContent: f.nota }));
+            b.addEventListener('click', () => {
+                if (![...scelti.querySelectorAll('input')].some((i) => i.value === f.valore)) {
+                    const riga = document.createElement('li');
+                    const togli = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-link btn-xs', textContent: 'Togli' });
+                    togli.setAttribute('aria-label', `Togli ${f.nome}`);
+                    togli.addEventListener('click', () => riga.remove());
+                    riga.append(Object.assign(document.createElement('input'), { type: 'hidden', name: 'fascicoli[]', value: f.valore }), f.nome, togli);
+                    scelti.append(riga);
+                }
+                campo.value = '';
+                esiti.replaceChildren();
+                campo.focus();
+            });
+            li.append(b);
+            return li;
+        }));
+        if (q.length > 1 && !trovati.length) esiti.append(Object.assign(document.createElement('li'), { className: 'text-secondary', textContent: 'Nessun fascicolo trovato.' }));
+    };
+    campo.addEventListener('input', () => { clearTimeout(attesa); attesa = setTimeout(cerca, 250); });
+    campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); cerca(); } });
+});
+document.querySelectorAll('[data-spunta-tutti]').forEach((b) => b.addEventListener('click', () => {
+    const caselle = document.querySelectorAll(`input[type=checkbox][form="${b.dataset.spuntaTutti}"]`);
+    const tutte = [...caselle].every((c) => c.checked);
+    caselle.forEach((c) => { c.checked = !tutte; });
+}));
+
+// Timbro di protocollo: l'esempio segue le scelte. Le misure sono in millimetri, come sul foglio.
+document.querySelectorAll('[data-timbro]').forEach((modulo) => {
+    const foglio = modulo.querySelector('[data-foglio]');
+    const testo = foglio.querySelector('[data-testo-timbro]');
+    const cornice = foglio.querySelector('[data-cornice]');
+    const [W, H] = [210, 297];
+    const disegna = () => {
+        const c = modulo.elements;
+        const verticale = ['sinistra', 'destra'].includes(c.posizione.value);
+        const d = Number(c.distanza.value) || 0;
+        let corpo = Math.min(16, Math.max(6, Number(c.corpo.value) || 9)) * 0.3528;
+        testo.style.fontSize = `${corpo}px`;
+        const spazio = (verticale ? H : W) - 20;
+        const naturale = testo.getComputedTextLength();
+        if (naturale > spazio) { corpo *= spazio / naturale; testo.style.fontSize = `${corpo}px`; }
+        const larga = testo.getComputedTextLength() + 5;
+        const alta = corpo * 1.7;
+        const [x, y, gira] = {
+            sinistra: [d + alta / 2, H / 2, -90], destra: [W - d - alta / 2, H / 2, 90],
+            'alto-sinistra': [d + larga / 2, d + alta / 2, 0], 'alto-centro': [W / 2, d + alta / 2, 0], 'alto-destra': [W - d - larga / 2, d + alta / 2, 0],
+        }[c.posizione.value];
+        foglio.querySelector('[data-gruppo-timbro]').setAttribute('transform', `translate(${x} ${y}) rotate(${gira})`);
+        Object.entries({ x: -larga / 2, y: -alta / 2, width: larga, height: alta }).forEach(([k, v]) => cornice.setAttribute(k, v));
+        testo.setAttribute('fill', c.colore.value);
+        cornice.setAttribute('stroke', c.cornice.checked ? c.colore.value : 'none');
+        const codici = c.contrassegno.checked;
+        foglio.querySelector('[data-codici]').toggleAttribute('hidden', !codici);
+        const f = (H - 28) / H;
+        foglio.querySelector('[data-pagina]').setAttribute('transform', codici ? `translate(${W * (1 - f) / 2} 0) scale(${f})` : '');
+    };
+    modulo.addEventListener('input', disegna);
+    modulo.addEventListener('change', disegna);
+    document.fonts.ready.then(disegna);
+});
+
+// Griglia delle valutazioni: una casella vuota apre un voto, il numero della colonna quelli di tutta la classe.
+document.querySelector('.griglia-voti')?.addEventListener('click', (e) => {
+    const cella = e.target.closest('[data-cella]');
+    const colonna = e.target.closest('[data-colonna]');
+    const riga = cella?.closest('tr');
+    if (cella) {
+        const [alunno, tipo, numero, data] = cella.dataset.cella.split('|');
+        const prova = JSON.parse([...document.querySelectorAll('[data-colonna]')].map((b) => b.dataset.colonna).find((j) => { const p = JSON.parse(j); return p.tipo === tipo && p.colonna === Number(numero) && p.min <= data && data <= p.max; }) ?? '{}');
+        const modale = document.querySelector('#modale-nuovo-voto');
+        modale.querySelector('.modal-body .alert-danger')?.remove();
+        riempi(modale, { titolo: riga.querySelector('.chi span:nth-child(2)').firstChild.textContent.trim(), testi: { prova: `${prova.nome}, colonna ${numero}` }, campi: { alunno_id: alunno, tipo, colonna: numero, data: prova.data ?? data, voto: '', senza_voto: false, descrizione: prova.descrizione ?? '', peso: prova.peso ?? 100, commento: '', nota_interna: '' } });
+        apri(modale);
+    } else if (colonna) {
+        const p = JSON.parse(colonna.dataset.colonna);
+        const modale = document.querySelector('#modale-colonna');
+        modale.querySelector('.modal-body .alert-danger')?.remove();
+        riempi(modale, { titolo: `${p.nome}, colonna ${p.colonna}`, campi: { tipo: p.tipo, colonna: p.colonna, data: p.data, descrizione: p.descrizione, peso: p.peso } });
+        modale.querySelectorAll('[data-alunno]').forEach((r) => {
+            const gia = p.voti[r.dataset.alunno];
+            const [voto, nota, testo] = [r.querySelector('select'), r.querySelector('input'), r.querySelector('[data-gia]')];
+            voto.value = nota.value = '';
+            voto.hidden = voto.disabled = nota.disabled = testo.hidden = false;
+            if (gia) { voto.hidden = voto.disabled = nota.disabled = true; testo.textContent = gia; } else testo.hidden = true;
+        });
+        apri(modale);
+    }
+});
+document.querySelectorAll('[data-filtra]').forEach((campo) => campo.addEventListener('input', () => {
+    const cerca = campo.value.trim().toLowerCase();
+    document.querySelectorAll(`${campo.dataset.filtra} [data-nome]`).forEach((r) => { r.hidden = !r.dataset.nome.includes(cerca); });
+}));
+// Elezioni: ricerca di persone, spunte in blocco e scheda di voto.
+document.querySelectorAll('[data-persone]:has([data-scelti])').forEach((box) => {
+    const campo = box.querySelector('input[type=search]');
+    const esiti = box.querySelector('[data-esiti]');
+    const scelti = box.querySelector('[data-scelti]');
+    const massimo = Number(box.dataset.massimo);
+    const ruoli = box.dataset.ruoli ? JSON.parse(box.dataset.ruoli) : null;
+    let attesa;
+    let ultima = '';
+    const aggiungi = (p) => {
+        if (scelti.querySelector(`[data-persona="${p.valore}"]`)) return;
+        if (massimo === 1) scelti.replaceChildren();
+        if (scelti.children.length >= massimo) return;
+        const riga = document.createElement('li');
+        riga.dataset.persona = p.valore;
+        riga.append(Object.assign(document.createElement('span'), { textContent: p.nome }));
+        if (ruoli) {
+            const scelta = Object.assign(document.createElement('select'), { name: `${box.dataset.nome}[${p.valore}]` });
+            scelta.setAttribute('aria-label', `Ruolo di ${p.nome}`);
+            Object.entries(ruoli).forEach(([k, n]) => scelta.append(new Option(n, k)));
+            scelta.value = p.ruolo ?? 'membro';
+            riga.append(scelta);
+        } else riga.append(Object.assign(document.createElement('input'), { type: 'hidden', name: box.dataset.nome, value: p.valore }));
+        const togli = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-link btn-xs', textContent: 'Togli' });
+        togli.setAttribute('aria-label', `Togli ${p.nome}`);
+        togli.addEventListener('click', () => { riga.remove(); campo.focus(); });
+        riga.append(togli);
+        scelti.append(riga);
+    };
+    JSON.parse(scelti.dataset.iniziali || '[]').forEach(aggiungi);
+    const cerca = async () => {
+        const q = campo.value.trim();
+        ultima = q;
+        const trovati = q.length < 2 ? [] : await fetch(`${box.dataset.persone}?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+        if (q !== ultima) return;
+        esiti.replaceChildren(...trovati.map((p) => {
+            const li = document.createElement('li');
+            const b = Object.assign(document.createElement('button'), { type: 'button', textContent: p.nome });
+            b.append(Object.assign(document.createElement('small'), { textContent: p.nota ?? '' }));
+            b.addEventListener('click', () => { aggiungi(p); campo.value = ''; esiti.replaceChildren(); campo.focus(); });
+            li.append(b);
+            return li;
+        }));
+        if (q.length > 1 && !trovati.length) esiti.append(Object.assign(document.createElement('li'), { className: 'text-secondary', textContent: 'Nessuna persona trovata.' }));
+    };
+    campo.addEventListener('input', () => { clearTimeout(attesa); attesa = setTimeout(cerca, 250); });
+    campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); cerca(); } });
+});
+document.querySelectorAll('[data-spunta-elenco]').forEach((b) => b.addEventListener('click', () => {
+    const caselle = document.querySelectorAll(`${b.dataset.spuntaElenco} input[type=checkbox]`);
+    const tutte = [...caselle].every((c) => c.checked);
+    caselle.forEach((c) => { c.checked = !tutte; });
+}));
+document.querySelectorAll('form[data-voto]').forEach((modulo) => {
+    const massimo = Number(modulo.dataset.voto);
+    const bianca = modulo.querySelector('[name=bianca]');
+    const preferenze = [...modulo.querySelectorAll('[name="preferenze[]"]')];
+    modulo.addEventListener('change', (e) => {
+        const c = e.target;
+        if (c === bianca) {
+            if (bianca.checked) modulo.querySelectorAll('[name=lista], [name="preferenze[]"]').forEach((x) => { x.checked = false; });
+        } else if (c.checked) {
+            bianca.checked = false;
+            if (c.name === 'lista') preferenze.forEach((x) => { if (x.dataset.lista !== c.value) x.checked = false; });
+            if (c.dataset.lista) {
+                modulo.querySelector(`[name=lista][value="${c.dataset.lista}"]`).checked = true;
+                preferenze.forEach((x) => { if (x.dataset.lista !== c.dataset.lista) x.checked = false; });
+            }
+        }
+        // Raggiunto il numero di preferenze le altre si spengono; con una sola, la nuova scelta sostituisce la vecchia.
+        if (massimo === 1 && c.name === 'preferenze[]' && c.checked) preferenze.forEach((x) => { if (x !== c) x.checked = false; });
+        const lista = modulo.querySelector('[name=lista]:checked')?.value;
+        const pieno = massimo > 1 && preferenze.filter((x) => x.checked).length >= massimo;
+        preferenze.forEach((x) => { x.disabled = pieno && !x.checked && (!x.dataset.lista || x.dataset.lista === lista); });
+    });
+    const filtro = modulo.querySelector('[data-filtra-voto]');
+    filtro?.addEventListener('input', () => preferenze.forEach((x) => { x.closest('label').hidden = !x.checked && !x.closest('label').textContent.toLowerCase().includes(filtro.value.trim().toLowerCase()); }));
+    filtro?.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+});

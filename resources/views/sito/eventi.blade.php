@@ -1,0 +1,6 @@
+@php($nome = ucfirst($mese->locale('it')->translatedFormat('F Y')))
+<x-sito.pagina titolo="Calendario eventi" sezione="novita"><x-sito.testata titolo="Calendario eventi" /><div class="container py-4"><div class="row"><div class="col-lg-8">
+    <div class="sito-mese"><a class="btn btn-outline-primary btn-sm" href="{{ route('sito.eventi', ['mese' => $mese->copy()->subMonth()->format('Y-m')]) }}">Mese precedente</a><h2>{{ $nome }}</h2><a class="btn btn-outline-primary btn-sm" href="{{ route('sito.eventi', ['mese' => $mese->copy()->addMonth()->format('Y-m')]) }}">Mese successivo</a></div>
+    @if (! $giorni)<p>Nessun evento in questo mese.</p>@endif
+    <ul class="sito-eventi">@foreach (collect($giorni)->sortKeys() as $g => $lista)@php($d = \Illuminate\Support\Carbon::parse($g)->locale('it'))<li><div class="giorno"><strong>{{ $d->format('j') }}</strong>{{ $d->translatedFormat('D') }}</div><div>@foreach ($lista as $e)<p class="mb-2"><a href="{{ $e->url }}">{{ $e->titolo }}</a>@if ($e->inizio->format('H:i') !== '00:00')<br><small>ore {{ $e->inizio->format('H:i') }}</small>@endif</p>@endforeach</div></li>@endforeach</ul>
+</div><div class="col-lg-4"><h2 class="h4">Prossimi eventi</h2>@if ($prossimi->isEmpty())<p>Nessun evento in programma.</p>@else @include('sito.parti.eventi', ['eventi' => $prossimi])@endif</div></div></div></x-sito.pagina>

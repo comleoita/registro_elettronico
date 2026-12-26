@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Ruolo;
+use App\Models\Concerns\HaPermessi;
+use App\Models\Concerns\Tracciabile;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+
+class User extends Authenticatable
+{
+    use HaPermessi, Tracciabile;
+
+    protected $guarded = ['id'];
+
+    protected $hidden = ['password', 'remember_token'];
+
+    protected function casts(): array
+    {
+        return ['password' => 'hashed', 'ruolo' => Ruolo::class, 'attivo' => 'boolean', 'cambio_password' => 'boolean', 'ultimo_accesso' => 'datetime', 'email_verificata_il' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        // Un indirizzo cambiato da altri va confermato di nuovo prima di riceverci qualcosa.
+        static::updating(function (self $u) {
+            if ($u->isDirty('email') && ! $u->isDirty('email_verificata_il')) {
+                $u->email_verificata_il = null;
+            }
+        });
+    }
+
+    public function getNominativoAttribute(): string
+    {
+        return $this->cognome.' '.$this->nome;
+    }
+
+    public function docente(): HasOne
+    {
+        return $this->hasOne(Docente::class);
+    }
+
+    public function alunno(): HasOne
+    {
+        return $this->hasOne(Alunno::class);
+    }
+
+    /** Altre utenze attive della stessa persona, per esempio docente e genitore: hanno lo stesso codice fiscale. */
+    public function altriProfili(): Collection
+    {
+        return $this->codice_fiscale ? self::whereRaw('lower(codice_fiscale) = ?', [mb_strtolower($this->codice_fiscale)])->whereKeyNot($this->id)->where('attivo', true)->orderBy('id')->get() : new Collection;
+    }
+
+    public function genitore(): HasOne
+    {
+        return $this->hasOne(Genitore::class);
+    }
+
+    public function circolari(): BelongsToMany
+    {
+        return $this->belongsToMany(Circolare::class, 'circolare_utente')->withPivot('letta_il', 'confermata_il', 'adesione');
+    }
+}

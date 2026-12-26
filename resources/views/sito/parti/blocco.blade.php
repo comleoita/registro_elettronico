@@ -1,0 +1,1 @@
+<section class="sito-area"><div class="container"><div class="sito-capo"><h2>{{ $titolo }}</h2>@if ($url)<a href="{{ $url }}">Vedi tutti<span class="visually-hidden">: {{ $titolo }}</span></a>@endif</div><div class="sito-griglia">@foreach ($lista as $c)<x-sito.carta :c="$c" :elemento="$elemento" />@endforeach</div></div></section>

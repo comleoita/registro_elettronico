@@ -1,0 +1,99 @@
+<?php
+
+use App\Http\Controllers\Protocollo as P;
+use Illuminate\Support\Facades\Route;
+
+// Verifica di un documento stampato: aperta a tutti, il codice è scritto solo sulla copia.
+Route::middleware(['utente', 'throttle:30,1'])->controller(P\VerificaController::class)->prefix('verifica')->group(function () {
+    Route::match(['get', 'post'], '/', 'form')->name('verifica.form');
+    Route::get('{codice}', 'show')->where('codice', '[0-9a-f-]+')->name('verifica');
+    Route::get('{codice}/originale', 'originale')->where('codice', '[0-9a-f-]+')->name('verifica.originale');
+});
+
+Route::middleware(['auth', 'utente'])->prefix('protocollo')->name('protocollo.')->group(function () {
+    // Decide il controller: chi ha inviato una richiesta può scaricare la sua ricevuta e i suoi file.
+    Route::controller(P\RegistrazioneController::class)->group(function () {
+        Route::get('{registrazione}/ricevuta', 'ricevuta')->whereNumber('registrazione')->name('ricevuta');
+        Route::get('documenti/{documento}/{copia?}', 'documento')->whereNumber('documento')->whereIn('copia', ['originale', 'timbrato'])->name('documento');
+    });
+
+    Route::middleware('can:personale')->controller(P\RegistrazioneController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('{registrazione}', 'show')->whereNumber('registrazione')->name('show');
+        Route::post('assegnazioni/{assegnazione}/{azione}', 'assegnazione')->whereIn('azione', ['prendi', 'concludi', 'togli'])->name('assegnazione');
+    });
+
+    Route::middleware('can:protocollo')->group(function () {
+        Route::controller(P\RegistrazioneController::class)->group(function () {
+            Route::get('registro', 'registro')->name('registro');
+            Route::get('registro/{formato}', 'esporta')->whereIn('formato', ['pdf', 'xlsx', 'csv'])->name('esporta');
+            Route::get('nuovo', 'nuovo')->name('nuovo');
+            Route::post('/', 'store')->name('store');
+            Route::put('{registrazione}', 'varia')->whereNumber('registrazione')->name('varia');
+            foreach (['annulla', 'annota', 'assegna', 'aggiungi', 'collega'] as $azione) {
+                Route::post("{registrazione}/$azione", $azione)->whereNumber('registrazione')->name($azione);
+            }
+            Route::get('{registrazione}/foglio', 'foglio')->whereNumber('registrazione')->name('foglio');
+            Route::get('{registrazione}/segnatura.xml', 'xml')->whereNumber('registrazione')->name('xml');
+        });
+        Route::controller(P\PubblicazioneController::class)->group(function () {
+            Route::get('pubblicazioni', 'index')->name('pubblicazioni');
+            Route::post('{registrazione}/pubblica', 'store')->whereNumber('registrazione')->name('pubblica');
+            Route::post('pubblicazioni/{pubblicazione}/annulla', 'annulla')->name('pubblicazioni.annulla');
+        });
+        Route::controller(P\AttesaController::class)->prefix('attese')->name('attese.')->group(function () {
+            Route::post('/', 'carica')->name('carica');
+            Route::post('protocolla', 'insieme')->name('insieme');
+            Route::post('documento/{tipo}/{id}', 'documento')->whereNumber('id')->name('documento');
+            Route::get('{attesa}/file/{n}', 'file')->whereNumber(['attesa', 'n'])->name('file');
+            Route::delete('{attesa}', 'scarta')->name('scarta');
+        });
+        Route::controller(P\ArchivioController::class)->prefix('fascicoli')->name('fascicoli.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('cerca', 'cerca')->name('cerca');
+            Route::post('/', 'store')->name('store');
+            Route::get('studente/{alunno}', 'studente')->name('studente');
+            Route::get('personale/{user}', 'personale')->name('personale');
+            Route::get('{fascicolo}', 'show')->whereNumber('fascicolo')->name('show');
+            Route::put('{fascicolo}', 'update')->name('update');
+            Route::post('{fascicolo}/stato', 'stato')->name('stato');
+            Route::post('{fascicolo}/documenti', 'inserisci')->name('inserisci');
+            Route::delete('{fascicolo}/documenti/{registrazione}', 'togli')->name('togli');
+            Route::get('{fascicolo}/zip', 'zip')->name('zip');
+        });
+        Route::post('{registrazione}/fascicoli', [P\ArchivioController::class, 'fascicola'])->whereNumber('registrazione')->name('fascicola');
+        Route::controller(P\ImpostazioniController::class)->prefix('impostazioni')->name('impostazioni.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('documenti', 'documenti')->name('documenti');
+            Route::put('documenti/{tipo}', 'regola')->name('regola');
+            Route::post('documenti/{tipo}/recupera', 'recupera')->name('recupera');
+            Route::get('titolario', 'titolario')->name('titolario');
+            Route::post('titolario', 'creaVoce')->name('voci.crea');
+            Route::put('titolario/{voce}', 'aggiornaVoce')->name('voci.aggiorna');
+            Route::get('rubrica', 'rubrica')->name('rubrica');
+            Route::post('rubrica', 'creaCorrispondente')->name('rubrica.crea');
+            Route::put('rubrica/{corrispondente}', 'aggiornaCorrispondente')->name('rubrica.aggiorna');
+            Route::delete('rubrica/{corrispondente}', 'eliminaCorrispondente')->name('rubrica.elimina');
+            Route::delete('modelli/{modello}', 'eliminaModello')->name('modelli.elimina');
+            Route::get('conservazione', 'conservazione')->name('conservazione');
+            Route::get('giornalieri/{giornaliero}', 'giornaliero')->name('giornaliero');
+            Route::post('versamenti', 'versamento')->name('versamento');
+            Route::put('versamenti/{versamento}', 'consegna')->name('consegna');
+            Route::post('emergenze', 'apriEmergenza')->name('emergenza');
+            Route::put('emergenze/{emergenza}', 'chiudiEmergenza')->name('emergenza.chiudi');
+            Route::get('emergenze/modulo', 'moduloEmergenza')->name('emergenza.modulo');
+            Route::get('manuale', 'manuale')->name('manuale');
+            Route::middleware('can:dirigenza')->group(function () {
+                Route::get('timbro', 'timbro')->name('timbro');
+                Route::put('timbro', 'salvaTimbro');
+                Route::post('timbro/prova', 'provaTimbro')->name('timbro.prova');
+                Route::get('dati', 'dati')->name('dati');
+                Route::put('dati', 'salvaDati');
+                Route::post('dati/prova', 'provaCasella')->name('casella.prova');
+                Route::get('persone', 'persone')->name('persone');
+                Route::post('persone', 'daiPermesso')->name('persone.dai');
+                Route::delete('persone/{incarico}', 'togliPermesso')->name('persone.togli');
+            });
+        });
+    });
+});

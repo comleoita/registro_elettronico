@@ -1,0 +1,2 @@
+{!! '<?xml version="1.0" encoding="UTF-8"?>' !!}
+<rss version="2.0"><channel><title>{{ impostazione('istituto_nome') }}</title><link>{{ url('/') }}</link><description>Notizie, circolari ed eventi</description><language>it</language>@foreach ($voci as $v)<item><title>{{ $v['titolo'] }}</title><link>{{ $v['url'] }}</link><guid>{{ $v['url'] }}</guid><description>{{ $v['testo'] }}</description><pubDate>{{ $v['data']->toRssString() }}</pubDate></item>@endforeach</channel></rss>

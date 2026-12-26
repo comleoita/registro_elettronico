@@ -1,0 +1,1 @@
+<x-sito.pagina titolo="Argomenti"><x-sito.testata titolo="Argomenti" /><div class="container py-4">@if ($argomenti->isEmpty())<p>Non ci sono ancora argomenti.</p>@else @include('sito.parti.argomenti')@endif</div></x-sito.pagina>

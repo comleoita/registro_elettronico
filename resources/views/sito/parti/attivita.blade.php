@@ -1,0 +1,1 @@
+<article class="sito-carta"><div class="corpo"><p class="sopra">{{ $a->categoria ?: 'Attività extrascolastica' }} - a.s. {{ $a->annoScolastico->nome }}</p><h3 class="titolo"><a href="{{ route('sito.attivita', $a) }}">{{ $a->titolo }}</a></h3><p class="mb-0">Dal {{ $a->dal->format('d/m/Y') }} al {{ $a->al->format('d/m/Y') }}</p></div></article>

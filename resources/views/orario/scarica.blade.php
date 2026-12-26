@@ -1,0 +1,4 @@
+<div class="dropdown"><button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Stampa <x-icona nome="expand" classe="icon-xs icon-primary" /></button><div class="dropdown-menu"><div class="link-list-wrapper"><ul class="link-list">
+            @if ($nome)<li><a class="dropdown-item list-item" href="{{ route('orari.stampa', array_filter([$tipo, $id, 'gruppo' => $gruppo?->id])) }}"><span>{{ $nome }}{{ $gruppo ? ' '.$gruppo->nome : '' }}</span></a></li>@endif
+            @foreach (['classe' => 'Tutte le classi', 'docente' => 'Tutti i docenti', 'aula' => 'Tutte le aule', 'quadro' => 'Quadro generale (A3)'] as $t => $n)<li><a class="dropdown-item list-item" href="{{ route('orari.stampa', $t) }}"><span>{{ $n }}</span></a></li>@endforeach
+        </ul></div></div></div>

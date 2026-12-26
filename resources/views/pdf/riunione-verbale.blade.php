@@ -1,0 +1,6 @@
+@php($firmatari = $r->partecipanti->where('deve_firmare', true))
+<x-pdf :titolo="'Verbale '.$r->titolo">@if ($intestazione)@include('pdf.testata')@endif @include('pdf.protocollo.numero', ['di' => $r, 'tipi' => 'verbale']) @if (! in_array($r->stato, ['in_firma', 'terminata']))<p class="c no">BOZZA</p>@endif<div class="testo">{!! $r->verbale !!}</div>
+@if ($r->allegati->isNotEmpty())<p><strong>Allegati:</strong> {{ $r->allegati->pluck('nome')->join(', ') }}</p>@endif
+@if ($firmatari->isEmpty())<table class="firme"><tr><td>Il Segretario<br><br>______________________</td><td>Il Presidente<br><br>______________________</td></tr></table>
+@else<table class="firme" style="page-break-inside: avoid">@foreach ($firmatari->chunk(2) as $coppia)<tr>@foreach ($coppia as $p)<td>{{ \App\Models\Riunione::RUOLI[$p->ruolo] }}<br><strong>{{ $p->nome }}</strong><br>@if ($p->firma_immagine)<img src="{{ $p->firma_immagine }}" alt="" style="height:38pt"><br>@endif<span class="nota">{{ $p->firmata_il ? ($p->firma_tipo === 'presa_visione' ? 'Presa visione' : 'Firma elettronica').' del '.$p->firmata_il->format('d/m/Y H:i') : 'Firma mancante' }}</span></td>@endforeach @if ($coppia->count() === 1)<td></td>@endif</tr>@endforeach</table>
+<p class="nota">Firme elettroniche raccolte dal registro. Impronta SHA-256 del documento: {{ $r->impronta }}</p>@endif</x-pdf>

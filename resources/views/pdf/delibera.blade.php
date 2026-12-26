@@ -1,0 +1,2 @@
+<x-pdf :titolo="'Delibera n. '.$d->numero">@include('pdf.testata')@include('pdf.protocollo.numero', ['di' => $d, 'tipi' => 'delibera'])@if ($r->stato !== 'terminata')<p class="c no">BOZZA</p>@endif<div class="testo">{!! $testo !!}</div>
+<table class="firme"><tr><td>Il Segretario<br>{{ $r->partecipanti->firstWhere('ruolo', 'segretario')?->nome }}</td><td>Il Presidente<br>{{ $r->partecipanti->firstWhere('ruolo', 'presidente')?->nome }}</td></tr></table></x-pdf>

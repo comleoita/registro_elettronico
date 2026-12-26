@@ -1,0 +1,35 @@
+<x-layout titolo="Protocollo">
+    @if ($gestisce)<x-slot:azioni><button type="button" class="btn btn-outline-primary btn-sm" data-modale="#modale-posta">Carica la posta</button><a class="btn btn-primary btn-sm" href="{{ route('protocollo.nuovo') }}">Protocolla</a></x-slot:azioni> @endif
+    @include('protocollo.nav')
+    @if ($gestisce && $attese->isNotEmpty())
+        <x-scheda :titolo="'Da protocollare ('.$attese->total().')'"><form method="post" action="{{ route('protocollo.attese.insieme') }}" id="insieme">@csrf</form>
+            <ul class="da-fare righe-protocollo">@foreach ($attese as $a)
+                @php($vede = $a->vede(auth()->user()))
+                <li>@if ($a->origine_type)<input type="checkbox" form="insieme" name="attese[]" value="{{ $a->id }}" aria-label="Scegli {{ $vede ? $a->oggetto : 'documento riservato' }}">@else<span class="posto"></span>@endif
+                    <div><strong>{{ $vede ? $a->oggetto : 'Documento riservato' }}</strong><br><small class="text-secondary">{{ $a->nome_tipo }}, {{ mb_strtolower(config('protocollo.versi')[$a->verso]) }}, {{ $a->created_at->format('d/m/Y H:i') }}{{ $a->stato === 'in_coda' ? ', numero in arrivo' : '' }}</small>
+                        @if ($a->errore)<br><small class="text-danger">Non riuscito: {{ $a->errore }}</small>@endif
+                        @if ($vede && ! $a->origine_type)<br>@foreach ($a->dati['documenti'] ?? [] as $n => $f)<a class="small me-2" href="{{ route('protocollo.attese.file', [$a, $n]) }}">{{ $f['nome'] }}</a>@endforeach @endif</div>
+                    <span class="comandi">@if ($vede)<a class="btn btn-primary btn-xs" href="{{ route('protocollo.nuovo', ['attesa' => $a->id]) }}">{{ $a->origine_type ? 'Controlla' : 'Protocolla' }}</a> <button type="button" class="btn btn-link btn-xs" data-modale="#modale-scarta" data-dati="{{ json_encode(['azione' => route('protocollo.attese.scarta', $a), 'titolo' => 'Non protocollare']) }}">Non serve</button>@endif</span></li>
+            @endforeach</ul>
+            @if ($attese->contains(fn ($a) => $a->origine_type))<div class="d-flex flex-wrap gap-2 mt-3"><button class="btn btn-primary btn-sm" form="insieme">Protocolla i documenti scelti</button><button type="button" class="btn btn-outline-primary btn-sm" data-spunta-tutti="insieme">Scegli tutti</button></div>@endif
+            {{ $attese->links() }}</x-scheda>
+    @endif
+    @if ($mie->isNotEmpty())
+        <x-scheda titolo="Assegnati"><ul class="da-fare righe-protocollo">@foreach ($mie as $a)
+            <li><div><a href="{{ route('protocollo.show', $a->registrazione) }}"><strong>{{ $a->registrazione->vede(auth()->user()) ? $a->registrazione->oggetto : 'Documento riservato' }}</strong></a><br><small class="text-secondary">Prot. {{ $a->registrazione->numero_completo }}, {{ mb_strtolower(\App\Models\Protocollo\Assegnazione::PER[$a->per]) }}{{ $a->user_id === auth()->id() ? '' : ', '.$a->chi }}{{ $a->presa_il ? ', in carico a '.$a->presaDa?->nominativo : '' }}</small>@if ($a->nota)<br><small>{{ $a->nota }}</small>@endif</div>
+                <span class="comandi">@if (! $a->presa_il)<x-azione :url="route('protocollo.assegnazione', [$a, 'prendi'])">Prendi in carico</x-azione>@endif <x-azione :url="route('protocollo.assegnazione', [$a, 'concludi'])" classe="btn btn-primary btn-xs">Fatto</x-azione></span></li>
+        @endforeach</ul></x-scheda>
+    @endif
+    @if ($scadenze->isNotEmpty())
+        <x-scheda titolo="In attesa di risposta"><ul class="da-fare righe-protocollo">@foreach ($scadenze as $r)
+            <li><div><a href="{{ route('protocollo.show', $r) }}">{{ $r->vede(auth()->user()) ? $r->oggetto : 'Documento riservato' }}</a><br><small @class(['text-danger' => $r->rispondere_entro < today(), 'text-secondary' => $r->rispondere_entro >= today()])>Prot. {{ $r->numero_completo }}, rispondere entro il {{ $r->rispondere_entro->format('d/m/Y') }}</small></div>
+                <span class="comandi"><a class="btn btn-outline-primary btn-xs" href="{{ route('protocollo.nuovo', ['risposta' => $r->id]) }}">Rispondi</a></span></li>
+        @endforeach</ul></x-scheda>
+    @endif
+    @if ((! $gestisce || $attese->isEmpty()) && $mie->isEmpty() && $scadenze->isEmpty())<x-scheda><p class="mb-0">Niente da fare: tutto è protocollato.</p></x-scheda>@endif
+    @if ($gestisce)
+        <x-modale id="modale-posta" titolo="Carica la posta" :azione="route('protocollo.attese.carica')" salva="Carica" file>
+            <x-campo nome="posta[]" etichetta="Messaggi o file" tipo="file" col="col-12" multiple required aiuto="Dei messaggi salvati dalla posta (.eml), anche PEC, mittente, oggetto e allegati si leggono da soli. Massimo 20 MB per file." /></x-modale>
+        <x-modale id="modale-scarta" titolo="Non protocollare" azione="" metodo="delete" salva="Togli dall'elenco"><x-campo nome="motivo" etichetta="Perché non va protocollato" maxlength="300" col="col-12" required aiuto="Il motivo resta nel registro delle attività. I file della posta vengono eliminati." /></x-modale>
+    @endif
+</x-layout>

@@ -1,0 +1,1 @@
+<x-sito.pagina titolo="I numeri della scuola" sezione="scuola"><x-sito.testata titolo="I numeri della scuola" :testo="anno_corrente() ? 'Anno scolastico '.anno_corrente()->nome : null" /><div class="container py-4">@include('sito.parti.numeri')</div></x-sito.pagina>

@@ -1,0 +1,5 @@
+<x-layout titolo="Delibere" :percorso="['Riunioni' => route('riunioni.index')]">
+    <x-slot:azioni><x-esporta rotta="riunioni.delibere.esporta" /></x-slot:azioni>
+    <form class="row align-items-end"><x-campo nome="q" etichetta="Numero, oggetto o testo" :valore="request('q')" /><div class="col-md-3 mb-5"><button class="btn btn-primary btn-sm">Cerca</button></div></form>
+    <x-tabella :colonne="['N.', 'Data', 'Riunione', 'Oggetto', 'Esito', '']" vuoto="Nessuna delibera.">@foreach ($delibere as $d)<tr><td>{{ $d->numero }}</td><td>@giorno($d->riunione->data)</td><td><a href="{{ route('riunioni.show', $d->riunione) }}">{{ $d->riunione->titolo }}</a></td><td>{{ $d->oggetto }}@include('protocollo.inriga', ['di' => $d])</td><td>{{ $d->approvata ? 'Approvata' : 'Respinta' }} ({{ $d->favorevoli }}-{{ $d->contrari }}-{{ $d->astenuti }})</td><td><a href="{{ route('riunioni.delibere.pdf', $d) }}">PDF</a>@can('protocollo')@if ($d->approvata && ($p = $d->protocolli->first())) <a class="ms-2" href="{{ route('protocollo.show', [$p, 'pubblica' => 1]) }}">Pubblica all'albo</a>@endif @endcan</td></tr>@endforeach</x-tabella>{{ $delibere->links('pagine') }}
+</x-layout>

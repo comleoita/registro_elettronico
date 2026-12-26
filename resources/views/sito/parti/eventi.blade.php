@@ -1,0 +1,1 @@
+<ul class="sito-eventi">@foreach ($eventi as $c)<li><div class="giorno" aria-hidden="true"><strong>{{ $c->inizio->max(today())->format('j') }}</strong>{{ $c->inizio->max(today())->locale('it')->translatedFormat('M') }}</div><div><a href="{{ $c->url }}">{{ $c->titolo }}</a><br><small>{{ $c->periodo }}</small></div></li>@endforeach</ul>

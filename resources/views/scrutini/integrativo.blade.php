@@ -1,0 +1,14 @@
+<x-layout :titolo="'Scrutinio integrativo '.$scrutinio->classe->nome" :percorso="['Scrutini' => route('scrutini.index'), 'Tabellone '.$scrutinio->classe->nome => route('scrutini.show', $scrutinio)]">
+    @if ($esiti->isEmpty())<p>Nessuno studente con giudizio sospeso.</p>@else
+    <form method="post" action="{{ route('scrutini.integrativo', $scrutinio) }}">@csrf @method('put')<fieldset @disabled(! $gestisce)>
+        <div class="row"><x-campo nome="data_integrativo" etichetta="Data della seduta" tipo="date" :valore="$scrutinio->data_integrativo ?? today()" col="col-md-4" required /></div>
+        @foreach ($esiti as $e)<x-scheda :titolo="$e->alunno->nominativo">
+            @if (isset($voti[$e->alunno_id]))<x-tabella :colonne="['Materia', 'Voto di giugno', 'Voto dopo il recupero']">@foreach ($voti[$e->alunno_id] as $v)<tr><td>{{ $v->materia->nome }}</td><td class="insufficiente">{{ $v->definitivo }}</td><td><select class="campo-corto" name="voti[{{ $v->id }}]" aria-label="Voto dopo il recupero in {{ $v->materia->nome }}"><option value=""></option>@foreach (range(10, 1) as $n)<option value="{{ $n }}" @selected($v->voto_recupero === $n)>{{ $n }}</option>@endforeach</select></td></tr>@endforeach</x-tabella>@endif
+            <div class="row mt-3">
+                @if ($e->comportamento === 6)<x-scelta :nome="'esiti['.$e->id.'][elaborato_superato]'" etichetta="Elaborato di cittadinanza" :opzioni="['1' => 'Superato', '0' => 'Non superato o non consegnato']" :valore="$e->elaborato_superato === null ? null : (int) $e->elaborato_superato" vuoto="Da valutare" col="col-md-4" />@endif
+                <x-scelta :nome="'esiti['.$e->id.'][esito_integrativo]'" etichetta="Esito" :opzioni="config('registro.esiti_integrativi')" :valore="$e->esito_integrativo" vuoto="Da deliberare" col="col-md-5" />
+                @if ($scrutinio->classe->haCredito())<x-campo :nome="'esiti['.$e->id.'][credito]'" etichetta="Credito" tipo="number" min="0" max="15" :valore="$e->credito" col="col-md-3" aiuto="Vuoto: minimo della banda." />@endif
+            </div></x-scheda>@endforeach
+        @if ($gestisce)<div class="d-flex gap-2"><button class="btn btn-primary" name="azione" value="salva">Salva</button><button class="btn btn-outline-primary" name="azione" value="chiudi">Salva e chiudi lo scrutinio integrativo</button></div>@else<p>Scrutinio integrativo chiuso o in sola lettura.</p>@endif
+    </fieldset></form>@endif
+</x-layout>

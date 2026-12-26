@@ -1,0 +1,327 @@
+# Registro elettronico open source per le scuole italiane
+
+[![Test](https://github.com/comleoita/registro_elettronico/actions/workflows/test.yml/badge.svg)](https://github.com/comleoita/registro_elettronico/actions/workflows/test.yml) [![Licenza: AGPL v3](https://img.shields.io/badge/licenza-AGPL%20v3-blue.svg)](LICENSE)
+
+Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, protocollo, sito della scuola: un programma libero e gratuito, realizzato con Laravel 13 e PHP e con l'aspetto di [Bootstrap Italia](https://italia.github.io/bootstrap-italia/).
+
+> [!WARNING]
+> **Versione beta.** Può contenere errori anche gravi e non ha certificazioni né verifiche di sicurezza indipendenti. Provalo con dati inventati. Prima di usarlo con dati veri la scuola deve fare le proprie verifiche: norme, GDPR, sicurezza, copie di sicurezza e conservazione a norma dei documenti. Leggi le [avvertenze](#avvertenze) e l'elenco delle [parti non ancora provate dal vivo](#parti-non-ancora-provate-dal-vivo).
+
+*An open source electronic school register for Italian schools (class register, grades, report cards, timetabling, records management), built with Laravel. Beta: evaluate with test data only.*
+
+![Registro di classe con le presenze](.github/schermate/registro.jpg)
+
+| Voti | Sito della scuola |
+|---|---|
+| ![Griglia dei voti](.github/schermate/voti.jpg) | ![Pagina iniziale del sito](.github/schermate/sito.jpg) |
+
+## Funzioni
+
+- **Anagrafiche** di studenti, genitori e docenti: importazione da CSV ed Excel con anteprima, esportazione in PDF intestato, CSV ed Excel.
+- **Classi e indirizzi**: elenco degli indirizzi con il quadro orario di ogni anno, le materie e le classi di concorso. Le materie della classe derivano dall'indirizzo e dall'anno.
+- **Cattedre** controllate con le classi di concorso del Ministero.
+- **Orario automatico**: genera l'orario da cattedre, vincoli, aule, laboratori e palestre con capienza. Consultazione aperta a tutti, ricerca e stampe per classe, docente e aula.
+- **Docenti a tempo determinato**: contratti, scadenze, accesso consentito solo durante il contratto.
+- **Assenze e supplenze**: assenze dei docenti e supplenze su cattedra per un periodo.
+- **Ore a disposizione**: compaiono nell'orario del docente come DISPOSIZIONE (D).
+- **Sostituzioni** (dirigente e vicedirigenti): docenti assenti tutto il giorno o solo in alcune ore, copertura automatica con i docenti a disposizione, prima quelli della classe. Le ore scoperte sono in rosso, quelle a pagamento in arancione. Se resta scoperta la prima o l'ultima ora si può far entrare dopo o uscire prima la classe, con l'avviso in agenda. Due stampe A3: il foglio da esporre, senza assenti né motivi, e il report per la dirigenza.
+- **Registro di classe**: firme, argomenti, presenze della giornata (presente, assente, in gita, ritardo, uscita) e di ogni ora firmata, giustificazioni, note.
+- **Voti** in una griglia a colonne: una casella vuota per un voto, il numero della colonna per tutta la classe; con pesi, medie e un termine per le modifiche deciso dal dirigente. **Agenda** con compiti, verifiche e comunicazioni.
+- **Circolari e comunicazioni** a numerazione progressiva, con destinatari selezionabili, presa visione, adesione e allegati.
+- **Attività extrascolastiche**: gruppi di studenti, incontri, presenze e attestato finale.
+- **Elezioni** (Comunicazioni > Elezioni): voto elettronico segreto per consigli di classe, consiglio di istituto, consulta provinciale e organo di garanzia; liste, manifesti, scrutinio, verbale, decreti di nomina e surroghe, protocollati da soli. Richiede l'estensione PHP `sodium` e il comando pianificato. Il voto online va previsto nel regolamento di istituto.
+- **Riunioni**: convocazioni anche multiple con messaggi pronti, ordine del giorno, presenze, seduta a distanza, votazioni online o registrate dal presidente, delibere, verbali, firme per singolo documento, riunioni di scrutinio e archivio dei documenti.
+- **Modelli** di attestati, convocazioni, verbali e delibere modificabili, con copia di ogni versione precedente.
+- **Scrutini**: proposte, tabellone, credito, verbale, pagelle, comunicazione delle carenze, scrutinio integrativo.
+- **Moduli**: richieste online con moduli personalizzabili; uscite, entrate e deroghe accolte compaiono nel registro di classe; verbali delle prove di evacuazione con le classi mancanti.
+- **Richieste dei docenti**: ferie, permesso (anche a ore), gita e scambio orario; se accolte, il docente risulta assente e le sue ore vanno fra quelle da coprire. Nello scambio le ore risultano già coperte dal collega.
+- **Autorizzazioni** per uscite, viaggi ed eventi: basta un genitore, ma il diniego dell'altro sospende la partecipazione; i maggiorenni firmano per sé. Prima della raccolta delle adesioni la gita si approva: chi decide (coordinatore, vicedirigente o dirigente) dipende da soglie regolabili su giorni e accompagnatori. Un docente non può accompagnare due uscite nello stesso periodo.
+- **Consultazioni** nominali o anonime: in quelle anonime le risposte non sono collegate alle persone e gli esiti compaiono solo dopo la chiusura e sopra una soglia minima.
+- **Classi articolate**: dalla scheda della classe si scelgono due o più indirizzi; il registro confronta i quadri orari e propone materie comuni e separate, gruppi, studenti e posti scoperti. Orario, sostituzioni, registro, voti e scrutini seguono i gruppi.
+- **Ora di religione**: attività alternativa, studio assistito o libero, uscita o ingresso posticipato, con giudizio in pagella.
+- **Registro di sostegno**: alunni seguiti, firma insieme al docente di materia e diario cifrato e riservato.
+- **Documenti**: piani di lavoro, programmi, relazioni e documento del 15 maggio con consegna e approvazione; osservazioni e appunti personali; certificazione delle competenze (D.M. 14/2024); incarichi e rappresentanti eletti.
+- **Avvisi** nel registro e, a scelta di ogni utente, per email o Telegram, con riepilogo giornaliero delle circolari.
+- **Accessi**: password dimenticata, codice temporaneo con codici di recupero, Google Workspace, SPID, CIE ed eIDAS tramite il Gateway delle Identità del Ministero, controllo delle sessioni aperte.
+- **Accesso unico**: con le credenziali del registro si entra in Google Workspace, WordPress e altri siti (OpenID Connect).
+- **Sito della scuola** facoltativo, davanti al registro: menu e pagine secondo il modello nazionale per le scuole.
+- **Immagini del sito**: raccolta a riquadri con ricerca per nome e parole chiave. Nell'editor le immagini si caricano, si trascinano o si incollano; quelle inserite nei documenti restano riservate a chi li può leggere.
+- **Minisiti tematici** (Erasmus, eTwinning, biblioteca...) in `/minisiti/nome` o su un dominio proprio, con colori, menu e piè di pagina propri, affidabili anche a studenti.
+- **Nuovo anno scolastico**: classi, cattedre e destinazioni degli studenti si preparano in bozza dagli scrutini; il dirigente attiva quando tutto è pronto e può annullare.
+- **Archivio dei registri** in PDF, cifrato e con impronta SHA-256.
+- **Protocollo e archivio documentale**: registro unico in entrata, uscita e interno, segnatura con posizione, grandezza e colore a scelta, codici QR di verifica facoltativi, titolario ministeriale, albo online e amministrazione trasparente, fascicoli, registro giornaliero e di emergenza.
+- **Ricerca veloce** di studenti, classi, docenti e pagine (`Ctrl+K`).
+- **Colloqui, materiali didattici, documenti PEI e PDP**, area famiglia e registro delle attività.
+
+## Requisiti
+
+- PHP 8.4.1 o successivo (sviluppato e provato con 8.6) con le estensioni `pdo_sqlite` o `pdo_mysql`, `mbstring`, `openssl`, `sodium`, `gd`, `zip`, `intl`, `fileinfo`
+- Composer 2
+- SQLite (predefinito) oppure MySQL/MariaDB, non ancora provati
+
+Node non serve: i file di Bootstrap Italia e dell'editor di testo sono già nel progetto.
+
+## Installazione
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan registro:installa
+php artisan serve
+```
+
+`registro:installa` chiede il nome della scuola e del dirigente, carica i dati di base e mostra una password temporanea, da cambiare al primo accesso.
+
+### Scuola dimostrativa
+
+In alternativa a `registro:installa`, per provare il programma con dati inventati:
+
+```bash
+php artisan migrate:fresh --seed --seeder=DemoSeeder
+```
+
+**Il comando cancella il database esistente.** Tutti gli utenti hanno password `Registro2026`:
+
+| Ruolo | Nome utente |
+|---|---|
+| Dirigente, vicedirigente, segreteria | `dirigente`, `aldo.ferri`, `segreteria` |
+| Docente coordinatore | `clara.manzi`, `sergio.volpi` |
+| Docenti | `irene.barone`, `silvia.pace`, `ugo.donati`, `lucia.sorrentino`, `marco.benedetti` |
+| Supplente | `noemi.rizzi` |
+| Studenti | `alice.abate`, `chiara.amato` e gli altri |
+| Genitori | `beatrice.abate`, `giulia.amato` e gli altri |
+
+Per provare il programma con numeri realistici, dopo la scuola dimostrativa:
+
+```bash
+php artisan db:seed --class=ScuolaGrandeSeeder
+```
+
+Porta la scuola a 1000 studenti in 46 classi, con docenti di ruolo e a tempo determinato, posti scoperti, orario, assenze e voti. Dura circa due minuti e lascia invariati i dati già presenti, tranne l'orario, che viene rigenerato (il precedente resta fra le versioni).
+
+Per aggiungere una classe articolata di prova (ripetibile, non modifica i dati esistenti):
+
+```bash
+php artisan db:seed --class=ClasseArticolataSeeder
+```
+
+I dati dimostrativi non si caricano con `APP_ENV=production`.
+
+## Nomi utente
+
+Le nuove utenze di docenti e studenti sono `nome.cognome`, quelle dei genitori `gen1.nome.cognome` e `gen2.nome.cognome` del figlio (il maggiore, se sono più di uno); per gli omonimi si aggiunge un numero (`mario.rossi`, `mario.rossi2`). Per uniformare quelle esistenti: `php artisan registro:nomi-utente` (con `--prova` mostra soltanto le modifiche).
+
+Al posto del nome utente si possono scrivere l'email o il codice fiscale. Chi ha più utenze con lo stesso codice fiscale, per esempio docente e genitore, passa dall'una all'altra dal menu personale.
+
+L'accesso con SPID o CIE confronta solo il codice fiscale con quello in anagrafica.
+
+## Ruoli
+
+| Ruolo | Che cosa può fare |
+|---|---|
+| Dirigente | Tutto: gestione, tema, modelli, termini, riapertura di scrutini e verbali. Può correggere qualsiasi voto. |
+| Vicedirigente | Come il dirigente, tema escluso. Può avere anche cattedre proprie. |
+| Segreteria | Anagrafiche, classi, cattedre, assenze e supplenze su cattedra, circolari e utenze. Non vede i voti giornalieri. |
+| Docente | Registro, voti e compiti per le proprie cattedre; comunicazioni in agenda per tutte le classi. |
+| Coordinatore | È un docente indicato nella classe: ne vede tutti i voti e ne gestisce lo scrutinio. |
+| Studente e genitore | Solo i dati propri o dei propri figli. Il genitore giustifica e prenota i colloqui; lo studente maggiorenne lo fa da solo e la scuola decide se possono farlo ancora anche i genitori. |
+
+L'impostazione sulla firma in sostituzione, attiva all'inizio, permette a ogni docente di firmare una supplenza in qualsiasi classe. Se si disattiva, serve l'assegnazione della segreteria.
+
+## Importazione
+
+La prima riga contiene i nomi delle colonne; sono obbligatorie `Cognome` e `Nome`. La pagina di importazione elenca le altre colonne riconosciute. Un codice fiscale già presente aggiorna la scheda esistente.
+
+## Orario automatico
+
+Da Orario > Generatore si creano una o più bozze, si confrontano e si pubblica quella scelta. Dalla pagina il calcolo dura al massimo due minuti e si può riprendere; per le scuole grandi conviene la riga di comando:
+
+```bash
+php artisan registro:orario --secondi=120
+```
+
+Il metodo è lo scambio ricorsivo delle lezioni, descritto pubblicamente dagli autori di [FET](https://lalescu.ro/liviu/fet/doc/en/generation-algorithm-description.html). È una realizzazione indipendente: il codice di FET non è stato usato.
+
+Se nella scuola convivono indirizzi con giornate diverse, per esempio un liceo da 5-6 ore e un professionale da 8, la scansione oraria deve comprendere tutte le ore. In Orario > Disponibilità > Classe si indica quante ore al massimo si fanno ogni giorno, anche per tutto l'indirizzo. La scansione (inizio e fine delle ore) è una sola per tutta la scuola.
+
+## Accesso unico per altri servizi
+
+Da **Impostazioni > Servizi collegati** (solo il dirigente). Il registro diventa il punto di accesso, con password, codice temporaneo, SPID o CIE; serve un indirizzo pubblico `https://` in `APP_URL`.
+
+- **Google Workspace**: nella console Google si aggiunge un profilo OIDC in Sicurezza > Autenticazione > SSO con IdP di terze parti. Ogni utenza va abbinata al proprio account Google. I super amministratori continuano a usare la password di Google.
+- **WordPress e altri siti**: basta un componente OpenID Connect; la pagina mostra gli indirizzi da copiare. Il sito riceve nome, nome utente, ruolo ed email confermata, mai classe o codice fiscale.
+
+## Sito della scuola
+
+Si attiva con `php artisan registro:installa --sito`, rispondendo sì durante l'installazione, oppure dal menu Sito web. Quando è attivo, chi apre l'indirizzo senza accesso vede il sito; quando è spento vede la pagina di accesso.
+
+- **Permesso "Web"**: lo hanno di diritto dirigente e vicedirigenti, che possono darlo a più docenti e persone di segreteria. A chi non lo ha si possono affidare singole pagine.
+- **Contenuti**: notizie, eventi, pagine, servizi, luoghi, persone, progetti, documenti, albo online e amministrazione trasparente, con bozze, periodo di pubblicazione, versioni precedenti e cestino.
+- **Dal registro**: orario consultabile e scaricabile, circolari con "Al sito web" tra i destinatari, attività con "Mostra sul sito", numeri della scuola e quadri orari. Ognuno si può spegnere; non compaiono mai dati degli studenti.
+- **Minisiti**: da Sito web > Minisiti. Gli studenti redattori preparano bozze, che un adulto o un amministratore del minisito pubblica; la pubblicazione diretta si può concedere minisito per minisito.
+- **Dominio proprio per un minisito**: un record CNAME verso il nome del registro (record A per un dominio senza prefisso), il nome aggiunto al server web (`ServerAlias` o `server_name`) e al certificato HTTPS, poi "Verifica ora" nella scheda Indirizzo. Da quel dominio il registro non è raggiungibile.
+- **Da completare**: informativa privacy, note legali e dichiarazione di accessibilità sono da scrivere o rivedere prima di andare in linea.
+
+## Presenze
+
+Nel registro di classe la lettera di ogni studente apre una finestra con lo stato della giornata; più studenti si possono aggiornare insieme. Accanto c'è lo stato in ogni ora firmata (presente, assente, presente fuori aula): lo cambiano solo chi ha firmato quell'ora, il coordinatore, il dirigente e i vicedirigenti. Gita e "fuori aula" valgono come presenza; un'assenza in una singola ora conta fra le ore perse.
+
+## Votazioni e firme
+
+- Ogni avente diritto vota una sola volta e il voto non si cambia. La votazione vale se vota più della metà degli aventi diritto.
+- In alternativa al voto online il presidente registra i voti espressi in aula, come totali o, se il voto è palese, nome per nome.
+- Nel voto segreto il registro conserva chi ha votato e il totale di ogni risposta, senza alcun legame fra i due.
+- Le firme dei verbali sono firme elettroniche interne (presa visione, password o firma disegnata), legate all'impronta del testo. Non sono firme digitali qualificate.
+
+Il dirigente scolastico è sempre fra gli invitati. Riceve la convocazione solo se si seleziona "Invia convocazione anche al dirigente scolastico". Se apre lui la riunione ne diventa presidente, il presidente previsto fa da segretario e il segretario torna membro; i ruoli si cambiano da "Modifica i partecipanti".
+
+## Nuovo anno scolastico e archivio
+
+Da **Impostazioni > Nuovo anno scolastico**:
+
+1. **Prepara**: il registro crea le classi successive e le prime vuote, riporta le cattedre dei docenti di ruolo e propone dove va ogni studente in base agli scrutini finali chiusi. L'anno in corso non cambia.
+2. **Controlla**: chi ha il giudizio sospeso o non è stato scrutinato va sistemato; ogni destinazione si può cambiare a mano. L'esito dell'esame non è nel registro: chi non lo supera si sposta a mano.
+3. **Archivia**: da **Archivio dei registri** si creano i PDF di registri di classe, registri dei docenti, registri di sostegno, tabelloni, verbali e pagelle. I documenti creati prima della fine delle lezioni sono provvisori e vanno rifatti.
+4. **Attiva** (solo il dirigente, dal giorno dopo la fine delle lezioni). Orario e ore a disposizione si rifanno, i nuovi iscritti si importano nelle prime. Il passaggio si annulla finché nel nuovo anno non ci sono firme, presenze, note, voti o scrutini.
+
+Per scuole grandi conviene creare l'archivio dalla riga di comando:
+
+```bash
+php artisan registro:archivia --anno=2026/2027
+php artisan registro:archivia --cartella=/percorso/protetto   # copia anche i PDF, non cifrati
+```
+
+I file sono cifrati con `APP_KEY`: senza quella chiave non si possono più leggere, quindi va conservata insieme ai backup. La segreteria non vede registri dei docenti e di sostegno, ogni docente trova solo i propri, le famiglie solo le pagelle pubblicate dei propri figli.
+
+## Protocollo
+
+Da **Comunicazioni > Protocollo**. Vi accedono dirigenza e segreteria; la dirigenza può dare il permesso "Protocollo" ad altre persone. Gli altri vedono solo ciò che viene loro assegnato.
+
+- **Documenti del registro**: circolari, richieste, documento del 15 maggio, pagelle finali, verbali e altri prendono il numero da soli e vanno nei fascicoli giusti. Per ogni tipo la scuola sceglie se protocollare subito, far decidere la segreteria o non protocollare. Vale per i nuovi documenti; quelli già fatti si recuperano con un comando apposito nella stessa pagina.
+- **Posta in arrivo**: si caricano file o messaggi `.eml`, oppure si legge una casella IMAP o PEC, da configurare.
+- **Regole**: numero, oggetto, mittente e file non si modificano; una registrazione sbagliata si annulla con motivo e provvedimento.
+- **Conservazione**: il registro prepara i pacchetti, ma non è un sistema di conservazione. Vanno consegnati a un conservatore qualificato.
+- **Da completare**: codici IPA e AOO, responsabili e manuale di gestione, che è una bozza da rivedere e adottare.
+
+Il registro giornaliero e la lettura della posta usano lo stesso comando pianificato descritto in "In produzione".
+
+## Temi
+
+È disponibile `bootstrap-italia`. Il dirigente sceglie il tema da Impostazioni > Tema grafico. Per aggiungerne uno:
+
+1. crea `resources/themes/nome-tema/tema.json` con `nome`, `descrizione`, `css` e `js`, sul modello di `bootstrap-italia`;
+2. metti i file pubblici in `public/themes/nome-tema`;
+3. se serve, sostituisci singole viste in `resources/themes/nome-tema/views`, per esempio `components/layout.blade.php`.
+
+Ciò che manca nel nuovo tema viene preso da Bootstrap Italia.
+
+## Riferimenti normativi
+
+- D.P.R. 122/2009: frequenza di almeno tre quarti dell'orario
+- D.Lgs. 62/2017: valutazione, ammissione e credito scolastico
+- L. 150/2024 e D.P.R. 134 e 135 del 2025: voto di comportamento
+- O.M. 3/2025: giudizi sintetici nella primaria
+- D.Lgs. 297/1994, art. 309: giudizio per la religione cattolica
+- L. 92/2019: educazione civica; D.M. 328/2022: orientamento
+- D.M. 255/2023: classi di concorso
+- D.P.R. 87, 88 e 89 del 2010, D.Lgs. 61/2017, D.M. 259/2017 e successive modifiche: indirizzi e quadri orari
+- Linee guida ministeriali sulle riunioni e le votazioni digitali degli organi collegiali
+
+Il programma segnala e controlla, ma le decisioni restano agli organi collegiali. Prima dell'uso reale vanno verificate le norme in vigore.
+
+## Parti non ancora provate dal vivo
+
+> [!WARNING]
+> Queste funzioni sono scritte e in buona parte coperte da test automatici, ma **non sono mai state usate con servizi, apparecchi o carichi reali**. Possono non funzionare. Provale prima con dati inventati e, se puoi, [racconta com'è andata](https://github.com/comleoita/registro_elettronico/issues/new/choose).
+
+| Funzione | Che cosa manca |
+|---|---|
+| Protocollo: lettura della posta | Una vera casella IMAP o PEC della scuola |
+| Protocollo: pacchetti per la conservazione | La consegna a un conservatore qualificato |
+| Codici QR di verifica sui PDF | La lettura con un telefono da una copia stampata |
+| SPID, CIE ed eIDAS | Il Gateway delle Identità del Ministero, con le credenziali di una scuola |
+| Entrare nel registro con Google | Un vero dominio Google Workspace |
+| Entrare in Google Workspace con il registro | Un vero dominio Google Workspace |
+| Entrare in WordPress e altri siti con il registro | Un vero sito con un componente OpenID Connect |
+| Email e Telegram | Un server di posta e un bot Telegram reali |
+| Seduta a distanza | Una vera videochiamata |
+| Elezioni online | Una votazione completa con persone vere e molti votanti insieme |
+| Minisiti su un dominio proprio | DNS, server web e certificato HTTPS reali |
+| MySQL e MariaDB | Tutto: i test usano solo SQLite |
+| Uso con molte persone insieme | Prove di carico; finora solo 1000 studenti inventati e pochi utenti alla volta |
+| Installazione in produzione | Un server Linux con Apache o Nginx: lo sviluppo è avvenuto su Windows |
+
+## Limiti attuali
+
+- I codici QR permettono di confrontare la copia stampata con l'originale; non sono un contrassegno con firma digitale qualificata.
+- Le elezioni non gestiscono schede cartacee, riserve di posti per scuole aggregate e ricorsi.
+- La scansione oraria è unica: due indirizzi non possono avere ore di durata diversa.
+- Protocollo: mancano l'invio di PEC con ricevute, il sigillo elettronico sulla segnatura, l'invio automatico al conservatore e la procedura di scarto.
+- Nessun collegamento con SIDI o PagoPA e nessuna firma digitale qualificata.
+- SPID, CIE ed eIDAS funzionano solo per le scuole aderenti al Gateway del Ministero.
+- Nell'elenco delle classi di concorso mancano quelle con lingua slovena o altre lingue (da A-70 in poi) e B-29, B-30, B-31, B-33. Si aggiungono da Impostazioni.
+- Quadri orari: per i nuovi istituti tecnici (classi prime dal 2026/27) alcuni indirizzi sono segnati "da verificare" perché le fonti non concordano, e il nuovo "Trasporti e logistica" manca. Negli istituti professionali le ore sono indicative, perché le decide la scuola.
+- La seduta a distanza usa un collegamento esterno: se non è indicato, ne viene creato uno su Jitsi Meet.
+- Il software non è certificato. L'uso con dati reali richiede le valutazioni previste dal GDPR.
+
+## In produzione
+
+Imposta `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, usa HTTPS, punta il server web alla cartella `public` e programma i backup. Conserva anche una copia di `APP_KEY`: senza, le note, i documenti riservati e gli appunti non si possono decifrare e le chiavi salvate nelle impostazioni vanno reinserite.
+
+Prima di aggiornare fai una copia del database e di `storage/app/private`. Se l'aggiornamento non riesce a cifrare qualche file, ripeti con `php artisan registro:cifra-documenti`.
+
+Se il registro risponde anche ad altri nomi, elencali in `REGISTRO_HOST` separati da virgola: quando è presente, i nomi sconosciuti ricevono "pagina non trovata".
+
+`APP_URL` deve essere l'indirizzo vero del registro: lo usano le email e gli accessi esterni.
+
+Email, Telegram, avvisi dell'agenda e password dimenticata richiedono un comando eseguito ogni minuto. Su Linux, con `crontab -e`:
+
+```
+* * * * * cd /percorso/registro && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Su Windows si usa l'Utilità di pianificazione con lo stesso comando. Per una prova in locale basta `php artisan schedule:work`.
+
+Se il dirigente perde telefono e codici di recupero: `php artisan registro:azzera-codice nome.utente`.
+
+## Test
+
+```bash
+php artisan test
+```
+
+## Avvertenze
+
+- Il programma è fornito "così com'è", senza garanzie, come previsto dagli articoli 15 e 16 della [licenza](LICENSE), nei limiti consentiti dalla legge. Chi lo installa è responsabile dell'uso che ne fa.
+- È un progetto indipendente e volontario. Non è un prodotto del Ministero dell'Istruzione e del Merito né di altri enti pubblici, e non ne ha l'approvazione.
+- Calcoli, modelli di documenti e riferimenti normativi possono essere errati o superati: vanno controllati prima dell'uso.
+- Non è garantita assistenza, né tempi di correzione.
+- I dati dimostrativi sono inventati; ogni somiglianza con persone reali è casuale.
+
+## Contribuire
+
+Segnalazioni e proposte sono benvenute: leggi [CONTRIBUTING.md](CONTRIBUTING.md). Per i problemi di sicurezza **non** aprire una segnalazione pubblica: segui [SECURITY.md](SECURITY.md). Le novità di ogni versione sono in [CHANGELOG.md](CHANGELOG.md).
+
+## Ringraziamenti
+
+Questo progetto deve molto al lavoro di altri.
+
+**Registri elettronici open source**
+
+- [LAMPSchool](https://github.com/scaforchio/LAMPSchool): il punto di partenza dei registri elettronici open source nella scuola italiana.
+- [giua@school](https://github.com/iisgiua/giuaschool), dell'I.I.S. "Michele Giua": il confronto con le sue funzioni ci ha aiutato a capire che cosa mancava al nostro.
+
+**Componenti e modelli**
+
+- [TinyMCE](https://www.tiny.cloud/): l'editor di circolari, verbali, modelli e pagine del sito.
+- [Bootstrap Italia](https://italia.github.io/bootstrap-italia/) e il [modello di sito per le scuole](https://github.com/italia/design-scuole-wordpress-theme) di Designers Italia: aspetto e struttura delle pagine.
+- [FET](https://lalescu.ro/liviu/fet/): il metodo descritto nella sua documentazione ha ispirato la generazione dell'orario.
+- [Laravel](https://laravel.com/), [Dompdf](https://github.com/dompdf/dompdf), [FPDI](https://github.com/Setasign/FPDI), [PhpSpreadsheet](https://github.com/PHPOffice/PhpSpreadsheet), [BaconQrCode](https://github.com/Bacon/BaconQrCode) e le altre librerie elencate in `composer.json`.
+
+Da LAMPSchool, giua@school e FET non è stato copiato codice. Nessuno di questi progetti è affiliato al nostro o ne risponde.
+
+## Licenza
+
+[GNU AGPL v3 o successiva](LICENSE): chiunque può usare, copiare e modificare il programma gratis. Chi lo distribuisce o lo offre in rete, anche a pagamento, deve dare a chi lo usa il codice sorgente completo con la stessa licenza. Chi modifica il programma indica l'indirizzo del proprio codice in `REGISTRO_SORGENTE`. I componenti inclusi conservano la propria licenza: Bootstrap Italia (`public/themes/bootstrap-italia/LICENSE`), TinyMCE (GPL 2 o successiva; chi ridistribuisce il progetto con l'editor deve rispettarla) e i caratteri Titillium Web, Lora (OFL) e Roboto Mono (Apache 2.0). L'emblema della Repubblica è riservato agli usi istituzionali previsti dalla legge.

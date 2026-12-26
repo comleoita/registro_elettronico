@@ -1,0 +1,37 @@
+<?php
+
+/*
+ * Elezioni degli organi collegiali: valori previsti dalle norme, proposti e quasi tutti modificabili a ogni elezione.
+ * Fonti: D.Lgs. 297/1994 (artt. 5, 8, 30-38), O.M. 215/1991 e modifiche, D.P.R. 567/1996 art. 6, D.P.R. 249/1998 art. 5.
+ */
+return [
+    'tipi' => [
+        'classe' => ['nome' => 'Consigli di classe', 'descrizione' => 'Rappresentanti di studenti e genitori in ogni classe. Senza liste: si vota chiunque della propria componente.', 'icona' => 'classi', 'componenti' => ['studenti', 'genitori'], 'modo' => 'tutti'],
+        'istituto' => ['nome' => 'Consiglio di istituto', 'descrizione' => 'Docenti, personale ATA, genitori e studenti. Con liste di candidati.', 'icona' => 'istituto', 'componenti' => ['docenti', 'ata', 'genitori', 'studenti'], 'modo' => 'liste'],
+        'consulta' => ['nome' => 'Consulta provinciale degli studenti', 'descrizione' => 'Due studenti della scuola, per due anni. Con liste di candidati.', 'icona' => 'studenti', 'componenti' => ['studenti'], 'modo' => 'liste'],
+        'garanzia' => ['nome' => 'Organo di garanzia', 'descrizione' => 'Decide sui ricorsi contro le sanzioni disciplinari. Con candidature singole.', 'icona' => 'delibere', 'componenti' => ['studenti', 'genitori'], 'modo' => 'singole'],
+    ],
+
+    /* Spenti finché il dirigente non li attiva. */
+    'da_attivare' => [
+        'consulta' => 'Obbligatoria per le scuole secondarie di secondo grado: ogni istituto elegge due studenti ogni due anni, entro il 31 ottobre (D.P.R. 567/1996, art. 6). Non riguarda il primo ciclo.',
+        'garanzia' => 'Obbligatorio in tutte le scuole secondarie (D.P.R. 249/1998, art. 5). Composizione e modo di elezione li stabilisce il regolamento di istituto; di norma: dirigente, un docente scelto dal consiglio di istituto e, nel secondo grado, uno studente e un genitore eletti, nel primo grado due genitori eletti.',
+    ],
+
+    'componenti' => ['docenti' => 'Docenti', 'ata' => 'Personale ATA', 'genitori' => 'Genitori', 'studenti' => 'Studenti'],
+
+    /* Consigli di classe (art. 5 D.Lgs. 297/1994): ordine di scuola => componente => rappresentanti. */
+    'classe' => ['infanzia' => ['genitori' => 1], 'primaria' => ['genitori' => 1], 'primo_grado' => ['genitori' => 4], 'secondo_grado' => ['studenti' => 2, 'genitori' => 2]],
+
+    /* Consiglio di istituto (art. 8): fino a 500 alunni, oltre 500. Nel secondo grado i posti dei genitori si dividono con gli studenti. */
+    'istituto' => [
+        'primo' => ['docenti' => [6, 8], 'ata' => [1, 2], 'genitori' => [6, 8]],
+        'secondo' => ['docenti' => [6, 8], 'ata' => [1, 2], 'genitori' => [3, 4], 'studenti' => [3, 4]],
+    ],
+    'garanzia' => ['primo' => ['genitori' => 2], 'secondo' => ['studenti' => 1, 'genitori' => 1]],
+
+    'commissione' => ['presidente' => 'Presidente', 'segretario' => 'Segretario', 'membro' => 'Componente'],
+
+    /* Con meno votanti i voti dei singoli candidati non si scrivono: si capirebbe chi ha votato chi. */
+    'minimo_votanti' => 3,
+];
