@@ -210,7 +210,7 @@ class ElezioniTest extends TestCase
             $this->servizio()->vota($this->elettore($c, "studente$n"), ['preferenze' => [$this->candidato($c, 'studente4')->id]]);
         }
         $this->da('dirigente')->get(route('elezioni.show', $e))->assertOk()->assertSee('25%')->assertDontSee('Votanti 3')->assertDontSee('Abate');
-        $this->get(route('elezioni.elettori', $e))->assertOk()->assertDontSee('Ha votato')->assertSee('Chi ha votato si vede dopo la chiusura');
+        $this->get(route('elezioni.elettori', $e))->assertOk()->assertSee('Ha già votato');
         $this->post(route('elezioni.scrutina', $e))->assertSessionHasErrors();
         $this->assertSame('indetta', $e->fresh()->stato);
         $this->chiudi($e);
@@ -525,7 +525,7 @@ class ElezioniTest extends TestCase
         $this->assertStringNotContainsString(str_replace('-', '', $codice), $x->fresh()->codice);
         auth()->logout();
         session()->flush();
-        $this->get(route('elezioni.seggio'))->assertOk()->assertSee('Scrivi il codice');
+        $this->get(route('elezioni.seggio'))->assertOk()->assertSee('Scrivi il codice')->assertSee('BRESCIA-5003');
         $this->post(route('elezioni.seggio.codice'), ['codice' => 'AAAAA-AAAAA'])->assertSessionHasErrors();
         $this->post(route('elezioni.seggio.codice'), ['codice' => ['x']])->assertSessionHasErrors();
         $this->post(route('elezioni.seggio.vota'), ['lista' => $l->id])->assertSessionHasErrors();
@@ -537,6 +537,43 @@ class ElezioniTest extends TestCase
         $this->post(route('elezioni.seggio.codice'), ['codice' => $codice])->assertSessionHasErrors();
         $this->assertSame(1, $c->schede()->count());
         $this->da('dirigente')->post(route('elezioni.elettori.codice', $x))->assertSessionHasErrors();
+    }
+
+    public function test_seggio_commissione_codici_e_tagliando(): void
+    {
+        $e = $this->indetta('classe', ['studenti' => 1], [1]);
+        $c = $e->collegi->first();
+        $e->commissione()->sync([$this->utente('docente.arte')->id => ['ruolo' => 'presidente'], $this->utente('segreteria')->id => ['ruolo' => 'segretario'], $this->utente('genitore1')->id => ['ruolo' => 'membro']]);
+        $e = $this->apri($e);
+        [$x, $altro] = $c->elettori()->take(2)->get();
+        // Al primo ingresso si scelgono le impostazioni.
+        $this->da('docente.arte')->get(route('elezioni.elettori', $e))->assertOk()->assertSeeInOrder(['id="modale-seggio"', 'data-apri', 'BRESCIA-5003'], false);
+        $this->put(route('elezioni.seggio.opzioni', $e), ['codice' => 'voce', 'carta' => 20])->assertSessionHasErrors('carta');
+        $this->put(route('elezioni.seggio.opzioni', $e), ['codice' => 'voce', 'carta' => 80, 'stampa' => 1])->assertSessionHasNoErrors();
+        foreach (['docente.arte', 'segreteria', 'genitore1', 'dirigente'] as $u) {
+            $this->da($u)->post(route('elezioni.elettori.codice', $x))->assertSessionHasNoErrors();
+            $this->assertMatchesRegularExpression('/^[A-Z]+-[1-9]\d{3}$/', $codice = session('codice_voto')[1]);
+        }
+        $this->get(route('elezioni.elettori', $e))->assertSeeInOrder(['data-carta="80"', 'data-subito', 'ELEZIONI', $e->apre->format('d/m/Y'), 'Votazione per il Consiglio di classe della '.$c->classe->nome, $x->nome, 'Studente', $codice, 'Inserisci questo codice'], false);
+        $this->da('docente.italiano')->post(route('elezioni.elettori.codice', $x))->assertForbidden();
+        $this->put(route('elezioni.seggio.opzioni', $e), ['codice' => 'voce', 'carta' => 58])->assertForbidden();
+        // Il codice a voce scade, scritto con lo spazio vale lo stesso.
+        auth()->logout();
+        Carbon::setTestNow(now()->addMinutes(31));
+        $this->post(route('elezioni.seggio.codice'), ['codice' => $codice])->assertSessionHasErrors();
+        Carbon::setTestNow(now()->subMinutes(5));
+        $this->post(route('elezioni.seggio.codice'), ['codice' => mb_strtolower(str_replace('-', ' ', $codice))])->assertSessionHasNoErrors();
+        $this->post(route('elezioni.seggio.vota'), ['bianca' => 1])->assertOk();
+        $this->assertNull($x->fresh()->codice_scade);
+        $this->da('segreteria')->get(route('elezioni.elettori', $e))->assertSee("<em>{$x->nome}</em>", false)->assertSee('disabled>Ha già votato', false)->assertDontSee(route('elezioni.elettori.codice', $x))->assertSee(route('elezioni.elettori.codice', $altro));
+        // Codice casuale: non scade.
+        $this->put(route('elezioni.seggio.opzioni', $e), ['codice' => 'casuale', 'carta' => 58])->assertSessionHasNoErrors();
+        $this->post(route('elezioni.elettori.codice', $altro));
+        $this->assertMatchesRegularExpression('/^[A-Z2-9]{5}-[A-Z2-9]{5}$/', session('codice_voto')[1]);
+        $this->assertNull($altro->fresh()->codice_scade);
+        auth()->logout();
+        session()->flush();
+        $this->get(route('elezioni.seggio'))->assertSee('tagliando-esempio', false)->assertSee('K7MPQ-4XR9T')->assertDontSee('BRESCIA-5003');
     }
 
     // --- Permessi e scelte

@@ -16,11 +16,11 @@ class Elettore extends Model
 
     protected $guarded = ['id'];
 
-    protected $hidden = ['codice'];
+    protected $hidden = ['codice', 'codice_scade'];
 
     protected function casts(): array
     {
-        return ['ha_votato' => 'boolean', 'aggiunto' => 'boolean'];
+        return ['ha_votato' => 'boolean', 'aggiunto' => 'boolean', 'codice_scade' => 'datetime'];
     }
 
     public function collegio(): BelongsTo
@@ -31,6 +31,12 @@ class Elettore extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Chi può votare con questo codice, se non è scaduto. */
+    public function scopeConCodice(Builder $q, string $impronta): void
+    {
+        $q->where('codice', $impronta)->where('ha_votato', false)->where(fn ($w) => $w->whereNull('codice_scade')->orWhere('codice_scade', '>', now()));
     }
 
     public function scopeAmmessi(Builder $q): void

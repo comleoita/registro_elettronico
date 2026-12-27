@@ -31,7 +31,7 @@ class Elezione extends Model
 
     protected function casts(): array
     {
-        return ['apre' => 'datetime', 'chiude' => 'datetime', 'liste_dal' => 'datetime', 'liste_fino' => 'datetime', 'indetta_il' => 'datetime', 'manifesto_il' => 'datetime', 'aperta_il' => 'datetime', 'scrutinata_il' => 'datetime', 'proclamata_il' => 'datetime', 'schede_eliminate_il' => 'datetime', 'suppletiva' => 'boolean', 'chiave_segreta' => 'encrypted'];
+        return ['apre' => 'datetime', 'chiude' => 'datetime', 'liste_dal' => 'datetime', 'liste_fino' => 'datetime', 'indetta_il' => 'datetime', 'manifesto_il' => 'datetime', 'aperta_il' => 'datetime', 'scrutinata_il' => 'datetime', 'proclamata_il' => 'datetime', 'schede_eliminate_il' => 'datetime', 'suppletiva' => 'boolean', 'chiave_segreta' => 'encrypted', 'seggio' => 'array'];
     }
 
     public function datiPerLog(array $dati): array
@@ -72,6 +72,12 @@ class Elezione extends Model
     public function getOrganoAttribute(): string
     {
         return config("elezioni.tipi.{$this->tipo}.nome");
+    }
+
+    /** Come si danno i codici a scuola; finché la commissione non sceglie si propone quanto usato l'ultima volta. @return array{codice: string, carta: int, stampa: bool} */
+    public function opzioniSeggio(): array
+    {
+        return ($this->seggio ?? static::whereNotNull('seggio')->latest('id')->first()?->seggio ?? []) + config('elezioni.seggio');
     }
 
     /** Vero se servono candidature: liste o singole persone. */

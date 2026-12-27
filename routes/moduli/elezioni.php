@@ -44,6 +44,7 @@ Route::middleware(['auth', 'utente'])->prefix('elezioni')->name('elezioni.')->gr
         Route::post('{elezione}/scrutinio', 'scrutina')->name('scrutina');
         Route::put('{elezione}/osservazioni', 'osservazioni')->name('osservazioni');
         Route::get('{elezione}/documenti/{documento}', 'documento')->whereIn('documento', ['manifesto', 'verbale', 'eletti'])->name('documento');
+        Route::put('{elezione}/seggio', 'opzioniSeggio')->whereNumber('elezione')->name('seggio.opzioni');
         Route::get('{elezione}/elettori', 'elettori')->name('elettori');
         Route::post('elenchi/{collegio}/elettori', 'aggiungiElettore')->name('elettori.aggiungi');
         Route::get('elenchi/{collegio}/cerca', 'elettoriPerNome')->name('elettori.cerca');

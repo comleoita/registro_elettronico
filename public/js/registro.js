@@ -919,3 +919,42 @@ document.querySelectorAll('[data-cerca-libro]').forEach((riquadro) => {
     campo.addEventListener('input', () => { clearTimeout(attesa); attesa = setTimeout(() => cerca(), 350); });
     campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(attesa); cerca(); } });
 });
+
+// Tagliando per stampanti termiche: la pagina è larga quanto la carta e lunga quanto il testo.
+const stampaTagliando = (modello) => {
+    document.querySelector('iframe.tagliando')?.remove();
+    const carta = Number(modello.dataset.carta) || 58, k = Math.min(1.5, carta / 58);
+    const f = document.createElement('iframe');
+    f.className = 'tagliando';
+    f.title = 'Tagliando da stampare';
+    f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = `position:fixed;left:-9999px;top:0;width:${carta}mm;height:100mm;border:0`;
+    f.addEventListener('load', () => {
+        const d = f.contentDocument, foglio = d.querySelector('main'), codice = d.querySelector('.codice span');
+        // Il codice occupa tutta la riga, fino a un massimo.
+        const mm = 96 / 25.4, largo = foglio.clientWidth - 10 * mm;
+        const corpo = parseFloat(f.contentWindow.getComputedStyle(codice).fontSize);
+        codice.style.fontSize = `${Math.min(9 * k * mm, corpo * largo / codice.offsetWidth * .98)}px`;
+        // Mai più corta che larga: alcune stampanti la girerebbero.
+        const alto = Math.max(Math.ceil(foglio.offsetHeight / mm) + 2, carta + 1);
+        d.head.append(Object.assign(d.createElement('style'), { textContent: `@page { size: ${carta}mm ${alto}mm; margin: 0 }` }));
+        f.contentWindow.focus();
+        f.contentWindow.print();
+    }, { once: true });
+    f.srcdoc = `<!DOCTYPE html><html lang="it"><head><title>Codice per votare</title><style>
+        * { margin: 0; box-sizing: border-box } body { font-family: Arial, sans-serif; color: #000; background: #fff }
+        main { width: ${carta}mm; padding: 3mm 5mm 5mm; text-align: center; font-size: ${2.9 * k}mm; line-height: 1.3 }
+        h1 { font-size: ${5.2 * k}mm; line-height: 1.15 } h1 span, .codice span { white-space: nowrap }
+        .votazione { font-size: ${3.4 * k}mm; margin: ${1.5 * k}mm 0 ${2 * k}mm }
+        .codice { font-weight: 700; line-height: 1.2; margin: ${2.5 * k}mm 0 } .codice span { display: inline-block; font-size: ${4 * k}mm }
+    </style></head><body><main>${modello.innerHTML}</main></body></html>`;
+    document.body.append(f);
+};
+document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-stampa-tagliando]');
+    if (b) stampaTagliando(document.querySelector(b.dataset.stampaTagliando));
+});
+window.addEventListener('load', () => {
+    const t = document.querySelector('template[data-carta][data-subito]');
+    if (t) stampaTagliando(t);
+});

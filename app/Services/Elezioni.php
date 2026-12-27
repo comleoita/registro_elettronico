@@ -15,6 +15,7 @@ use App\Models\Incarico;
 use App\Models\Iscrizione;
 use App\Models\LogAttivita;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -339,7 +340,7 @@ class Elezioni
 
         return DB::transaction(function () use ($x, $c, $voto) {
             // Prima la scrittura: la riga dell'elettore resta bloccata e solo una richiesta può cambiarla.
-            if (! Elettore::whereKey($x->id)->where('ha_votato', false)->whereNull('escluso')->toBase()->update(['ha_votato' => true, 'codice' => null])) {
+            if (! Elettore::whereKey($x->id)->where('ha_votato', false)->whereNull('escluso')->toBase()->update(['ha_votato' => true, 'codice' => null, 'codice_scade' => null])) {
                 return false;
             }
             $e = Elezione::whereKey($c->elezione_id)->sharedLock()->firstOrFail();
@@ -356,12 +357,38 @@ class Elezioni
     /** Codice per votare a scuola senza credenziali: si vede una volta sola, nel database resta solo l'impronta. */
     public function codice(Elettore $x): string
     {
-        $alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        $codice = implode('', array_map(fn () => $alfabeto[random_int(0, 31)], range(1, 10)));
-        if ($x->escluso || ! Elettore::whereKey($x->id)->where('ha_votato', false)->toBase()->update(['codice' => self::impronta($codice)])) {
+        if ($x->escluso) {
+            throw new LogicException('Questa persona non può votare.');
+        }
+        $aVoce = $x->collegio->elezione->opzioniSeggio()['codice'] === 'voce';
+        $scade = $aVoce ? now()->addMinutes(config('elezioni.minuti_codice_a_voce')) : null;
+        do {
+            $codice = $aVoce ? $this->codiceAVoce() : $this->codiceCasuale();
+            try {
+                $fatto = Elettore::whereKey($x->id)->where('ha_votato', false)->toBase()->update(['codice' => self::impronta($codice), 'codice_scade' => $scade]);
+            } catch (UniqueConstraintViolationException) {
+                $fatto = null; // lo stesso codice è già di un altro elettore: se ne prova un altro
+            }
+        } while ($fatto === null);
+        if (! $fatto) {
             throw new LogicException('Questo elettore ha già votato.');
         }
         LogAttivita::scrivi('codice per votare', $x->collegio->elezione, ['elettore' => $x->nome, 'elenco' => $x->collegio->nome]);
+
+        return $codice;
+    }
+
+    private function codiceAVoce(): string
+    {
+        $province = config('elezioni.province');
+
+        return $province[random_int(0, count($province) - 1)].'-'.random_int(1000, 9999);
+    }
+
+    private function codiceCasuale(): string
+    {
+        $alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $codice = implode('', array_map(fn () => $alfabeto[random_int(0, 31)], range(1, 10)));
 
         return substr($codice, 0, 5).'-'.substr($codice, 5);
     }

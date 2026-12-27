@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Elezioni\Elettore;
+use App\Models\Elezioni\Elezione;
 use App\Services\Elezioni;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -69,7 +70,15 @@ class VotoElezioneController extends Controller
     {
         $x = $this->daSessione($request);
 
-        return $x ? $this->scheda($x, route('elezioni.seggio.vota')) : response()->view('elezioni.seggio')->header('Cache-Control', 'no-store, private');
+        return $x ? $this->scheda($x, route('elezioni.seggio.vota')) : response()->view('elezioni.seggio', ['esempio' => $this->esempio()])->header('Cache-Control', 'no-store, private');
+    }
+
+    /** Codice inventato per il disegno del tagliando, dello stesso tipo di quelli che si stanno usando. */
+    private function esempio(): string
+    {
+        $usati = Elezione::where('stato', 'indetta')->where('apre', '<=', now())->where('chiude', '>', now())->get()->map(fn ($e) => $e->opzioniSeggio()['codice']);
+
+        return config('elezioni.codici_esempio')[$usati->isNotEmpty() && ! $usati->contains('voce') ? 'casuale' : 'voce'];
     }
 
     private function daSessione(Request $request): ?Elettore
@@ -84,9 +93,9 @@ class VotoElezioneController extends Controller
     {
         $codice = $request->input('codice');
         $impronta = Elezioni::impronta(is_string($codice) ? $codice : '');
-        $x = Elettore::where('codice', $impronta)->where('ha_votato', false)->first();
+        $x = Elettore::conCodice($impronta)->first();
         if (! $x || ! $this->apribile($x)) {
-            return redirect()->route('elezioni.seggio')->withErrors('Codice non valido: chiedi alla commissione elettorale.');
+            return redirect()->route('elezioni.seggio')->withErrors('Codice non valido o scaduto: chiedi alla commissione elettorale.');
         }
         $request->session()->put('elezioni.codice', [$impronta, now()->addMinutes(10)->timestamp]);
 

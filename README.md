@@ -31,7 +31,7 @@ Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, prot
 - **Voti** in una griglia a colonne: una casella vuota per un voto, il numero della colonna per tutta la classe; con pesi, medie e un termine per le modifiche deciso dal dirigente. **Agenda** con compiti, verifiche e comunicazioni.
 - **Circolari e comunicazioni** a numerazione progressiva, con destinatari selezionabili, presa visione, adesione, immagini e allegati. Una circolare si può eliminare: resta annullata nel protocollo e il suo numero torna disponibile.
 - **Attività extrascolastiche**: gruppi di studenti, incontri, presenze e attestato finale.
-- **Elezioni** (Comunicazioni > Elezioni): voto elettronico segreto per consigli di classe, consiglio di istituto, consulta provinciale e organo di garanzia; liste, manifesti, scrutinio, verbale, decreti di nomina e surroghe, protocollati da soli. Richiede l'estensione PHP `sodium` e il comando pianificato. Il voto online va previsto nel regolamento di istituto.
+- **Elezioni** (Comunicazioni > Elezioni): voto elettronico segreto per consigli di classe, consiglio di istituto, consulta provinciale e organo di garanzia; liste, manifesti, scrutinio, verbale, decreti di nomina e surroghe, protocollati da soli. A scuola la commissione prepara un codice monouso, anche da dire a voce (`BRESCIA-5003`), e lo stampa su carta termica. Richiede l'estensione PHP `sodium` e il comando pianificato. Il voto online va previsto nel regolamento di istituto.
 - **Riunioni**: convocazioni anche multiple con messaggi pronti, ordine del giorno, presenze, seduta a distanza, votazioni online o registrate dal presidente, delibere, verbali, firme per singolo documento, riunioni di scrutinio e archivio dei documenti.
 - **Modelli** di attestati, convocazioni, verbali e delibere modificabili, con copia di ogni versione precedente.
 - **Scrutini**: si aprono da soli quando viene convocato il Consiglio di classe; proposte, tabellone, asterisco per la sufficienza con lieve aiuto, credito, verbale, pagelle, comunicazione delle carenze, scrutinio differito.
@@ -274,7 +274,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | Entrare in WordPress e altri siti con il registro | Un vero sito con un componente OpenID Connect |
 | Email e Telegram | Un server di posta e un bot Telegram reali |
 | Seduta a distanza | Una vera videochiamata |
-| Elezioni online | Una votazione completa con persone vere e molti votanti insieme |
+| Elezioni online | Una votazione completa con persone vere e molti votanti insieme; la stampa dei codici su una vera stampante termica |
 | Minisiti su un dominio proprio | DNS, server web e certificato HTTPS reali |
 | MySQL e MariaDB | Tutto: i test usano solo SQLite |
 | Uso con molte persone insieme | Prove di carico; finora solo 1000 studenti inventati e pochi utenti alla volta |

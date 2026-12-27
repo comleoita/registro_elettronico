@@ -439,8 +439,8 @@ class ElezioneController extends Controller
         return view('elezioni.elettori', [
             'e' => $elezione, 'c' => $c, 'q' => $q, 'fase' => $elezione->fase(),
             'elettori' => $c->elettori()->when($q !== '', fn ($w) => $w->where('nome', 'like', "%$q%"))->paginate(50)->withQueryString(),
-            // Durante il voto si vede solo l'affluenza; i nomi di chi ha votato, come in ogni seggio, si vedono a urne chiuse.
-            'mostraVoto' => $elezione->chiude <= now(),
+            // Chi ha votato lo vede solo la commissione, come nel registro di un seggio; che cosa e quando non è scritto da nessuna parte.
+            'mostraVoto' => $elezione->chiude <= now(), 'seggio' => $elezione->opzioniSeggio(),
         ]);
     }
 
@@ -485,7 +485,24 @@ class ElezioneController extends Controller
             return back()->withErrors($e->getMessage());
         }
 
-        return back()->with('codice_voto', [$elettore->nome, $codice]);
+        $e = $c->elezione;
+
+        return back()->with('codice_voto', [$elettore->nome, $codice, [
+            'data' => $e->apre->format('d/m/Y'),
+            'votazione' => 'Votazione per '.config("elezioni.votazione.{$e->tipo}").($c->classe ? ' della '.$c->classe->nome : ''),
+            'ruolo' => config("elezioni.votante.{$c->componente}"),
+            'scade' => $elettore->fresh()->codice_scade?->format('H:i'),
+        ]]);
+    }
+
+    /** Tipo di codice e stampa del tagliando: li sceglie la commissione quando apre il seggio. */
+    public function opzioniSeggio(Request $request, Elezione $elezione)
+    {
+        $this->consenti($elezione->conduce($request->user()) && in_array($elezione->fase(), ['candidature', 'voto'], true));
+        $dati = $request->validate(['codice' => ['required', Rule::in(array_keys(config('elezioni.codici')))], 'carta' => 'required|integer|between:40,210']);
+        $elezione->update(['seggio' => ['codice' => $dati['codice'], 'carta' => (int) $dati['carta'], 'stampa' => $request->boolean('stampa')]]);
+
+        return $this->fatto('Impostazioni del seggio salvate.');
     }
 
     // --- Scrutinio e nomine

@@ -20,6 +20,18 @@ return [
 
     'componenti' => ['docenti' => 'Docenti', 'ata' => 'Personale ATA', 'genitori' => 'Genitori', 'studenti' => 'Studenti'],
 
+    /* Parole del tagliando con il codice. */
+    'votazione' => ['classe' => 'il Consiglio di classe', 'istituto' => 'il Consiglio di istituto', 'consulta' => 'la Consulta provinciale degli studenti', 'garanzia' => 'l\'Organo di garanzia'],
+    'votante' => ['docenti' => 'Docente', 'ata' => 'Personale ATA', 'genitori' => 'Genitore', 'studenti' => 'Studente'],
+
+    /* Seggio a scuola. I codici a voce sono pochi rispetto a quelli casuali: per questo scadono. */
+    'seggio' => ['codice' => 'voce', 'carta' => 58, 'stampa' => false],
+    'codici' => ['voce' => 'Da dire a voce, per esempio BRESCIA-5003', 'casuale' => 'Lettere e numeri, per esempio K7MPQ-4XR9T'],
+    'codici_esempio' => ['voce' => 'BRESCIA-5003', 'casuale' => 'K7MPQ-4XR9T'],
+    'minuti_codice_a_voce' => 30,
+    /* Solo province di una parola, senza accenti né apostrofi: si dettano e si scrivono senza dubbi. */
+    'province' => ['AGRIGENTO', 'ALESSANDRIA', 'ANCONA', 'AREZZO', 'ASTI', 'AVELLINO', 'BARI', 'BELLUNO', 'BENEVENTO', 'BERGAMO', 'BIELLA', 'BOLOGNA', 'BOLZANO', 'BRESCIA', 'BRINDISI', 'CAGLIARI', 'CALTANISSETTA', 'CAMPOBASSO', 'CASERTA', 'CATANIA', 'CATANZARO', 'CHIETI', 'COMO', 'COSENZA', 'CREMONA', 'CROTONE', 'CUNEO', 'ENNA', 'FERMO', 'FERRARA', 'FIRENZE', 'FOGGIA', 'FROSINONE', 'GENOVA', 'GORIZIA', 'GROSSETO', 'IMPERIA', 'ISERNIA', 'LATINA', 'LECCE', 'LECCO', 'LIVORNO', 'LODI', 'LUCCA', 'MACERATA', 'MANTOVA', 'MATERA', 'MESSINA', 'MILANO', 'MODENA', 'NAPOLI', 'NOVARA', 'NUORO', 'ORISTANO', 'PADOVA', 'PALERMO', 'PARMA', 'PAVIA', 'PERUGIA', 'PESCARA', 'PIACENZA', 'PISA', 'PISTOIA', 'PORDENONE', 'POTENZA', 'PRATO', 'RAGUSA', 'RAVENNA', 'RIETI', 'RIMINI', 'ROMA', 'ROVIGO', 'SALERNO', 'SASSARI', 'SAVONA', 'SIENA', 'SIRACUSA', 'SONDRIO', 'TARANTO', 'TERAMO', 'TERNI', 'TORINO', 'TRAPANI', 'TRENTO', 'TREVISO', 'TRIESTE', 'UDINE', 'VARESE', 'VENEZIA', 'VERCELLI', 'VERONA', 'VICENZA', 'VITERBO'],
+
     /* Consigli di classe (art. 5 D.Lgs. 297/1994): ordine di scuola => componente => rappresentanti. */
     'classe' => ['infanzia' => ['genitori' => 1], 'primaria' => ['genitori' => 1], 'primo_grado' => ['genitori' => 4], 'secondo_grado' => ['studenti' => 2, 'genitori' => 2]],
 
