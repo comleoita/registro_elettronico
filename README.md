@@ -17,14 +17,18 @@ Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, prot
 
 **[Guarda tutte le schermate](SCHERMATE.md)**: orario, scrutini, sostituzioni, protocollo, elezioni, vista dal telefono e documenti in PDF.
 
-**[Come funzionano le elezioni](elezioni.md)**: dalla preparazione al seggio, fino ai decreti di nomina.
+Guide con le schermate:
+
+- **[Orario](orario.md)**: da aule e disponibilità alla generazione automatica, fino alle stampe.
+- **[Sito della scuola](sito-web.md)**: contenuti, dati presi dal registro, albo online e minisiti.
+- **[Elezioni](elezioni.md)**: dalla preparazione al seggio, fino ai decreti di nomina.
 
 ## Funzioni
 
 - **Anagrafiche** di studenti, genitori e docenti: importazione da CSV ed Excel con anteprima, esportazione in PDF intestato, CSV ed Excel.
 - **Classi e indirizzi**: elenco degli indirizzi con il quadro orario di ogni anno, le materie e le classi di concorso. Le materie della classe derivano dall'indirizzo e dall'anno.
 - **Cattedre** controllate con le classi di concorso del Ministero.
-- **Orario automatico**: genera l'orario da cattedre, vincoli, aule, laboratori e palestre con capienza. Consultazione aperta a tutti, ricerca e stampe per classe, docente e aula.
+- **[Orario automatico](orario.md)**: genera l'orario da cattedre, vincoli, aule, laboratori e palestre con capienza. Consultazione aperta a tutti, ricerca e stampe per classe, docente e aula.
 - **Docenti a tempo determinato**: contratti, scadenze, accesso consentito solo durante il contratto.
 - **Assenze e supplenze**: assenze dei docenti e supplenze su cattedra per un periodo.
 - **Ore a disposizione**: compaiono nell'orario del docente come DISPOSIZIONE (D).
@@ -56,7 +60,7 @@ Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, prot
 - **Posta con protocollo**: le email si leggono, si scrivono e hanno risposta dal registro; ogni messaggio spedito prende il numero in uscita e resta nella stessa conversazione.
 - **Libri di testo** (Didattica > Libri di testo): adozioni per classe proposte dai docenti, spesa confrontata con il tetto del D.M. 51/2026 (riduzioni del 10% e 30%, incremento fino al 20% motivato e approvato), elenco nel verbale del consiglio, delibera del collegio, pagina sul sito e per le famiglie, PDF ed Excel. I libri si cercano per titolo grazie ai [dati aperti del Ministero](https://dati.istruzione.it/opendata/opendata/catalogo/elements1/?area=Adozioni+libri+di+testo) (licenza IODL 2.0), importati per regione; se un libro manca, i dati arrivano dal [catalogo nazionale delle biblioteche (SBN)](https://opac.sbn.it/) o da [Open Library](https://openlibrary.org/), per ISBN o titolo. Le copertine arrivano da biblioteche.cloud e, se mancano, da Open Library: si controllano, si ridisegnano e si conservano nel registro; si possono anche caricare a mano. Ai servizi si invia solo il testo cercato o l'ISBN. Gli indirizzi sono in `config/libri.php` e la ricerca in rete si può spegnere. **Prima dell'uso reale la scuola verifichi le condizioni d'uso dei servizi, in particolare per le copertine.**
 - **Certificati** (Comunicazioni > Certificati): iscrizione, frequenza, voti finali, esame di Stato, sostitutivo del diploma del primo ciclo, servizio e testo libero. Due registri numerati (studio e servizio), dicitura dell'art. 40 del D.P.R. 445/2000, bollo, protocollo, fascicolo, consegna dal registro o per email. I testi si cambiano da Impostazioni > Modelli.
-- **Sito della scuola** facoltativo, davanti al registro: menu e pagine secondo il modello nazionale per le scuole.
+- **[Sito della scuola](sito-web.md)** facoltativo, davanti al registro: menu e pagine secondo il modello nazionale per le scuole.
 - **Immagini del sito**: raccolta a riquadri con ricerca per nome e parole chiave. Nell'editor le immagini si caricano, si trascinano o si incollano; quelle inserite nei documenti restano riservate a chi li può leggere.
 - **Minisiti tematici** (Erasmus, eTwinning, biblioteca...) in `/minisiti/nome` o su un dominio proprio, con colori, menu e piè di pagina propri, affidabili anche a studenti.
 - **Nuovo anno scolastico**: classi, cattedre e destinazioni degli studenti si preparano in bozza dagli scrutini; il dirigente attiva quando tutto è pronto e può annullare.
@@ -152,7 +156,9 @@ La prima riga contiene i nomi delle colonne; sono obbligatorie `Cognome` e `Nome
 
 ## Orario automatico
 
-Da Orario > Generatore si creano una o più bozze, si confrontano e si pubblica quella scelta. Dalla pagina il calcolo dura al massimo due minuti e si può riprendere; per le scuole grandi conviene la riga di comando:
+Tutti i passaggi con le schermate: [Orario delle lezioni](orario.md).
+
+Da **Orario > Genera e pubblica** si creano una o più bozze, si confrontano e si pubblica quella scelta. Dalla pagina il calcolo dura al massimo due minuti e si può riprendere; per le scuole grandi conviene la riga di comando:
 
 ```bash
 php artisan registro:orario --secondi=120
@@ -176,6 +182,8 @@ Da **Impostazioni > Google Workspace** (solo il dirigente). Serve un account di 
 I genitori non ci sono mai. Nessun account viene eliminato o sospeso, gli amministratori non vengono spostati e i gruppi creati da altri non vengono toccati.
 
 ## Sito della scuola
+
+Tutti i passaggi con le schermate: [Sito della scuola](sito-web.md).
 
 Si attiva con `php artisan registro:installa --sito`, rispondendo sì durante l'installazione, oppure dal menu Sito web. Quando è attivo, chi apre l'indirizzo senza accesso vede il sito; quando è spento vede la pagina di accesso.
 

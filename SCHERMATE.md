@@ -32,6 +32,8 @@ Generato in automatico da cattedre, vincoli e aule, poi modificabile a mano.
 
 ![Orario settimanale di una classe](.github/schermate/orario.jpg)
 
+Come si prepara, si genera e si stampa: [Orario delle lezioni](orario.md).
+
 ### Sostituzioni
 In verde le ore coperte da chi è a disposizione, in arancione quelle a pagamento, in rosso le scoperte.
 
@@ -62,6 +64,8 @@ Tutti i passaggi, dal manifesto al seggio: [Elezioni](elezioni.md).
 
 ### Minisiti tematici
 ![Minisito di un progetto con colori e menu propri](.github/schermate/minisito.jpg)
+
+Come si gestisce: [Sito della scuola](sito-web.md).
 
 ## Documenti in PDF
 
