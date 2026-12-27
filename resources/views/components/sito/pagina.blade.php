@@ -12,7 +12,6 @@
     $pagine = \App\Models\Sito\Contenuto::whereIn('id', array_filter([impostazione('sito_pagina_privacy'), impostazione('sito_pagina_note')]))->get()->keyBy('id');
     $privacy = $pagine->get(impostazione('sito_pagina_privacy'));
     $note = $pagine->get(impostazione('sito_pagina_note'));
-    $openId = app(\App\Services\OpenId::class);
     $nomeSezione = $sezione ? (config('sito.sezioni')[$sezione] ?? null) : null;
     $tel = fn ($t) => 'tel:'.preg_replace('/[^\d+]/', '', $t);
     $erroreAccesso = ! $u && $errors->has('username');
@@ -109,12 +108,9 @@
 <div class="modal fade" id="cerca-sito" tabindex="-1" aria-labelledby="cerca-sito-titolo" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h2 class="modal-title h5" id="cerca-sito-titolo">Cerca nel sito</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"><x-sito.icona nome="close" /></button></div>
     <div class="modal-body pb-4"><form action="{{ route('sito.ricerca') }}" role="search"><label class="visually-hidden" for="q-sito">Che cosa cerchi?</label><div class="d-flex gap-2"><input class="form-control" type="search" id="q-sito" name="q" placeholder="Che cosa cerchi?" required minlength="2" maxlength="100" data-element="search-modal-input"><button class="btn btn-primary" data-element="search-submit">Cerca</button></div></form></div></div></div></div>
 @if (! $u)
-<div class="modal fade" id="accesso" tabindex="-1" aria-labelledby="accesso-titolo" aria-hidden="true" @if ($erroreAccesso) data-apri @endif><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h2 class="modal-title h5" id="accesso-titolo">Accedi al registro elettronico</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"><x-sito.icona nome="close" /></button></div>
+<div class="modal fade" id="accesso" tabindex="-1" aria-labelledby="accesso-titolo" aria-hidden="true" @if ($erroreAccesso) data-apri @endif><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h2 class="modal-title h5" id="accesso-titolo">Accedi al registro elettronico</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"><x-sito.icona nome="close" /></button></div>
     <div class="modal-body pb-4">@if ($erroreAccesso)<div class="alert alert-danger" role="alert">{{ $errors->first('username') }}</div>@endif
-        <form method="post" action="{{ route('login') }}">@csrf<div class="row"><x-campo nome="username" etichetta="Nome utente, email o codice fiscale" col="col-12" required autocomplete="username" /><x-campo nome="password" etichetta="Password" tipo="password" col="col-12" required autocomplete="current-password" /></div><button class="btn btn-primary w-100">Accedi</button></form>
-        <p class="mt-3 mb-0"><a href="{{ route('recupero.form') }}">Hai dimenticato la password?</a></p>
-        @foreach (['spid' => 'Entra con SPID, CIE o eIDAS', 'google' => 'Entra con l\'account Google della scuola'] as $k => $n)@if ($openId->attivo($k))<a class="btn btn-outline-primary w-100 mt-3" href="{{ route('accesso.esterno', $k) }}">{{ $n }}</a>@endif @endforeach
-        <p class="small text-secondary mt-3 mb-0">Le credenziali sono rilasciate dalla segreteria.</p></div></div></div></div>
+        <x-accesso id="m" /></div></div></div></div>
 @endif
 <script>window.__PUBLIC_PATH__ = @json(asset('themes/bootstrap-italia/fonts'));</script>
 <script src="{{ asset('themes/bootstrap-italia/js/bootstrap-italia.bundle.min.js') }}"></script>

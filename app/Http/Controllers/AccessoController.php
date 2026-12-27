@@ -8,10 +8,14 @@ use App\Models\CodiceMonouso;
 use App\Models\LogAttivita;
 use App\Models\User;
 use App\Services\Accesso;
+use App\Services\Cns;
 use App\Services\DueFattori;
+use App\Services\IdentitaPropria;
+use App\Services\MetodiAccesso;
 use App\Services\Notifiche;
 use App\Services\OpenId;
 use App\Services\Sessioni;
+use App\Support\Collegamento;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -33,9 +37,9 @@ class AccessoController extends Controller
         return Password::min(10)->mixedCase()->numbers();
     }
 
-    public function form(OpenId $openId)
+    public function form()
     {
-        return view('accesso.login', ['google' => $openId->attivo('google'), 'spid' => $openId->attivo('spid')]);
+        return view('accesso.login');
     }
 
     public function login(Request $request, Accesso $accesso)
@@ -144,23 +148,58 @@ class AccessoController extends Controller
         return $accesso->completa($request, $u);
     }
 
-    // --- Google, SPID e CIE
+    // --- Google, SPID, CIE e CNS
 
-    public function esterno(Request $request, string $fornitore, OpenId $openId)
+    private static function propria(string $fornitore): bool
     {
-        abort_unless($openId->attivo($fornitore), 404);
+        return in_array($fornitore, ['spid', 'cie'], true) && impostazione('spid_modo') === 'propria';
+    }
+
+    public function esterno(Request $request, string $fornitore, MetodiAccesso $metodi, OpenId $openId, IdentitaPropria $propria, Cns $cns)
+    {
+        abort_unless($metodi->attivo($fornitore), 404);
         try {
-            return redirect()->away($openId->indirizzo($fornitore, $request));
+            return redirect()->away(match (true) {
+                $fornitore === 'cns' => $cns->avvia($request),
+                self::propria($fornitore) => $propria->avvia($fornitore, $request),
+                // Il gateway del Ministero è uno solo e lì si sceglie fra SPID e CIE.
+                default => $openId->indirizzo($fornitore === 'cie' ? 'spid' : $fornitore, $request),
+            });
         } catch (RuntimeException $e) {
             return $this->rifiuta($fornitore, $e->getMessage());
         }
     }
 
-    public function ritorno(Request $request, string $fornitore, OpenId $openId, Accesso $accesso)
+    /** Risposta firmata della libreria SPID e CIE installata a scuola: si controlla al passo successivo, nella sessione di partenza. */
+    public function identita(Request $request, string $fornitore, MetodiAccesso $metodi, IdentitaPropria $propria)
     {
-        abort_unless($openId->attivo($fornitore), 404);
+        abort_unless(self::propria($fornitore) && $metodi->attivo($fornitore), 404);
+
+        return redirect()->away($propria->ricevi($fornitore, $request), 303);
+    }
+
+    /** Sull'indirizzo che chiede il certificato della carta. */
+    public function carta(Request $request, Cns $cns)
+    {
+        abort_unless($cns->attiva(), 404);
         try {
-            $utenti = $openId->utenti($fornitore, $openId->identita($fornitore, $request));
+            return redirect()->away($cns->carta($request));
+        } catch (RuntimeException $e) {
+            LogAttivita::scrivi('login fallito', null, ['con' => 'cns', 'motivo' => $e->getMessage()]);
+
+            return redirect()->away(Collegamento::verso('login', ['cns' => 'errore']));
+        }
+    }
+
+    public function ritorno(Request $request, string $fornitore, MetodiAccesso $metodi, OpenId $openId, IdentitaPropria $propria, Cns $cns, Accesso $accesso)
+    {
+        abort_unless($metodi->attivo($fornitore), 404);
+        try {
+            $utenti = match (true) {
+                $fornitore === 'cns' => $openId->perCodiceFiscale($cns->ritorno($request)),
+                self::propria($fornitore) => $openId->perCodiceFiscale($propria->codiceFiscale($fornitore, $request)),
+                default => $openId->utenti($fornitore, $openId->identita($fornitore, $request)),
+            };
         } catch (RuntimeException $e) {
             return $this->rifiuta($fornitore, $e->getMessage());
         }

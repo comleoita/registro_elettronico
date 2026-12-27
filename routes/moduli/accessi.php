@@ -13,11 +13,14 @@ Route::controller(C\AccessoController::class)->group(function () {
         Route::post('accesso/codice', 'verificaCodice');
         Route::get('accesso/scelta', 'scelta')->name('accesso.scelta');
         Route::post('accesso/scelta', 'scegli');
-        Route::middleware('throttle:60,1')->whereIn('fornitore', ['google', 'spid'])->group(function () {
+        Route::middleware('throttle:60,1')->whereIn('fornitore', ['google', 'spid', 'cie', 'cns'])->group(function () {
             Route::get('accesso/{fornitore}', 'esterno')->name('accesso.esterno');
             Route::get('accesso/{fornitore}/ritorno', 'ritorno')->name('accesso.ritorno');
         });
     });
+    // Dalla libreria SPID e CIE della scuola, senza sessione: la protegge la firma, controllata al passo successivo.
+    Route::post('accesso/{fornitore}/risposta', 'identita')->whereIn('fornitore', ['spid', 'cie'])->withoutMiddleware('web')->middleware('throttle:120,1')->name('accesso.identita');
+    Route::get('accesso/cns/carta', 'carta')->withoutMiddleware('web')->middleware('throttle:60,1')->name('accesso.carta');
     Route::get('nuova-password/{codice}', 'nuovaPassword')->where('codice', '[a-f0-9]{48}')->name('recupero.nuova');
     Route::post('nuova-password', 'salvaNuovaPassword')->middleware('throttle:30,1')->name('recupero.salva');
 });
@@ -70,6 +73,8 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::put('notifiche/telegram', 'salvaTelegram')->name('notifiche.telegram');
             Route::get('accessi', 'accessi')->name('accessi');
             Route::put('accessi/codice', 'salvaCodice')->name('accessi.codice');
+            Route::put('accessi/propria', 'salvaPropria')->name('accessi.propria');
+            Route::put('accessi/cns', 'salvaCns')->name('accessi.cns');
             Route::put('accessi/{fornitore}', 'salvaFornitore')->whereIn('fornitore', ['google', 'spid'])->name('accessi.fornitore');
             Route::middleware('throttle:10,1')->group(function () {
                 Route::post('notifiche/telegram/prova', 'provaTelegram')->name('notifiche.provaTelegram');

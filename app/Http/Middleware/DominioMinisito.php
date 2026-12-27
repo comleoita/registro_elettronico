@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Http\Controllers\Minisiti\PubblicoController;
 use App\Models\Sito\Minisito;
+use App\Services\Cns;
 use App\Services\Minisiti;
 use Closure;
 use Illuminate\Http\Request;
@@ -21,6 +22,12 @@ class DominioMinisito
         $host = rtrim(strtolower($request->getHost()), '.');
         if ($host === Minisiti::hostPrincipale()) {
             return $next($request);
+        }
+        // L'indirizzo della CNS chiede il certificato della carta: serve solo a leggerla.
+        if ($cns = rescue(fn () => parse_url(Cns::indirizzo(), PHP_URL_HOST), null, false)) {
+            if ($host === strtolower($cns)) {
+                return $request->is('accesso/cns/carta') ? $next($request) : $this->protetta(response('', 404));
+            }
         }
         // Durante l'installazione il database può non esserci ancora.
         $id = rescue(Minisiti::domini(...), [], false)[$host] ?? null;

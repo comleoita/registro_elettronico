@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Ruolo;
-use App\Mail\Messaggio;
 use App\Models\Impostazione;
 use App\Models\LogAttivita;
 use App\Models\PreferenzaNotifiche;
 use App\Models\Sso\Applicazione;
 use App\Services\AvvisiAgenda;
+use App\Services\Cns;
 use App\Services\DueFattori;
+use App\Services\IdentitaPropria;
 use App\Services\OpenId;
 use App\Services\Posta;
 use App\Services\Telegram;
@@ -17,7 +18,7 @@ use App\Support\Segreti;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -118,11 +119,13 @@ class ServiziController extends Controller
 
     // --- Accessi
 
-    public function accessi(OpenId $openId)
+    public function accessi(OpenId $openId, IdentitaPropria $propria, Cns $cns)
     {
         return view('impostazioni.accessi', [
             'ruoli' => collect(Ruolo::cases())->mapWithKeys(fn ($r) => [$r->value => $r->etichetta()]), 'obbligatori' => DueFattori::ruoli(),
-            'google' => $openId->attivo('google'), 'spid' => $openId->attivo('spid'), 'emittente' => $openId->emittente('spid'),
+            'google' => $openId->attivo('google'), 'spid' => impostazione('spid_modo') !== 'propria' && $openId->attivo('spid'), 'emittente' => $openId->emittente('spid'),
+            'propria' => $propria->attiva(), 'installata' => $propria->installata(), 'versione' => $propria->versione(), 'ultima' => Cache::get('identita.ultima'),
+            'cns' => $cns->attiva(), 'autorita' => Storage::exists(Cns::AUTORITA) ? Carbon::createFromTimestamp(Storage::lastModified(Cns::AUTORITA), config('app.timezone')) : null,
             'stessoIndirizzo' => rtrim((string) config('app.url'), '/') === url('/'),
         ]);
     }
@@ -161,12 +164,56 @@ class ServiziController extends Controller
             Segreti::scrivi($segreto, $dati[$segreto]);
         }
         if ($attivo && ! Segreti::leggi($segreto)) {
-            Impostazione::scrivi("{$fornitore}_attivo", '0');
+            if ($fornitore === 'google' || impostazione('spid_modo') !== 'propria') {
+                Impostazione::scrivi("{$fornitore}_attivo", '0');
+            }
             throw ValidationException::withMessages([$segreto => 'Inserisci il segreto del client.']);
         }
-        Impostazione::scrivi("{$fornitore}_attivo", $attivo ? '1' : '0');
+        // Gateway del Ministero e installazione propria sono alternativi: accenderne uno spegne l'altro.
+        if ($fornitore !== 'spid') {
+            Impostazione::scrivi('google_attivo', $attivo ? '1' : '0');
+        } elseif ($attivo || impostazione('spid_modo') !== 'propria') {
+            Impostazione::scrivi('spid_attivo', $attivo ? '1' : '0');
+            Impostazione::scrivi('spid_modo', 'ministero');
+        }
 
         return $this->salvate('accesso con '.($fornitore === 'google' ? 'Google' : 'SPID e CIE'));
+    }
+
+    /** Indirizzo dedicato, diverso da quello del registro. */
+    private function dedicato(Request $request, string $campo, bool $attivo): ?string
+    {
+        $v = $request->validate([$campo => [Rule::requiredIf($attivo), 'nullable', 'url:https', 'max:255', 'regex:#^https://[^/?\#]+/?$#']], ["$campo.required" => 'Scrivi l\'indirizzo dedicato.', "$campo.url" => 'L\'indirizzo deve iniziare con https://.', "$campo.regex" => 'Scrivi solo https:// e il nome, senza altro dopo.'])[$campo] ?? null;
+        if ($v && strtolower((string) parse_url($v, PHP_URL_HOST)) === strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST))) {
+            throw ValidationException::withMessages([$campo => 'Serve un indirizzo diverso da quello del registro.']);
+        }
+
+        return $v ? strtolower(rtrim($v, '/')) : null;
+    }
+
+    public function salvaPropria(Request $request, IdentitaPropria $propria)
+    {
+        $attivo = $request->boolean('propria_attiva');
+        Impostazione::scrivi('spid_propria_indirizzo', $this->dedicato($request, 'spid_propria_indirizzo', $attivo));
+        Impostazione::scrivi('spid_propria_auto', $request->boolean('spid_propria_auto') ? '1' : '0');
+        if ($attivo && ! $propria->installata()) {
+            throw ValidationException::withMessages(['propria_attiva' => 'Indirizzo salvato. Prima di mostrare l\'accesso va completata l\'installazione sul server.']);
+        }
+        if ($attivo || impostazione('spid_modo') === 'propria') {
+            Impostazione::scrivi('spid_attivo', $attivo ? '1' : '0');
+            Impostazione::scrivi('spid_modo', $attivo ? 'propria' : 'ministero');
+        }
+
+        return $this->salvate('SPID e CIE installati a scuola');
+    }
+
+    public function salvaCns(Request $request)
+    {
+        $attivo = $request->boolean('cns_attivo');
+        Impostazione::scrivi('cns_indirizzo', $this->dedicato($request, 'cns_indirizzo', $attivo));
+        Impostazione::scrivi('cns_attivo', $attivo ? '1' : '0');
+
+        return $this->salvate('accesso con la CNS');
     }
 
     /** Controlla che il servizio risponda; identificativo e segreto si provano solo con un accesso vero. */

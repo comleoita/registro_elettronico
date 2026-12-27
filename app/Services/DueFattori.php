@@ -32,10 +32,10 @@ class DueFattori
         return in_array($u->ruolo->value, self::ruoli(), true);
     }
 
-    /** SPID e CIE bastano da soli, salvo diversa scelta della dirigenza. */
+    /** SPID, CIE e CNS bastano da soli, salvo diversa scelta della dirigenza. */
     public static function sostituito(?string $metodo): bool
     {
-        return $metodo === 'spid' && impostazione('due_fattori_non_con_spid', '1') === '1';
+        return in_array($metodo, ['spid', 'cie', 'cns'], true) && impostazione('due_fattori_non_con_spid', '1') === '1';
     }
 
     /** Chiave in attesa di conferma: resta la stessa finché non viene attivata. */

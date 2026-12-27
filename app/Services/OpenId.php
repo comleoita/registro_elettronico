@@ -220,7 +220,7 @@ class OpenId
     }
 
     /** Unico confronto: il codice fiscale dell'identità con quello dell'utenza o della sua scheda. */
-    private function perCodiceFiscale(string $cf): Collection
+    public function perCodiceFiscale(string $cf): Collection
     {
         $cf = preg_replace('/^TINIT-/', '', strtoupper(trim($cf)));
         if ($cf === '') {

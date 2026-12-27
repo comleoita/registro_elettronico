@@ -84,4 +84,6 @@ return [
     // Ore minime di formazione scuola-lavoro (ex PCTO) nel triennio: modificabili nelle impostazioni.
     'ore_fsl_default' => 90,
     'soglia_assenze' => 25,
+    // SPID e CIE installati a scuola: cartella della libreria, fuori da quella pubblica del registro.
+    'identita' => ['cartella' => env('IDENTITA_CARTELLA', storage_path('identita'))],
 ];

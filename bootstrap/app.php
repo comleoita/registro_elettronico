@@ -28,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Password e chiavi non tornano mai nella sessione dopo un errore di compilazione.
-        $exceptions->dontFlash(['attuale', 'password_email', 'password_codice', 'posta_password', 'telegram_token', 'google_segreto', 'spid_segreto']);
+        $exceptions->dontFlash(['attuale', 'password_email', 'password_codice', 'posta_password', 'telegram_token', 'google_segreto', 'spid_segreto', 'peo.in_password', 'peo.out_password', 'pec.in_password', 'pec.out_password']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
