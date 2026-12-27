@@ -200,6 +200,7 @@ class ProtocolloIntegrazioniTest extends TestCase
     {
         $classe = Classe::firstWhere('anno', 3);
         $s = app(GestoreScrutinio::class)->apri($classe, anno_corrente()->periodi->firstWhere('finale', true));
+        $s->update(['civica_discussa' => true]);
         foreach (app(GestoreScrutinio::class)->alunni($s) as $a) {
             foreach ($classe->materie() as $m) {
                 if ($m->tipo !== 'irc' || $a->irc) {

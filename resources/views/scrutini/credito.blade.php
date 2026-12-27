@@ -6,7 +6,7 @@
     @if (! $banda)<p class="text-secondary">Con la media attuale non c'è una fascia di credito.</p>
     @else
         <p>La media di {{ \App\Support\Valutazione::numero($media) }} dà una fascia da {{ $banda[0] }} a {{ $banda[1] }}. Il massimo richiede almeno 9 in comportamento e {{ $minimoCriteri === 1 ? 'un criterio' : $minimoCriteri.' criteri' }} fra quelli della scuola. Se cambi voti o comportamento, salva prima di scegliere.</p>
-        <div class="d-flex flex-wrap gap-4 mb-3">@foreach (['Minimo', 'Massimo'] as $i => $n)<div class="form-check"><input type="radio" id="credito-{{ $i }}" name="credito" value="{{ $banda[$i] }}" @checked($credito === $banda[$i])><label for="credito-{{ $i }}"><strong>{{ $banda[$i] }}</strong> - {{ $n }}</label></div>@endforeach</div>
+        <div class="d-flex flex-wrap gap-4 mb-3">@foreach (['Minimo', 'Massimo'] as $i => $n)<div class="form-check mt-0"><input type="radio" id="credito-{{ $i }}" name="credito" value="{{ $banda[$i] }}" @checked($credito === $banda[$i])><label for="credito-{{ $i }}"><strong>{{ $banda[$i] }}</strong> - {{ $n }}</label></div>@endforeach</div>
         <fieldset class="mb-4"><legend class="h6">Criteri per il massimo</legend>
             @foreach ($criteri as $i => $c)<div class="form-check"><input type="checkbox" id="criterio-{{ $i }}" name="criteri[]" value="{{ $c }}" @checked(in_array($c, $scelti, true))><label for="criterio-{{ $i }}">{{ $c }}@if (in_array($c, $risultano, true)) <small class="text-secondary">risulta dal registro</small>@endif</label></div>@endforeach
         </fieldset>

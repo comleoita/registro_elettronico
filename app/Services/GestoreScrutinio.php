@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Alunno;
+use App\Models\AssenzaDocente;
 use App\Models\Classe;
+use App\Models\Docente;
 use App\Models\Periodo;
 use App\Models\Scrutinio;
 use App\Models\ScrutinioEsito;
@@ -173,9 +175,29 @@ class GestoreScrutinio
     }
 
     /** Controlli che impediscono la chiusura dello scrutinio. */
+    /** Docenti in servizio che possono sostituire un assente: non fanno già parte del Consiglio e quel giorno non mancano. @return Collection<int, Docente> */
+    public function sostituti(Scrutinio $s, Collection $consiglio): Collection
+    {
+        $assenti = AssenzaDocente::valideIl($s->data)->whereNull('ora_da')->pluck('docente_id');
+
+        return Docente::where('attivo', true)->whereNotIn('id', $consiglio->pluck('docente.id'))->whereNotIn('id', $assenti)
+            // Il titolare in congedo, al cui posto c'è già un supplente, non rientra come sostituto.
+            ->whereNotIn('id', $s->classe->cattedre()->valideIl($s->data)->select('docente_id'))->orderBy('cognome')->orderBy('nome')->get();
+    }
+
+    /** Assenti e sostituti, per il verbale. @return Collection<int, string> */
+    public function sostituzioni(Scrutinio $s): Collection
+    {
+        return $this->consiglio($s->load('presenze.sostitutoDa'))->filter(fn ($r) => $r['presenza'] && ! $r['presenza']->presente)
+            ->map(fn ($r) => "{$r['docente']->nominativo} ({$r['materie']})".($r['presenza']->sostitutoDa ? ", sostituito da {$r['presenza']->sostitutoDa->nominativo}" : ', senza sostituto'))->values();
+    }
+
     public function problemi(Scrutinio $s): array
     {
         $errori = [];
+        foreach ($s->presenze()->with('docente')->where('presente', false)->whereNull('sostituito_da_id')->get() as $p) {
+            $errori[] = "{$p->docente->nominativo} è assente: va nominato il sostituto";
+        }
         $materie = $s->materie();
         $voti = $s->voti()->with('materia')->get()->groupBy('alunno_id');
         $esiti = $s->esiti()->get()->keyBy('alunno_id');

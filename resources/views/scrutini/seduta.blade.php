@@ -5,12 +5,10 @@
             <x-campo nome="data" etichetta="Data" tipo="date" :valore="$scrutinio->data" col="col-md-3" required /><x-campo nome="ora_inizio" etichetta="Inizio" tipo="time" :valore="$scrutinio->ora_inizio" col="col-md-2" /><x-campo nome="ora_fine" etichetta="Fine" tipo="time" :valore="$scrutinio->ora_fine" col="col-md-2" /><x-campo nome="luogo" etichetta="Aula" :valore="$scrutinio->luogo" col="col-md-3" />
             <x-campo nome="presidente" etichetta="Presidente" :valore="$scrutinio->presidente ?? impostazione('istituto_dirigente')" required aiuto="Il dirigente o il docente delegato." /><x-scelta nome="segretario_id" etichetta="Segretario verbalizzante" :opzioni="$docenti->pluck('nominativo', 'id')" :valore="$scrutinio->segretario_id" vuoto="Scegli" required />@endif
         </div></x-scheda>
-        <x-scheda titolo="Presenze del Consiglio"><x-tabella :colonne="['Docente', 'Materie', 'Presente', 'Sostituito da']" vuoto="Nessuna cattedra assegnata.">
-            @foreach ($consiglio as $r)@php($d = $r['docente'])<tr><td>{{ $d->nominativo }}</td><td>{{ $r['materie'] }}</td><td><div class="form-check"><input type="checkbox" id="pr{{ $d->id }}" name="presenze[{{ $d->id }}][presente]" value="1" @checked($r['presenza']?->presente ?? true)><label for="pr{{ $d->id }}"><span class="visually-hidden">{{ $d->nominativo }} presente</span></label></div></td><td><select name="presenze[{{ $d->id }}][sostituito_da_id]" aria-label="Sostituto di {{ $d->nominativo }}"><option value=""></option>@foreach ($docenti as $x)<option value="{{ $x->id }}" @selected($r['presenza']?->sostituito_da_id === $x->id)>{{ $x->nominativo }}</option>@endforeach</select></td></tr>@endforeach
-        </x-tabella></x-scheda>
         @unless ($riunione)<x-scheda titolo="Testo del verbale"><p>Dati della seduta, presenze, voti ed esiti entrano da soli nella stampa: qui aggiungi discussione e delibere.</p><div class="row"><x-area nome="verbale" etichetta="Discussione e delibere" :valore="$scrutinio->verbale" righe="14" data-editor /></div></x-scheda>@endunless
         @if ($modifica)<button class="btn btn-primary">Salva</button>@endif
         <a class="btn btn-outline-primary" href="{{ route('scrutini.stampa', [$scrutinio, 'verbale']) }}">Stampa verbale</a>
     </fieldset></form>
+    <div class="mt-4">@include('scrutini.consiglio')</div>
     @if (! $riunione && auth()->user()->gestisceScrutinio($scrutinio))<div class="mt-4"><x-azione :url="route('riunioni.daScrutinio', $scrutinio)" classe="btn btn-outline-primary btn-sm">Verbale con firme fra le riunioni</x-azione><p class="small text-secondary mt-2">Riprende data, presenze e testo salvati qui: puoi aggiungere delibere, allegare il tabellone e raccogliere le firme.</p></div>@endif
 </x-layout>

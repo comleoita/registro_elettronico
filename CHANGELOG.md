@@ -8,6 +8,8 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 - Educazione civica aperta a tutti i docenti della classe; voto di scrutinio proposto dal coordinatore e discusso dal Consiglio.
 - Credito scolastico solo nello scrutinio finale: minimo o massimo della fascia, con i criteri della scuola.
 - Classe virtuale: risposte ai commenti, persone nominate con @, domande dei quiz da file JSON.
+- Scrutinio: docenti e materie del Consiglio nel tabellone, con il sostituto di chi è assente.
+- Caricamento dei file con trascinamento in tutto il registro.
 - API per una futura app: accesso dal browser con PKCE, dispositivi scollegabili, descrizione OpenAPI. Spente finché il dirigente non le accende.
 - Formazione scuola-lavoro (ex PCTO): referenti, ore e percentuali per classe, convenzioni e patti formativi con copia firmata cifrata, percorsi in azienda, ore automatiche dalle attività extrascolastiche.
 - Classe virtuale con lezioni, compiti, griglie e quiz, collegata a registro, agenda e voti.

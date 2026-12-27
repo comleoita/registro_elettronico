@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Alunno;
+use App\Models\AssenzaDocente;
 use App\Models\Cattedra;
 use App\Models\CertificazioneCompetenze;
 use App\Models\Classe;
@@ -37,12 +38,13 @@ class ScrutinioController extends Controller
     public function index(Request $request)
     {
         $u = $request->user();
-        $scrutini = Scrutinio::whereIn('classe_id', Classe::correnti()->reorder()->select('id'))->get()->keyBy(fn ($s) => $s->classe_id.'-'.$s->periodo_id);
+        $scrutini = Scrutinio::whereIn('classe_id', Classe::correnti()->reorder()->select('id'))->with(['presenze.docente', 'classe', 'periodo'])->get()->keyBy(fn ($s) => $s->classe_id.'-'.$s->periodo_id);
 
         return view('scrutini.index', [
             'periodi' => anno_corrente()?->periodi ?? collect(),
             'cattedre' => $u->cattedreAttive()->filter(fn ($c) => $u->propone($c)),
             'classi' => Classe::correnti()->with('coordinatore')->get()->filter(fn ($c) => $u->gestione() || $u->coordina($c) || $u->insegnaIn($c)),
+            'rappresentati' => ! $u->docente ? collect() : $scrutini->filter(fn ($s) => $s->presenze->contains(fn ($p) => ! $p->presente && $p->sostituito_da_id === $u->docente->id)),
             'scrutini' => $scrutini, 'convoca' => $u->gestisceRiunioni(),
             'riunioni' => Riunione::where('anno_scolastico_id', anno_corrente()?->id)->whereNotNull('periodo_id')->where('integrativo', false)->whereNotIn('stato', ['calendarizzata', 'annullata'])->get()->keyBy(fn ($r) => $r->classe_id.'-'.$r->periodo_id),
         ]);
@@ -153,7 +155,7 @@ class ScrutinioController extends Controller
     {
         $this->consenti($request->user()->vedeScrutinio($scrutinio));
 
-        return view('scrutini.show', $this->dati($scrutinio) + [
+        return view('scrutini.show', $this->dati($scrutinio) + $this->composizione($scrutinio) + [
             'gestisce' => $request->user()->gestisceScrutinio($scrutinio),
             'problemi' => $scrutinio->chiuso() ? [] : $this->gestore->problemi($scrutinio),
         ]);
@@ -224,7 +226,7 @@ class ScrutinioController extends Controller
     {
         $u = $request->user();
         $gestisce = $u->gestisceScrutinio($scrutinio);
-        $this->consenti($gestisce || $u->proponeMateria($scrutinio->classe, $materia->id, $alunno));
+        $this->consenti($gestisce || $u->proponeInScrutinio($scrutinio, $materia->id, $alunno));
         abort_if($scrutinio->chiuso(), 422, 'Lo scrutinio è chiuso: solo la dirigenza può riaprirlo.');
         abort_unless($this->gestore->alunni($scrutinio)->contains('id', $alunno->id) && $scrutinio->classe->materiePer($alunno)->contains('id', $materia->id), 404);
         $dati = $request->validate([
@@ -341,38 +343,75 @@ class ScrutinioController extends Controller
     public function seduta(Request $request, Scrutinio $scrutinio)
     {
         $this->consenti($request->user()->vedeScrutinio($scrutinio));
-        $scrutinio->load(['classe', 'periodo', 'presenze']);
+        $scrutinio->load(['classe', 'periodo']);
+        $gestisce = $request->user()->gestisceScrutinio($scrutinio);
 
         return view('scrutini.seduta', [
             'scrutinio' => $scrutinio, 'riunione' => $scrutinio->riunione(),
-            'consiglio' => $this->gestore->consiglio($scrutinio),
             'docenti' => Docente::where('attivo', true)->orderBy('cognome')->orderBy('nome')->get(),
-            'modifica' => $request->user()->gestisceScrutinio($scrutinio) && ! $scrutinio->chiuso(),
-        ]);
+            'gestisce' => $gestisce, 'modifica' => $gestisce && ! $scrutinio->chiuso(),
+        ] + $this->composizione($scrutinio));
+    }
+
+    /** Docenti del Consiglio con materie, presenza e possibili sostituti. */
+    private function composizione(Scrutinio $s): array
+    {
+        $consiglio = $this->gestore->consiglio($s->load('presenze.sostitutoDa'));
+        $assenze = AssenzaDocente::valideIl($s->data)->whereNull('ora_da')->pluck('docente_id');
+        $sostituti = $this->gestore->sostituti($s, $consiglio);
+        $materie = Cattedra::whereIn('classe_id', Classe::correnti()->reorder()->select('id'))->valideIl($s->data)->with('materia')->get()
+            ->reject->civica()->groupBy('docente_id')->map(fn ($c) => $c->pluck('materia.nome')->unique()->sort());
+
+        return [
+            'sostituti' => $sostituti->mapWithKeys(fn ($d) => [$d->id => $d->nominativo.(($m = $materie->get($d->id)) ? ' - '.$m->join(', ') : '')])->all(),
+            'consiglio' => $consiglio->map(fn ($r) => $r + [
+                'assenza' => $assenze->contains($r['docente']->id),
+                'stessa' => $sostituti->filter(fn ($d) => ($materie->get($d->id) ?? collect())->intersect($materie->get($r['docente']->id) ?? [])->isNotEmpty())->pluck('nominativo')->join(', '),
+            ]),
+        ];
+    }
+
+    /** Presenza di un docente del Consiglio e nomina di chi lo sostituisce, anche di un'altra materia. */
+    public function consiglio(Request $request, Scrutinio $scrutinio, Docente $docente)
+    {
+        $this->modificabile($request, $scrutinio);
+        $consiglio = $this->gestore->consiglio($scrutinio->load('presenze'));
+        abort_unless($consiglio->contains(fn ($r) => $r['docente']->id === $docente->id), 404);
+        $presente = $request->boolean('presente');
+        $dati = $request->validate(['presente' => 'nullable|boolean', 'sostituito_da_id' => ['nullable', 'integer', function ($campo, $id, $no) use ($scrutinio, $consiglio, $docente) {
+            if ($consiglio->contains(fn ($r) => $r['docente']->id === (int) $id)) {
+                $no('Il sostituto non può far già parte di questo Consiglio di classe.');
+            } elseif ($scrutinio->presenze->contains(fn ($p) => $p->docente_id !== $docente->id && $p->sostituito_da_id === (int) $id)) {
+                $no('Questo docente sostituisce già un altro collega: ogni assente ha il proprio sostituto.');
+            } elseif (! $this->gestore->sostituti($scrutinio, $consiglio)->contains('id', (int) $id)) {
+                $no('Il docente scelto non è disponibile nel giorno dello scrutinio.');
+            }
+        }]]);
+        $sostituto = $presente ? null : Docente::find($dati['sostituito_da_id'] ?? null);
+        $this->sedute->sostituisci($scrutinio, $docente, $presente, $sostituto);
+
+        return $this->fatto(match (true) {
+            $presente => "{$docente->nominativo} risulta presente.",
+            $sostituto !== null => "{$sostituto->nominativo} sostituisce {$docente->nominativo}.",
+            default => "{$docente->nominativo} risulta assente: nomina il sostituto prima di chiudere.",
+        });
     }
 
     public function salvaSeduta(Request $request, Scrutinio $scrutinio)
     {
         $this->modificabile($request, $scrutinio);
-        // Con una riunione convocata, data, luogo e ruoli si cambiano lì: qui restano numero, presenze e sostituti.
+        // Con una riunione convocata, data, luogo e ruoli si cambiano lì: qui resta il numero.
         $riunione = $scrutinio->riunione();
-        $dati = $request->validate($riunione ? ['numero_verbale' => 'nullable|integer|between:1,9999', 'presenze' => 'nullable|array', 'presenze.*.presente' => 'nullable|boolean', 'presenze.*.sostituito_da_id' => 'nullable|exists:docenti,id'] : [
+        $dati = $request->validate($riunione ? ['numero_verbale' => 'nullable|integer|between:1,9999'] : [
             'numero_verbale' => 'nullable|integer|between:1,9999', 'data' => 'required|date', 'ora_inizio' => 'nullable|date_format:H:i', 'ora_fine' => 'nullable|date_format:H:i|after:ora_inizio',
             'luogo' => 'nullable|string|max:80', 'presidente' => 'required|string|max:160', 'segretario_id' => 'required|exists:docenti,id', 'verbale' => 'nullable|string|max:100000',
-            'presenze' => 'nullable|array', 'presenze.*.presente' => 'nullable|boolean', 'presenze.*.sostituito_da_id' => 'nullable|exists:docenti,id',
         ]);
-        $presenze = $dati['presenze'] ?? [];
-        unset($dati['presenze']);
         $scrutinio->update($dati);
-        $scrutinio->presenze()->delete();
-        foreach ($this->gestore->consiglio($scrutinio->load('presenze')) as $r) {
-            $p = $presenze[$r['docente']->id] ?? [];
-            $presente = (bool) ($p['presente'] ?? false);
-            $scrutinio->presenze()->create(['docente_id' => $r['docente']->id, 'presente' => $presente, 'sostituito_da_id' => $presente ? null : ($p['sostituito_da_id'] ?? null)]);
-        }
-
-        if ($riunione?->stato === 'in_corso') {
-            $this->sedute->versoRiunione($scrutinio, $riunione);
+        // Senza riunione non c'è un appello: chi non è segnato assente è presente.
+        if (! $riunione) {
+            foreach ($this->gestore->consiglio($scrutinio->load('presenze')) as $r) {
+                $scrutinio->presenze()->firstOrCreate(['docente_id' => $r['docente']->id], ['presente' => true]);
+            }
         }
 
         return $this->fatto('Dati della seduta salvati.');

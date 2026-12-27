@@ -197,6 +197,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::put('{scrutinio}/alunni/{alunno}/comportamento', 'salvaComportamento')->name('comportamento');
             Route::get('{scrutinio}/seduta', 'seduta')->name('seduta');
             Route::put('{scrutinio}/seduta', 'salvaSeduta');
+            Route::put('{scrutinio}/consiglio/{docente}', 'consiglio')->name('consiglio');
             Route::post('{scrutinio}/chiudi', 'chiudi')->name('chiudi');
             Route::post('{scrutinio}/riapri', 'riapri')->name('riapri');
             Route::post('{scrutinio}/pubblica', 'pubblica')->name('pubblica');

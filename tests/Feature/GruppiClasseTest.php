@@ -142,7 +142,7 @@ class GruppiClasseTest extends TestCase
         $filosofia = $this->classe()->cattedre()->whereRelation('materia', 'sigla', 'FIL')->first()->docente;
         $this->post($url, ['posti' => ["{$m['ITA']}-0" => '']])->assertSessionHasErrors();
         $this->post($url, ['posti' => ["{$m['ITA']}-0" => $lettere->id, "{$m['LAT']}-{$sci->id}" => $lettere->id, "{$m['FIL']}-{$sci->id}" => $filosofia->id, "{$m['FIL']}-{$sca->id}" => $filosofia->id]])->assertSessionHasNoErrors();
-        $fatte = $classe->cattedre()->with('materia')->get()->reject->civica()->map(fn ($c) => [$c->materia->sigla, $c->gruppo_id, $c->ore_settimanali])->all();
+        $fatte = $classe->cattedre()->with('materia')->get()->reject->civica()->map(fn ($c) => [$c->materia->sigla, $c->gruppo_id, $c->ore_settimanali])->values()->all();
         $this->assertEqualsCanonicalizing([['ITA', null, 4], ['LAT', $sci->id, 3], ['FIL', $sci->id, 3], ['FIL', $sca->id, 2]], $fatte);
         $posti = app(Articolazione::class)->posti($classe->fresh());
         $this->assertSame(39 - 12, $posti->sum('scoperte'));
@@ -153,7 +153,7 @@ class GruppiClasseTest extends TestCase
         $dati = ['docente_id' => $filosofia->id, 'tipo' => 'titolare', 'ore_settimanali' => 2];
         $this->post('/cattedre', $dati + ['materia_id' => $m['STO'], 'classi' => ["g{$sci->id}"]])->assertSessionHasErrors('materia_id');
         $this->post('/cattedre', $dati + ['materia_id' => $m['SCI'], 'classi' => [$classe->id]])->assertSessionHasErrors('materia_id');
-        $this->get('/cattedre?classe=g'.$sca->id)->assertOk()->assertViewHas('cattedre', fn ($c) => $c->count() === 2);
+        $this->get('/cattedre?classe=g'.$sca->id)->assertOk()->assertViewHas('cattedre', fn ($c) => $c->reject->civica()->count() === 2);
     }
 
     public function test_orario_manuale_senza_sovrapposizioni_fra_classe_e_gruppi(): void

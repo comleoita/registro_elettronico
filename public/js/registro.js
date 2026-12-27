@@ -1051,3 +1051,102 @@ document.querySelectorAll('textarea[data-nomina]').forEach((campo, n) => {
     });
 });
 document.addEventListener('toggle', (e) => { if (e.target.matches?.('.rispondi[open]')) e.target.querySelector('textarea').focus(); }, true);
+
+/* ---------- Caricamento dei file: riquadro dove trascinare o premere ---------- */
+{
+    const FILE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 5h16l10 10v26a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M28 5v10h10"/><path d="M24 36V23m-5.5 5.5L24 23l5.5 5.5"/></svg>';
+    const peso = (n) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1).replace('.', ',')} MB`);
+    const conFile = (e) => [...(e.dataTransfer?.types ?? [])].includes('Files');
+
+    // Trascinando non vale il filtro della finestra di scelta: i tipi ammessi si controllano qui.
+    const ammesso = (file, tipi) => !tipi.length || tipi.some((t) => {
+        if (t.startsWith('.')) return file.name.toLowerCase().endsWith(t);
+        return t.endsWith('/*') ? file.type.startsWith(t.slice(0, -1)) : file.type === t;
+    });
+
+    const prepara = (campo) => {
+        if (campo.closest('.caricamento')) return;
+        const molti = campo.multiple;
+        const tipi = campo.accept.toLowerCase().split(',').map((t) => t.trim()).filter(Boolean);
+        const immagini = tipi.length > 0 && tipi.every((t) => t.startsWith('image/'));
+        const cosa = immagini ? (molti ? 'le immagini' : "l'immagine") : (molti ? 'i file' : 'il file');
+        const box = document.createElement('div');
+        box.className = 'caricamento';
+        box.innerHTML = `<div class="caricamento-area">${FILE}<span><strong>Trascina qui ${cosa}</strong> oppure premi per scegliere</span></div><p class="caricamento-errore" role="alert" hidden></p><ul class="caricamento-elenco" aria-live="polite"></ul>`;
+        const [area, errore, elenco] = box.children;
+        campo.before(box);
+        area.append(campo);
+        let scelti = [];
+
+        const mostra = () => {
+            const dati = new DataTransfer();
+            scelti.forEach((f) => dati.items.add(f));
+            campo.files = dati.files;
+            area.classList.toggle('pieno', scelti.length > 0);
+            elenco.replaceChildren(...scelti.map((f) => {
+                const riga = document.createElement('li');
+                if (/^image\/(png|jpeg|gif|webp)$/.test(f.type)) {
+                    const img = new Image();
+                    img.alt = '';
+                    img.onload = img.onerror = () => URL.revokeObjectURL(img.src);
+                    img.src = URL.createObjectURL(f);
+                    riga.append(img);
+                } else {
+                    riga.insertAdjacentHTML('beforeend', FILE);
+                }
+                const nome = document.createElement('span');
+                nome.textContent = f.name;
+                const quanto = document.createElement('small');
+                quanto.textContent = peso(f.size);
+                const togli = document.createElement('button');
+                togli.type = 'button';
+                togli.className = 'btn-close';
+                togli.setAttribute('aria-label', `Togli ${f.name}`);
+                togli.addEventListener('click', () => {
+                    scelti = scelti.filter((x) => x !== f);
+                    mostra();
+                    campo.focus();
+                    campo.dispatchEvent(new CustomEvent('change', { bubbles: true, detail: 'tolto' }));
+                });
+                riga.append(nome, quanto, togli);
+                return riga;
+            }));
+        };
+        // Con più file, quelli nuovi si aggiungono ai precedenti.
+        const accogli = (nuovi) => {
+            const buoni = nuovi.filter((f) => ammesso(f, tipi));
+            const no = nuovi.length - buoni.length;
+            const troppi = !molti && buoni.length > 1;
+            errore.textContent = no ? `${no === 1 ? 'Un file non è' : `${no} file non sono`} del tipo richiesto.` : (troppi ? 'Qui si carica un solo file: ho tenuto il primo.' : '');
+            errore.hidden = !errore.textContent;
+            if (molti) {
+                const uguale = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+                scelti = [...scelti, ...buoni.filter((f) => !scelti.some((x) => uguale(x, f)))];
+            } else if (buoni.length) {
+                scelti = [buoni[0]];
+            }
+            mostra();
+        };
+        campo.addEventListener('change', (e) => { if (e.detail !== 'tolto' && e.detail !== 'trascinato') accogli([...campo.files]); });
+        let sopra = 0;
+        const segna = (n) => { sopra = Math.max(0, n); area.classList.toggle('sopra', sopra > 0); };
+        area.addEventListener('dragenter', (e) => { if (conFile(e)) { e.preventDefault(); segna(sopra + 1); } });
+        area.addEventListener('dragleave', (e) => { if (conFile(e)) segna(sopra - 1); });
+        area.addEventListener('dragover', (e) => { if (conFile(e)) { e.preventDefault(); e.dataTransfer.dropEffect = campo.disabled ? 'none' : 'copy'; } });
+        area.addEventListener('drop', (e) => {
+            if (!conFile(e)) return;
+            e.preventDefault();
+            segna(0);
+            if (campo.disabled) return;
+            // Le cartelle non hanno contenuto da caricare: si saltano.
+            const voci = [...e.dataTransfer.items].filter((i) => i.kind === 'file' && !i.webkitGetAsEntry?.()?.isDirectory);
+            accogli(voci.map((i) => i.getAsFile()).filter(Boolean));
+            campo.dispatchEvent(new CustomEvent('change', { bubbles: true, detail: 'trascinato' }));
+        });
+        campo.form?.addEventListener('reset', () => { scelti = []; errore.hidden = true; setTimeout(mostra); });
+    };
+    document.querySelectorAll('input[type=file]').forEach(prepara);
+
+    // Un file lasciato fuori dal riquadro non deve far uscire dalla pagina.
+    for (const tipo of ['dragover', 'drop']) document.addEventListener(tipo, (e) => { if (conFile(e) && !e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; } });
+}

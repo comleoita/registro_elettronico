@@ -362,9 +362,22 @@ trait HaPermessi
         return $this->gestisceFascicolo($alunno) || $this->segreteria();
     }
 
+    /** Docenti assenti che questa persona sostituisce nello scrutinio. */
+    public function rappresentati(Scrutinio $s): Collection
+    {
+        return ! $this->insegnante() ? collect() : once(fn () => $s->presenze()->with('docente.user')->where(['presente' => false, 'sostituito_da_id' => $this->docente->id])->get()->pluck('docente'));
+    }
+
+    /** Propone il voto chi insegna la materia oppure chi sostituisce quel docente nella seduta. */
+    public function proponeInScrutinio(Scrutinio $s, int $materiaId, ?Alunno $alunno = null): bool
+    {
+        return $this->proponeMateria($s->classe, $materiaId, $alunno)
+            || $this->rappresentati($s)->contains(fn ($d) => $d->user?->proponeMateria($s->classe, $materiaId, $alunno));
+    }
+
     public function vedeScrutinio(Scrutinio $s): bool
     {
-        return $this->gestione() || $this->coordina($s->classe) || $this->insegnaIn($s->classe);
+        return $this->gestione() || $this->coordina($s->classe) || $this->insegnaIn($s->classe) || $this->rappresentati($s)->isNotEmpty();
     }
 
     public function gestisceScrutinio(Scrutinio $s): bool

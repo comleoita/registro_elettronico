@@ -260,3 +260,11 @@ main .scheda.prossimo-passo, main .scheda.da-votare { border-left: 4px solid var
 
 /* Le sezioni aperte da un collegamento non finiscono sotto la barra fissa */
 .scheda[id] { scroll-margin-top: 6rem; }
+/* Caricamento dei file: il campo vero copre tutto il riquadro, così clic, tastiera e controlli del browser restano. */
+.caricamento { width: 100%; min-width: 16rem; } .caricamento-area { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; min-height: 8.5rem; padding: 1.1rem 1rem; text-align: center; border: 2px dashed #5c6f82; border-radius: 12px; background: #f7f9fc; color: #17324d; font-size: .95rem; transition: background-color .15s, border-color .15s; }
+.caricamento svg { fill: none; stroke: var(--bs-primary); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .caricamento-area svg { width: 2.9rem; height: 2.9rem; }
+.caricamento-area input[type=file] { position: absolute; inset: 0; width: 100%; height: 100% !important; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.caricamento-area:hover, .caricamento-area.sopra { background: #e8f1fc; border-color: var(--bs-primary); } .caricamento-area.sopra { border-style: solid; }
+.caricamento-area:focus-within { outline: 3px solid #17324d; outline-offset: 2px; } .caricamento-area.pieno { min-height: 6rem; padding: .7rem 1rem; } .caricamento-area:has(.is-invalid) { border-color: #cc334d; } .caricamento-area:has(:disabled) { opacity: .6; }
+.caricamento-errore { margin: .4rem 0 0; color: #b0223a; font-size: .9rem; font-weight: 600; }
+.caricamento-elenco { list-style: none; margin: .5rem 0 0; padding: 0; } .caricamento-elenco li { display: flex; align-items: center; gap: .6rem; padding: .35rem .5rem; border: 1px solid var(--re-bordo); border-radius: 8px; margin-bottom: .35rem; background: #fff; font-size: .92rem; } .caricamento-elenco li span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .caricamento-elenco small { color: #455b71; white-space: nowrap; } .caricamento-elenco img, .caricamento-elenco svg { width: 2.2rem; height: 2.2rem; object-fit: cover; border-radius: 4px; flex: none; } .caricamento-elenco .btn-close { flex: none; padding: .5rem; }

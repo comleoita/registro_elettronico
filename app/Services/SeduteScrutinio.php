@@ -77,11 +77,36 @@ class SeduteScrutinio
     public function versoRiunione(Scrutinio $s, Riunione $r): void
     {
         foreach ($s->presenze()->with(['docente', 'sostitutoDa.user'])->get() as $p) {
-            $r->partecipanti()->reorder()->where('user_id', $p->docente->user_id)->update(['presenza' => $p->presente ? 'presente' : 'giustificato']);
+            // Prima dell'apertura l'appello resta da fare: si segnano solo gli assenti già noti e si aggiunge chi li sostituisce.
+            $aperta = $r->stato === 'in_corso';
+            if ($aperta || ! $p->presente) {
+                $r->partecipanti()->reorder()->where('user_id', $p->docente->user_id)->update(['presenza' => $p->presente ? 'presente' : 'giustificato']);
+            }
             if (! $p->presente && $p->sostitutoDa?->user) {
-                app(Riunioni::class)->aggiungi($r, $p->sostitutoDa->user, 'membro')->update(['presenza' => 'presente']);
+                $sostituto = app(Riunioni::class)->aggiungi($r, $p->sostitutoDa->user, 'membro');
+                if ($aperta) {
+                    $sostituto->update(['presenza' => 'presente']);
+                }
             }
         }
+    }
+
+    /** Segna presente o assente un docente del Consiglio e indica chi lo sostituisce, anche nella riunione. */
+    public function sostituisci(Scrutinio $s, Docente $d, bool $presente, ?Docente $sostituto): void
+    {
+        $prima = $s->presenze()->with('sostitutoDa')->firstWhere('docente_id', $d->id);
+        $s->presenze()->updateOrCreate(['docente_id' => $d->id], ['presente' => $presente, 'sostituito_da_id' => $presente ? null : $sostituto?->id]);
+        $r = $s->riunione();
+        if (! $r || ! in_array($r->stato, ['convocata', 'in_corso'], true)) {
+            return;
+        }
+        if ($prima?->sostitutoDa && $prima->sostituito_da_id !== $sostituto?->id) {
+            $r->partecipanti()->reorder()->where(['user_id' => $prima->sostitutoDa->user_id, 'ruolo' => 'membro'])->delete();
+        }
+        if ($presente && $r->stato === 'convocata') {
+            $r->partecipanti()->reorder()->where('user_id', $d->user_id)->update(['presenza' => null]);
+        }
+        $this->versoRiunione($s, $r);
     }
 
     public function discussione(Riunione $r): ?string
@@ -133,7 +158,9 @@ class SeduteScrutinio
         });
         $testata = $r->integrativo ? ['Studente', 'Voti dopo il recupero', 'Esito'] : ['Studente', 'Comportamento', 'Insufficienze', 'Sufficienze con lieve aiuto', ...($s->periodo->finale ? ['Esito'] : [])];
 
-        return $righe->isEmpty() ? '' : '<p><strong>Esiti dello scrutinio</strong></p><table border="1" style="width: 100%"><tbody><tr>'.implode('', array_map(fn ($t) => "<td><strong>$t</strong></td>", $testata)).'</tr>'.$righe->join('').'</tbody></table>'
+        $assenti = $r->integrativo ? collect() : $this->gestore->sostituzioni($s);
+
+        return $righe->isEmpty() ? '' : ($assenti->isNotEmpty() ? '<p><strong>Docenti assenti</strong></p><ul>'.$assenti->map(fn ($a) => '<li>'.e($a).'</li>')->join('').'</ul>' : '').'<p><strong>Esiti dello scrutinio</strong></p><table border="1" style="width: 100%"><tbody><tr>'.implode('', array_map(fn ($t) => "<td><strong>$t</strong></td>", $testata)).'</tr>'.$righe->join('').'</tbody></table>'
             .(! $r->integrativo && ($civica = $this->gestore->dichiarazioneCivica($s)) ? '<p>'.e($civica).'</p>' : '')
             .(($crediti = $this->gestore->crediti($s))->isNotEmpty() ? '<p><strong>Credito scolastico</strong></p><ul>'.$crediti->map(fn ($c) => '<li>'.e($c).'</li>')->join('').'</ul>' : '');
     }
