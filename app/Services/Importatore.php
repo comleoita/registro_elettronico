@@ -90,12 +90,12 @@ class Importatore
         return new $classe($this->rete, $i->indirizzo);
     }
 
-    /** Prosegue per qualche secondo. Se un altro sta già lavorando a questa importazione non fa nulla. */
-    public function avanza(Importazione $i, int $secondi = 8): void
+    /** Prosegue per qualche secondo. Se un altro sta già lavorando a questa importazione non fa nulla e risponde no. */
+    public function avanza(Importazione $i, int $secondi = 8): bool
     {
         $chiave = Cache::lock("importazione-{$i->id}", 180);
         if (! $chiave->get()) {
-            return;
+            return false;
         }
         try {
             $fine = microtime(true) + $secondi;
@@ -108,6 +108,8 @@ class Importatore
         } finally {
             $chiave->release();
         }
+
+        return true;
     }
 
     private function analizza(Importazione $i): void
@@ -274,6 +276,10 @@ class Importatore
      */
     private function scarica(string $url, ?string $nome, bool $immagine = false): array
     {
+        // Un video può pesare molto: se il nome dice già che non si può tenere, non si scarica.
+        if (! $immagine && preg_match('/\.(mp4|m4v|mov|avi|mkv|webm|wmv|mpe?g|ogg|ogv|wav|exe|msi|rar|7z|iso)$/i', $nome ?: (string) parse_url($url, PHP_URL_PATH))) {
+            throw new RuntimeException('Il tipo di file non è ammesso.');
+        }
         $r = $this->rete->prendi($url, ArchivioSito::MASSIMO_KB * 1024, secondi: 40);
         if (! $r->ok()) {
             throw new RuntimeException('Nel vecchio sito non c\'è più.');

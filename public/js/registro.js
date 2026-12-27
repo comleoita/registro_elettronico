@@ -612,8 +612,8 @@ document.querySelectorAll('[data-importazione]').forEach(async (box) => {
                 stato.textContent = `${r.fatte} di ${r.totale}${r.ultima ? `: ${r.ultima}` : ''}`;
             } else stato.textContent = `${r.trovate} contenuti trovati finora`;
         }
-        // Una pausa breve: se sta già lavorando il comando automatico, qui si aspetta soltanto.
-        await new Promise((ok) => setTimeout(ok, r ? 1000 : 5000));
+        // Si aspetta solo dopo un errore o se sta già lavorando il comando automatico.
+        if (!r || r.aspetta) await new Promise((ok) => setTimeout(ok, 5000));
     }
     location.reload();
 });

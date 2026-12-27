@@ -42,11 +42,11 @@ class TrasferimentoController extends Controller
     /** La pagina aperta chiede da sola il passo successivo. */
     public function avanza(Importazione $importazione)
     {
-        $this->importatore->avanza($importazione);
+        $fatto = $this->importatore->avanza($importazione);
         $importazione->refresh();
         $c = $this->conteggi($importazione);
 
-        return response()->json(['inCorso' => $importazione->inCorso(), 'stato' => Importazione::STATI[$importazione->stato], 'fatte' => $c['fatte'], 'totale' => $c['totale'], 'trovate' => $c['trovate'], 'ultima' => $c['ultima']]);
+        return response()->json(['inCorso' => $importazione->inCorso(), 'aspetta' => ! $fatto, 'stato' => Importazione::STATI[$importazione->stato], 'fatte' => $c['fatte'], 'totale' => $c['totale'], 'trovate' => $c['trovate'], 'ultima' => $c['ultima']]);
     }
 
     private function conteggi(Importazione $i): array

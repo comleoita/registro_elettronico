@@ -102,6 +102,7 @@ class ImportaSitoTest extends TestCase
         // Gli allegati arrivano prima della pagina madre: non se ne creano due.
         $this->assertSame(1, Contenuto::where('titolo', 'PTOF')->where('testo', 'like', '%triennale%')->count());
         $this->assertStringContainsString('triennale', Contenuto::firstWhere('titolo', 'Allegati del PTOF')->genitore->testo);
+        $this->assertNotContains(self::SITO.'/pvw2/app/default/tools.php?act=downloadFile&id=8', $this->web->richieste);
         $this->assertNotContains(self::SITO.'/albo-online', $this->web->richieste);
     }
 
