@@ -16,6 +16,7 @@ use App\Services\CopieProtocollate;
 use App\Services\EsportaTabella;
 use App\Services\OccupazioneAule;
 use App\Services\Protocollo;
+use App\Services\ScuolaLavoro;
 use App\Services\Sito;
 use App\Support\Segnaposto;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -75,7 +76,9 @@ class AttivitaController extends Controller
             'titolo' => 'required|string|max:150', 'categoria' => 'nullable|string|max:60', 'descrizione' => 'nullable|string|max:50000',
             'referente_id' => [$gestione ? 'required' : 'exclude', 'exists:docenti,id'], 'docenti' => 'nullable|array', 'docenti.*' => 'exists:docenti,id',
             'dal' => 'required|date', 'al' => 'required|date|after_or_equal:dal', 'luogo' => 'nullable|string|max:120', 'ore_previste' => 'nullable|integer|between:1,1000', 'soglia' => 'required|integer|between:0,100',
-        ]);
+            'fsl_modo' => ['nullable', Rule::in(array_keys(Attivita::FSL))], 'fsl_ore' => 'exclude_unless:fsl_modo,forfait|required|integer|between:1,500',
+        ], ['fsl_ore.required' => 'Scrivi quante ore di scuola-lavoro dà l\'attività.']);
+        $dati += ['fsl_modo' => null, 'fsl_ore' => null];
         $a->fill(array_diff_key($dati, ['docenti' => 1]) + (app(Sito::class)->attivo() ? ['sul_sito' => $request->boolean('sul_sito')] : []))->save();
         $a->docenti()->sync(array_diff($dati['docenti'] ?? [], [$a->referente_id]));
 
@@ -99,8 +102,8 @@ class AttivitaController extends Controller
     public function destroy(Request $request, Attivita $attivita)
     {
         $this->consenti($request->user()->gestione());
-        if (Attestato::where('attivita_id', $attivita->id)->exists() || $attivita->incontri()->whereNotNull('registrato_il')->exists()) {
-            return back()->withErrors('Ci sono presenze o attestati registrati: segna l\'attività come conclusa invece di eliminarla.');
+        if (($attivita->fsl_modo === 'forfait' && $attivita->fsl_confermata_il) || Attestato::where('attivita_id', $attivita->id)->exists() || $attivita->incontri()->whereNotNull('registrato_il')->exists()) {
+            return back()->withErrors('Ci sono presenze, attestati o ore di scuola-lavoro già registrati: segna l\'attività come conclusa invece di eliminarla.');
         }
         $attivita->delete();
 
@@ -111,7 +114,7 @@ class AttivitaController extends Controller
     {
         $u = $request->user();
         $this->consenti($attivita->gestisce($u) || $attivita->haDocente($u));
-        $attivita->load(['referente', 'docenti', 'gruppi', 'alunni.iscrizioneCorrente.classe', 'incontri.gruppo', 'incontri.aula', 'incontri.docente', 'attestati.protocolli']);
+        $attivita->load(['referente', 'docenti', 'gruppi', 'alunni.iscrizioneCorrente.classe', 'incontri.gruppo', 'incontri.aula', 'incontri.docente', 'attestati.protocolli', 'oreFsl']);
         $gestisce = $attivita->gestisce($u);
 
         return view('attivita.show', [
@@ -157,6 +160,7 @@ class AttivitaController extends Controller
             throw ValidationException::withMessages(['alunni' => 'Si possono iscrivere solo studenti delle classi di quest\'anno.']);
         }
         $attivita->alunni()->syncWithoutDetaching($ids->mapWithKeys(fn ($id) => [$id => ['gruppo_id' => $dati['gruppo_id'] ?? null]])->all());
+        $attivita->allineaFsl();
 
         return $this->fatto($ids->count().' studenti iscritti.');
     }
@@ -166,6 +170,7 @@ class AttivitaController extends Controller
         $this->consenti($attivita->gestisce($request->user()));
         $dati = $request->validate(['gruppo_id' => ['nullable', Rule::exists('attivita_gruppi', 'id')->where('attivita_id', $attivita->id)], 'ritirato_il' => 'nullable|date']);
         $attivita->alunni()->updateExistingPivot($alunno->id, ['gruppo_id' => $dati['gruppo_id'] ?? null, 'ritirato_il' => $dati['ritirato_il'] ?? null]);
+        $attivita->allineaFsl();
 
         return $this->fatto('Iscrizione aggiornata.');
     }
@@ -177,6 +182,7 @@ class AttivitaController extends Controller
             return back()->withErrors('Lo studente ha già presenze registrate: indica la data di ritiro.');
         }
         $attivita->alunni()->detach($alunno->id);
+        $attivita->allineaFsl();
 
         return $this->fatto('Studente rimosso.');
     }
@@ -285,6 +291,26 @@ class AttivitaController extends Controller
     public static function ore(int $minuti): string
     {
         return rtrim(rtrim(number_format($minuti / 60, 1, ',', ''), '0'), ',');
+    }
+
+    // --- Ore di scuola-lavoro
+
+    /** Il referente dell'attività riconosce il totale fisso agli studenti scelti, oppure annulla la conferma. */
+    public function confermaFsl(Request $request, Attivita $attivita, ScuolaLavoro $fsl)
+    {
+        $u = $request->user();
+        $this->consenti($attivita->confermaFsl($u));
+        abort_unless($attivita->fsl_modo === 'forfait' && $attivita->fsl_ore, 422);
+        if ($request->boolean('annulla')) {
+            $fsl->annullaConferma($attivita);
+
+            return $this->fatto('Conferma annullata: le ore di scuola-lavoro di questa attività sono state tolte.');
+        }
+        $dati = $request->validate(['alunni' => 'required|array', 'alunni.*' => 'integer'], ['alunni.required' => 'Scegli almeno uno studente.']);
+        $n = $fsl->conferma($attivita, $dati['alunni'], $u);
+        $esclusi = count(array_unique($dati['alunni'])) - $n;
+
+        return $this->fatto(($n === 1 ? 'Ore riconosciute a uno studente.' : "Ore riconosciute a $n studenti.").($esclusi > 0 ? " $esclusi non le ricevono: non sono nel triennio o si sono ritirati." : ''));
     }
 
     // --- Attestati

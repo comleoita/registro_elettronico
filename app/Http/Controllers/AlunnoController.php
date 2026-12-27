@@ -189,17 +189,6 @@ class AlunnoController extends Controller
         return $this->fatto('Genitore scollegato: non può più vedere i dati dello studente.');
     }
 
-    public function formazione(Request $request, Alunno $alunno)
-    {
-        $this->consenti($request->user()->gestione() || ($alunno->classe && $request->user()->coordina($alunno->classe)));
-        $alunno->formazioneLavoro()->create($request->validate([
-            'titolo' => 'required|string|max:160', 'ente' => 'nullable|string|max:160',
-            'dal' => 'required|date', 'al' => 'required|date|after_or_equal:dal', 'ore' => 'required|integer|min:1|max:500',
-        ]) + ['autore_id' => $request->user()->id]);
-
-        return $this->fatto('Attività di formazione scuola-lavoro registrata.');
-    }
-
     public function documento(Request $request, Alunno $alunno)
     {
         $this->consenti($request->user()->caricaNelFascicolo($alunno));

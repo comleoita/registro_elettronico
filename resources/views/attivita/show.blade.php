@@ -34,6 +34,7 @@
         </x-tabella>
         @if ($emette && ! $aperta)<button class="btn btn-primary btn-sm" form="emetti">Emetti gli attestati scelti</button>@endif
     </x-scheda>
+    @includeWhen($attivita->fsl_modo, 'attivita.scuola-lavoro')
     @if ($emette)<x-scheda titolo="Modello dell'attestato"><p>In uso: <strong>{{ $attivita->modelloAttestato()->nome }}</strong>. Il testo di un attestato resta quello del giorno in cui è stato emesso.</p>
         <div class="d-flex flex-wrap gap-2 align-items-end"><form method="post" action="{{ route('attivita.modello', $attivita) }}" class="scelta-orario mb-0">@csrf<div><label for="modello">Modello generale</label><select id="modello" name="modello_id" data-invia>@if ($attivita->modello?->attivita_id)<option value="">Scegli per tornare al generale</option>@endif @foreach ($modelli as $k => $n)<option value="{{ $k }}" @selected($attivita->modelloAttestato()->id === $k)>{{ $n }}</option>@endforeach</select></div></form>
             <x-azione :url="route('attivita.modello', $attivita)" :dati="['personalizza' => 1]" classe="btn btn-outline-primary btn-sm">{{ $attivita->modello?->attivita_id ? 'Modifica il modello dell\'attività' : 'Personalizza per questa attività' }}</x-azione><a class="btn btn-outline-primary btn-sm" href="{{ route('attivita.anteprima', $attivita) }}">Anteprima PDF</a></div></x-scheda>@endif

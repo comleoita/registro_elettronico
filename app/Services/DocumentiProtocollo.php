@@ -17,6 +17,9 @@ use App\Models\DocumentoAlunno;
 use App\Models\DocumentoDidattico;
 use App\Models\Elezioni\Elezione;
 use App\Models\Elezioni\Nomina;
+use App\Models\Fsl\Convenzione;
+use App\Models\Fsl\Documento;
+use App\Models\Fsl\Percorso;
 use App\Models\Incarico;
 use App\Models\Modulo;
 use App\Models\Nota;
@@ -101,6 +104,8 @@ class DocumentiProtocollo
             $m instanceof Elezione => $this->elezione($tipo, $m),
             $m instanceof Nomina => $this->nomina($m),
             $m instanceof Incarico => $this->incarico($m),
+            $m instanceof Convenzione => $this->convenzione($m),
+            $m instanceof Percorso => $this->patto($m),
             default => throw new InvalidArgumentException('Documento non previsto dal protocollo.'),
         };
     }
@@ -114,6 +119,8 @@ class DocumentiProtocollo
         $docente = [fn ($q) => $q->where(fn ($w) => $w->whereNull('codice')->orWhereNotIn('codice', ['gita', Modulo::EVACUAZIONE]))->whereNull('alunno_id')];
         $famiglia = [fn ($q) => $q->whereNotNull('alunno_id')->where(fn ($w) => $w->whereNull('codice')->orWhereNotIn('codice', ['gita', Modulo::EVACUAZIONE]))];
         $scrutini = Scrutinio::where('stato', 'chiuso')->whereHas('classe', fn ($q) => $q->where('anno_scolastico_id', $anno));
+
+        $firmati = fn ($q) => $q->where('tipo', 'firmato')->whereNull('sostituito_il');
 
         return match ($tipo) {
             'circolare', 'comunicazione' => Circolare::where('anno_scolastico_id', $anno)->whereNotNull('pubblicata_il')->where('tipo', $tipo === 'circolare' ? '=' : '!=', 'circolare'),
@@ -139,6 +146,8 @@ class DocumentiProtocollo
             'verbale_elezione', 'eletti_elezione' => Elezione::where('anno_scolastico_id', $anno)->where('stato', 'proclamata'),
             'nomina_elezione' => Nomina::whereHas('collegio.elezione', fn ($q) => $q->where('anno_scolastico_id', $anno)),
             'nomina_incarico' => Incarico::where('anno_scolastico_id', $anno)->whereNotNull('decreto'),
+            'convenzione_fsl' => Convenzione::whereHas('documenti', $firmati),
+            'patto_fsl' => Percorso::whereHas('documenti', $firmati)->where('dal', '>=', anno_corrente()?->inizio->format('Y-m-d') ?? today()->format('Y-m-d')),
             'documento_riservato' => DocumentoAlunno::where(fn ($q) => $q->where('riservato', true)->orWhereIn('tipo', DocumentoAlunno::SEMPRE_RISERVATI)),
             'documento_studente' => DocumentoAlunno::where('riservato', false)->whereNotIn('tipo', DocumentoAlunno::SEMPRE_RISERVATI),
         };
@@ -163,6 +172,38 @@ class DocumentiProtocollo
     private static function impronta(mixed ...$valori): string
     {
         return hash('sha256', json_encode($valori));
+    }
+
+    /** La copia firmata così com'è arrivata, scansione o file firmato digitalmente. */
+    private static function firmato(Documento $d): array
+    {
+        return ['nome' => $d->nome, 'mime' => $d->mime, 'contenuto' => app(ConvenzioniFsl::class)->leggi($d)];
+    }
+
+    private function convenzione(Convenzione $c): array
+    {
+        $c->loadMissing(['struttura', 'documenti']);
+        $d = $c->firmata ?? throw new RuntimeException('La convenzione non ha ancora una copia firmata.');
+
+        return [
+            'oggetto' => "Convenzione {$c->codice} per la formazione scuola-lavoro: {$c->struttura->nome}, dal {$c->dal->format('d/m/Y')} al {$c->al->format('d/m/Y')}", 'versione' => $d->sha256, 'nome' => 'Convenzione',
+            'documenti' => fn () => [self::firmato($d)],
+            'corrispondenti' => [['ruolo' => 'mittente', 'tipo' => $c->struttura->tipo === 'pa' ? 'pa' : 'ente', 'nome' => $c->struttura->nome]],
+            'fascicoli' => fn () => [app(Fascicoli::class)->affare($c->struttura, "Formazione scuola-lavoro: {$c->struttura->nome}", 'IV.6')],
+        ];
+    }
+
+    private function patto(Percorso $p): array
+    {
+        $p->loadMissing(['alunno', 'convenzione.struttura', 'documenti']);
+        $d = $p->firmata ?? throw new RuntimeException('Il patto formativo non ha ancora una copia firmata.');
+
+        return [
+            'oggetto' => "Patto formativo {$p->codice}: {$p->alunno->nominativo}, {$p->convenzione->struttura->nome}", 'versione' => $d->sha256, 'nome' => 'Patto formativo',
+            'documenti' => fn () => [self::firmato($d)],
+            'corrispondenti' => [Protocollo::persona($p->alunno)],
+            'fascicoli' => fn () => [app(Fascicoli::class)->studente($p->alunno)],
+        ];
     }
 
     private function circolare(Circolare $c): array

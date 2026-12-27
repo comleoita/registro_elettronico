@@ -82,8 +82,9 @@ return [
         'alunno' => ['Singolo studente', 'alunno'],
         'alunno_genitori' => ['Genitori di un singolo studente', 'alunno'],
     ],
-    // Ore minime di formazione scuola-lavoro (ex PCTO) nel triennio: modificabili nelle impostazioni.
-    'ore_fsl_default' => 90,
+    // Ore minime di formazione scuola-lavoro (ex PCTO) negli ultimi tre anni (art. 1, comma 784, L. 145/2018), per gruppo di indirizzi.
+    // I nuovi nomi "licei tecnologici" e "licei professionali" (D.L. 170/2026) non cambiano l'ordinamento, quindi nemmeno le ore.
+    'ore_fsl' => ['Licei' => 90, 'Istituti tecnici' => 150, 'Istituti professionali' => 210],
     'soglia_assenze' => 25,
     // SPID e CIE installati a scuola: cartella della libreria, fuori da quella pubblica del registro.
     'identita' => ['cartella' => env('IDENTITA_CARTELLA', storage_path('identita'))],

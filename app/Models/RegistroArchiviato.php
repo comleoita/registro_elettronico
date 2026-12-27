@@ -12,7 +12,7 @@ class RegistroArchiviato extends Model
 {
     use Tracciabile;
 
-    public const TIPI = ['classe' => 'Registro di classe', 'docente' => 'Registro del docente', 'tabellone' => 'Tabellone', 'verbale' => 'Verbale di scrutinio', 'pagella' => 'Pagella', 'sostegno' => 'Registro di sostegno'];
+    public const TIPI = ['classe' => 'Registro di classe', 'docente' => 'Registro del docente', 'tabellone' => 'Tabellone', 'verbale' => 'Verbale di scrutinio', 'pagella' => 'Pagella', 'sostegno' => 'Registro di sostegno', 'fsl' => 'Formazione scuola-lavoro'];
 
     protected $table = 'archivio_registri';
 

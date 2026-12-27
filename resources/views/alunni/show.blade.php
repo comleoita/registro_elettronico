@@ -72,18 +72,12 @@
             @endif
             @if ($u->vedeSostegno($alunno) && $alunno->cattedreSostegno()->exists())<p><a href="{{ route('sostegno.show', $alunno) }}">Registro di sostegno</a></p>@endif
             @include('documenti.fascicolo')
-            <x-scheda titolo="Formazione scuola-lavoro (ex PCTO)">
-                <p>Totale: <strong>{{ $alunno->formazioneLavoro->sum('ore') }}</strong> ore.</p>
-                <x-tabella :colonne="['Attività', 'Periodo', 'Ore']" vuoto="Nessuna attività.">
-                    @foreach ($alunno->formazioneLavoro as $f)<tr><td>{{ $f->titolo }}<br><small class="text-secondary">{{ $f->ente }}</small></td><td>@giorno($f->dal) - @giorno($f->al)</td><td>{{ $f->ore }}</td></tr>@endforeach
-                </x-tabella>
-                @if ($fascicolo)
-                    <details><summary>Registra un'attività</summary><form method="post" action="{{ route('alunni.formazione', $alunno) }}" class="pt-4">@csrf<div class="row">
-                        <x-campo nome="titolo" etichetta="Attività" required /><x-campo nome="ente" etichetta="Ente o azienda" />
-                        <x-campo nome="dal" etichetta="Dal" tipo="date" col="col-md-4" required /><x-campo nome="al" etichetta="Al" tipo="date" col="col-md-4" required /><x-campo nome="ore" etichetta="Ore" tipo="number" min="1" col="col-md-4" required />
-                    </div><button class="btn btn-primary btn-sm">Registra</button></form></details>
-                @endif
-            </x-scheda>
+            @if ($u->vedeFsl($alunno) && ($fsl = app(\App\Services\ScuolaLavoro::class)->alunno($alunno)))
+                <x-scheda titolo="Formazione scuola-lavoro (ex PCTO)">
+                    <p><strong>{{ \App\Services\ScuolaLavoro::ore($fsl['minuti']) }}</strong> ore{{ $fsl['ore'] ? ' su '.$fsl['ore'] : '' }} @include('scuola-lavoro.stato', ['r' => $fsl])</p>@include('scuola-lavoro.barra', ['r' => $fsl])
+                    <p class="mt-3 mb-0"><a href="{{ route('scuola-lavoro.alunno', $alunno) }}">Attività, percorsi e ore</a></p>
+                </x-scheda>
+            @endif
         </div>
     </div>
 </x-layout>

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\Formattato;
 use App\Casts\Giorno;
 use App\Models\Concerns\Tracciabile;
+use App\Services\ScuolaLavoro;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -22,7 +23,28 @@ class Attivita extends Model
 
     protected function casts(): array
     {
-        return ['dal' => Giorno::class, 'al' => Giorno::class, 'descrizione' => Formattato::class, 'conclusa_il' => 'datetime', 'soglia' => 'integer', 'sul_sito' => 'boolean'];
+        return ['dal' => Giorno::class, 'al' => Giorno::class, 'descrizione' => Formattato::class, 'conclusa_il' => 'datetime', 'soglia' => 'integer', 'sul_sito' => 'boolean', 'fsl_ore' => 'integer', 'fsl_confermata_il' => 'datetime'];
+    }
+
+    /** Come l'attività dà ore di formazione scuola-lavoro (ex PCTO). */
+    public const FSL = ['presenza' => 'Le ore degli incontri frequentati', 'forfait' => 'Un totale fisso, confermato dal referente'];
+
+    /** Studenti che ricevono ore, dopo l'ultimo allineamento. */
+    public int $fsl_righe = 0;
+
+    protected static function booted(): void
+    {
+        static::saved(function (self $a) {
+            if ($a->fsl_modo || $a->getOriginal('fsl_modo') || $a->wasChanged('fsl_modo')) {
+                $a->allineaFsl();
+            }
+        });
+    }
+
+    /** Da richiamare dopo aver cambiato iscrizioni o gruppi: attività e incontri lo fanno già da soli. */
+    public function allineaFsl(): void
+    {
+        $this->fsl_righe = app(ScuolaLavoro::class)->sincronizza($this);
     }
 
     public function annoScolastico(): BelongsTo
@@ -91,6 +113,17 @@ class Attivita extends Model
     public function emette(User $u): bool
     {
         return $u->dirigente() || $this->eReferente($u);
+    }
+
+    /** Le ore fisse le riconosce il docente referente; se manca, la dirigenza. */
+    public function confermaFsl(User $u): bool
+    {
+        return $u->dirigenza() || $this->eReferente($u);
+    }
+
+    public function oreFsl(): HasMany
+    {
+        return $this->hasMany(FormazioneLavoro::class);
     }
 
     /**

@@ -64,6 +64,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::get('{attivita}/modifica', 'edit')->name('edit');
             Route::put('{attivita}', 'update')->name('update');
             Route::post('{attivita}/concludi', 'concludi')->name('concludi');
+            Route::post('{attivita}/scuola-lavoro', 'confermaFsl')->name('fsl');
             Route::post('{attivita}/gruppi', 'aggiungiGruppo')->name('gruppi');
             Route::delete('{attivita}/gruppi/{gruppo}', 'eliminaGruppo')->name('gruppi.elimina');
             Route::post('{attivita}/studenti', 'iscrivi')->name('iscrivi');
@@ -204,7 +205,6 @@ Route::middleware(['auth', 'utente'])->group(function () {
         Route::get('classi', [C\ClasseController::class, 'index'])->name('classi.index');
         Route::get('classi/{classe}', [C\ClasseController::class, 'show'])->whereNumber('classe')->name('classi.show');
         Route::get('studenti/{alunno}', [C\AlunnoController::class, 'show'])->whereNumber('alunno')->name('alunni.show');
-        Route::post('studenti/{alunno}/formazione', [C\AlunnoController::class, 'formazione'])->name('alunni.formazione');
         Route::post('studenti/{alunno}/documenti', [C\AlunnoController::class, 'documento'])->name('alunni.documento');
         Route::delete('studenti/{alunno}/documenti/{documento}', [C\AlunnoController::class, 'eliminaDocumento'])->name('alunni.eliminaDocumento');
     });

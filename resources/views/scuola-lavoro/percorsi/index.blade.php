@@ -1,0 +1,9 @@
+@php($u = auth()->user())
+<x-layout titolo="Percorsi in azienda" :percorso="$classi->isNotEmpty() || $u->gestisceFsl() ? ['Scuola-lavoro (ex PCTO)' => route('scuola-lavoro.index')] : []">
+    <ul class="nav nav-tabs mb-4"><li class="nav-item"><a @class(['nav-link', 'active' => ! $chiusi]) href="{{ route('scuola-lavoro.percorsi.index') }}">Aperti</a></li><li class="nav-item"><a @class(['nav-link', 'active' => $chiusi]) href="{{ route('scuola-lavoro.percorsi.index', ['conclusi' => 1]) }}">Conclusi</a></li></ul>
+    @if ($classi->isNotEmpty() && ! $chiusi)<div class="dropdown mb-3"><button class="btn btn-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Nuovo percorso <x-icona nome="expand" classe="icon-xs icon-white" /></button><div class="dropdown-menu"><div class="link-list-wrapper"><ul class="link-list">@foreach ($classi as $c)<li><a class="dropdown-item list-item" href="{{ route('scuola-lavoro.percorsi.create', $c) }}"><span>{{ $c->nome }}</span></a></li>@endforeach</ul></div></div></div>@endif
+    <x-scheda><x-tabella :colonne="['Studente', 'Percorso', 'Tutor interno', 'Periodo', 'Ore svolte', 'Situazione']" :vuoto="$chiusi ? 'Nessun percorso concluso.' : 'Nessun percorso aperto.'">
+        @foreach ($percorsi as $p)<tr><td>{{ $p->alunno->nominativo }}<small class="d-block text-secondary">{{ $p->alunno->classe?->nome }}</small></td><td><a href="{{ route('scuola-lavoro.percorsi.show', $p) }}">{{ $p->titolo }}</a><small class="d-block text-secondary">{{ $p->convenzione->struttura->nome }}</small></td><td>{{ $p->tutor?->nominativo }}</td><td>@giorno($p->dal) - @giorno($p->al)</td>
+            <td>{{ \App\Services\ScuolaLavoro::ore((int) $p->fatti) }} su {{ $p->ore_previste }}</td><td>{{ $p->stato }}@if ($p->attesa)<small class="d-block">{{ $p->attesa }} da convalidare</small>@endif</td></tr>@endforeach
+    </x-tabella>{{ $percorsi->links('pagine') }}</x-scheda>
+</x-layout>

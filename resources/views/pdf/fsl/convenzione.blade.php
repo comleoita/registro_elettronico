@@ -1,0 +1,3 @@
+<x-pdf :titolo="'Convenzione '.$c->codice"><style>.testo { font-size: 10pt; line-height: 1.45; } .testo h2 { font-size: 14pt; margin: 0 0 6pt; } .testo h3 { margin: 9pt 0 3pt; } .firme { page-break-inside: avoid; margin-top: 18pt; }</style>
+@include('pdf.testata')@if (! $c->preparata_il)<p class="c no">BOZZA: non firmare</p>@endif<div class="testo">{!! $c->testo !!}</div>
+<table class="firme"><tr><td>Per la scuola<br>Il Dirigente scolastico<br>{{ impostazione('istituto_dirigente') }}<br><br>________________________________</td><td>Per la struttura ospitante<br>Il legale rappresentante<br>{{ $c->struttura->rappresentante }}<br><br>________________________________</td></tr></table></x-pdf>

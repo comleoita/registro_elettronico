@@ -24,12 +24,14 @@ class Icone
         'Documenti' => 'fascicolo', 'I tuoi documenti' => 'documenti', 'Documenti pubblicati' => 'documenti', 'Quadro delle consegne' => 'quadro', 'Osservazioni' => 'osservazioni', 'Appunti personali' => 'appunti', 'Certificazione delle competenze' => 'competenze', 'Fascicoli PEI e PDP' => 'fascicolo',
         'Moduli' => 'moduli', 'Richieste' => 'richieste', 'Gite e autorizzazioni' => 'gite', 'Consultazioni' => 'consultazioni', 'Prove di evacuazione' => 'evacuazione', 'Tipi di modulo' => 'moduli',
         'Libri di testo' => 'libri', 'Adozioni per classe' => 'libri', 'Catalogo dei libri' => 'libri', 'Tetti di spesa' => 'libri', 'Importa dal Ministero' => 'libri', 'Protocollo' => 'protocollo', 'Certificati' => 'competenze', 'Elezioni' => 'elezioni',
+        'Scuola-lavoro (ex PCTO)' => 'scuola-lavoro', 'Percorsi in azienda' => 'incarichi', 'Strutture e convenzioni' => 'delibere',
         'Nuovo anno scolastico' => 'nuovo-anno', 'Archivio dei registri' => 'archivio-registri',
         'Impostazioni' => 'impostazioni', 'Servizi collegati' => 'accessi', 'Google Workspace' => 'accessi', 'Sito web' => 'sito', 'Panoramica del sito' => 'sito', 'Immagini' => 'immagini', 'Minisiti' => 'minisiti', 'Pagine e notizie' => 'circolari', 'Pagina iniziale' => 'istituto', 'Menu del sito' => 'suddivisione', 'File' => 'documenti', 'Avvisi del sito' => 'notifiche', 'Dal registro al sito' => 'archivio-registri', 'Permessi del sito' => 'accessi', 'Indirizzi di studio' => 'indirizzi', 'Materie' => 'materie', 'Classi di concorso' => 'concorso', 'Istituto' => 'istituto', 'Gestione orario' => 'calendario', 'Modelli dei documenti' => 'modelli', 'Tema grafico' => 'tema', 'Registro delle attività' => 'cronologia', 'Avvisi e Telegram' => 'notifiche', 'Posta elettronica' => 'protocollo', 'Accessi e sicurezza' => 'accessi',
     ];
 
     /** Nome della rotta => icona del titolo di pagina; vale la prima riga che corrisponde. */
     private const PAGINE = [
+        'scuola-lavoro.percorsi.*' => 'incarichi', 'scuola-lavoro.strutture.*' => 'delibere', 'scuola-lavoro.convenzioni.*' => 'delibere', 'scuola-lavoro.*' => 'scuola-lavoro',
         'corsi.*' => 'aula-virtuale', 'certificati.*' => 'competenze', 'libri.*' => 'libri', 'protocollo.*' => 'protocollo', 'elezioni.*' => 'elezioni',
         'gestione-sito.raccolta' => 'immagini', 'gestione-minisiti.*' => 'minisiti', 'gestione-sito.*' => 'sito', 'passaggio.*' => 'nuovo-anno', 'archivio.*' => 'archivio-registri',
         'registro.*' => 'registro', 'sostegno.*' => 'sostegno', 'voti.*' => 'voti', 'agenda.*' => 'agenda', 'colloqui.*' => 'colloqui', 'materiali.*' => 'materiali',

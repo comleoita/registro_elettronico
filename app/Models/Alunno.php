@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\Giorno;
 use App\Models\Concerns\Tracciabile;
+use App\Models\Fsl\Percorso;
 use App\Services\GestoreScrutinio;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -94,6 +95,11 @@ class Alunno extends Model
     public function formazioneLavoro(): HasMany
     {
         return $this->hasMany(FormazioneLavoro::class);
+    }
+
+    public function percorsiFsl(): HasMany
+    {
+        return $this->hasMany(Percorso::class)->orderByDesc('dal');
     }
 
     public function genitori(): BelongsToMany
