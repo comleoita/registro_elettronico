@@ -5,6 +5,9 @@
     if ($attributes->has('data-editor') && ! $attributes->has('data-carica') && app(\App\Services\ImmaginiTesto::class)->puoCaricare(auth()->user())) {
         $attributes = $attributes->merge(['data-carica' => route('immagini-testo.carica')] + (auth()->user()->gestisceSito() ? ['data-raccolta' => route('gestione-sito.scegli'), 'data-copia' => route('immagini-testo.raccolta')] : []));
     }
+    if ($attributes->has('data-carica')) {
+        $attributes = $attributes->merge(['data-scarica' => route('immagini-testo.scarica')]);
+    }
 @endphp
 <div class="{{ $col }}"><div class="form-group">
     <label class="active" for="{{ $id }}">{{ $etichetta }}@if ($attributes->get('required')) *@endif</label>

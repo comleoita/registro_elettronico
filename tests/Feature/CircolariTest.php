@@ -57,7 +57,7 @@ class CircolariTest extends TestCase
         $this->assertSame(4, $bozza->fresh()->numero);
         $this->invia(['ata'], ['tipo' => 'comunicazione']);
         $this->assertSame(1, Circolare::latest('id')->first()->numero);
-        $this->delete("/circolari/{$bozza->id}")->assertStatus(422);
+        $this->delete("/circolari/{$bozza->id}")->assertSessionHasErrors('motivo');
         $this->get("/circolari/{$bozza->id}/modifica")->assertStatus(422);
     }
 
@@ -109,5 +109,40 @@ class CircolariTest extends TestCase
         $this->come('studente2');
         $this->get("/allegati/{$a->id}")->assertForbidden();
         $this->assertSame(1, Alunno::find(1)->id);
+    }
+
+    public function test_eliminare_una_circolare_libera_il_numero_ma_non_il_protocollo(): void
+    {
+        $this->come('segreteria');
+        Storage::fake();
+        $this->invia(['ata'], ['titolo' => 'Sbagliata']);
+        $c = Circolare::latest('id')->first();
+        $r = $c->protocolli()->first();
+        $this->assertNotNull($r);
+        $this->invia(['ata'], ['titolo' => 'Successiva']);
+        $this->assertSame($c->numero + 1, Circolare::latest('id')->first()->numero);
+
+        $this->come('docente.italiano');
+        $this->delete("/circolari/{$c->id}", ['motivo' => 'x'])->assertForbidden();
+        $this->come('segreteria');
+        $this->get("/circolari/{$c->id}")->assertOk()->assertSee('elimina-circolare');
+        $this->delete("/circolari/{$c->id}", ['motivo' => 'Data errata', 'avvisa' => 1])->assertSessionHasNoErrors()->assertRedirect();
+        $this->get("/circolari/{$c->id}")->assertNotFound();
+        $this->get("/circolari/{$c->id}/pdf")->assertNotFound();
+        $this->get('/circolari?vista=gestite')->assertDontSee('Sbagliata');
+
+        $r->refresh();
+        $this->assertNotNull($r->annullata_il);
+        $this->assertStringContainsString("Circolare n. {$c->numero} eliminata: Data errata", $r->annullamento_motivo);
+        $this->get(route('protocollo.show', $r))->assertOk()->assertSee('Data errata');
+        $this->assertDatabaseHas('avvisi', ['user_id' => auth()->id(), 'titolo' => "Circolare n. {$c->numero} eliminata"]);
+
+        // La prossima prende il numero libero, poi si riprende la sequenza; il protocollo invece va avanti.
+        $this->invia(['ata'], ['titolo' => 'Corretta']);
+        $nuova = Circolare::latest('id')->first();
+        $this->assertSame($c->numero, $nuova->numero);
+        $this->assertGreaterThan($r->numero, $nuova->protocolli()->first()->numero);
+        $this->invia(['ata']);
+        $this->assertSame($c->numero + 2, Circolare::latest('id')->first()->numero);
     }
 }

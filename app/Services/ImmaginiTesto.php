@@ -19,6 +19,7 @@ use App\Models\PuntoRiunione;
 use App\Models\Riunione;
 use App\Models\Scrutinio;
 use App\Models\Sito\File;
+use App\Models\Sito\Minisito;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
@@ -44,8 +45,6 @@ class ImmaginiTesto
         DocumentoDidattico::class => ['testo'], ContributoDocumento::class => ['testo'], EventoAgenda::class => ['descrizione'], Attivita::class => ['descrizione'],
         Autorizzazione::class => ['testo'], Consultazione::class => ['descrizione'], Modulo::class => ['istruzioni'], Modello::class => ['testo'],
     ];
-
-    public function __construct(private ArchivioSito $archivio) {}
 
     /** Segue i salvataggi dei documenti, da qualunque parte arrivino. */
     public static function osserva(): void
@@ -91,28 +90,30 @@ class ImmaginiTesto
         return $u && ($u->personale() || Partecipante::where('user_id', $u->id)->whereIn('ruolo', ['presidente', 'segretario'])->exists());
     }
 
+    /** Può far scaricare al registro un'immagine incollata da un altro sito: chi scrive documenti, il sito o un minisito. */
+    public function puoScaricare(?User $u): bool
+    {
+        return $u && ($this->puoCaricare($u) || $u->gestisceSito() || Minisito::whereHas('persone', fn ($q) => $q->where('user_id', $u->id))->exists());
+    }
+
     public function salva(UploadedFile $f): ImmagineTesto
     {
-        return $this->registra($f->store('immagini-testo/'.now()->format('Y')), (string) $f->getMimeType());
+        return $this->registra((string) $f->get());
     }
 
     /** Copia un'immagine del sito: il documento non cambia se poi il sito la toglie. */
     public function copia(File $f): ImmagineTesto
     {
-        $percorso = 'immagini-testo/'.now()->format('Y').'/'.Str::random(40).'.'.pathinfo($f->percorso, PATHINFO_EXTENSION);
-        abort_unless(Storage::exists($f->percorso) && Storage::copy($f->percorso, $percorso), 404);
+        abort_unless(Storage::exists($f->percorso), 404);
 
-        return $this->registra($percorso, $f->mime);
+        return $this->registra((string) Storage::get($f->percorso));
     }
 
-    private function registra(string $percorso, string $mime): ImmagineTesto
+    private function registra(string $dati): ImmagineTesto
     {
-        if ($mime !== 'image/gif') {
-            $this->archivio->riduci(Storage::path($percorso), $mime, self::LATO);
-            clearstatcache();
-        }
+        $i = ArchivioSito::immagine($dati, 'immagini-testo/'.now()->format('Y'), self::LATO);
 
-        return ImmagineTesto::create(['chiave' => Str::random(40), 'percorso' => $percorso, 'mime' => $mime, 'dimensione' => Storage::size($percorso), 'autore_id' => auth()->id()]);
+        return ImmagineTesto::create(['chiave' => Str::random(40), 'dimensione' => Storage::size($i['percorso']), 'autore_id' => auth()->id()] + $i);
     }
 
     public function vede(ImmagineTesto $i, ?User $u): bool

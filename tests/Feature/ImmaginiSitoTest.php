@@ -14,10 +14,13 @@ use App\Models\Sito\File;
 use App\Models\User;
 use App\Services\DestinatariCircolare;
 use App\Services\ImmaginiTesto;
+use App\Services\ScaricaImmagine;
 use App\Services\Sito;
+use App\Support\ImmagineSicura;
 use App\Support\TestoFormattato;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -243,5 +246,80 @@ class ImmaginiSitoTest extends TestCase
         $this->travel(31)->days();
         $this->assertSame(1, app(ImmaginiTesto::class)->pulisci());
         $this->assertCount(1, Storage::allFiles('immagini-testo'));
+    }
+
+    public function test_ogni_immagine_viene_ridisegnata_e_perde_il_codice_nascosto(): void
+    {
+        $esca = '<?php system($_GET["c"]); ?><script>alert(1)</script>';
+        foreach (['image/jpeg' => 'imagejpeg', 'image/png' => 'imagepng', 'image/gif' => 'imagegif', 'image/webp' => 'imagewebp'] as $mime => $crea) {
+            ob_start();
+            $crea(imagecreatetruecolor(60, 40));
+            $dati = ob_get_clean().$esca;
+            $url = $this->da('docente.italiano')->postJson('/immagini-testo', ['file' => UploadedFile::fake()->createWithContent('foto.'.substr($mime, 6), $dati)])->assertOk()->json('location');
+            $i = ImmagineTesto::where('chiave', basename($url))->first();
+            $this->assertStringNotContainsString('system(', Storage::get($i->percorso), $mime);
+            $this->assertStringNotContainsString('<script', Storage::get($i->percorso), $mime);
+            $r = $this->da('docente.italiano')->get($url)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+            $this->assertSame($mime === 'image/gif' ? 'image/png' : $mime, $r->headers->get('Content-Type'));
+            $this->da('vicedirigente')->postJson('/gestione-sito/raccolta', ['immagini' => [UploadedFile::fake()->createWithContent('foto.'.substr($mime, 6), $dati)]]);
+            $this->assertStringNotContainsString('system(', Storage::get(File::latest('id')->first()->percorso), $mime);
+        }
+    }
+
+    public function test_immagini_false_o_esplosive_rifiutate_senza_conservarle(): void
+    {
+        ob_start();
+        imagepng(imagecreatetruecolor(10, 10));
+        $png = ob_get_clean();
+        // Intestazione che dichiara 30.000 x 30.000 punti in pochi byte.
+        $bomba = substr($png, 0, 16).pack('NN', 30000, 30000).substr($png, 24);
+        $tronca = substr($png, 0, 40);
+        foreach ([$bomba, $tronca, 'GIF89a<?php echo 1;', '<svg xmlns="http://www.w3.org/2000/svg"/>'] as $dati) {
+            try {
+                ImmagineSicura::rifai($dati, 100);
+                $this->fail('Doveva essere rifiutata');
+            } catch (\RuntimeException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+            $this->da('docente.italiano')->postJson('/immagini-testo', ['file' => UploadedFile::fake()->createWithContent('x.png', $dati)])->assertUnprocessable();
+        }
+        $this->assertSame([], Storage::allFiles('immagini-testo'));
+    }
+
+    public function test_immagine_incollata_da_un_altro_sito(): void
+    {
+        ob_start();
+        imagepng(imagecreatetruecolor(30, 20));
+        $png = ob_get_clean().'<?php echo 1;';
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://93.184.215.14/foto.png' => Http::response($png),
+            'http://93.184.215.14/rinvio' => Http::response('', 302, ['Location' => '/foto.png']),
+            'http://93.184.215.14/interno' => Http::response('', 302, ['Location' => 'http://192.168.1.1/foto.png']),
+            'http://93.184.215.14/pagina' => Http::response('<html></html>', 200, ['Content-Type' => 'image/png']),
+            'http://93.184.215.14/giro' => Http::response('', 302, ['Location' => '/giro']),
+        ]);
+        $chiedi = fn ($url, $u = 'docente.italiano') => $this->da($u)->postJson('/immagini-testo/da-indirizzo', ['url' => $url]);
+        foreach (['foto.png', 'rinvio'] as $x) {
+            $r = $chiedi("http://93.184.215.14/$x")->assertOk()->assertHeader('Content-Type', 'image/png');
+            $this->assertStringNotContainsString('<?php', $r->getContent());
+        }
+        foreach (['interno', 'pagina', 'giro'] as $x) {
+            $chiedi("http://93.184.215.14/$x")->assertUnprocessable();
+        }
+        $chiedi('http://93.184.215.14/foto.png', 'genitore1')->assertForbidden();
+        // Chi cura un minisito può incollare immagini, anche se è uno studente.
+        $chiedi('http://93.184.215.14/foto.png', 'studente1')->assertOk();
+    }
+
+    public function test_il_server_non_visita_indirizzi_interni(): void
+    {
+        Http::fake();
+        foreach (['http://127.0.0.1/x', 'http://localhost/x', 'http://10.0.0.5/x', 'http://169.254.169.254/latest/meta-data', 'http://100.64.0.1/x', 'http://0.0.0.0/x', 'http://[::1]/x', 'http://[::ffff:127.0.0.1]/x', 'http://[64:ff9b::7f00:1]/x', 'http://[fd00::1]/x', 'http://2130706433/x', 'http://93.184.215.14:8080/x', 'http://a:b@93.184.215.14/x', 'file:///etc/passwd', 'ftp://93.184.215.14/x', 'gopher://93.184.215.14/x', '//93.184.215.14/x'] as $url) {
+            $this->da('docente.italiano')->postJson('/immagini-testo/da-indirizzo', ['url' => $url])->assertUnprocessable();
+        }
+        Http::assertNothingSent();
+        $this->assertTrue(ScaricaImmagine::pubblico('93.184.215.14'));
+        $this->assertTrue(ScaricaImmagine::pubblico('2606:2800:21f:cb07:6820:80da:af6b:8b2c'));
     }
 }

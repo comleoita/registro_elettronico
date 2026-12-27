@@ -12,10 +12,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Circolare extends Model
 {
-    use Protocollabile, Tracciabile;
+    use Protocollabile, SoftDeletes, Tracciabile;
 
     protected $table = 'circolari';
 
@@ -70,6 +71,15 @@ class Circolare extends Model
         $famiglie = $g->contains(fn ($x) => $x === 'tutti' || str_contains($x, 'student') || str_contains($x, 'genitor') || str_contains($x, 'rappresentanti'));
 
         return $personale && ! $famiglie ? 'Personale scolastico' : ($famiglie && ! $personale ? 'Famiglie e studenti' : 'Tutti');
+    }
+
+    /** Numero per la prossima: prima quelli liberati da una circolare eliminata, poi il successivo. */
+    public static function prossimoNumero(int $anno, string $tipo): int
+    {
+        $usati = self::where(['anno_scolastico_id' => $anno, 'tipo' => $tipo])->whereNotNull('numero')->pluck('numero');
+        $liberi = self::onlyTrashed()->where(['anno_scolastico_id' => $anno, 'tipo' => $tipo])->whereNotNull('numero_eliminato')->pluck('numero_eliminato')->diff($usati);
+
+        return $liberi->isNotEmpty() ? (int) $liberi->min() : 1 + (int) $usati->max();
     }
 
     public function getProtocolloAttribute(): string

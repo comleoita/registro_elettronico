@@ -6,9 +6,13 @@ use App\Models\Sito\Area;
 use App\Models\Sito\Contenuto;
 use App\Models\Sito\Elemento;
 use App\Models\Sito\File;
+use App\Support\ImmagineSicura;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** File caricati nel sito. Le foto si riducono e perdono i dati nascosti (posizione, data, apparecchio). */
@@ -26,51 +30,49 @@ class ArchivioSito
 
     public function salva(UploadedFile $f, array $dati = []): File
     {
-        $percorso = $f->store('sito/'.now()->format('Y'));
         $mime = (string) $f->getMimeType();
-        if (in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
-            $this->riduci(Storage::path($percorso), $mime);
+        if (str_starts_with($mime, 'image/')) {
+            ['percorso' => $percorso, 'mime' => $mime] = self::immagine((string) $f->get(), 'sito/'.now()->format('Y'), self::LATO);
+        } else {
+            $percorso = $f->store('sito/'.now()->format('Y'));
         }
-        clearstatcache();
 
-        return File::create($dati + ['nome' => mb_substr($f->getClientOriginalName(), -200), 'percorso' => $percorso, 'mime' => $mime, 'dimensione' => Storage::size($percorso), 'autore_id' => auth()->id()]);
+        return File::create($dati + ['nome' => mb_substr(self::nome($f->getClientOriginalName(), $percorso, $mime), -200), 'percorso' => $percorso, 'mime' => $mime, 'dimensione' => Storage::size($percorso), 'autore_id' => auth()->id()]);
     }
 
-    public function riduci(string $file, string $mime, int $lato = self::LATO, ?string $in = null): void
+    /** L'estensione segue il tipo reale: una GIF convertita si scarica come PNG. */
+    private static function nome(string $nome, string $percorso, string $mime): string
     {
-        $in ??= $file;
-        [$l, $a] = @getimagesize($file) ?: [0, 0];
-        // Oltre 40 milioni di punti la memoria non basta: si conserva l'originale.
-        if (! $l || $l * $a > 40_000_000 || ! function_exists('imagecreatefromstring')) {
-            return;
-        }
-        $img = @imagecreatefromstring((string) file_get_contents($file));
-        if (! $img) {
-            return;
-        }
-        if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
-            $giri = [3 => 180, 6 => -90, 8 => 90][@exif_read_data($file)['Orientation'] ?? 1] ?? 0;
-            $img = $giri ? imagerotate($img, $giri, 0) : $img;
-        }
-        if (max(imagesx($img), imagesy($img)) > $lato) {
-            $scala = $lato / max(imagesx($img), imagesy($img));
-            $img = imagescale($img, (int) round(imagesx($img) * $scala), (int) round(imagesy($img) * $scala));
-        }
-        imagepalettetotruecolor($img);
-        imagealphablending($img, false);
-        imagesavealpha($img, true);
-        match ($mime) {
-            'image/jpeg' => imagejpeg($img, $in, 84), 'image/png' => imagepng($img, $in, 7), 'image/gif' => imagegif($img, $in), default => imagewebp($img, $in, 84)
-        };
+        $vera = pathinfo($percorso, PATHINFO_EXTENSION);
+        $sua = strtolower(pathinfo($nome, PATHINFO_EXTENSION));
+
+        return ! str_starts_with($mime, 'image/') || $sua === $vera || ($sua === 'jpeg' && $vera === 'jpg') ? $nome : (pathinfo($nome, PATHINFO_FILENAME) ?: 'immagine').".$vera";
     }
 
-    /** Copia ridotta, creata la prima volta che serve. Senza GD, o se l'immagine è troppo grande, vale l'originale. */
+    /**
+     * Ridisegna l'immagine e la salva: l'originale non entra mai nell'archivio.
+     *
+     * @return array{percorso: string, mime: string}
+     */
+    public static function immagine(string $dati, string $cartella, int $lato): array
+    {
+        try {
+            $i = ImmagineSicura::rifai($dati, $lato);
+        } catch (RuntimeException $e) {
+            throw ValidationException::withMessages(['file' => $e->getMessage()]);
+        }
+        $percorso = $cartella.'/'.Str::random(40).'.'.$i['estensione'];
+        Storage::put($percorso, $i['dati']);
+
+        return ['percorso' => $percorso, 'mime' => $i['mime']];
+    }
+
+    /** Copia ridotta, creata la prima volta che serve. Se non è possibile vale l'immagine intera. */
     private function miniatura(File $f): string
     {
         $mini = "sito/miniature/{$f->id}.".pathinfo($f->percorso, PATHINFO_EXTENSION);
         if (! Storage::exists($mini)) {
-            Storage::makeDirectory('sito/miniature');
-            rescue(fn () => $this->riduci(Storage::path($f->percorso), $f->mime, self::LATO_MINIATURA, Storage::path($mini)));
+            rescue(fn () => Storage::put($mini, ImmagineSicura::rifai((string) Storage::get($f->percorso), self::LATO_MINIATURA)['dati']), report: false);
         }
 
         return Storage::exists($mini) ? $mini : $f->percorso;

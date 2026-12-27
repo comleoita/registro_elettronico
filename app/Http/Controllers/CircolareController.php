@@ -9,6 +9,7 @@ use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\LogAttivita;
 use App\Models\Materia;
+use App\Models\Protocollo\Attesa;
 use App\Services\CopieProtocollate;
 use App\Services\DestinatariCircolare;
 use App\Services\EsportaTabella;
@@ -204,7 +205,7 @@ class CircolareController extends Controller
         }
         Cache::lock('numerazione-circolari', 10)->block(5, fn () => DB::transaction(function () use ($circolare, $servizio) {
             $circolare->update([
-                'numero' => 1 + (int) Circolare::where('anno_scolastico_id', $circolare->anno_scolastico_id)->where('tipo', $circolare->tipo)->max('numero'),
+                'numero' => Circolare::prossimoNumero($circolare->anno_scolastico_id, $circolare->tipo),
                 'pubblicata_il' => now(),
             ]);
             $servizio->aggiorna($circolare);
@@ -284,13 +285,40 @@ class CircolareController extends Controller
         return $circolare->pubblicata_il ? app(CopieProtocollate::class)->scarica($circolare->tipo === 'circolare' ? 'circolare' : 'comunicazione', $circolare, $nome, $bozza) : $bozza();
     }
 
-    public function destroy(Request $request, Circolare $circolare)
+    /**
+     * Una bozza si cancella e basta. Una circolare pubblicata sparisce per tutti, anche dal sito, e libera il suo numero;
+     * nel protocollo la registrazione resta, annullata e con il motivo: quel numero non si riassegna (art. 54, D.P.R. 445/2000).
+     */
+    public function destroy(Request $request, Circolare $circolare, Protocollo $protocollo)
     {
         $this->gestibile($request, $circolare);
-        abort_if($circolare->pubblicata_il, 422, 'Una circolare pubblicata non si può eliminare: la numerazione deve restare continua.');
-        $this->eliminaAllegati($circolare);
-        $circolare->delete();
+        if (! $circolare->pubblicata_il) {
+            $this->eliminaAllegati($circolare);
+            $circolare->forceDelete();
 
-        return $this->fatto('Bozza eliminata.', 'circolari.index', ['vista' => 'gestite']);
+            return $this->fatto('Bozza eliminata.', 'circolari.index', ['vista' => 'gestite']);
+        }
+        $motivo = $request->validate(['motivo' => 'required|string|max:250'])['motivo'];
+        $nome = $circolare->protocollo;
+        $destinatari = $circolare->destinatari()->pluck('users.id');
+        $annullate = Cache::lock('numerazione-circolari', 10)->block(5, fn () => DB::transaction(function () use ($circolare, $protocollo, $motivo, $nome, $request) {
+            $u = $request->user();
+            // Se era ancora in attesa del numero di protocollo, non deve più riceverlo.
+            Attesa::where(['origine_type' => $circolare->getMorphClass(), 'origine_id' => $circolare->id])->whereNull('registrazione_id')->update(['stato' => 'annullata', 'dati' => null]);
+            $registrazioni = $circolare->protocolli()->get();
+            foreach ($registrazioni as $r) {
+                $protocollo->annulla($r, mb_substr("$nome eliminata: $motivo", 0, 300), "Eliminazione disposta da {$u->nominativo} il ".now()->format('d/m/Y').'.', $u);
+            }
+            $circolare->update(['numero_eliminato' => $circolare->numero, 'numero' => null, 'eliminata_motivo' => $motivo]);
+            $circolare->delete();
+
+            return $registrazioni;
+        }));
+        Avviso::where('url', 'like', '%/circolari/'.$circolare->id)->delete();
+        if ($request->boolean('avvisa')) {
+            app(Notifiche::class)->invia($destinatari, $circolare->tipo, "$nome eliminata", "\"{$circolare->titolo}\" non è più valida.", route('circolari.index'));
+        }
+
+        return $this->fatto("$nome eliminata: il numero {$circolare->numero_eliminato} è di nuovo disponibile.".($annullate->isEmpty() ? '' : ' Nel protocollo resta annullata, con il motivo.'), 'circolari.index', ['vista' => 'gestite']);
     }
 }

@@ -238,6 +238,54 @@ document.querySelectorAll('[data-scegli]').forEach((box) => {
     });
 });
 
+// Immagini arrivate incollando un testo: quelle di altri siti si fanno scaricare e controllare dal registro, quelle di Word si leggono dagli appunti.
+const immaginiWord = (rtf) => {
+    const trovate = [];
+    for (let da = rtf.indexOf('{\\pict'); da >= 0; da = rtf.indexOf('{\\pict', da + 1)) {
+        let livello = 0, fine = da, testo = '';
+        for (; fine < rtf.length; fine++) {
+            const c = rtf[fine];
+            if (c === '{') livello++;
+            else if (c === '}') { if (--livello === 0) break; } else if (livello === 1) testo += c;
+        }
+        const tipo = /\\(png|jpeg)blip/.exec(testo)?.[1];
+        const cifre = /(?:^|[\s\d}])([\da-fA-F\s]{40,})$/.exec(testo)?.[1].replace(/\s/g, '');
+        if (tipo && cifre) trovate.push(new Blob([Uint8Array.from(cifre.match(/../g), (x) => parseInt(x, 16))], { type: `image/${tipo}` }));
+        da = fine;
+    }
+    return trovate;
+};
+const daIncollare = (src) => /^(https?:)?\/\//i.test(src) && !new URL(src, location.href).href.startsWith(`${location.origin}/`);
+const portaDentro = async (ed, campo, diWord = []) => {
+    const fuori = ed.dom.select('img').filter((i) => !i.dataset.arrivo && (daIncollare(i.getAttribute('src') ?? '') || /^file:/i.test(i.getAttribute('src') ?? '')));
+    if (!fuori.length) return;
+    fuori.forEach((i) => { i.dataset.arrivo = '1'; });
+    ed.setProgressState(true);
+    const errori = [];
+    for (const img of fuori) {
+        try {
+            let dati;
+            if (/^file:/i.test(img.getAttribute('src'))) {
+                dati = diWord.shift();
+                if (!dati) throw new Error('Un\'immagine del documento non è arrivata con il testo: copiala da sola, oppure usa il pulsante Immagine.');
+            } else {
+                const r = await fetch(campo.dataset.scarica, { method: 'POST', headers: { 'X-CSRF-TOKEN': campo.form.elements._token.value, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ url: new URL(img.getAttribute('src'), location.href).href }) }).catch(() => null);
+                if (!r?.ok) throw new Error((await r?.json().catch(() => null))?.message || 'Immagine non scaricata.');
+                dati = await r.blob();
+            }
+            const testo = await new Promise((ok) => { const l = new FileReader(); l.onload = () => ok(l.result); l.readAsDataURL(dati); });
+            const id = `incollata${Date.now()}${Math.random().toString(36).slice(2)}`;
+            const blob = ed.editorUpload.blobCache.create(id, dati, testo.split(',')[1]);
+            ed.editorUpload.blobCache.add(blob);
+            ed.dom.setAttribs(img, { src: blob.blobUri(), 'data-mce-src': null, srcset: null, 'data-arrivo': null });
+        } catch (e) { errori.push(e.message); ed.dom.remove(img); }
+    }
+    await ed.uploadImages();
+    ed.setProgressState(false);
+    ed.save();
+    if (errori.length) window.avvisa(`${errori.length === 1 ? 'Un\'immagine non è stata inserita.' : `${errori.length} immagini non sono state inserite.`} ${[...new Set(errori)].join(' ')}`);
+};
+
 // Editor per circolari, verbali e comunicazioni. Senza JavaScript resta un normale campo di testo.
 const campiEditor = document.querySelectorAll('textarea[data-editor]');
 if (campiEditor.length) {
@@ -295,6 +343,12 @@ if (campiEditor.length) {
                 content_style: 'body{font-family:"Titillium Web",Arial,sans-serif;font-size:16px;line-height:1.5;margin:12px} table{border-collapse:collapse} td,th{border:1px solid #888;padding:4px 6px} img{max-width:100%;height:auto}',
                 setup: (ed) => {
                     ed.on('change input undo redo', () => ed.save());
+                    if (immagini) {
+                        let diWord = [];
+                        ed.on('paste', (e) => { diWord = immaginiWord(e.clipboardData?.getData('text/rtf') ?? ''); });
+                        // Vale per testo incollato, trascinato o immagine indicata con il suo indirizzo.
+                        ed.on('SetContent ExecCommand', () => { campo.arrivi = (campo.arrivi ?? Promise.resolve()).then(() => portaDentro(ed, campo, diWord)).catch(() => ed.setProgressState(false)); });
+                    }
                     ed.ui.registry.addButton('raccolta', { icon: 'gallery', tooltip: 'Scegli dalla raccolta', onAction: async () => {
                         const img = await scegliImmagine(campo.dataset.raccolta);
                         if (!img) return;
@@ -313,11 +367,11 @@ if (campiEditor.length) {
     }).catch(() => {});
     // Chi salva subito dopo aver incollato una foto aspetta che sia caricata.
     document.addEventListener('submit', (e) => {
-        const editor = [...e.target.querySelectorAll('textarea[data-editor]')].map((t) => window.tinymce?.get(t.id)).filter((ed) => ed && [...ed.getBody().querySelectorAll('img')].some((i) => /^(blob|data):/.test(i.src)));
+        const editor = [...e.target.querySelectorAll('textarea[data-editor]')].map((t) => window.tinymce?.get(t.id)).filter((ed) => ed && [...ed.getBody().querySelectorAll('img')].some((i) => /^(blob|data|file):/.test(i.src) || i.dataset.arrivo || daIncollare(i.getAttribute('src') ?? '')));
         if (!editor.length) return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        Promise.all(editor.map((ed) => ed.uploadImages().then(() => { ed.dom.remove(ed.dom.select('img[src^="blob:"],img[src^="data:"]')); ed.save(); }))).then(() => e.target.requestSubmit(e.submitter));
+        Promise.all(editor.map(async (ed) => { await ed.getElement().arrivi; await ed.uploadImages(); ed.dom.remove(ed.dom.select('img[src^="blob:"],img[src^="data:"],img[src^="file:"]').concat(ed.dom.select('img').filter((i) => daIncollare(i.getAttribute('src') ?? '')))); ed.save(); })).then(() => e.target.requestSubmit(e.submitter));
     }, true);
     // Le finestre dell'editor stanno fuori dalla modale: senza questo il cursore non ci entra.
     document.addEventListener('focusin', (e) => { if (e.target.closest('.tox-tinymce-aux, .tox-dialog, .raccolta')) e.stopImmediatePropagation(); }, true);
