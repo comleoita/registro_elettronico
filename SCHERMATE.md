@@ -1,0 +1,74 @@
+# Schermate
+
+Tutte le immagini vengono dalla scuola dimostrativa: persone, voti e documenti sono inventati. Per provarla sul tuo computer segui [Scuola dimostrativa](README.md#scuola-dimostrativa).
+
+[Ogni giorno](#ogni-giorno) · [Orario e sostituzioni](#orario-e-sostituzioni) · [Famiglie](#famiglie) · [Segreteria e organi collegiali](#segreteria-e-organi-collegiali) · [Sito della scuola](#sito-della-scuola) · [Documenti in PDF](#documenti-in-pdf)
+
+## Ogni giorno
+
+### Pagina iniziale del dirigente
+![Pagina iniziale con le azioni rapide e le cose da fare](.github/schermate/home.jpg)
+
+### Registro di classe
+Presenza della giornata e di ogni ora firmata.
+
+![Tabella delle presenze della classe](.github/schermate/registro.jpg)
+
+### Voti
+Una casella per ogni voto; il numero della colonna apre l'inserimento per tutta la classe.
+
+![Griglia dei voti divisa per quadrimestre e tipo](.github/schermate/voti.jpg)
+
+### Scrutinio
+![Tabellone dei voti di scrutinio con la media](.github/schermate/scrutinio.jpg)
+
+### Agenda
+![Calendario mensile con compiti, verifiche e comunicazioni](.github/schermate/agenda.jpg)
+
+## Orario e sostituzioni
+
+### Orario delle lezioni
+Generato in automatico da cattedre, vincoli e aule, poi modificabile a mano.
+
+![Orario settimanale di una classe](.github/schermate/orario.jpg)
+
+### Sostituzioni
+In verde le ore coperte da chi è a disposizione, in arancione quelle a pagamento, in rosso le scoperte.
+
+![Pannello delle sostituzioni del giorno](.github/schermate/sostituzioni.jpg)
+
+## Famiglie
+
+Dal telefono, con un solo accesso per tutti i figli.
+
+<img src=".github/schermate/telefono.jpg" alt="Voti visti dal telefono di un genitore" width="300">
+
+## Segreteria e organi collegiali
+
+### Protocollo
+![Registro di protocollo in entrata, uscita e interno](.github/schermate/protocollo.jpg)
+
+### Timbro sui PDF
+![Scelta di posizione, grandezza e colore del timbro con esempio](.github/schermate/timbro.jpg)
+
+### Elezioni
+![Risultato delle elezioni dei consigli di classe](.github/schermate/elezioni.jpg)
+
+## Sito della scuola
+
+![Pagina iniziale del sito della scuola](.github/schermate/sito.jpg)
+
+### Minisiti tematici
+![Minisito di un progetto con colori e menu propri](.github/schermate/minisito.jpg)
+
+## Documenti in PDF
+
+| Circolare protocollata | Pagella (bozza) |
+|---|---|
+| ![Circolare con il timbro di protocollo](.github/schermate/pdf-circolare.jpg) | ![Prima pagina della pagella](.github/schermate/pdf-pagella.jpg) |
+
+| Rappresentanti eletti (A3) | Sostituzioni da esporre (A3) |
+|---|---|
+| ![Manifesto degli eletti](.github/schermate/pdf-eletti.jpg) | ![Foglio delle sostituzioni con le firme](.github/schermate/pdf-esposto.jpg) |
+
+![Stampa dell'orario di una classe](.github/schermate/pdf-orario.jpg)

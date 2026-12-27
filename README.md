@@ -15,6 +15,8 @@ Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, prot
 |---|---|
 | ![Griglia dei voti](.github/schermate/voti.jpg) | ![Pagina iniziale del sito](.github/schermate/sito.jpg) |
 
+**[Guarda tutte le schermate](SCHERMATE.md)**: orario, scrutini, sostituzioni, protocollo, elezioni, vista dal telefono e documenti in PDF.
+
 ## Funzioni
 
 - **Anagrafiche** di studenti, genitori e docenti: importazione da CSV ed Excel con anteprima, esportazione in PDF intestato, CSV ed Excel.
