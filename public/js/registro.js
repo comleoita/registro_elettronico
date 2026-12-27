@@ -1150,3 +1150,39 @@ document.addEventListener('toggle', (e) => { if (e.target.matches?.('.rispondi[o
     // Un file lasciato fuori dal riquadro non deve far uscire dalla pagina.
     for (const tipo of ['dragover', 'drop']) document.addEventListener(tipo, (e) => { if (conFile(e) && !e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; } });
 }
+
+/* ---------- Menu in alto: se non entra nello schermo, l'elenco più lungo si divide in colonne ---------- */
+{
+    const menu = document.getElementById('menu');
+    const largo = window.matchMedia('(min-width: 1200px)');
+    const adatta = (tendina) => {
+        const elenchi = [...tendina.querySelectorAll('.testa-colonne ul')];
+        elenchi.forEach((ul) => { ul.classList.remove('divisa'); ul.style.removeProperty('--righe'); });
+        tendina.style.maxHeight = '';
+        tendina.classList.remove('larga');
+        if (!largo.matches) return;
+        // Troppi gruppi affiancati: vanno a capo su più righe.
+        if (tendina.scrollWidth > tendina.clientWidth + 1) tendina.classList.add('larga');
+        const spazio = window.innerHeight - tendina.getBoundingClientRect().top - 12;
+        for (let colonne = 2; colonne <= 3 && tendina.offsetHeight > spazio; colonne++) {
+            for (const ul of elenchi) {
+                const voci = ul.children.length;
+                const altezza = voci * ul.children[0].offsetHeight;
+                if (altezza <= spazio - 70) continue;
+                ul.style.setProperty('--righe', Math.ceil(voci / colonne));
+                ul.classList.add('divisa');
+            }
+        }
+        // Su schermi bassissimi il resto si raggiunge scorrendo.
+        if (tendina.offsetHeight > spazio) tendina.style.maxHeight = `${Math.max(160, spazio)}px`;
+    };
+    const aggiorna = (bottone) => {
+        adatta(bottone.parentElement.querySelector('.dropdown-menu'));
+        window.bootstrap?.Dropdown?.getInstance(bottone)?.update();
+    };
+    menu?.addEventListener('shown.bs.dropdown', (e) => aggiorna(e.target.closest('.dropdown').querySelector('[data-bs-toggle]')));
+    window.addEventListener('resize', () => {
+        const aperto = menu?.querySelector('[data-bs-toggle=dropdown].show');
+        if (aperto) aggiorna(aperto);
+    });
+}

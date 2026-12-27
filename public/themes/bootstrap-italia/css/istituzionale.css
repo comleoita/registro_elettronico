@@ -18,7 +18,7 @@
 .testa-strumenti { display: flex; align-items: center; margin-left: auto; }
 .testa .dropdown-menu { animation: none !important; opacity: 1; background: #fff; border: 0; border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 32, 77, .22); padding: .5rem 0; margin-top: .5rem; } .testa .dropdown-menu::before { display: none; }
 .testa-colonne { display: flex; padding: .25rem .5rem; } .testa-colonne > div { min-width: 13rem; } .testa-colonne > div + div { border-left: 1px solid #dfe5ec; }
-.testa-colonne ul { list-style: none; margin: 0; padding: 0; } .testa-colonne h2 { margin: .5rem 1rem .25rem; font-size: .85rem; font-weight: 700; color: #455a70; }
+.testa-colonne ul { list-style: none; margin: 0; padding: 0; } .testa-colonne ul.divisa { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--righe), auto); column-gap: .5rem; } .testa-menu .dropdown-menu { overflow-y: auto; max-width: calc(100vw - 2rem); } .testa-menu .dropdown-menu.larga { width: min(72rem, calc(100vw - 2rem)); } .larga .testa-colonne { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); row-gap: .5rem; } .larga .testa-colonne > div + div { border-left: 0; } .testa-colonne h2 { margin: .5rem 1rem .25rem; font-size: .85rem; font-weight: 700; color: #455a70; }
 .testa-colonne a { display: block; padding: .55rem 1rem; color: var(--blu); font-weight: 600; text-decoration: none; white-space: nowrap; border-radius: 4px; } .testa-colonne a:hover { background: var(--velo); text-decoration: underline; } .testa-colonne a[aria-current] { background: var(--velo); color: var(--blu-scuro); }
 .testa-apri { display: none; }
 .istituzionale .it-footer { background: var(--blu-scuro); }
