@@ -23,7 +23,7 @@
     @if ($scadenze->isNotEmpty())
         <x-scheda titolo="In attesa di risposta"><ul class="da-fare righe-protocollo">@foreach ($scadenze as $r)
             <li><div><a href="{{ route('protocollo.show', $r) }}">{{ $r->vede(auth()->user()) ? $r->oggetto : 'Documento riservato' }}</a><br><small @class(['text-danger' => $r->rispondere_entro < today(), 'text-secondary' => $r->rispondere_entro >= today()])>Prot. {{ $r->numero_completo }}, rispondere entro il {{ $r->rispondere_entro->format('d/m/Y') }}</small></div>
-                <span class="comandi"><a class="btn btn-outline-primary btn-xs" href="{{ route('protocollo.nuovo', ['risposta' => $r->id]) }}">Rispondi</a></span></li>
+                <span class="comandi"><a class="btn btn-outline-primary btn-xs" href="{{ in_array($r->mezzo, ['email', 'pec'], true) ? route('protocollo.posta.show', $r) : route('protocollo.nuovo', ['risposta' => $r->id]) }}">Rispondi</a></span></li>
         @endforeach</ul></x-scheda>
     @endif
     @if ((! $gestisce || $attese->isEmpty()) && $mie->isEmpty() && $scadenze->isEmpty())<x-scheda><p class="mb-0">Niente da fare: tutto è protocollato.</p></x-scheda>@endif

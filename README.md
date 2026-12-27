@@ -51,6 +51,7 @@ Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, prot
 - **Accesso unico**: con le credenziali del registro si entra in Google Workspace, WordPress e altri siti (OpenID Connect).
 - **Google Workspace**: si sceglie chi gestisce l'accesso, Google o il registro; account, unità organizzative e gruppi per classe di studenti, docenti e ATA si aggiornano dal registro.
 - **Posta elettronica** in un solo posto: ricezione (IMAP o POP) e invio (SMTP) separati per PEO e PEC, con conferme di ricezione e di protocollo a scelta.
+- **Posta con protocollo**: le email si leggono, si scrivono e hanno risposta dal registro; ogni messaggio spedito prende il numero in uscita e resta nella stessa conversazione.
 - **Sito della scuola** facoltativo, davanti al registro: menu e pagine secondo il modello nazionale per le scuole.
 - **Immagini del sito**: raccolta a riquadri con ricerca per nome e parole chiave. Nell'editor le immagini si caricano, si trascinano o si incollano; quelle inserite nei documenti restano riservate a chi li può leggere.
 - **Minisiti tematici** (Erasmus, eTwinning, biblioteca...) in `/minisiti/nome` o su un dominio proprio, con colori, menu e piè di pagina propri, affidabili anche a studenti.
@@ -255,7 +256,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 
 | Funzione | Che cosa manca |
 |---|---|
-| Posta: lettura e invio con PEO e PEC | Vere caselle della scuola, con connessione cifrata e PEC. IMAP, POP3, SMTP e le due conferme sono stati provati solo con un server di posta locale |
+| Posta: lettura e invio con PEO e PEC | Vere caselle della scuola, con connessione cifrata e PEC. IMAP, POP3, SMTP, conferme e risposte sono stati provati solo con un server di posta locale; le ricevute PEC solo con messaggi simulati |
 | Protocollo: pacchetti per la conservazione | La consegna a un conservatore qualificato |
 | Codici QR di verifica sui PDF | La lettura con un telefono da una copia stampata |
 | SPID, CIE ed eIDAS | Il Gateway delle Identità del Ministero, con le credenziali di una scuola |
@@ -281,7 +282,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 - I codici QR permettono di confrontare la copia stampata con l'originale; non sono un contrassegno con firma digitale qualificata.
 - Le elezioni non gestiscono schede cartacee, riserve di posti per scuole aggregate e ricorsi.
 - La scansione oraria è unica: due indirizzi non possono avere ore di durata diversa.
-- Protocollo: con la PEC partono solo le conferme; mancano l'invio dei documenti protocollati con le relative ricevute, il sigillo elettronico sulla segnatura, l'invio automatico al conservatore e la procedura di scarto.
+- Protocollo: mancano la segnatura XML nei messaggi PEC, il sigillo elettronico sulla segnatura, l'invio automatico al conservatore e la procedura di scarto.
 - Nessun collegamento con SIDI o PagoPA e nessuna firma digitale qualificata.
 - SPID, CIE ed eIDAS richiedono l'adesione al Gateway del Ministero oppure l'accreditamento come fornitore di servizi.
 - CNS: la revoca della carta non viene controllata.

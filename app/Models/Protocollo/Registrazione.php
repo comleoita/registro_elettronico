@@ -141,6 +141,12 @@ class Registrazione extends Model
         return $nomi->take(3)->join(', ').($nomi->count() > 3 ? ' e altri '.($nomi->count() - 3) : '');
     }
 
+    /** Codici fiscali di mittenti o destinatari, se sono persone della scuola. */
+    public function getFiscaliAttribute(): string
+    {
+        return $this->soggetti->where('ruolo', $this->verso === 'entrata' ? 'mittente' : 'destinatario')->take(3)->map->fiscale->filter()->join(', ');
+    }
+
     /** La riservatezza può avere una scadenza. */
     public function eRiservata(): bool
     {

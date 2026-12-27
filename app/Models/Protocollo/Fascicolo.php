@@ -3,6 +3,7 @@
 namespace App\Models\Protocollo;
 
 use App\Casts\Giorno;
+use App\Models\Alunno;
 use App\Models\Concerns\Tracciabile;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -70,6 +71,21 @@ class Fascicolo extends Model
     public function getNomeAttribute(): string
     {
         return "{$this->oggetto} ({$this->codice})";
+    }
+
+    /** Codice fiscale della persona; se manca, per gli studenti data di nascita e classe. */
+    public function getPrecisazioneAttribute(): string
+    {
+        return self::precisa($this->soggetto);
+    }
+
+    public static function precisa(?Model $p): string
+    {
+        return match (true) {
+            $p instanceof Alunno => $p->codice_fiscale ?: implode(', ', array_filter([$p->data_nascita ? 'nascita '.$p->data_nascita->format('d/m/Y') : null, $p->classe?->nome])),
+            $p instanceof User => (string) $p->fiscale(),
+            default => '',
+        };
     }
 
     /** I documenti dentro il fascicolo restano soggetti ciascuno alle proprie regole. */

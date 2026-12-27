@@ -10,6 +10,8 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 - Entrate e uscite: preavviso, protocollo e approvazioni decisi dal dirigente; scheda dello studente nel registro di classe.
 - Incarichi con nome libero e decreto di nomina.
 - Posta PEO e PEC in un'unica pagina, con conferme di ricezione e di protocollo.
+- Email lette, scritte e con risposta dal protocollo, con numero automatico, conversazioni ed esito della consegna.
+- Codice fiscale sotto ai nomi nel protocollo e nei fascicoli personali.
 - Immagini nelle circolari, anche incollate; eliminazione di una circolare con recupero del numero.
 - Nuova pagina di accesso; SPID e CIE installabili a scuola, CNS.
 - Google Workspace: scelta di chi gestisce l'accesso, account e gruppi per classe.

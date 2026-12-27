@@ -48,6 +48,12 @@ class User extends Authenticatable
         return $this->hasOne(Alunno::class);
     }
 
+    /** Codice fiscale dell'utenza o, se manca, quello scritto in anagrafica. */
+    public function fiscale(): ?string
+    {
+        return ($this->codice_fiscale ?: $this->docente?->codice_fiscale ?: $this->alunno?->codice_fiscale ?: $this->genitore?->codice_fiscale) ?: null;
+    }
+
     /** Altre utenze attive della stessa persona, per esempio docente e genitore: hanno lo stesso codice fiscale. */
     public function altriProfili(): Collection
     {

@@ -32,6 +32,23 @@ class ProtocolloTest extends TestCase
         Storage::fake();
     }
 
+    public function test_studenti_con_lo_stesso_nome_si_distinguono(): void
+    {
+        $this->come('segreteria');
+        $uno = Alunno::firstOrFail();
+        $uno->update(['data_nascita' => '2012-01-15']);
+        $due = Alunno::create(['cognome' => $uno->cognome, 'nome' => $uno->nome, 'data_nascita' => '2012-11-23']);
+        $this->get("/protocollo/fascicoli/studente/{$uno->id}")->assertRedirect();
+        $note = collect($this->getJson('/protocollo/fascicoli/cerca?q='.urlencode($uno->nominativo))->assertOk()->json())->pluck('nota')->join(' | ');
+        $this->assertStringContainsString('15/01/2012', $note);
+        $this->assertStringContainsString('23/11/2012', $note);
+        $due->update(['codice_fiscale' => 'BTALCA12S63H501X']);
+        $r = $this->registra('Domanda', ['corrispondenti' => [Protocollo::persona($due)]]);
+        foreach (["/protocollo/{$r->id}", '/protocollo/registro', '/protocollo/fascicoli/cerca?q='.urlencode($uno->nominativo)] as $pagina) {
+            $this->get($pagina)->assertOk()->assertSee('BTALCA12S63H501X');
+        }
+    }
+
     private function registra(string $oggetto = 'Lettera', array $opzioni = []): Registrazione
     {
         return app(Protocollo::class)->registra('entrata', $oggetto, [['nome' => 'lettera.txt', 'mime' => 'text/plain', 'contenuto' => "Testo di $oggetto"]], $opzioni + ['corrispondenti' => [['nome' => 'Comune']]]);

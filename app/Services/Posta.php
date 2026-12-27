@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Mail\Messaggio;
 use App\Support\Segreti;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -27,7 +27,7 @@ class Posta
         return (bool) impostazione(self::chiave($casella, 'host')) || ($casella === 'peo' && config('mail.default') !== 'log');
     }
 
-    public function invia(string $indirizzo, Messaggio $messaggio, string $casella = 'peo'): void
+    public function invia(string $indirizzo, Mailable $messaggio, string $casella = 'peo'): void
     {
         $nome = impostazione('istituto_nome', config('app.name'));
         $v = fn (string $campo, ?string $altrimenti = null) => impostazione(self::chiave($casella, $campo), $altrimenti);

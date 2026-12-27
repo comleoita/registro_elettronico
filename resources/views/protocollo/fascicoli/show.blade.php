@@ -1,6 +1,7 @@
 @php($u = auth()->user())
 <x-layout :titolo="$f->oggetto" :percorso="array_filter(['Fascicoli' => route('protocollo.fascicoli.index'), $f->genitore?->oggetto => $f->genitore ? route('protocollo.fascicoli.show', $f->genitore) : null])">
     <x-slot:azioni>@if ($quanti || $f->sottofascicoli->isNotEmpty())<a class="btn btn-outline-primary btn-sm" href="{{ route('protocollo.fascicoli.zip', $f) }}">Scarica tutto</a>@endif <button type="button" class="btn btn-outline-primary btn-sm" data-modale="#modale-modifica">Modifica</button> <x-azione :url="route('protocollo.fascicoli.stato', $f)" :conferma="$f->chiuso_il ? null : 'Chiudere il fascicolo? Si potrà riaprire.'" classe="btn btn-outline-primary btn-sm">{{ $f->chiuso_il ? 'Riapri' : 'Chiudi' }}</x-azione>@if (! $f->chiuso_il) <button type="button" class="btn btn-primary btn-sm" data-modale="#modale-inserisci">Aggiungi un documento</button>@endif</x-slot:azioni>
+    @if ($f->precisazione)<p class="fiscale mb-1">{{ $f->precisazione }}</p>@endif
     <p class="text-secondary">{{ $f->codice }}{{ $f->voce ? ', '.$f->voce->etichetta : '' }}. Aperto il {{ $f->aperto_il->format('d/m/Y') }}{{ $f->chiuso_il ? ', chiuso il '.$f->chiuso_il->format('d/m/Y') : '' }}.@if ($f->riservato) Riservato.@endif @if ($f->collocazione) Carta: {{ $f->collocazione }}.@endif @if ($f->soggetto instanceof \App\Models\Alunno)<a href="{{ route('alunni.show', $f->soggetto) }}">Scheda dello studente</a>@endif</p>
     @if ($f->descrizione && ! $f->chiave)<p>{{ $f->descrizione }}</p>@endif
     @forelse ($gruppi->sortKeys() as $tipo => $righe)

@@ -36,6 +36,14 @@ Route::middleware(['auth', 'utente'])->prefix('protocollo')->name('protocollo.')
             Route::get('{registrazione}/foglio', 'foglio')->whereNumber('registrazione')->name('foglio');
             Route::get('{registrazione}/segnatura.xml', 'xml')->whereNumber('registrazione')->name('xml');
         });
+        Route::controller(P\PostaController::class)->prefix('posta')->name('posta')->group(function () {
+            Route::get('scrivi', 'scrivi')->name('.scrivi');
+            Route::post('scrivi', 'invia')->name('.invia');
+            Route::post('leggi', 'aggiorna')->middleware('throttle:10,1')->name('.aggiorna');
+            Route::post('invii/{invio}', 'riprova')->name('.riprova');
+            Route::get('messaggi/{registrazione}', 'show')->whereNumber('registrazione')->name('.show');
+            Route::get('{cartella?}', 'index')->whereIn('cartella', ['arrivo', 'ricevuta', 'inviata']);
+        });
         Route::controller(P\PubblicazioneController::class)->group(function () {
             Route::get('pubblicazioni', 'index')->name('pubblicazioni');
             Route::post('{registrazione}/pubblica', 'store')->whereNumber('registrazione')->name('pubblica');

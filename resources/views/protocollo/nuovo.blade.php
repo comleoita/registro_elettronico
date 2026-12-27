@@ -18,7 +18,7 @@
                 <x-campo nome="documenti[]" :etichetta="$attesa ? 'Aggiungi altri file' : 'Documento e allegati'" tipo="file" multiple aiuto="Il primo file è il documento principale. Massimo 20 MB ciascuno." />
                 <x-scelta nome="voce_id" etichetta="Titolario" :opzioni="$voci" :valore="$i['voce_id'] ?? null" vuoto="Da classificare" />
                 @if ($dati['documenti'] ?? [])<div class="col-12 mb-3"><strong>File già caricati</strong><ul class="da-fare">@foreach ($dati['documenti'] as $n => $f)<li><a href="{{ route('protocollo.attese.file', [$attesa, $n]) }}">{{ $f['nome'] }}</a></li>@endforeach</ul></div>@endif
-                @if ($dati['testo'] ?? null)<div class="col-12 mb-3"><details><summary>Testo del messaggio</summary><p class="testo-libero mt-2">{{ $dati['testo'] }}</p></details></div>@endif
+                @if ($dati['testo'] ?? null)<div class="col-12 mb-3"><details open><summary>Testo del messaggio</summary><p class="testo-libero mt-2">{{ $dati['testo'] }}</p></details></div>@endif
                 @include('protocollo.scelta-fascicoli')
                 <x-spunta nome="riservata" etichetta="Riservato: lo vedono solo dirigenza, chi lo registra e gli assegnatari" :valore="old('riservata', $i['riservata'] ?? false)" col="col-12 mb-3" />
             </div>
@@ -34,6 +34,6 @@
                 @unless ($attesa)<x-campo nome="salva_modello" etichetta="Salva come modello con il nome" maxlength="120" />@endunless @unless ($registro)<x-spunta nome="in_rubrica" etichetta="Aggiungi il corrispondente alla rubrica" />@endunless
             </div></details>
         </x-scheda>
-        <button class="btn btn-primary">Protocolla</button> <span class="small text-secondary ms-2">Numero, data, oggetto e file non si potranno più cambiare.</span>
+        <button class="btn btn-primary">Protocolla</button>@if ($attesa && ! $registro && in_array($dati['mezzo'] ?? '', ['email', 'pec'], true)) <button class="btn btn-outline-primary" name="rispondi" value="1">Protocolla e rispondi</button>@endif <span class="small text-secondary ms-2">Numero, data, oggetto e file non si potranno più cambiare.</span>
     </form>
 </x-layout>

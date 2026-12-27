@@ -88,9 +88,9 @@ class CaselleInArrivo
         }
         $n = 0;
         foreach (array_slice($c->dopo((int) $ultimo), 0, self::PER_VOLTA) as $uid) {
-            app(PostaProtocollo::class)->messaggio($c->messaggio($uid), $casella);
+            $nuovo = app(PostaProtocollo::class)->messaggio($c->messaggio($uid), $casella);
             Impostazione::scrivi($chiave, "$validita:$uid");
-            $n++;
+            $n += $nuovo ? 1 : 0; // Le ricevute non sono nuovi messaggi.
         }
 
         return $n;
@@ -117,9 +117,9 @@ class CaselleInArrivo
         }
         $n = 0;
         foreach (array_slice(array_filter($sul, fn ($m) => ! $visti->has($m)), 0, self::PER_VOLTA, true) as $numero => $m) {
-            app(PostaProtocollo::class)->messaggio($c->messaggio($numero), $casella);
+            $nuovo = app(PostaProtocollo::class)->messaggio($c->messaggio($numero), $casella);
             DB::table('posta_letti')->insertOrIgnore(['casella' => $casella, 'messaggio' => $m]);
-            $n++;
+            $n += $nuovo ? 1 : 0; // Le ricevute non sono nuovi messaggi.
         }
 
         return $n;

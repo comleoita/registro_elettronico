@@ -14,7 +14,7 @@
         @foreach ($righe as $r)
             @php($vede = $r->vede(auth()->user()))
             <tr @class(['annullata' => $r->annullata_il])><td class="text-nowrap">@if ($vede)<a href="{{ route('protocollo.show', $r) }}"><strong>{{ $r->progressivo }}</strong></a>@else<strong>{{ $r->progressivo }}</strong>@endif<br><small class="text-secondary">{{ $r->registrata_il->format('d/m/Y H:i') }}</small></td>
-                <td><span class="stato verso-{{ $r->verso }}">{{ config('protocollo.versi')[$r->verso] }}</span></td><td>{{ $vede ? $r->controparte : 'Riservato' }}</td>
+                <td><span class="stato verso-{{ $r->verso }}">{{ config('protocollo.versi')[$r->verso] }}</span></td><td>{{ $vede ? $r->controparte : 'Riservato' }}@if ($vede && $r->fiscali)<small class="fiscale">{{ $r->fiscali }}</small>@endif</td>
                 <td>{{ $vede ? $r->oggetto : 'Riservato' }}@if ($r->annullata_il) <span class="badge bg-danger">Annullato</span>@endif @if ($vede && $r->eRiservata())<span class="badge bg-secondary">Riservato</span>@endif<br><small class="text-secondary">{{ $r->voce?->etichetta }}</small></td><td>{{ $r->documenti_count ?: '-' }}</td></tr>
         @endforeach
     </x-tabella></div>{{ $righe->links() }}

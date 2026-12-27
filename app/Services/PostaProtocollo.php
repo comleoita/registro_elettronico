@@ -33,15 +33,19 @@ class PostaProtocollo
     /**
      * @param  string  $eml  messaggio completo, anche PEC
      * @param  string|null  $casella  peo o pec se il messaggio arriva da una casella collegata: solo allora si può rispondere
+     * @return Attesa|null niente da protocollare se è la ricevuta di un'email spedita da qui
      */
-    public function messaggio(string $eml, ?string $casella = null): Attesa
+    public function messaggio(string $eml, ?string $casella = null): ?Attesa
     {
+        if ($casella && app(PostaProtocollata::class)->ricevuta($eml, $casella)) {
+            return null;
+        }
         try {
             $m = self::leggi($eml);
         } catch (Throwable $e) {
             // Un messaggio malformato non blocca gli altri: si conserva intero e i dati li scrive la segreteria.
             report($e);
-            $m = ['id' => null, 'mittente' => '', 'email' => null, 'oggetto' => 'Messaggio da leggere', 'data' => null, 'testo' => '', 'pec' => false, 'rispondi' => false, 'allegati' => []];
+            $m = ['id' => null, 'mittente' => '', 'email' => null, 'oggetto' => 'Messaggio da leggere', 'data' => null, 'testo' => '', 'pec' => false, 'rispondi' => false, 'riferimenti' => [], 'allegati' => []];
         }
         $documenti = [['nome' => 'messaggio.eml', 'mime' => 'message/rfc822', 'contenuto' => $eml], ...$m['allegati']];
 
@@ -49,7 +53,8 @@ class PostaProtocollo
 
         $a = $this->crea(hash('sha256', 'posta|'.($m['id'] ?: $eml)), $m['oggetto'] ?: 'Messaggio senza oggetto', $documenti, array_filter([
             'corrispondenti' => [['ruolo' => 'mittente', 'tipo' => $m['email'] ? 'ente' : 'anonimo', 'nome' => $m['mittente'] ?: 'Mittente sconosciuto', 'recapito' => $m['email']]],
-            'mezzo' => $m['pec'] ? 'pec' : 'email', 'arrivata_il' => $m['data'], 'testo' => Str::limit($m['testo'], 2000), 'tipo_documento' => $m['pec'] ? 'PEC' : 'Email', 'posta' => $posta,
+            'mezzo' => $m['pec'] ? 'pec' : 'email', 'arrivata_il' => $m['data'], 'testo' => Str::limit($m['testo'], 20000), 'tipo_documento' => $m['pec'] ? 'PEC' : 'Email', 'posta' => $posta,
+            'risponde_a' => PostaProtocollata::aCosaRisponde($m['riferimenti'])?->id,
         ]));
         if ($a->wasRecentlyCreated) {
             ConfermaPosta::manda($posta, 'ricezione');
@@ -93,7 +98,7 @@ class PostaProtocollo
         app(ArchivioProtocollo::class)->scarta(array_column($a->dati['documenti'] ?? [], 'percorso'));
     }
 
-    /** @return array{id: ?string, id_originale: ?string, rispondi: bool, mittente: string, email: ?string, oggetto: string, data: ?string, testo: string, pec: bool, allegati: list<array{nome: string, mime: string, contenuto: string}>} */
+    /** @return array{id: ?string, id_originale: ?string, rispondi: bool, riferimenti: list<string>, mittente: string, email: ?string, oggetto: string, data: ?string, testo: string, pec: bool, allegati: list<array{nome: string, mime: string, contenuto: string}>} */
     public static function leggi(string $eml): array
     {
         $m = $busta = Message::from($eml, false);
@@ -121,7 +126,15 @@ class PostaProtocollo
         $testo = trim((string) ($m->getTextContent() ?: html_entity_decode(strip_tags((string) $m->getHtmlContent()), ENT_QUOTES | ENT_HTML5)));
         $email = $da && method_exists($da, 'getEmail') ? $da->getEmail() : null;
 
-        return ['id' => $id, 'id_originale' => $m->getHeaderValue(HeaderConsts::MESSAGE_ID), 'rispondi' => self::rispondibile($busta, $m, $email), 'mittente' => trim((string) ($da && method_exists($da, 'getPersonName') ? $da->getPersonName() : '')) ?: (string) $email, 'email' => $email, 'oggetto' => trim((string) $m->getHeaderValue(HeaderConsts::SUBJECT)), 'data' => $data ? Carbon::instance($data)->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s') : null, 'testo' => $testo, 'pec' => $pec, 'allegati' => $allegati];
+        return ['id' => $id, 'id_originale' => $m->getHeaderValue(HeaderConsts::MESSAGE_ID), 'rispondi' => self::rispondibile($busta, $m, $email), 'riferimenti' => self::riferimenti($m), 'mittente' => trim((string) ($da && method_exists($da, 'getPersonName') ? $da->getPersonName() : '')) ?: (string) $email, 'email' => $email, 'oggetto' => trim((string) $m->getHeaderValue(HeaderConsts::SUBJECT)), 'data' => $data ? Carbon::instance($data)->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s') : null, 'testo' => $testo, 'pec' => $pec, 'allegati' => $allegati];
+    }
+
+    /** Messaggi a cui risponde, dal più recente. */
+    private static function riferimenti(Message $m): array
+    {
+        preg_match_all('/<([^\s<>]+)>/', $m->getHeader('References')?->getRawValue().' '.$m->getHeader('In-Reply-To')?->getRawValue(), $x);
+
+        return array_slice(array_values(array_unique(array_reverse($x[1]))), 0, 20);
     }
 
     private static function nome(string $n): string

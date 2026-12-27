@@ -266,7 +266,7 @@ class Protocollo
             $opzioni = $d['opzioni'] + ['tipo' => $a->tipo, 'origine' => $origine, 'fase' => $a->fase, 'versione' => $d['versione'], 'mezzo' => 'registro'];
         } else {
             $d = ['verso' => $a->verso, 'oggetto' => $a->oggetto, 'documenti' => $a->dati['documenti'] ?? []];
-            $opzioni = Arr::except($a->dati ?? [], ['documenti', 'testo', 'posta']) + ['chiave' => $a->chiave];
+            $opzioni = Arr::except($a->dati ?? [], ['documenti', 'testo', 'posta', 'risponde_a']) + ['chiave' => $a->chiave, 'risposta_a' => Registrazione::find($a->dati['risponde_a'] ?? null)];
         }
         $aggiunti = $scelte['documenti'] ?? [];
         $r = $this->registra($scelte['verso'] ?? $d['verso'], $scelte['oggetto'] ?? $d['oggetto'], [...$d['documenti'], ...$aggiunti], Arr::except($scelte, ['verso', 'oggetto', 'documenti']) + $opzioni);

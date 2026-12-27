@@ -144,6 +144,13 @@ button.stato-giorno:hover .lettera, button.stato-ora:hover { filter: brightness(
 @media (max-width: 575px) { .registro-protocollo thead { display: none; } .registro-protocollo tr { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid var(--re-bordo); padding: .5rem 0; } .registro-protocollo td { border: 0; padding: .15rem .5rem; overflow-wrap: anywhere; } .registro-protocollo td:nth-child(3), .registro-protocollo td:nth-child(4), .registro-protocollo td[colspan] { grid-column: 1 / -1; } .registro-protocollo td:nth-child(5) { display: none; } }
 @media (max-width: 575px) { .righe-protocollo > li, .cerca-protocollo { flex-wrap: wrap; } .cerca-protocollo > input { flex-basis: 100%; } .cerca-protocollo > select { flex: 1 1 40%; max-width: none; } .righe-protocollo > li > .comandi { flex-basis: 100%; justify-content: flex-start; } }
 
+/* Posta con protocollo */
+.fiscale { display: block; font-size: .8rem; font-weight: 400; color: #455b71; overflow-wrap: anywhere; }
+.posta-cartelle { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.messaggio { border-left: 4px solid #5c6f82; } .messaggio-uscita { border-left-color: var(--bs-primary); } .numero-messaggio { font-weight: 600; white-space: nowrap; }
+.testo-email { overflow-wrap: anywhere; } .testo-email > :last-child { margin-bottom: 0; } .allegati-email, .invii-email { list-style: none; padding: .75rem 0 0; margin: 1rem 0 0; border-top: 1px solid var(--re-bordo); } .invii-email li + li { margin-top: .4rem; }
+.stato-posta-consegnato, .stato-posta-accettato, .stato-posta-inviato { background: #d3ecdf; color: #00452e; } .stato-posta-coda, .stato-posta-invio { background: #fdeec2; color: #5a4200; } .stato-posta-errore { background: #f7cfd5; color: #6d1020; }
+
 /* Timbro di protocollo: esempio del foglio */
 .foglio-esempio { display: block; width: 100%; max-width: 460px; margin: 0 auto; border: 1px solid #c5c7c9; box-shadow: 0 2px 10px rgba(0, 0, 0, .12); }
 .foglio-esempio .foglio, .foglio-esempio .vuoto, .foglio-esempio [data-cornice] { fill: #fff; }

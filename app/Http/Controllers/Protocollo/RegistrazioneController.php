@@ -69,7 +69,7 @@ class RegistrazioneController extends Controller
     public function registro(Request $request)
     {
         return view('protocollo.registro', [
-            'righe' => $this->elenco($request)->with(['soggetti', 'voce', 'assegnazioni', 'origine'])->withCount('documenti')->orderByDesc('anno')->orderByDesc('numero')->paginate(30)->withQueryString(),
+            'righe' => $this->elenco($request)->with(['soggetti.user.docente', 'soggetti.user.genitore', 'soggetti.alunno', 'voce', 'assegnazioni', 'origine'])->withCount('documenti')->orderByDesc('anno')->orderByDesc('numero')->paginate(30)->withQueryString(),
             'anni' => Registrazione::distinct()->orderByDesc('anno')->pluck('anno', 'anno')->all(), 'voci' => Voce::scelte(),
             'filtri' => collect($request->only(['anno', 'dal', 'al', 'voce', 'tipo', 'stato']))->filter()->isNotEmpty(),
         ]);
@@ -149,6 +149,10 @@ class RegistrazioneController extends Controller
             $this->consenti($prima->vede($u));
             $o['risposta_a'] = $prima;
         }
+        // Nel modulo c'è solo il giorno: se non è cambiato resta anche l'ora di arrivo del messaggio.
+        if (isset($o['arrivata_il']) && str_starts_with((string) ($attesa?->dati['arrivata_il'] ?? ''), $o['arrivata_il'])) {
+            unset($o['arrivata_il']);
+        }
         // Per i documenti del registro il fascicolo scelto si aggiunge a quello previsto.
         $altri = $this->fascicoli($d['fascicoli'] ?? [], $u);
         try {
@@ -166,7 +170,7 @@ class RegistrazioneController extends Controller
             ModelloRegistrazione::updateOrCreate(['nome' => $d['salva_modello']], ['dati' => array_filter(Arr::only($d, ['verso', 'oggetto', 'corrispondente', 'soggetto', 'recapito', 'voce_id', 'mezzo', 'tipo_documento', 'conservazione']))]);
         }
 
-        return $this->fatto("Protocollo n. {$r->numero_completo} registrato.", 'protocollo.show', $r);
+        return $request->boolean('rispondi') ? redirect()->to(route('protocollo.posta.show', $r).'#rispondi')->with('ok', "Protocollo n. {$r->numero_completo} registrato. Ora puoi rispondere.") : $this->fatto("Protocollo n. {$r->numero_completo} registrato.", 'protocollo.show', $r);
     }
 
     private function corrispondenti(array $d): array

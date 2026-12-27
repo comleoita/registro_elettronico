@@ -2,7 +2,7 @@
 @php
     $id = 'a-'.str_replace(['[', ']'], '-', $nome).'-'.\Illuminate\Support\Str::random(4);
     // Nei documenti del registro le immagini restano riservate a chi legge il documento.
-    if ($attributes->has('data-editor') && ! $attributes->has('data-carica') && app(\App\Services\ImmaginiTesto::class)->puoCaricare(auth()->user())) {
+    if ($attributes->has('data-editor') && ! $attributes->has('data-senza-immagini') && ! $attributes->has('data-carica') && app(\App\Services\ImmaginiTesto::class)->puoCaricare(auth()->user())) {
         $attributes = $attributes->merge(['data-carica' => route('immagini-testo.carica')] + (auth()->user()->gestisceSito() ? ['data-raccolta' => route('gestione-sito.scegli'), 'data-copia' => route('immagini-testo.raccolta')] : []));
     }
     if ($attributes->has('data-carica')) {

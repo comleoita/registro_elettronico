@@ -52,7 +52,7 @@ class ArchivioController extends Controller
         $q = trim($f['q'] ?? '');
 
         return view('protocollo.fascicoli.index', [
-            'fascicoli' => self::parole(Fascicolo::visibili($u), $q, ['oggetto', 'codice'])->with('voce')->withCount('registrazioni')->whereNull('genitore_id')
+            'fascicoli' => self::parole(Fascicolo::visibili($u), $q, ['oggetto', 'codice'])->with(['voce', 'soggetto'])->withCount('registrazioni')->whereNull('genitore_id')
                 ->when($f['tipo'] ?? null, fn ($x, $t) => $x->where('tipo', $t))->when($f['stato'] ?? null, fn ($x, $s) => $s === 'aperti' ? $x->whereNull('chiuso_il') : $x->whereNotNull('chiuso_il'))
                 ->orderBy('oggetto')->paginate(30)->withQueryString(),
             'q' => $q, 'conteggi' => Fascicolo::visibili($u)->whereNull('genitore_id')->selectRaw('tipo, count(*) as n')->groupBy('tipo')->pluck('n', 'tipo'), 'voci' => Voce::scelte(),
@@ -66,16 +66,16 @@ class ArchivioController extends Controller
         if (mb_strlen($q) < 2) {
             return response()->json([]);
         }
-        $trovati = self::parole(Fascicolo::visibili($u), $q, ['oggetto', 'codice'])->whereNull('chiuso_il')->orderBy('oggetto')->limit(8)->get();
+        $trovati = self::parole(Fascicolo::visibili($u), $q, ['oggetto', 'codice'])->with('soggetto')->whereNull('chiuso_il')->orderBy('oggetto')->limit(8)->get();
         // Studenti e personale senza fascicolo: si apre quando lo si sceglie.
         $soggetti = $trovati->groupBy('soggetto_type')->map->pluck('soggetto_id');
         $studenti = self::parole(Alunno::query(), $q, ['cognome', 'nome'])->whereNotIn('id', $soggetti[(new Alunno)->getMorphClass()] ?? [])->orderBy('cognome')->orderBy('nome')->limit(6)->get();
         $persone = self::parole(User::where('attivo', true)->whereNotIn('ruolo', ['studente', 'genitore']), $q, ['cognome', 'nome'])->whereNotIn('id', $soggetti[(new User)->getMorphClass()] ?? [])->orderBy('cognome')->limit(4)->get();
 
         return response()->json([
-            ...$trovati->map(fn ($f) => ['valore' => "f:{$f->id}", 'nome' => $f->oggetto, 'nota' => $f->codice]),
-            ...$studenti->map(fn ($a) => ['valore' => "s:{$a->id}", 'nome' => $a->nominativo, 'nota' => 'Studente']),
-            ...$persone->map(fn ($p) => ['valore' => "p:{$p->id}", 'nome' => $p->nominativo, 'nota' => $p->ruolo->etichetta()]),
+            ...$trovati->map(fn ($f) => ['valore' => "f:{$f->id}", 'nome' => $f->oggetto, 'nota' => implode(', ', array_filter([$f->precisazione, $f->codice]))]),
+            ...$studenti->map(fn ($a) => ['valore' => "s:{$a->id}", 'nome' => $a->nominativo, 'nota' => Fascicolo::precisa($a) ?: 'Studente']),
+            ...$persone->map(fn ($p) => ['valore' => "p:{$p->id}", 'nome' => $p->nominativo, 'nota' => implode(', ', array_filter([Fascicolo::precisa($p), $p->ruolo->etichetta()]))]),
         ]);
     }
 
