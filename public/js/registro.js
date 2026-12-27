@@ -246,10 +246,10 @@ const immaginiWord = (rtf) => {
         for (; fine < rtf.length; fine++) {
             const c = rtf[fine];
             if (c === '{') livello++;
-            else if (c === '}') { if (--livello === 0) break; } else if (livello === 1) testo += c;
+            else if (c === '}') { if (--livello === 0) break; testo += ' '; } else if (livello === 1) testo += c;
         }
         const tipo = /\\(png|jpeg)blip/.exec(testo)?.[1];
-        const cifre = /(?:^|[\s\d}])([\da-fA-F\s]{40,})$/.exec(testo)?.[1].replace(/\s/g, '');
+        const cifre = /\s([\da-fA-F\s]{40,})$/.exec(testo)?.[1].replace(/\s/g, '');
         if (tipo && cifre) trovate.push(new Blob([Uint8Array.from(cifre.match(/../g), (x) => parseInt(x, 16))], { type: `image/${tipo}` }));
         da = fine;
     }

@@ -36,7 +36,8 @@ class ScaricaImmagine
                     ->withHeaders(['Accept' => 'image/webp,image/png,image/jpeg,image/gif', 'User-Agent' => 'Mozilla/5.0 (compatible; anteprima)'])
                     ->withOptions([
                         RequestOptions::PROXY => '',
-                        'curl' => [CURLOPT_RESOLVE => ["$host:$porta:".(str_contains($ip, ':') ? "[$ip]" : $ip)], CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS],
+                        'curl' => [CURLOPT_RESOLVE => ["$host:$porta:".(str_contains($ip, ':') ? "[$ip]" : $ip)]],
+                        'protocols' => ['http', 'https'],
                         RequestOptions::PROGRESS => function ($totale, $finora) use (&$ricevuto) {
                             $ricevuto = max($totale, $finora);
                             if ($ricevuto > self::MASSIMO) {
