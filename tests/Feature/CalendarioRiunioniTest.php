@@ -113,4 +113,14 @@ class CalendarioRiunioniTest extends TestCase
         $this->assertTrue($s->fresh()->chiuso());
         $this->get("/scrutini/{$s->id}/integrativo")->assertOk()->assertSee('vai alla riunione');
     }
+
+    /** Un apostrofo in un ordine del giorno non deve spezzare i dati della pagina. */
+    public function test_dati_delle_pagine_leggibili_con_apostrofi(): void
+    {
+        $this->come('dirigente');
+        foreach (['/calendario-riunioni', '/riunioni/nuova'] as $url) {
+            preg_match('/data-riunione="([^"]*)"/', $this->get($url)->assertOk()->getContent(), $m);
+            $this->assertStringContainsString("'", collect(json_decode(html_entity_decode($m[1], ENT_QUOTES), true))->pluck('odg')->join(' '));
+        }
+    }
 }

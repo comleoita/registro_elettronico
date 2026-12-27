@@ -9,7 +9,7 @@
     </x-slot:azioni>
     @if ($u->gestione())
         <div class="numeri"><div><strong>{{ $chiuse }} su {{ $stato['classi']->count() }}</strong>Scrutini finali chiusi</div><div><strong>{{ $studenti }}</strong>Studenti con giudizio sospeso</div><div><strong>{{ $voti->count() }}</strong>Insufficienze da recuperare</div></div>
-        @if ($stato['mancano']->isNotEmpty())<div class="alert alert-warning">Mancano gli scrutini finali di {{ $stato['mancano']->pluck('nome')->join(', ') }}. Fai il calcolo definitivo quando sono tutti chiusi.</div>@endif
+        @if ($stato['mancano']->isNotEmpty())<div class="alert alert-warning">Mancano gli scrutini finali di {{ $stato['mancano']->count() > 8 ? $stato['mancano']->count().' classi' : $stato['mancano']->pluck('nome')->join(', ') }}. Fai il calcolo definitivo quando sono tutti chiusi.</div>@endif
         @if ($daConfermare)<div class="alert alert-warning"><strong>Sostituti da confermare: {{ $daConfermare }}.</strong> Apri le prove segnate e conferma la nomina, oppure scegli un altro docente.</div>@endif
         @if ($s->problemi)<div class="alert alert-warning"><ul class="mb-0">@foreach ($s->problemi as $x)<li>{{ $x }}</li>@endforeach</ul></div>@endif
         @if ($s->exists && $s->oltreAgosto())<div class="alert alert-info">Le prove vanno oltre il 31 agosto: è possibile per esigenze organizzative documentate e comunque prima dell'inizio delle nuove lezioni (O.M. 92/2007, art. 8).</div>@endif

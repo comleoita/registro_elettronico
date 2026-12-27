@@ -27,25 +27,30 @@ Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, prot
 - **Assenze e supplenze**: assenze dei docenti e supplenze su cattedra per un periodo.
 - **Ore a disposizione**: compaiono nell'orario del docente come DISPOSIZIONE (D).
 - **Sostituzioni** (dirigente e vicedirigenti): docenti assenti tutto il giorno o solo in alcune ore, copertura automatica con i docenti a disposizione, prima quelli della classe. Le ore scoperte sono in rosso, quelle a pagamento in arancione. Se resta scoperta la prima o l'ultima ora si può far entrare dopo o uscire prima la classe, con l'avviso in agenda. Due stampe A3: il foglio da esporre, senza assenti né motivi, e il report per la dirigenza.
-- **Registro di classe**: firme, argomenti, presenze della giornata (presente, assente, in gita, ritardo, uscita) e di ogni ora firmata, giustificazioni, note.
+- **Registro di classe**: firme, argomenti, presenze della giornata (presente, assente, in gita, ritardo, uscita) e di ogni ora firmata, giustificazioni, note. Dal nome dello studente si aprono dati di nascita, telefoni ed entrate o uscite permanenti approvate.
 - **Voti** in una griglia a colonne: una casella vuota per un voto, il numero della colonna per tutta la classe; con pesi, medie e un termine per le modifiche deciso dal dirigente. **Agenda** con compiti, verifiche e comunicazioni.
-- **Circolari e comunicazioni** a numerazione progressiva, con destinatari selezionabili, presa visione, adesione e allegati.
+- **Circolari e comunicazioni** a numerazione progressiva, con destinatari selezionabili, presa visione, adesione, immagini e allegati. Una circolare si può eliminare: resta annullata nel protocollo e il suo numero torna disponibile.
 - **Attività extrascolastiche**: gruppi di studenti, incontri, presenze e attestato finale.
 - **Elezioni** (Comunicazioni > Elezioni): voto elettronico segreto per consigli di classe, consiglio di istituto, consulta provinciale e organo di garanzia; liste, manifesti, scrutinio, verbale, decreti di nomina e surroghe, protocollati da soli. Richiede l'estensione PHP `sodium` e il comando pianificato. Il voto online va previsto nel regolamento di istituto.
 - **Riunioni**: convocazioni anche multiple con messaggi pronti, ordine del giorno, presenze, seduta a distanza, votazioni online o registrate dal presidente, delibere, verbali, firme per singolo documento, riunioni di scrutinio e archivio dei documenti.
 - **Modelli** di attestati, convocazioni, verbali e delibere modificabili, con copia di ogni versione precedente.
-- **Scrutini**: proposte, tabellone, credito, verbale, pagelle, comunicazione delle carenze, scrutinio integrativo.
-- **Moduli**: richieste online con moduli personalizzabili; uscite, entrate e deroghe accolte compaiono nel registro di classe; verbali delle prove di evacuazione con le classi mancanti.
+- **Scrutini**: si aprono da soli quando viene convocato il Consiglio di classe; proposte, tabellone, asterisco per la sufficienza con lieve aiuto, credito, verbale, pagelle, comunicazione delle carenze, scrutinio differito.
+- **Prove di recupero**: dopo gli scrutini finali il registro conta i giudizi sospesi e propone giorni, aule con capienza e docenti (almeno due); i sostituti d'ufficio li conferma la dirigenza.
+- **Calendario di scrutini e consigli**: trova giorni e orari in cui docenti e aule sono liberi, tenendo conto dell'orario, e lo pubblica.
+- **Moduli**: richieste online con moduli personalizzabili; verbali delle prove di evacuazione con le classi mancanti. Per entrate e uscite il dirigente decide protocollo, preavviso e chi approva (ufficio dirigenza, coordinatore, docenti delle ore perse o tutto il consiglio); quelle permanenti passano sempre da protocollo e ufficio dirigenza.
 - **Richieste dei docenti**: ferie, permesso (anche a ore), gita e scambio orario; se accolte, il docente risulta assente e le sue ore vanno fra quelle da coprire. Nello scambio le ore risultano già coperte dal collega.
 - **Autorizzazioni** per uscite, viaggi ed eventi: basta un genitore, ma il diniego dell'altro sospende la partecipazione; i maggiorenni firmano per sé. Prima della raccolta delle adesioni la gita si approva: chi decide (coordinatore, vicedirigente o dirigente) dipende da soglie regolabili su giorni e accompagnatori. Un docente non può accompagnare due uscite nello stesso periodo.
 - **Consultazioni** nominali o anonime: in quelle anonime le risposte non sono collegate alle persone e gli esiti compaiono solo dopo la chiusura e sopra una soglia minima.
 - **Classi articolate**: dalla scheda della classe si scelgono due o più indirizzi; il registro confronta i quadri orari e propone materie comuni e separate, gruppi, studenti e posti scoperti. Orario, sostituzioni, registro, voti e scrutini seguono i gruppi.
 - **Ora di religione**: attività alternativa, studio assistito o libero, uscita o ingresso posticipato, con giudizio in pagella.
 - **Registro di sostegno**: alunni seguiti, firma insieme al docente di materia e diario cifrato e riservato.
-- **Documenti**: piani di lavoro, programmi, relazioni e documento del 15 maggio con consegna e approvazione; osservazioni e appunti personali; certificazione delle competenze (D.M. 14/2024); incarichi e rappresentanti eletti.
+- **Documenti**: piani di lavoro, programmi, relazioni e documento del 15 maggio con consegna e approvazione; osservazioni e appunti personali; certificazione delle competenze (D.M. 14/2024); incarichi, anche con nome libero, con decreto di nomina da inviare e protocollare a scelta.
+- **Classe virtuale**: un corso per ogni cattedra, creato da solo, con bacheca, lezioni, compiti con consegna e griglie, quiz con correzione automatica; compiti in agenda e voti riportati nel registro.
 - **Avvisi** nel registro e, a scelta di ogni utente, per email o Telegram, con riepilogo giornaliero delle circolari.
-- **Accessi**: password dimenticata, codice temporaneo con codici di recupero, Google Workspace, SPID, CIE ed eIDAS tramite il Gateway delle Identità del Ministero, controllo delle sessioni aperte.
+- **Accessi**: password dimenticata, codice temporaneo con codici di recupero, Google Workspace, SPID, CIE ed eIDAS con il Gateway del Ministero oppure installati a scuola, CNS, controllo delle sessioni aperte.
 - **Accesso unico**: con le credenziali del registro si entra in Google Workspace, WordPress e altri siti (OpenID Connect).
+- **Google Workspace**: si sceglie chi gestisce l'accesso, Google o il registro; account, unità organizzative e gruppi per classe di studenti, docenti e ATA si aggiornano dal registro.
+- **Posta elettronica** in un solo posto: ricezione (IMAP o POP) e invio (SMTP) separati per PEO e PEC, con conferme di ricezione e di protocollo a scelta.
 - **Sito della scuola** facoltativo, davanti al registro: menu e pagine secondo il modello nazionale per le scuole.
 - **Immagini del sito**: raccolta a riquadri con ricerca per nome e parole chiave. Nell'editor le immagini si caricano, si trascinano o si incollano; quelle inserite nei documenti restano riservate a chi li può leggere.
 - **Minisiti tematici** (Erasmus, eTwinning, biblioteca...) in `/minisiti/nome` o su un dominio proprio, con colori, menu e piè di pagina propri, affidabili anche a studenti.
@@ -65,6 +70,10 @@ Node non serve: i file di Bootstrap Italia e dell'editor di testo sono già nel 
 
 ## Installazione
 
+Il modo più semplice è dal browser: esegui `composer install`, punta il server web alla cartella `public` e apri l'indirizzo del registro. Si apre l'installazione guidata, che chiede il codice scritto in `storage/app/codice-installazione.txt`, controlla i requisiti, prepara il database e crea il dirigente. Alla fine cancella da sola la cartella `public/install`.
+
+In alternativa, dalla riga di comando:
+
 ```bash
 composer install
 cp .env.example .env
@@ -74,7 +83,7 @@ php artisan registro:installa
 php artisan serve
 ```
 
-`registro:installa` chiede il nome della scuola e del dirigente, carica i dati di base e mostra una password temporanea, da cambiare al primo accesso.
+Con questa seconda strada elimina a mano la cartella `public/install`, che comunque non si riapre quando il registro è configurato. `registro:installa` chiede il nome della scuola e del dirigente, carica i dati di base e mostra una password temporanea, da cambiare al primo accesso.
 
 ### Scuola dimostrativa
 
@@ -117,7 +126,7 @@ Le nuove utenze di docenti e studenti sono `nome.cognome`, quelle dei genitori `
 
 Al posto del nome utente si possono scrivere l'email o il codice fiscale. Chi ha più utenze con lo stesso codice fiscale, per esempio docente e genitore, passa dall'una all'altra dal menu personale.
 
-L'accesso con SPID o CIE confronta solo il codice fiscale con quello in anagrafica.
+L'accesso con SPID, CIE o CNS confronta solo il codice fiscale con quello in anagrafica. Come attivarli: [guida a SPID, CIE e CNS](guide/spid-cie-cns.md).
 
 ## Ruoli
 
@@ -154,6 +163,12 @@ Da **Impostazioni > Servizi collegati** (solo il dirigente). Il registro diventa
 
 - **Google Workspace**: nella console Google si aggiunge un profilo OIDC in Sicurezza > Autenticazione > SSO con IdP di terze parti. Ogni utenza va abbinata al proprio account Google. I super amministratori continuano a usare la password di Google.
 - **WordPress e altri siti**: basta un componente OpenID Connect; la pagina mostra gli indirizzi da copiare. Il sito riceve nome, nome utente, ruolo ed email confermata, mai classe o codice fiscale.
+
+## Google Workspace: account e gruppi
+
+Da **Impostazioni > Google Workspace** (solo il dirigente). Serve un account di servizio di Google con delega a livello di dominio; la pagina indica i passaggi. Il registro confronta le classi con Google, mostra l'elenco delle modifiche e le applica solo dopo la conferma, oppure ogni notte (`registro:google`).
+
+I genitori non ci sono mai. Nessun account viene eliminato o sospeso, gli amministratori non vengono spostati e i gruppi creati da altri non vengono toccati.
 
 ## Sito della scuola
 
@@ -202,7 +217,7 @@ I file sono cifrati con `APP_KEY`: senza quella chiave non si possono più legge
 Da **Comunicazioni > Protocollo**. Vi accedono dirigenza e segreteria; la dirigenza può dare il permesso "Protocollo" ad altre persone. Gli altri vedono solo ciò che viene loro assegnato.
 
 - **Documenti del registro**: circolari, richieste, documento del 15 maggio, pagelle finali, verbali e altri prendono il numero da soli e vanno nei fascicoli giusti. Per ogni tipo la scuola sceglie se protocollare subito, far decidere la segreteria o non protocollare. Vale per i nuovi documenti; quelli già fatti si recuperano con un comando apposito nella stessa pagina.
-- **Posta in arrivo**: si caricano file o messaggi `.eml`, oppure si legge una casella IMAP o PEC, da configurare.
+- **Posta in arrivo**: si caricano file o messaggi `.eml`, oppure si leggono le caselle PEO e PEC, da configurare in **Impostazioni > Posta elettronica**.
 - **Regole**: numero, oggetto, mittente e file non si modificano; una registrazione sbagliata si annulla con motivo e provvedimento.
 - **Conservazione**: il registro prepara i pacchetti, ma non è un sistema di conservazione. Vanno consegnati a un conservatore qualificato.
 - **Da completare**: codici IPA e AOO, responsabili e manuale di gestione, che è una bozza da rivedere e adottare.
@@ -240,10 +255,16 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 
 | Funzione | Che cosa manca |
 |---|---|
-| Protocollo: lettura della posta | Una vera casella IMAP o PEC della scuola |
+| Posta: lettura e invio con PEO e PEC | Vere caselle IMAP, POP e SMTP della scuola |
 | Protocollo: pacchetti per la conservazione | La consegna a un conservatore qualificato |
 | Codici QR di verifica sui PDF | La lettura con un telefono da una copia stampata |
 | SPID, CIE ed eIDAS | Il Gateway delle Identità del Ministero, con le credenziali di una scuola |
+| SPID e CIE installati a scuola | Un server pubblico e l'accreditamento presso AgID e Ministero dell'Interno |
+| CNS | Una carta, un lettore e un server web che chiede il certificato |
+| Google Workspace: account e gruppi | Un vero dominio Google Workspace: finora solo risposte simulate |
+| Installazione guidata | MySQL e un server Linux: provata solo su Windows con SQLite |
+| Classe virtuale | Classi vere, telefoni e molte consegne insieme |
+| Prove di recupero | Un'intera scuola con gli scrutini finali chiusi |
 | Entrare nel registro con Google | Un vero dominio Google Workspace |
 | Entrare in Google Workspace con il registro | Un vero dominio Google Workspace |
 | Entrare in WordPress e altri siti con il registro | Un vero sito con un componente OpenID Connect |
@@ -260,9 +281,11 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 - I codici QR permettono di confrontare la copia stampata con l'originale; non sono un contrassegno con firma digitale qualificata.
 - Le elezioni non gestiscono schede cartacee, riserve di posti per scuole aggregate e ricorsi.
 - La scansione oraria è unica: due indirizzi non possono avere ore di durata diversa.
-- Protocollo: mancano l'invio di PEC con ricevute, il sigillo elettronico sulla segnatura, l'invio automatico al conservatore e la procedura di scarto.
+- Protocollo: con la PEC partono solo le conferme; mancano l'invio dei documenti protocollati con le relative ricevute, il sigillo elettronico sulla segnatura, l'invio automatico al conservatore e la procedura di scarto.
 - Nessun collegamento con SIDI o PagoPA e nessuna firma digitale qualificata.
-- SPID, CIE ed eIDAS funzionano solo per le scuole aderenti al Gateway del Ministero.
+- SPID, CIE ed eIDAS richiedono l'adesione al Gateway del Ministero oppure l'accreditamento come fornitore di servizi.
+- CNS: la revoca della carta non viene controllata.
+- Classe virtuale: nei quiz non si può dare più tempo a un singolo studente.
 - Nell'elenco delle classi di concorso mancano quelle con lingua slovena o altre lingue (da A-70 in poi) e B-29, B-30, B-31, B-33. Si aggiungono da Impostazioni.
 - Quadri orari: per i nuovi istituti tecnici (classi prime dal 2026/27) alcuni indirizzi sono segnati "da verificare" perché le fonti non concordano, e il nuovo "Trasporti e logistica" manca. Negli istituti professionali le ore sono indicative, perché le decide la scuola.
 - La seduta a distanza usa un collegamento esterno: se non è indicato, ne viene creato uno su Jitsi Meet.
@@ -278,7 +301,7 @@ Se il registro risponde anche ad altri nomi, elencali in `REGISTRO_HOST` separat
 
 `APP_URL` deve essere l'indirizzo vero del registro: lo usano le email e gli accessi esterni.
 
-Email, Telegram, avvisi dell'agenda e password dimenticata richiedono un comando eseguito ogni minuto. Su Linux, con `crontab -e`:
+Email, Telegram, avvisi dell'agenda, password dimenticata, scadenze della classe virtuale e aggiornamento di Google richiedono un comando eseguito ogni minuto. Su Linux, con `crontab -e`:
 
 ```
 * * * * * cd /percorso/registro && php artisan schedule:run >> /dev/null 2>&1

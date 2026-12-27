@@ -9,6 +9,7 @@ use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\EventoAgenda;
 use App\Models\Periodo;
+use App\Models\Scrutinio;
 use App\Models\User;
 use App\Models\Voto;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -144,6 +145,7 @@ class AccessiTest extends TestCase
         $this->get("/voti/{$c->id}")->assertOk();
         $this->get('/voti/voce/'.Voto::where('materia_id', $c->materia_id)->where('classe_id', $c->classe_id)->value('id'))->assertOk();
         $this->get('/voti/voce/'.Voto::where('materia_id', '!=', $c->materia_id)->whereHas('docente', fn ($q) => $q->where('cognome', 'Volpi'))->value('id'))->assertForbidden();
+        Scrutinio::firstOrCreate(['classe_id' => $c->classe_id, 'periodo_id' => $periodo->id]);
         $this->get("/scrutini/proposte/{$c->id}/{$periodo->id}")->assertOk();
         $this->get('/agenda/'.EventoAgenda::where('autore_id', auth()->id())->value('id'))->assertOk();
         $this->get('/circolari/'.Circolare::value('id'))->assertOk();

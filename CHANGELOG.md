@@ -2,6 +2,19 @@
 
 Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Finché la versione inizia con 0 possono esserci cambiamenti non compatibili.
 
+## In preparazione
+
+- Classe virtuale con lezioni, compiti, griglie e quiz, collegata a registro, agenda e voti.
+- Scrutini aperti dalla convocazione del Consiglio, sufficienza con lieve aiuto, prove di recupero e scrutinio differito.
+- Calendario automatico di scrutini e consigli, senza sovrapposizioni con l'orario.
+- Entrate e uscite: preavviso, protocollo e approvazioni decisi dal dirigente; scheda dello studente nel registro di classe.
+- Incarichi con nome libero e decreto di nomina.
+- Posta PEO e PEC in un'unica pagina, con conferme di ricezione e di protocollo.
+- Immagini nelle circolari, anche incollate; eliminazione di una circolare con recupero del numero.
+- Nuova pagina di accesso; SPID e CIE installabili a scuola, CNS.
+- Google Workspace: scelta di chi gestisce l'accesso, account e gruppi per classe.
+- Installazione guidata dal browser.
+
 ## 0.1.0-beta - 2026-12-27
 
 Prima versione pubblica, per prove e valutazione.
