@@ -118,7 +118,7 @@ class Attivita extends Model
     /** Le ore fisse le riconosce il docente referente; se manca, la dirigenza. */
     public function confermaFsl(User $u): bool
     {
-        return $u->dirigenza() || $this->eReferente($u);
+        return modulo('fsl') && ($u->dirigenza() || $this->eReferente($u));
     }
 
     public function oreFsl(): HasMany

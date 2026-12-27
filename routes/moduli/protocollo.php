@@ -10,7 +10,7 @@ Route::middleware(['utente', 'throttle:30,1'])->controller(P\VerificaController:
     Route::get('{codice}/originale', 'originale')->where('codice', '[0-9a-f-]+')->name('verifica.originale');
 });
 
-Route::middleware(['auth', 'utente'])->prefix('protocollo')->name('protocollo.')->group(function () {
+Route::middleware(['auth', 'utente', 'modulo:protocollo'])->prefix('protocollo')->name('protocollo.')->group(function () {
     // Decide il controller: chi ha inviato una richiesta può scaricare la sua ricevuta e i suoi file.
     Route::controller(P\RegistrazioneController::class)->group(function () {
         Route::get('{registrazione}/ricevuta', 'ricevuta')->whereNumber('registrazione')->name('ricevuta');

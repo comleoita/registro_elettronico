@@ -13,6 +13,9 @@ Route::prefix(Contratto::PREFISSO)->withoutMiddleware('web')->middleware(Accesso
         foreach ($r['testi'] as $parametro => $valori) {
             $rotta->whereIn($parametro, $valori);
         }
+        if ($r['modulo']) {
+            $rotta->middleware('modulo:'.$r['modulo']);
+        }
         if ($r['permesso'] !== 'tutti') {
             $rotta->middleware('can:'.$r['permesso']);
         }

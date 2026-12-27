@@ -5,6 +5,7 @@ use App\Http\Middleware\ApplicaTema;
 use App\Http\Middleware\ControllaUtente;
 use App\Http\Middleware\DominioMinisito;
 use App\Http\Middleware\IntestazioniSicurezza;
+use App\Http\Middleware\ModuloAcceso;
 use App\Http\Middleware\SitoAttivo;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
             IntestazioniSicurezza::class,
             ApplicaTema::class,
         ]);
-        $middleware->alias(['utente' => ControllaUtente::class, 'sito' => SitoAttivo::class]);
+        $middleware->alias(['utente' => ControllaUtente::class, 'sito' => SitoAttivo::class, 'modulo' => ModuloAcceso::class]);
         $middleware->redirectUsersTo('/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {

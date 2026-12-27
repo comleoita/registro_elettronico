@@ -16,10 +16,10 @@ return ['nome' => 'File', 'descrizione' => 'File e PDF. Gli indirizzi si trovano
         'GET documenti-classe/{documento}/pdf' => ['tutti', [C\DocumentoDidatticoController::class, 'pdf'], 'Programma o documento della classe', 'chiave' => 'documento', 'scarica' => $pdf],
         'GET richieste/{richiesta}/pdf' => ['tutti', [C\RichiestaController::class, 'pdf'], 'Richiesta in PDF', 'chiave' => 'richiesta', 'scarica' => $pdf],
         'GET autorizzazioni/{autorizzazione}/{alunno}/pdf' => ['tutti', [C\AutorizzazioneController::class, 'pdf'], 'Autorizzazione di uno studente', 'chiave' => 'autorizzazione', 'scarica' => $pdf],
-        'GET libri/{elenco}/pdf' => ['tutti', [C\LibroController::class, 'pdf'], 'Elenco dei libri di testo', 'chiave' => 'libri', 'scarica' => $pdf],
+        'GET libri/{elenco}/pdf' => ['tutti', [C\LibroController::class, 'pdf'], 'Elenco dei libri di testo', 'chiave' => 'libri', 'modulo' => 'libri', 'scarica' => $pdf],
         'GET attestati/{attestato}/pdf' => ['tutti', [C\AttivitaController::class, 'attestato'], 'Attestato di un\'attività', 'chiave' => 'attestato', 'scarica' => $pdf],
         'GET riunioni/{riunione}/pdf/{documento}' => ['tutti', [C\RiunioneController::class, 'pdf'], 'Documento di una riunione', 'chiave' => 'riunione', 'scarica' => $pdf, 'testi' => ['documento' => ['convocazione', 'verbale', 'presenze', 'firme']]],
         'GET delibere/{delibera}/pdf' => ['tutti', [C\VotazioneController::class, 'pdfDelibera'], 'Delibera', 'chiave' => 'delibera', 'scarica' => $pdf],
         'GET corsi/elementi/{elemento}/materiale/{allegato}' => ['tutti', [C\Corsi\ElementoController::class, 'materiale'], 'File del materiale collegato a una lezione', 'chiave' => 'materiale', 'scarica' => '*/*'],
-        'GET elezioni/nomine/{nomina}/decreto' => ['tutti', [C\ElezioneController::class, 'decreto'], 'Decreto di nomina', 'chiave' => 'nomina', 'scarica' => $pdf],
+        'GET elezioni/nomine/{nomina}/decreto' => ['tutti', [C\ElezioneController::class, 'decreto'], 'Decreto di nomina', 'chiave' => 'nomina', 'modulo' => 'elezioni', 'scarica' => $pdf],
     ]];

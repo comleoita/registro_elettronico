@@ -113,7 +113,7 @@ class Minisito extends Model
 
     public function visibile(): bool
     {
-        return $this->stato === 'pubblicato' && ! $this->sospeso && ! $this->trashed();
+        return modulo('sito') && $this->stato === 'pubblicato' && ! $this->sospeso && ! $this->trashed();
     }
 
     public function scopeVisibili(Builder $q): void

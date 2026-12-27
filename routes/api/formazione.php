@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Api\V1\FormazioneController;
 
-return ['nome' => 'Formazione scuola-lavoro', 'descrizione' => 'Ore di formazione scuola-lavoro (ex PCTO), percorsi in azienda e presenze. Convenzioni, documenti firmati e valutazioni restano sul sito.', 'ordine' => 165,
+return ['modulo' => 'fsl', 'nome' => 'Formazione scuola-lavoro', 'descrizione' => 'Ore di formazione scuola-lavoro (ex PCTO), percorsi in azienda e presenze. Convenzioni, documenti firmati e valutazioni restano sul sito.', 'ordine' => 165,
     'schemi' => [
         'SituazioneFsl' => ['ore' => 'num Ore valide svolte', 'ore_richieste' => 'int? Vuoto se il monte ore non è definito', 'percentuale' => 'int?', 'stato' => 'str(completo,in_linea,indietro,da_definire)', 'ore_mancanti' => 'num'],
         'ClasseFsl' => ['classe' => '@Classe', 'studenti' => 'int', 'completi' => 'int', 'indietro' => 'int', 'media' => 'int? Percentuale media del monte ore'],

@@ -210,6 +210,9 @@ class SitoController extends Controller
 
     public function albo(Request $request)
     {
+        if ($url = $this->sito->indirizzoEsterno('albo')) {
+            return redirect()->away($url);
+        }
         $voce = in_array($request->query('tipologia'), config('sito.albo'), true) ? $request->query('tipologia') : null;
 
         return view('sito.albo', $this->pagina($request, 'albo', array_filter([$voce]), ['voce' => $voce]));
@@ -217,6 +220,9 @@ class SitoController extends Controller
 
     public function trasparenza(Request $request, ?string $voce = null)
     {
+        if ($url = $this->sito->indirizzoEsterno('trasparenza')) {
+            return redirect()->away($url);
+        }
         $nome = $sezione = null;
         foreach ($voce ? config('sito.trasparenza') : [] as $s => [$voci]) {
             foreach ([$s, ...$voci] as $v) {

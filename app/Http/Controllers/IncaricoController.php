@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\DecretiIncarico;
 use App\Services\EsportaTabella;
 use App\Services\ScuolaLavoro;
+use App\Support\ModuliRegistro;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -51,7 +52,7 @@ class IncaricoController extends Controller
     /** Tipi che l'utente può assegnare. */
     private function tipi(User $u): array
     {
-        return $u->dirigenza() ? Incarico::nomi() : array_diff_key(Incarico::nomi(), array_flip(Incarico::DELLA_DIRIGENZA));
+        return array_diff_key(Incarico::nomi(), array_flip([...ModuliRegistro::incarichiSpenti(), ...($u->dirigenza() ? [] : Incarico::DELLA_DIRIGENZA)]));
     }
 
     /** Persone che possono ricevere l'incarico. */

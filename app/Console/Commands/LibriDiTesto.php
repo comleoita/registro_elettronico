@@ -15,6 +15,9 @@ class LibriDiTesto extends Command
 
     public function handle(Servizio $libri, Copertine $copertine): int
     {
+        if (! modulo('libri')) {
+            return self::SUCCESS;
+        }
         if ($r = $this->option('regione')) {
             if (! isset(config('libri.regioni')[$r])) {
                 $this->error('Regione non riconosciuta. Codici: '.implode(', ', array_keys(config('libri.regioni'))));

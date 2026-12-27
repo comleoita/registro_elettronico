@@ -6,7 +6,7 @@ use App\Http\Controllers\ScuolaLavoroController;
 use Illuminate\Support\Facades\Route;
 
 // Formazione scuola-lavoro (ex PCTO). Referenti, coordinatori, tutor e famiglie si riconoscono dentro i controller.
-Route::middleware(['auth', 'utente'])->prefix('scuola-lavoro')->name('scuola-lavoro.')->group(function () {
+Route::middleware(['auth', 'utente', 'modulo:fsl'])->prefix('scuola-lavoro')->name('scuola-lavoro.')->group(function () {
     Route::controller(ScuolaLavoroController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('esporta/{formato}', 'esporta')->name('esporta');

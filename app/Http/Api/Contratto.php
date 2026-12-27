@@ -38,7 +38,7 @@ class Contratto
             foreach ($g['rotte'] as $chiave => $r) {
                 [$metodo, $percorso] = explode(' ', $chiave, 2);
                 $tutte[] = $r + ['gruppo' => $nome, 'metodo' => $metodo, 'percorso' => $percorso, 'permesso' => $r[0], 'azione' => $r[1], 'titolo' => $r[2], 'nome' => 'api.'.$nome.'.'.($r['chiave'] ?? $r[1][1]),
-                    'query' => [], 'corpo' => [], 'risposta' => $metodo === 'GET' ? null : '@Esito', 'pagine' => false, 'scarica' => null, 'testi' => [], 'note' => ''];
+                    'query' => [], 'corpo' => [], 'risposta' => $metodo === 'GET' ? null : '@Esito', 'pagine' => false, 'scarica' => null, 'testi' => [], 'note' => '', 'modulo' => $g['modulo'] ?? null];
             }
         }
 

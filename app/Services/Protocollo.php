@@ -179,7 +179,7 @@ class Protocollo
     {
         try {
             $modo ??= Regola::per($tipo)->modo;
-            if ($modo === 'no') {
+            if ($modo === 'no' || ! modulo('protocollo')) {
                 return null;
             }
             $a = $this->proponi($tipo, $origine, $fase);
@@ -204,6 +204,9 @@ class Protocollo
     /** Numero assegnato al momento, anche se il documento era in coda: serve a chi lo sta scaricando. */
     public function subito(string $tipo, Model $origine, string $fase = ''): ?Registrazione
     {
+        if (! modulo('protocollo')) {
+            return null;
+        }
         try {
             $a = $this->proponi($tipo, $origine, $fase);
 

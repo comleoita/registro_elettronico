@@ -232,7 +232,7 @@ trait HaPermessi
     /** Formazione scuola-lavoro di tutte le classi: dirigenza e referenti di istituto. */
     public function gestisceFsl(): bool
     {
-        return $this->dirigenza() || $this->referenteFsl();
+        return modulo('fsl') && ($this->dirigenza() || $this->referenteFsl());
     }
 
     /** Classi dell'anno in corso di cui è referente per la formazione scuola-lavoro. */
@@ -244,7 +244,7 @@ trait HaPermessi
     /** Ore di formazione scuola-lavoro di una classe: coordinatore e referenti di quella classe, referenti di istituto e dirigenza. */
     public function gestisceFslClasse(Classe $classe): bool
     {
-        return $this->gestisceFsl() || ($classe->anno_scolastico_id === anno_corrente()?->id && ($this->coordina($classe) || $this->classiReferenteFsl()->contains($classe->id)));
+        return $this->gestisceFsl() || (modulo('fsl') && $classe->anno_scolastico_id === anno_corrente()?->id && ($this->coordina($classe) || $this->classiReferenteFsl()->contains($classe->id)));
     }
 
     public function gestisceFslAlunno(Alunno $alunno): bool
@@ -256,7 +256,7 @@ trait HaPermessi
     public function classiFsl(): Collection
     {
         return once(function () {
-            if (! $this->gestisceFsl() && ! $this->insegnante()) {
+            if (! modulo('fsl') || (! $this->gestisceFsl() && ! $this->insegnante())) {
                 return collect();
             }
 
@@ -267,31 +267,31 @@ trait HaPermessi
     /** Strutture e convenzioni: anche la segreteria, che conserva gli originali. */
     public function gestisceConvenzioni(): bool
     {
-        return $this->gestisceFsl() || $this->segreteria();
+        return modulo('fsl') && ($this->gestisceFsl() || $this->segreteria());
     }
 
     /** Ore di uno studente in sola lettura: segreteria, studente e genitori. */
     public function vedeFsl(Alunno $alunno): bool
     {
-        return $this->gestione() || $this->gestisceFslAlunno($alunno) || ($this->famiglia() && $this->alunniSeguiti()->contains('id', $alunno->id));
+        return modulo('fsl') && ($this->gestione() || $this->gestisceFslAlunno($alunno) || ($this->famiglia() && $this->alunniSeguiti()->contains('id', $alunno->id)));
     }
 
     /** Permesso "Web": cura tutto il sito della scuola. Dirigente e vicedirigenti lo hanno di diritto. */
     public function gestisceSito(): bool
     {
-        return $this->dirigenza() || once(fn () => $this->personale() && Incarico::attivi()->where('tipo', 'web')->where('user_id', $this->id)->exists());
+        return modulo('sito') && ($this->dirigenza() || once(fn () => $this->personale() && Incarico::attivi()->where('tipo', 'web')->where('user_id', $this->id)->exists()));
     }
 
     /** Permesso "Protocollo": registra i documenti e cura l'archivio. Dirigenza e segreteria lo hanno di diritto. */
     public function gestisceProtocollo(): bool
     {
-        return $this->gestione() || once(fn () => $this->personale() && Incarico::attivi()->where('tipo', 'protocollo')->where('user_id', $this->id)->exists());
+        return modulo('protocollo') && ($this->gestione() || once(fn () => $this->personale() && Incarico::attivi()->where('tipo', 'protocollo')->where('user_id', $this->id)->exists()));
     }
 
     /** Pagine del sito affidate a chi non ha il permesso "Web". */
     public function pagineAssegnate(): Collection
     {
-        return once(fn () => $this->personale() ? DB::table('sito_assegnazioni')->where('user_id', $this->id)->pluck('contenuto_id') : collect());
+        return once(fn () => modulo('sito') && $this->personale() ? DB::table('sito_assegnazioni')->where('user_id', $this->id)->pluck('contenuto_id') : collect());
     }
 
     /**
@@ -303,7 +303,7 @@ trait HaPermessi
         return once(function () {
             $studente = $this->ruolo === Ruolo::Studente && ($i = $this->alunno?->iscrizioneCorrente) && ($i->al === null || $i->al >= today());
 
-            return $this->attivo && ($this->personale() || $studente) ? DB::table('minisito_persone')->join('minisiti', 'minisiti.id', 'minisito_id')->whereNull('deleted_at')->where('user_id', $this->id)->pluck('ruolo', 'minisito_id') : collect();
+            return modulo('sito') && $this->attivo && ($this->personale() || $studente) ? DB::table('minisito_persone')->join('minisiti', 'minisiti.id', 'minisito_id')->whereNull('deleted_at')->where('user_id', $this->id)->pluck('ruolo', 'minisito_id') : collect();
         });
     }
 

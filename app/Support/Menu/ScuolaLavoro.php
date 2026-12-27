@@ -11,6 +11,9 @@ class ScuolaLavoro implements VociModulo
 {
     public static function voci(User $u): array
     {
+        if (! modulo('fsl')) {
+            return [];
+        }
         $nome = 'Scuola-lavoro (ex PCTO)';
         if ($u->famiglia()) {
             $servizio = app(Servizio::class);

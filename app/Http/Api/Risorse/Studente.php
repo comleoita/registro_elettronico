@@ -76,7 +76,7 @@ class Studente extends Risorsa
             'della_classe' => self::tutte($d['didattici'], fn ($x) => ['id' => $x->id, 'titolo' => $x->titolo, 'url' => $x->testo ? self::url('file.documento', $x) : null, 'allegati' => self::allegati($x->allegati)]),
             'altri' => self::tutte($d['documenti'], fn ($x) => ['id' => $x->id, 'titolo' => $x->titolo, 'allegati' => self::allegati($x->allegati)]),
             'recuperi' => self::tutte($d['prove'], fn ($p) => ['data' => self::giorno($p->data), 'inizio' => self::ora($p->inizio), 'fine' => self::ora($p->fine), 'materia' => self::materia($p->materia), 'tipo' => $p->tipo, 'tipo_testo' => etichetta('tipi_prova', $p->tipo), 'aula' => $p->aula?->nome]),
-            'formazione' => self::tutte($a->formazioneLavoro, fn ($f) => ['titolo' => $f->titolo, 'ente' => $f->ente, 'dal' => self::giorno($f->dal), 'al' => self::giorno($f->al), 'ore' => $f->ore + 0]),
+            'formazione' => self::tutte(modulo('fsl') ? $a->formazioneLavoro : [], fn ($f) => ['titolo' => $f->titolo, 'ente' => $f->ente, 'dal' => self::giorno($f->dal), 'al' => self::giorno($f->al), 'ore' => $f->ore + 0]),
         ];
     }
 

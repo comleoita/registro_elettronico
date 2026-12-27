@@ -43,7 +43,7 @@ Route::middleware('utente')->controller(S\SitoController::class)->group(function
 });
 
 // Gestione: permesso Web, oppure cura di singole pagine (lo controlla ogni metodo).
-Route::middleware(['auth', 'utente', 'can:personale'])->prefix('gestione-sito')->name('gestione-sito.')->group(function () {
+Route::middleware(['auth', 'utente', 'modulo:sito', 'can:personale'])->prefix('gestione-sito')->name('gestione-sito.')->group(function () {
     Route::controller(S\ContenutoController::class)->group(function () {
         Route::get('contenuti', 'index')->name('contenuti');
         Route::get('contenuti/nuovo/{tipo}', 'nuovo')->name('contenuti.nuovo');
@@ -102,6 +102,6 @@ Route::middleware(['auth', 'utente', 'can:personale'])->prefix('gestione-sito')-
             Route::post('permessi', 'daiPermesso')->name('permessi.dai');
             Route::delete('permessi/{incarico}', 'togliPermesso')->name('permessi.togli');
         });
-        Route::put('attivo', 'attiva')->middleware('can:dirigente')->name('attiva');
+        Route::put('attivo', 'attiva')->middleware('can:dirigenza')->name('attiva');
     });
 });

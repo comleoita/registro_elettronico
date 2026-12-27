@@ -26,7 +26,7 @@ class PostaProtocollata
     /** @return array<string, string> caselle da cui si può spedire */
     public function caselle(): array
     {
-        return array_filter(Posta::CASELLE, $this->posta->attiva(...), ARRAY_FILTER_USE_KEY);
+        return modulo('protocollo') ? array_filter(Posta::CASELLE, $this->posta->attiva(...), ARRAY_FILTER_USE_KEY) : [];
     }
 
     /**

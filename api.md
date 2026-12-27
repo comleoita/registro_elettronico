@@ -159,6 +159,7 @@ L'app decide che cosa fare da `codice`; `messaggio` è già scritto per la perso
 | 403 | `non_consentito` | La persona non ha il permesso |
 | 403 | `accesso_da_completare` | Aprire nel browser la pagina in `indirizzo`: c'è una password da cambiare o il codice temporaneo da attivare |
 | 404 | `non_trovato` | L'elemento non esiste |
+| 404 | `modulo_spento` | La scuola non usa quella parte: nascondere la voce. L'elenco di quelle accese è in `GET istituto`, campo `moduli` |
 | 405 | `metodo_non_ammesso` | Metodo sbagliato |
 | 422 | `dati_non_validi` | Correggere i campi indicati in `campi` |
 | 422 | `operazione_non_possibile` | Mostrare il messaggio: per esempio i termini sono passati |

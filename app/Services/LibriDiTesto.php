@@ -187,7 +187,7 @@ class LibriDiTesto
     /** Elenchi di cui parla la riunione: quelli della classe per il suo consiglio, tutti per il collegio, solo gli sforamenti per il consiglio di istituto. */
     public function elenchi(Riunione $r): Collection
     {
-        if (! $r->punti->contains(self::riguarda(...))) {
+        if (! modulo('libri') || ! $r->punti->contains(self::riguarda(...))) {
             return collect();
         }
         $q = ElencoLibri::with(['adozioni.libro', 'indirizzoStudio'])->ordinati();

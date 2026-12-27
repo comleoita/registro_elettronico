@@ -26,7 +26,7 @@ class Sito
 {
     public function attivo(): bool
     {
-        return impostazione('sito_attivo', '0') === '1';
+        return modulo('sito') && impostazione('sito_attivo', '0') === '1';
     }
 
     /** Le pagine del sito esistono solo se è attivo; chi lo cura le vede in anteprima anche prima. */
@@ -56,12 +56,26 @@ class Sito
 
     public function mostra(string $parte): bool
     {
-        return impostazione($parte === 'orario' ? 'orario_pubblico' : "sito_mostra_$parte", '1') === '1';
+        return ($parte !== 'libri' || modulo('libri')) && impostazione($parte === 'orario' ? 'orario_pubblico' : "sito_mostra_$parte", '1') === '1';
     }
 
     public function imposta(string $parte, bool $si): void
     {
         Impostazione::scrivi($parte === 'orario' ? 'orario_pubblico' : "sito_mostra_$parte", $si ? '1' : '0');
+    }
+
+    /** Pagine che dipendono dal protocollo: senza, il pulsante porta all'indirizzo scritto dalla scuola. */
+    public const ATTI = ['albo' => 'Albo online', 'trasparenza' => 'Amministrazione trasparente'];
+
+    public function indirizzoEsterno(string $dove): ?string
+    {
+        return modulo('protocollo') ? null : (impostazione("sito_esterno_$dove") ?: null);
+    }
+
+    /** @return list<string> nomi dei pulsanti a cui serve ancora un indirizzo */
+    public function indirizziMancanti(): array
+    {
+        return modulo('protocollo') || ! modulo('sito') ? [] : array_values(array_filter(self::ATTI, fn ($n, $dove) => ! $this->indirizzoEsterno($dove), ARRAY_FILTER_USE_BOTH));
     }
 
     /** @return array{tipo: ?string, nome: string, citta: ?string, motto: ?string} */
@@ -149,7 +163,10 @@ class Sito
             $serve(! $p?->inLinea(), $t, $p ? route('gestione-sito.contenuti.modifica', $p) : route('gestione-sito.contenuti.nuovo', 'pagina'));
         }
         $serve(! impostazione('istituto_pec') || ! impostazione('istituto_telefono') || ! impostazione('istituto_indirizzo'), 'Completa indirizzo, telefono e PEC della scuola.', route('impostazioni.istituto'));
-        $serve(! Pubblicazione::where('dove', 'trasparenza')->inCorso()->exists(), 'Pubblica i documenti di Amministrazione trasparente, dal protocollo.', auth()->user()?->gestisceProtocollo() ? route('protocollo.registro') : route('sito.trasparenza'));
+        foreach ($this->indirizziMancanti() as $nome) {
+            $serve(true, "Il protocollo è spento: scrivi l'indirizzo del pulsante \"$nome\".", route('gestione-sito.registro').'#indirizzi');
+        }
+        $serve(modulo('protocollo') && ! Pubblicazione::where('dove', 'trasparenza')->inCorso()->exists(), 'Pubblica i documenti di Amministrazione trasparente, dal protocollo.', auth()->user()?->gestisceProtocollo() ? route('protocollo.registro') : route('sito.trasparenza'));
         foreach (Voce::whereIn('chiave', ['presentazione', 'storia', 'offerta'])->where('visibile', true)->with('contenuto')->get() as $v) {
             $serve(! $v->contenuto?->inLinea(), "Scrivi e pubblica la pagina \"{$v->nome}\".", $v->contenuto ? route('gestione-sito.contenuti.modifica', $v->contenuto) : route('gestione-sito.menu'));
         }

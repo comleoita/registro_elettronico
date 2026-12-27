@@ -5,14 +5,14 @@ use App\Http\Controllers\Sito\SitoController;
 use Illuminate\Support\Facades\Route;
 
 // Pagina del sito: solo elenchi deliberati.
-Route::middleware(['utente', 'sito'])->controller(SitoController::class)->group(function () {
+Route::middleware(['utente', 'sito', 'modulo:libri'])->controller(SitoController::class)->group(function () {
     Route::get('didattica/libri-di-testo', 'libri')->name('sito.libri');
     Route::get('didattica/libri-di-testo/{elenco}/pdf', 'pdfLibri')->whereNumber('elenco')->middleware('throttle:30,1')->name('sito.libri.pdf');
 });
 // Decide il controller: serve al sito, alle famiglie e al personale.
 Route::get('copertine/{libro}', [LibroController::class, 'copertina'])->middleware('utente')->whereNumber('libro')->name('libri.copertina');
 
-Route::middleware(['auth', 'utente'])->controller(LibroController::class)->prefix('libri')->name('libri.')->group(function () {
+Route::middleware(['auth', 'utente', 'modulo:libri'])->controller(LibroController::class)->prefix('libri')->name('libri.')->group(function () {
     Route::get('della-classe', 'famiglia')->name('famiglia');
     Route::get('elenchi/{elenco}/pdf', 'pdf')->whereNumber('elenco')->name('pdf');
 

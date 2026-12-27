@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Sito;
 
 use App\Http\Controllers\Controller;
+use App\Models\Impostazione;
 use App\Models\Incarico;
+use App\Models\Protocollo\Pubblicazione;
 use App\Models\Sito\Area;
 use App\Models\Sito\Argomento;
 use App\Models\Sito\AvvisoSito;
@@ -345,12 +347,23 @@ class GestioneController extends Controller
 
     public function registro()
     {
-        return view('sito.gestione.registro', ['parti' => collect(Sito::DAL_REGISTRO)->map(fn ($p, $k) => [...$p, $this->sito->mostra($k)]), 'circolari' => $this->sito->circolari()->count(), 'attivita' => $this->sito->attivita()->count()]);
+        return view('sito.gestione.registro', ['parti' => collect(Sito::DAL_REGISTRO)->map(fn ($p, $k) => [...$p, $this->sito->mostra($k)]), 'circolari' => $this->sito->circolari()->count(), 'attivita' => $this->sito->attivita()->count(),
+            'indirizzi' => modulo('protocollo') ? [] : collect(Sito::ATTI)->map(fn ($n, $k) => [$n, impostazione("sito_esterno_$k"), Pubblicazione::inCorso()->where('dove', $k)->count()])->all()]);
     }
 
     public function salvaRegistro(Request $request)
     {
-        foreach (array_keys(Sito::DAL_REGISTRO) as $k) {
+        if (! modulo('protocollo')) {
+            $d = $request->validate(['esterni.*' => ['nullable', 'string', 'max:500', 'url:http,https']], ['esterni.*' => 'L\'indirizzo deve essere completo e iniziare con https://.']);
+            foreach (Sito::ATTI as $k => $nome) {
+                $url = $d['esterni'][$k] ?? null;
+                if ($url && str_starts_with(preg_replace('#^https?://#i', '', $url).'/', preg_replace('#^https?://#i', '', route("sito.$k")).'/')) {
+                    throw ValidationException::withMessages(["esterni.$k" => "Questo è l'indirizzo della pagina del registro: per \"$nome\" serve quello del nuovo servizio."]);
+                }
+                Impostazione::scrivi("sito_esterno_$k", $url);
+            }
+        }
+        foreach (array_diff(array_keys(Sito::DAL_REGISTRO), modulo('libri') ? [] : ['libri']) as $k) {
             $this->sito->imposta($k, $request->boolean("parti.$k"));
         }
 

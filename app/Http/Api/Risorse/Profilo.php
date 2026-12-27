@@ -6,6 +6,7 @@ use App\Models\Alunno;
 use App\Models\AnnoScolastico;
 use App\Models\Api\Dispositivo;
 use App\Models\User;
+use App\Support\ModuliRegistro;
 
 class Profilo extends Risorsa
 {
@@ -35,6 +36,7 @@ class Profilo extends Risorsa
             'ore' => self::tutte($ore, fn ($o) => ['numero' => $o->numero, 'inizio' => self::ora($o->inizio), 'fine' => self::ora($o->fine)]),
             'giorni' => self::voci(config('registro.giorni')),
             'chiusure' => self::tutte($chiusure, fn ($c) => ['dal' => self::giorno($c->dal), 'al' => self::giorno($c->al), 'descrizione' => (string) $c->descrizione]),
+            'moduli' => ModuliRegistro::accesi(),
         ];
     }
 

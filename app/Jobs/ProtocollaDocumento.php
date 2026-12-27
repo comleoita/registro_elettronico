@@ -22,7 +22,7 @@ class ProtocollaDocumento implements ShouldQueue
     public function handle(Protocollo $protocollo): void
     {
         if (($a = Attesa::find($this->attesa)) && $a->stato === 'in_coda') {
-            $protocollo->tenta($a);
+            modulo('protocollo') ? $protocollo->tenta($a) : $a->update(['stato' => 'attesa']);
         }
     }
 }

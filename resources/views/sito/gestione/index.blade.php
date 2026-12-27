@@ -4,7 +4,7 @@
     <div @class(['alert', $attivo ? 'alert-success' : 'alert-warning'])>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <span>@if ($attivo)<strong>Il sito è in linea.</strong> Chi apre {{ url('/') }} senza accesso vede il sito.@else<strong>Il sito è spento.</strong> Puoi prepararlo con calma: per ora lo vede solo chi lo cura.@endif</span>
-            @can('dirigente')<x-azione :url="route('gestione-sito.attiva')" metodo="put" :dati="['attivo' => $attivo ? 0 : 1]" :conferma="$attivo ? 'Spegnere il sito? I visitatori troveranno solo la pagina di accesso.' : 'Mettere in linea il sito? Lo vedrà chiunque.'" :classe="$attivo ? 'btn btn-outline-primary btn-sm' : 'btn btn-primary btn-sm'">{{ $attivo ? 'Spegni' : 'Metti in linea' }}</x-azione>@else @if (! $attivo)<span class="small">Lo mette in linea il dirigente scolastico.</span>@endif @endcan
+            @can('dirigenza')<x-azione :url="route('gestione-sito.attiva')" metodo="put" :dati="['attivo' => $attivo ? 0 : 1]" :conferma="$attivo ? 'Spegnere il sito? I visitatori troveranno solo la pagina di accesso.' : 'Mettere in linea il sito? Lo vedrà chiunque.'" :classe="$attivo ? 'btn btn-outline-primary btn-sm' : 'btn btn-primary btn-sm'">{{ $attivo ? 'Spegni' : 'Metti in linea' }}</x-azione>@else @if (! $attivo)<span class="small">Lo mette in linea la dirigenza.</span>@endif @endcan
         </div>
     </div>
     <ul class="scorciatoie">

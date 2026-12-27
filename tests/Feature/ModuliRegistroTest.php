@@ -1,0 +1,167 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Alunno;
+use App\Models\Attivita;
+use App\Models\Circolare;
+use App\Models\Elezioni\Elezione;
+use App\Models\Impostazione;
+use App\Models\Protocollo\Registrazione;
+use App\Models\Sito\Minisito;
+use App\Services\CaselleInArrivo;
+use App\Services\Protocollo;
+use App\Services\Sito;
+use App\Support\ModuliRegistro;
+use Tests\TestCase;
+
+class ModuliRegistroTest extends TestCase
+{
+    private function spegni(string $m): void
+    {
+        Impostazione::scrivi("modulo_$m", '0');
+    }
+
+    public function test_solo_la_dirigenza_accende_e_spegne(): void
+    {
+        foreach (['segreteria', 'docente.italiano', 'studente1', 'genitore1'] as $u) {
+            $this->come($u);
+            $this->get('/impostazioni/moduli')->assertForbidden();
+            $this->put('/impostazioni/moduli/libri', ['acceso' => 0])->assertForbidden();
+        }
+        $this->assertTrue(ModuliRegistro::acceso('libri'));
+        foreach (['vicedirigente', 'dirigente'] as $u) {
+            $this->come($u);
+            $this->get('/impostazioni/moduli')->assertOk()->assertSee('Protocollo e gestione documentale')->assertSee('D.P.R. 445/2000');
+            $this->put('/impostazioni/moduli/libri', ['acceso' => 0])->assertSessionHasNoErrors();
+            $this->assertFalse(ModuliRegistro::acceso('libri'));
+            $this->put('/impostazioni/moduli/libri', ['acceso' => 1]);
+            $this->assertTrue(ModuliRegistro::acceso('libri'));
+        }
+        $this->put('/impostazioni/moduli/voti', ['acceso' => 0])->assertNotFound();
+        $this->assertDatabaseHas('log_attivita', ['azione' => 'sicurezza']);
+    }
+
+    public function test_ogni_modulo_spento_chiude_le_sue_pagine_e_non_rompe_le_altre(): void
+    {
+        $pagine = ['protocollo' => 'protocollo', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'sito' => 'gestione-sito', 'elezioni' => 'elezioni'];
+        $altre = ['', 'impostazioni/moduli', 'studenti/1', 'docenti/1', 'incarichi', 'incarichi/nuovo', 'attivita', 'attivita/nuova', 'circolari', 'circolari/nuova', 'certificati', 'calendario-riunioni', 'profilo', 'impostazioni/posta', 'orari', 'archivio', 'moduli/richieste'];
+        foreach ($pagine as $m => $url) {
+            $this->come('dirigente');
+            $this->get("/$url")->assertOk();
+            $this->spegni($m);
+            $this->get("/$url")->assertNotFound()->assertSee('Moduli del registro');
+            $home = $this->get('/')->getContent();
+            $this->assertStringNotContainsString('href="'.url($url).'"', $home, $m);
+            foreach ($altre as $a) {
+                $this->assertSame(200, $this->get("/$a")->status(), "/$a con $m spento");
+            }
+            foreach (['segreteria', 'docente.italiano', 'studente1', 'genitore1'] as $u) {
+                $this->come($u);
+                $this->assertSame(200, $this->get('/')->status(), "home di $u con $m spento");
+                $this->get("/$url")->assertNotFound();
+            }
+            Impostazione::scrivi("modulo_$m", '1');
+        }
+        // Tutti spenti insieme.
+        array_map($this->spegni(...), array_keys($pagine));
+        $this->come('dirigente');
+        foreach ($altre as $a) {
+            $this->assertSame(200, $this->get("/$a")->status(), "/$a con tutto spento");
+        }
+        $this->come('genitore1');
+        $this->get('/')->assertOk();
+        foreach (['elezioni', 'libri', 'fsl', 'protocollo'] as $c) {
+            $this->artisan('registro:'.['elezioni' => 'elezioni', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'protocollo' => 'protocollo'][$c])->assertSuccessful();
+        }
+    }
+
+    public function test_senza_protocollo_i_documenti_non_prendono_il_numero_e_quelli_gia_fatti_restano(): void
+    {
+        $c = Circolare::whereNotNull('pubblicata_il')->where('tipo', 'circolare')->firstOrFail();
+        $prima = app(Protocollo::class)->subito('circolare', $c);
+        $this->assertNotNull($prima);
+        $n = Registrazione::count();
+        $this->spegni('protocollo');
+        $altra = Circolare::whereNotNull('pubblicata_il')->whereKeyNot($c->id)->firstOrFail();
+        $this->assertNull(app(Protocollo::class)->evento('comunicazione', $altra));
+        $this->assertNull(app(Protocollo::class)->subito('comunicazione', $altra));
+        $this->assertSame($n, Registrazione::count());
+        $this->assertSame(0, app(CaselleInArrivo::class)->leggi());
+        // Il PDF della circolare già protocollata si scarica ancora, e la verifica della copia stampata resta aperta.
+        $this->come('dirigente');
+        $this->get("/circolari/{$c->id}")->assertOk()->assertSee($prima->estremi)->assertDontSee(route('protocollo.show', $prima));
+        $this->get("/circolari/{$c->id}/pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->get('/verifica')->assertOk();
+    }
+
+    public function test_senza_protocollo_il_sito_chiede_gli_indirizzi_e_ci_porta(): void
+    {
+        app(Sito::class)->attiva(true);
+        $this->come('vicedirigente');
+        $this->get('/gestione-sito/registro')->assertOk()->assertDontSee('Indirizzi di albo e trasparenza');
+        $this->put('/impostazioni/moduli/protocollo', ['acceso' => 0])->assertRedirect(route('gestione-sito.registro').'#indirizzi');
+        $this->get('/gestione-sito/registro')->assertSee('Indirizzi di albo e trasparenza');
+        $this->get('/impostazioni/moduli')->assertSee('Scrivili ora');
+        // Finché manca l'indirizzo la pagina del sito resta.
+        $this->get(route('sito.albo'))->assertOk();
+        $parti = array_fill_keys(array_keys(Sito::DAL_REGISTRO), 1);
+        foreach (['javascript:alert(1)', 'albo', route('sito.albo')] as $errato) {
+            $this->put('/gestione-sito/registro', ['parti' => $parti, 'esterni' => ['albo' => $errato]])->assertSessionHasErrors('esterni.albo');
+        }
+        $this->put('/gestione-sito/registro', ['parti' => $parti, 'esterni' => ['albo' => 'https://albo.example.org/scuola', 'trasparenza' => 'https://trasparenza.example.org']])->assertSessionHasNoErrors();
+        auth()->logout();
+        $this->get(route('sito.albo'))->assertRedirect('https://albo.example.org/scuola');
+        $this->get(route('sito.trasparenza'))->assertRedirect('https://trasparenza.example.org');
+        $this->assertSame([], app(Sito::class)->indirizziMancanti());
+        // Riacceso il protocollo tornano le pagine del registro.
+        Impostazione::scrivi('modulo_protocollo', '1');
+        $this->get(route('sito.albo'))->assertOk();
+    }
+
+    public function test_sito_spento_toglie_pagine_e_minisiti_e_riacceso_torna_in_linea(): void
+    {
+        app(Sito::class)->attiva(true);
+        $m = Minisito::where('stato', 'pubblicato')->first();
+        $this->get('/')->assertOk();
+        $this->spegni('sito');
+        $this->get('/')->assertRedirect(route('login'));
+        $this->get(route('sito.trasparenza'))->assertNotFound();
+        if ($m) {
+            $this->get("/minisiti/{$m->slug}")->assertNotFound();
+        }
+        $this->get('/orari')->assertStatus(200);
+        Impostazione::scrivi('modulo_sito', '1');
+        $this->get('/')->assertOk();
+        $this->come('vicedirigente');
+        $this->put('/gestione-sito/attivo', ['attivo' => 0])->assertRedirect();
+        $this->assertFalse(app(Sito::class)->attivo());
+    }
+
+    public function test_un_elezione_in_corso_non_si_spegne(): void
+    {
+        $e = Elezione::firstOrFail();
+        $e->forceFill(['stato' => 'indetta'])->saveQuietly();
+        $this->come('dirigente');
+        $this->put('/impostazioni/moduli/elezioni', ['acceso' => 0])->assertSessionHasErrors('acceso');
+        $this->assertTrue(ModuliRegistro::acceso('elezioni'));
+        Elezione::query()->update(['stato' => 'proclamata']);
+        $this->put('/impostazioni/moduli/elezioni', ['acceso' => 0])->assertSessionHasNoErrors();
+        $this->assertFalse(ModuliRegistro::acceso('elezioni'));
+        auth()->logout();
+        $this->get('/elezioni/seggio')->assertNotFound();
+    }
+
+    public function test_senza_pcto_le_ore_delle_attivita_non_si_perdono_e_gli_incarichi_spariscono(): void
+    {
+        $a = Attivita::whereNotNull('referente_id')->firstOrFail();
+        $a->update(['fsl_modo' => 'presenza']);
+        $this->spegni('fsl');
+        $this->come('dirigente');
+        $this->get("/attivita/{$a->id}/modifica")->assertOk()->assertDontSee('fsl_modo');
+        $this->put("/attivita/{$a->id}", ['titolo' => 'Titolo nuovo', 'referente_id' => $a->referente_id, 'dal' => $a->dal->format('Y-m-d'), 'al' => $a->al->format('Y-m-d'), 'soglia' => 75])->assertSessionHasNoErrors();
+        $this->assertSame(['Titolo nuovo', 'presenza'], [$a->fresh()->titolo, $a->fresh()->fsl_modo]);
+        $this->get('/incarichi/nuovo')->assertDontSee('Referente FSL')->assertSee('Web: cura il sito');
+        $this->assertFalse(auth()->user()->vedeFsl(Alunno::first()));
+    }
+}

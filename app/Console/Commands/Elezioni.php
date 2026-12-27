@@ -13,6 +13,9 @@ class Elezioni extends Command
 
     public function handle(Servizio $elezioni): int
     {
+        if (! modulo('elezioni')) {
+            return self::SUCCESS;
+        }
         $this->line('Votazioni aperte: '.$elezioni->apriPronte().'.');
 
         return self::SUCCESS;

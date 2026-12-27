@@ -47,6 +47,10 @@ class CaselleInArrivo
     /** Legge tutte le caselle accese: il problema di una non ferma l'altra. */
     public function leggi(): int
     {
+        if (! modulo('protocollo')) {
+            return 0;
+        }
+
         return collect(array_keys(Posta::CASELLE))->filter($this->attiva(...))->sum($this->leggiCasella(...));
     }
 

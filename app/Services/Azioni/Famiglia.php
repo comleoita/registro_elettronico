@@ -56,7 +56,7 @@ class Famiglia extends Azione
             'documenti' => [
                 'scrutini' => Scrutinio::with('periodo')->where('classe_id', $classe->id)->whereNotNull('pubblicato_il')->get(),
                 'prove' => Prova::with(['materia', 'aula'])->whereRelation('studenti', 'alunno_id', $alunno->id)->whereHas('sessione', fn ($q) => $q->whereNotNull('pubblicata_il')->where('anno_scolastico_id', anno_corrente()?->id))->orderBy('data')->orderBy('inizio')->get(),
-                'documenti' => $alunno->documenti()->with('allegati')->where('visibile_famiglia', true)->get(), 'formazione' => app(ScuolaLavoro::class)->alunno($alunno),
+                'documenti' => $alunno->documenti()->with('allegati')->where('visibile_famiglia', true)->get(), 'formazione' => modulo('fsl') ? app(ScuolaLavoro::class)->alunno($alunno) : null,
                 'didattici' => DocumentoDidattico::perFamiglia($alunno, $classe),
                 'certificati' => Certificato::where('alunno_id', $alunno->id)->where('visibile', true)->whereNull('annullato_il')->latest('id')->get(),
                 'archiviati' => RegistroArchiviato::visibiliA($request->user())->with('annoScolastico')->where('alunno_id', $alunno->id)->where('anno_scolastico_id', '!=', anno_corrente()->id)->orderByDesc('anno_scolastico_id')->get(),

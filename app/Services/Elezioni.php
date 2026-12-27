@@ -293,6 +293,9 @@ class Elezioni
     /** Votazioni aperte in cui l'utente non ha ancora votato. @return Collection<int, Elettore> */
     public function daVotare(User $u): Collection
     {
+        if (! modulo('elezioni')) {
+            return collect();
+        }
         $this->apriPronte();
 
         return Elettore::di($u)->where('ha_votato', false)->whereHas('collegio.elezione', fn ($q) => $q->where('stato', 'indetta')->whereNotNull('aperta_il')->where('apre', '<=', now())->where('chiude', '>', now()))

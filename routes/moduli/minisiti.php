@@ -4,10 +4,10 @@ use App\Http\Controllers\Minisiti as M;
 use Illuminate\Support\Facades\Route;
 
 // Pagine pubbliche: restano aperte anche se il sito della scuola è spento. I domini propri passano da DominioMinisito.
-Route::get('minisiti/{slug}/{percorso?}', [M\PubblicoController::class, 'mostra'])->where(['slug' => '[a-z0-9-]+', 'percorso' => '.*'])->middleware('utente')->name('minisito');
+Route::get('minisiti/{slug}/{percorso?}', [M\PubblicoController::class, 'mostra'])->where(['slug' => '[a-z0-9-]+', 'percorso' => '.*'])->middleware(['utente', 'modulo:sito'])->name('minisito');
 
 // Gestione: ogni metodo controlla il ruolo nel singolo minisito, che può essere affidato anche a uno studente.
-Route::middleware(['auth', 'utente'])->prefix('gestione-minisiti')->name('gestione-minisiti.')->group(function () {
+Route::middleware(['auth', 'utente', 'modulo:sito'])->prefix('gestione-minisiti')->name('gestione-minisiti.')->group(function () {
     Route::controller(M\GestioneController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('{minisito}/aspetto', 'aspetto')->name('aspetto');

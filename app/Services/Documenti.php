@@ -73,7 +73,7 @@ class Documenti
         if ($d->diClasse()) {
             $valori += ['consiglio' => $this->consiglio($classe), 'contributi' => $this->contributi($d)];
             if ($d->tipo === 'documento_maggio') {
-                $valori['formazione_lavoro'] = app(ScuolaLavoro::class)->perDocumento($classe);
+                $valori['formazione_lavoro'] = modulo('fsl') ? app(ScuolaLavoro::class)->perDocumento($classe) : '[Percorsi di formazione scuola-lavoro: da scrivere]';
             }
         } else {
             $valori += ['argomenti' => $this->argomenti($classe, $d->materia_id, $gruppo?->id), 'ore_svolte' => (string) $this->lezioni($classe, $d->materia_id, $gruppo?->id)->where('tipo', 'ordinaria')->count()];

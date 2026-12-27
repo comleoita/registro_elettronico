@@ -8,6 +8,9 @@ class Libri implements VociModulo
 {
     public static function voci(User $u): array
     {
+        if (! modulo('libri')) {
+            return [];
+        }
         if ($u->famiglia()) {
             return ['Libri di testo' => ['icona' => 'libri', 'descrizione' => 'Elenco dei libri della classe, con prezzi', 'url' => route('libri.famiglia')]];
         }

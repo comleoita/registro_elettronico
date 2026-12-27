@@ -35,6 +35,7 @@ class DecretiIncarico
     /** Prima il numero, poi l'invio: chi lo apre trova già la copia con il timbro. @return string che cosa è successo, per il messaggio */
     public function emetti(Collection $incarichi, bool $invia, bool $protocolla): string
     {
+        $protocolla = $protocolla && modulo('protocollo');
         $senza = 0;
         foreach ($incarichi as $i) {
             // Un decreto protocollato o già consegnato non si riscrive, a meno che i dati siano cambiati.

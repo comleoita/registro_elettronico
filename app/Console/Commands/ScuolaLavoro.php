@@ -14,6 +14,9 @@ class ScuolaLavoro extends Command
 
     public function handle(ConvenzioniFsl $convenzioni): int
     {
+        if (! modulo('fsl')) {
+            return self::SUCCESS;
+        }
         // Le ore si allineano già a ogni modifica: qui si recuperano i cambi di classe e di iscrizione.
         $attivita = Attivita::whereNotNull('fsl_modo')->where('anno_scolastico_id', anno_corrente()?->id)->get();
         $attivita->each->allineaFsl();

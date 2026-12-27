@@ -4,7 +4,7 @@
 <x-layout :titolo="$alunno->nominativo" :percorso="$gestione ? ['Studenti' => route('alunni.index')] : ['Classi' => route('classi.index')]">
     @if ($gestione)
         <x-slot:azioni>
-            <a class="btn btn-outline-primary btn-sm" href="{{ route('protocollo.fascicoli.studente', $alunno) }}">Fascicolo documentale</a>
+            @can('protocollo')<a class="btn btn-outline-primary btn-sm" href="{{ route('protocollo.fascicoli.studente', $alunno) }}">Fascicolo documentale</a>@endcan
             <a class="btn btn-outline-primary btn-sm" href="{{ route('certificati.create', ['alunno' => $alunno->id]) }}">Certificato</a>
             <a class="btn btn-primary btn-sm" href="{{ route('alunni.edit', $alunno) }}">Modifica</a>
             <x-azione :url="route('alunni.destroy', $alunno)" metodo="delete" conferma="Eliminare lo studente?" classe="btn btn-outline-danger btn-sm">Elimina</x-azione>

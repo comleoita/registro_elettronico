@@ -9,7 +9,7 @@ class Protocollo implements VociModulo
 {
     public static function voci(User $u): array
     {
-        if (! $u->personale() || (! $u->gestisceProtocollo() && ! Assegnazione::aperte()->where('user_id', $u->id)->exists())) {
+        if (! modulo('protocollo') || ! $u->personale() || (! $u->gestisceProtocollo() && ! Assegnazione::aperte()->where('user_id', $u->id)->exists())) {
             return [];
         }
 

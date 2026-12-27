@@ -22,6 +22,7 @@ class Errori
         'non_consentito' => [403, 'La persona non ha il permesso per questa operazione.'],
         'accesso_da_completare' => [403, 'Prima bisogna scegliere una nuova password o attivare il codice temporaneo dal sito.'],
         'non_trovato' => [404, 'L\'elemento non esiste.'],
+        'modulo_spento' => [404, 'La scuola non usa questa funzione.'],
         'metodo_non_ammesso' => [405, 'Metodo HTTP non previsto per questo indirizzo.'],
         'dati_non_validi' => [422, 'I dati inviati non sono validi: il dettaglio è in "campi".'],
         'operazione_non_possibile' => [422, 'L\'operazione non si può fare con questi dati o in questo momento.'],

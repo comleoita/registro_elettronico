@@ -2,10 +2,17 @@
 
 use App\Models\AnnoScolastico;
 use App\Models\Impostazione;
+use App\Support\ModuliRegistro;
 
 function impostazione(string $chiave, mixed $default = null): mixed
 {
     return Impostazione::leggi($chiave, $default);
+}
+
+/** Vero se la dirigenza tiene acceso questo modulo del registro: protocollo, libri, fsl, sito o elezioni. */
+function modulo(string $nome): bool
+{
+    return ModuliRegistro::acceso($nome);
 }
 
 function anno_corrente(): ?AnnoScolastico

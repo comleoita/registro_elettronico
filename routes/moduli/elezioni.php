@@ -7,13 +7,13 @@ use Illuminate\Support\Facades\Route;
 // Elezioni degli organi collegiali. Commissione ed elettori si riconoscono dentro i controller.
 
 // A scuola, per chi non ha le credenziali: si entra con il codice della commissione.
-Route::controller(VotoElezioneController::class)->prefix('elezioni/seggio')->name('elezioni.seggio')->group(function () {
+Route::controller(VotoElezioneController::class)->prefix('elezioni/seggio')->name('elezioni.seggio')->middleware('modulo:elezioni')->group(function () {
     Route::get('/', 'seggio');
     Route::post('codice', 'entra')->middleware('throttle:10,1')->name('.codice');
     Route::post('voto', 'votaAlSeggio')->name('.vota');
 });
 
-Route::middleware(['auth', 'utente'])->prefix('elezioni')->name('elezioni.')->group(function () {
+Route::middleware(['auth', 'utente', 'modulo:elezioni'])->prefix('elezioni')->name('elezioni.')->group(function () {
     Route::controller(VotoElezioneController::class)->group(function () {
         Route::get('vota/{elettore}', 'mostra')->name('vota');
         Route::post('vota/{elettore}', 'vota')->name('vota.invia');

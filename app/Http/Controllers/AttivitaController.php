@@ -63,7 +63,8 @@ class AttivitaController extends Controller
             'dal' => 'required|date', 'al' => 'required|date|after_or_equal:dal', 'luogo' => 'nullable|string|max:120', 'ore_previste' => 'nullable|integer|between:1,1000', 'soglia' => 'required|integer|between:0,100',
             'fsl_modo' => ['nullable', Rule::in(array_keys(Attivita::FSL))], 'fsl_ore' => 'exclude_unless:fsl_modo,forfait|required|integer|between:1,500',
         ], ['fsl_ore.required' => 'Scrivi quante ore di scuola-lavoro dà l\'attività.']);
-        $dati += ['fsl_modo' => null, 'fsl_ore' => null];
+        // Con il modulo spento il campo non c'è: la scelta fatta prima non va persa.
+        $dati = modulo('fsl') ? $dati + ['fsl_modo' => null, 'fsl_ore' => null] : array_diff_key($dati, ['fsl_modo' => 1, 'fsl_ore' => 1]);
         $a->fill(array_diff_key($dati, ['docenti' => 1]) + (app(Sito::class)->attivo() ? ['sul_sito' => $request->boolean('sul_sito')] : []))->save();
         $a->docenti()->sync(array_diff($dati['docenti'] ?? [], [$a->referente_id]));
 
