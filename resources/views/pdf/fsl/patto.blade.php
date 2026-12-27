@@ -1,0 +1,4 @@
+<x-pdf :titolo="'Patto formativo '.$p->codice"><style>.testo { font-size: 9.5pt; line-height: 1.35; } .testo h2 { font-size: 13.5pt; margin: 0 0 5pt; } .testo h3 { margin: 8pt 0 3pt; } .testo table th { text-align: left; width: 32%; } .firme { page-break-inside: avoid; } .firme td { padding-top: 16pt; }</style>
+@include('pdf.testata')<div class="testo">{!! $p->patto !!}</div>
+<table class="firme"><tr><td>Il Dirigente scolastico<br>{{ impostazione('istituto_dirigente') }}<br><br>____________________________</td><td>Per la struttura ospitante<br>{{ $p->convenzione->struttura->rappresentante }}<br><br>____________________________</td></tr>
+<tr><td>Lo studente<br>{{ $p->alunno->nominativo }}<br><br>____________________________</td><td>@if (! $p->alunno->maggiorenne()) I genitori o chi ne fa le veci<br><br><br>____________________________ @endif</td></tr></table></x-pdf>

@@ -10,6 +10,7 @@ use App\Models\Cattedra;
 use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\EventoPresenza;
+use App\Models\FormazioneLavoro;
 use App\Models\Lezione;
 use App\Models\Materia;
 use App\Models\Nota;
@@ -37,7 +38,7 @@ class ArchivioRegistri
      */
     public function previsti(AnnoScolastico $anno, ?Classe $classe = null): Collection
     {
-        $classi = $classe ? collect([$classe])->keyBy('id') : $anno->classi()->with('gruppi')->orderBy('ordine')->orderBy('anno')->orderBy('sezione')->get()->keyBy('id');
+        $classi = $classe ? collect([$classe])->keyBy('id') : $anno->classi()->with(['gruppi', 'indirizzoStudio'])->orderBy('ordine')->orderBy('anno')->orderBy('sezione')->get()->keyBy('id');
         $ids = $classi->keys();
         $perClasse = [];
         foreach ($classi as $c) {
@@ -51,6 +52,13 @@ class ArchivioRegistri
         foreach ($coppie->sortBy(fn ($x) => $docenti[$x->docente_id]->nominativo) as $x) {
             if ($materie[$x->materia_id]->tipo !== 'sostegno') {
                 $perClasse[$x->classe_id][] = $this->voce('docente', "docente:{$x->classe_id}:{$x->docente_id}:{$x->materia_id}", "Registro di {$docenti[$x->docente_id]->nominativo}, {$materie[$x->materia_id]->nome}, {$classi[$x->classe_id]->nome}", $x->classe_id, $x->docente_id, null, ['materia' => $x->materia_id]);
+            }
+        }
+        // Solo le classi con ore di formazione scuola-lavoro registrate in quell'anno o prima.
+        $conOre = FormazioneLavoro::where('nel_triennio', true)->join('iscrizioni', 'iscrizioni.alunno_id', '=', 'formazione_lavoro.alunno_id')->whereIn('iscrizioni.classe_id', $ids)->where('formazione_lavoro.dal', '<=', $anno->fine->format('Y-m-d'))->distinct()->pluck('iscrizioni.classe_id');
+        foreach ($conOre as $id) {
+            if (app(ScuolaLavoro::class)->nelTriennio($classi[$id])) {
+                $perClasse[$id][] = $this->voce('fsl', "fsl:$id", "Formazione scuola-lavoro {$classi[$id]->nome}", $id);
             }
         }
         $scrutini = Scrutinio::with('periodo')->whereIn('classe_id', $ids)->where('stato', 'chiuso')->get();
@@ -178,6 +186,7 @@ class ArchivioRegistri
 
         return match ($voce['tipo']) {
             'classe' => Pdf::loadView('pdf.registro-classe', $this->registroClasse($classe))->output(),
+            'fsl' => app(ScuolaLavoro::class)->pdfClasse($classe)->output(),
             'docente' => Pdf::loadView('pdf.registro-docente', $this->registroDocente($classe, $voce['docente_id'], $voce['dati']['materia']))->output(),
             'tabellone' => app(ScrutinioController::class)->tabellone($scrutinio),
             'verbale' => app(ScrutinioController::class)->verbale($scrutinio),

@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Formazione scuola-lavoro (ex PCTO): referenti, ore e percentuali per classe, convenzioni e patti formativi con copia firmata cifrata, percorsi in azienda, ore automatiche dalle attività extrascolastiche.
 - Classe virtuale con lezioni, compiti, griglie e quiz, collegata a registro, agenda e voti.
 - Scrutini aperti dalla convocazione del Consiglio, sufficienza con lieve aiuto, prove di recupero e scrutinio differito.
 - Calendario automatico di scrutini e consigli, senza sovrapposizioni con l'orario.

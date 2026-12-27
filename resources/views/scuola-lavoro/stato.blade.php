@@ -1,0 +1,2 @@
+@php($simbolo = ['completo' => '✓', 'indietro' => '!', 'in_linea' => '', 'da_definire' => '?'][$r['stato']])
+<span class="stato stato-fsl-{{ $r['stato'] }}">@if ($simbolo)<span aria-hidden="true">{{ $simbolo }}</span> @endif{{ \App\Services\ScuolaLavoro::STATI[$r['stato']] }}</span>@if ($r['mancano']) <small class="d-block">mancano {{ \App\Services\ScuolaLavoro::ore($r['mancano']) }} ore</small>@endif

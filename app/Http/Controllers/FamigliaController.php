@@ -22,6 +22,7 @@ use App\Models\Scrutinio;
 use App\Services\Competenze;
 use App\Services\Frequenza;
 use App\Services\Notifiche;
+use App\Services\ScuolaLavoro;
 use App\Support\Valutazione;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +54,7 @@ class FamigliaController extends Controller
             'documenti' => [
                 'scrutini' => Scrutinio::with('periodo')->where('classe_id', $classe->id)->whereNotNull('pubblicato_il')->get(),
                 'prove' => Prova::with(['materia', 'aula'])->whereRelation('studenti', 'alunno_id', $alunno->id)->whereHas('sessione', fn ($q) => $q->whereNotNull('pubblicata_il')->where('anno_scolastico_id', anno_corrente()?->id))->orderBy('data')->orderBy('inizio')->get(),
-                'documenti' => $alunno->documenti()->with('allegati')->where('visibile_famiglia', true)->get(), 'formazione' => $alunno->formazioneLavoro,
+                'documenti' => $alunno->documenti()->with('allegati')->where('visibile_famiglia', true)->get(), 'formazione' => app(ScuolaLavoro::class)->alunno($alunno),
                 'didattici' => DocumentoDidattico::perFamiglia($alunno, $classe),
                 'certificati' => Certificato::where('alunno_id', $alunno->id)->where('visibile', true)->whereNull('annullato_il')->latest('id')->get(),
                 'archiviati' => RegistroArchiviato::visibiliA($request->user())->with('annoScolastico')->where('alunno_id', $alunno->id)->where('anno_scolastico_id', '!=', anno_corrente()->id)->orderByDesc('anno_scolastico_id')->get(),

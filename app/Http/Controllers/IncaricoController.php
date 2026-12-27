@@ -9,13 +9,16 @@ use App\Models\Protocollo\Regola;
 use App\Models\User;
 use App\Services\DecretiIncarico;
 use App\Services\EsportaTabella;
+use App\Services\ScuolaLavoro;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-/** Incarichi e rappresentanti eletti. Il responsabile BES, che riceve permessi in più, lo nomina solo la dirigenza. */
+/** Incarichi e rappresentanti eletti. Chi riceve permessi in più, come il responsabile BES e i referenti FSL, lo nomina solo la dirigenza. */
 class IncaricoController extends Controller
 {
+    private const SECONDO_GRADO = ['rappresentante_studenti', 'fsl_classe'];
+
     private function elenco(Request $request)
     {
         return Incarico::with(['user', 'classe', 'annoScolastico', 'nomina.protocolli', 'protocolli'])->select('incarichi.*')->join('users', 'users.id', '=', 'incarichi.user_id')
@@ -58,7 +61,7 @@ class IncaricoController extends Controller
         $iscritto = fn ($q) => $q->where('classe_id', $classe?->id)->where(fn ($w) => $w->whereNull('al')->orWhere('al', '>=', $oggi));
 
         return User::where('attivo', true)->whereIn('ruolo', Incarico::TIPI[$tipo][1])
-            ->when($tipo === 'responsabile_bes', fn ($q) => $q->whereHas('docente'))
+            ->when(in_array($tipo, ['responsabile_bes', 'fsl_istituto', 'fsl_classe'], true), fn ($q) => $q->whereHas('docente'))
             ->when($tipo === 'rappresentante_studenti', fn ($q) => $q->whereHas('alunno.iscrizioni', $iscritto))
             ->when($tipo === 'rappresentante_genitori', fn ($q) => $q->whereHas('genitore.alunni.iscrizioni', $iscritto))
             ->orderBy('cognome')->orderBy('nome');
@@ -68,7 +71,7 @@ class IncaricoController extends Controller
     {
         $tipi = $this->tipi($request->user());
         $tipo = isset($tipi[$request->query('tipo')]) ? $request->query('tipo') : null;
-        $classi = Classe::correnti()->get()->when($tipo === 'rappresentante_studenti', fn ($c) => $c->where('ordine', 'secondo_grado'));
+        $classi = Classe::correnti()->get()->when(in_array($tipo, self::SECONDO_GRADO, true), fn ($c) => $c->where('ordine', 'secondo_grado'))->when($tipo === 'fsl_classe', fn ($c) => $c->filter(fn ($x) => app(ScuolaLavoro::class)->nelTriennio($x)));
         $diClasse = $tipo && Incarico::TIPI[$tipo][2];
         $classe = $diClasse ? $classi->firstWhere('id', $request->integer('classe')) : null;
         $q = trim((string) $request->query('q'));
@@ -96,7 +99,7 @@ class IncaricoController extends Controller
         $classe = null;
         if (Incarico::TIPI[$dati['tipo']][2]) {
             $classe = Classe::correnti()->find($dati['classe_id'] ?? 0);
-            if (! $classe || ($dati['tipo'] === 'rappresentante_studenti' && $classe->ordine !== 'secondo_grado')) {
+            if (! $classe || (in_array($dati['tipo'], self::SECONDO_GRADO, true) && $classe->ordine !== 'secondo_grado') || ($dati['tipo'] === 'fsl_classe' && ! app(ScuolaLavoro::class)->nelTriennio($classe))) {
                 return back()->withInput()->withErrors('Scegli una classe adatta a questo incarico.');
             }
         }

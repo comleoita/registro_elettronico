@@ -72,6 +72,9 @@ class Documenti
             'alunni' => (string) ($gruppo ? $d->cattedra->alunniIl() : $classe->alunniIl())->count(), 'ore_settimanali' => (string) ($d->cattedra?->ore_settimanali ?? $classe->ore_settimanali), 'anno_scolastico' => $classe->annoScolastico->nome];
         if ($d->diClasse()) {
             $valori += ['consiglio' => $this->consiglio($classe), 'contributi' => $this->contributi($d)];
+            if ($d->tipo === 'documento_maggio') {
+                $valori['formazione_lavoro'] = app(ScuolaLavoro::class)->perDocumento($classe);
+            }
         } else {
             $valori += ['argomenti' => $this->argomenti($classe, $d->materia_id, $gruppo?->id), 'ore_svolte' => (string) $this->lezioni($classe, $d->materia_id, $gruppo?->id)->where('tipo', 'ordinaria')->count()];
         }

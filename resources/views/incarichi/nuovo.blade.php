@@ -6,6 +6,8 @@
         <form method="post" action="{{ route('incarichi.store') }}">@csrf<input type="hidden" name="tipo" value="{{ $tipo }}">@if ($classe)<input type="hidden" name="classe_id" value="{{ $classe->id }}">@endif
             <x-scheda titolo="Persone">
                 @if ($tipo === 'responsabile_bes')<p>Potrà vedere e gestire PEI, PDP e gli altri documenti nel fascicolo di tutti gli studenti. Non riceve altri permessi.</p>@endif
+                @if ($tipo === 'fsl_istituto')<p>Gestirà le ore di formazione scuola-lavoro (ex PCTO) di tutte le classi, i percorsi, le strutture e le convenzioni.</p>@endif
+                @if ($tipo === 'fsl_classe')<p>Gestirà le ore e i percorsi di formazione scuola-lavoro (ex PCTO) di questa classe, come il coordinatore.</p>@endif
                 @if ($persone->isEmpty())<p class="mb-0">Nessuna persona trovata. Servono un'utenza attiva e il ruolo adatto{{ $classe ? ', con iscrizione in questa classe' : '' }}.</p>@else
                 <fieldset class="scelta-alunni mb-4"><legend class="visually-hidden">Persone</legend>@foreach ($persone->take(60) as $p)<label><input type="checkbox" name="persone[]" value="{{ $p->id }}" @checked(in_array($p->id, (array) old('persone', [])))> {{ $p->nominativo }}@if ($p->alunno?->classe && ! $classe) <small class="text-secondary">{{ $p->alunno->classe->nome }}</small>@endif @if (count(\App\Models\Incarico::TIPI[$tipo][1]) > 1) <small class="text-secondary">{{ $p->ruolo->etichetta() }}</small>@endif</label>@endforeach</fieldset>
                 @if ($persone->count() > 60)<p class="small text-secondary">Sono mostrate le prime 60 persone: cerca per nome per trovare le altre.</p>@endif

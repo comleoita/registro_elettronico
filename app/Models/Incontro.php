@@ -22,6 +22,14 @@ class Incontro extends Model
         return ['data' => Giorno::class, 'registrato_il' => 'datetime'];
     }
 
+    /** Le ore di formazione scuola-lavoro seguono le presenze appena registrate o corrette. */
+    protected static function booted(): void
+    {
+        $allinea = fn (self $i) => $i->attivita?->fsl_modo ? $i->attivita->allineaFsl() : null;
+        static::saved($allinea);
+        static::deleted($allinea);
+    }
+
     public function attivita(): BelongsTo
     {
         return $this->belongsTo(Attivita::class);

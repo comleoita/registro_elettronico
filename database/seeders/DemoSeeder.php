@@ -20,9 +20,11 @@ use App\Models\Consultazione;
 use App\Models\Corsi\Griglia;
 use App\Models\DisponibilitaColloquio;
 use App\Models\Docente;
+use App\Models\DocumentoDidattico;
 use App\Models\Elezioni\Nomina;
 use App\Models\EventoAgenda;
 use App\Models\EventoPresenza;
+use App\Models\Fsl\Struttura;
 use App\Models\Genitore;
 use App\Models\GruppoClasse;
 use App\Models\Impostazione;
@@ -47,6 +49,7 @@ use App\Models\TipoRiunione;
 use App\Models\User;
 use App\Models\Voto;
 use App\Services\ClasseVirtuale;
+use App\Services\ConvenzioniFsl;
 use App\Services\CorrezioneQuiz;
 use App\Services\Credenziali;
 use App\Services\DestinatariCircolare;
@@ -57,9 +60,11 @@ use App\Services\Elezioni;
 use App\Services\Notifiche;
 use App\Services\Protocollo;
 use App\Services\Riunioni;
+use App\Services\ScuolaLavoro;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 
 /** Scuola inventata per provare il registro. Da non usare in produzione: le password sono note. */
@@ -180,6 +185,7 @@ class DemoSeeder extends Seeder
         $this->elezioneIstituto();
         $this->avvisi();
         $this->protocollo();
+        $this->scuolaLavoro($anno);
         $this->minisiti();
         $this->classeVirtuale($docenti);
         $this->command?->info('Demo pronta. Password di tutti gli utenti: '.self::PASSWORD);
@@ -409,6 +415,68 @@ class DemoSeeder extends Seeder
     }
 
     private static ?string $hash = null;
+
+    /**
+     * Formazione scuola-lavoro: referenti, tre strutture (convenzione attiva, in scadenza e da firmare digitalmente),
+     * un percorso in corso, ore degli anni passati per la quinta e la sicurezza per la terza. Il teatro dà ore per presenza.
+     */
+    private function scuolaLavoro(AnnoScolastico $anno): void
+    {
+        $servizio = app(ScuolaLavoro::class);
+        $convenzioni = app(ConvenzioniFsl::class);
+        $chi = fn (string $u) => User::firstWhere('username', $u);
+        $y = $anno->inizio->year;
+        [$terza, $quinta] = [Classe::firstWhere(['anno' => 3, 'sezione' => 'A']), Classe::firstWhere('anno', 5)];
+        Incarico::create(['anno_scolastico_id' => $anno->id, 'tipo' => 'fsl_istituto', 'user_id' => $chi('docente.informatica')->id, 'dal' => $anno->inizio, 'autore_id' => $chi('dirigente')->id]);
+        Incarico::create(['anno_scolastico_id' => $anno->id, 'tipo' => 'fsl_classe', 'user_id' => $chi('docente.inglese')->id, 'classe_id' => $quinta->id, 'dal' => $anno->inizio, 'autore_id' => $chi('dirigente')->id]);
+
+        $autore = $chi('docente.informatica');
+        $alunni = $quinta->alunniIl()->pluck('id');
+        $servizio->aggiungi($alunni, ['tipo' => 'sicurezza', 'titolo' => 'Formazione generale sulla sicurezza', 'dal' => ($y - 2).'-10-05', 'al' => ($y - 2).'-10-12', 'ore' => 4], $autore);
+        $servizio->aggiungi($alunni->take(10), ['tipo' => 'struttura', 'titolo' => 'Stage in biblioteca', 'ente' => 'Biblioteca comunale di Esempio', 'dal' => ($y - 1).'-02-02', 'al' => ($y - 1).'-02-13', 'ore' => 40], $autore);
+        $servizio->aggiungi($alunni->take(8), ['tipo' => 'interna', 'titolo' => 'Laboratorio di robotica', 'dal' => ($y - 1).'-10-10', 'al' => $y.'-04-20', 'ore' => 30], $autore);
+        $servizio->aggiungi($alunni->take(3), ['tipo' => 'struttura', 'titolo' => 'Giornate in laboratorio', 'ente' => 'Dipartimento di fisica', 'dal' => $y.'-06-10', 'al' => $y.'-06-20', 'ore' => 20], $autore);
+        $servizio->aggiungi($terza->alunniIl()->pluck('id'), ['tipo' => 'sicurezza', 'titolo' => 'Formazione generale sulla sicurezza', 'dal' => $anno->inizio->format('Y-m-d'), 'al' => $anno->inizio->format('Y-m-d'), 'ore' => 4], $autore);
+        Attivita::firstWhere('titolo', 'Laboratorio di teatro')->update(['fsl_modo' => 'presenza']);
+
+        if ($maggio = DocumentoDidattico::firstWhere(['tipo' => 'documento_maggio', 'classe_id' => $quinta->id])) {
+            $maggio->update(['testo' => app(Documenti::class)->componi($maggio)]); // ora con le attività della classe
+        }
+
+        $struttura = fn (array $d) => Struttura::create($d + ['sede' => 'Città di Esempio', 'email' => 'tirocini@example.org']);
+        $officina = $struttura(['nome' => 'Officine Digitali Esempio', 'tipo' => 'impresa', 'settore' => 'Informatica', 'rappresentante' => 'Marco Prova', 'referente' => 'Lucia Prova', 'posti' => 4, 'rischio' => 'basso']);
+        $studio = $struttura(['nome' => 'Studio tecnico Esempio', 'tipo' => 'professionista', 'settore' => 'Edilizia e progettazione', 'rappresentante' => 'Anna Prova', 'referente' => 'Anna Prova', 'posti' => 1, 'rischio' => 'medio']);
+        $museo = $struttura(['nome' => 'Museo civico di Esempio', 'tipo' => 'pa', 'settore' => 'Beni culturali', 'rappresentante' => 'Il direttore', 'referente' => 'Ufficio didattica', 'posti' => 6, 'rischio' => 'basso']);
+        $firmata = function (Struttura $s, Carbon $dal, Carbon $al) use ($convenzioni, $chi) {
+            $c = $convenzioni->crea($s, $dal->format('Y-m-d'), $al->format('Y-m-d'), $chi('docente.informatica'));
+            $convenzioni->prepara($c);
+            $convenzioni->carica($c, 'firmato', $this->copia('convenzione-firmata.pdf', "Copia dimostrativa della convenzione {$c->codice} firmata"), 'carta', 'Segreteria didattica, faldone scuola-lavoro', $chi('segreteria'));
+
+            return $c;
+        };
+        $attiva = $firmata($officina, $anno->inizio, $anno->fine->copy()->addYear());
+        $convenzioni->carica($attiva, 'rischi', $this->copia('valutazione-rischi.pdf', 'Valutazione dei rischi per gli studenti: esempio'), null, null, $chi('segreteria'));
+        $convenzioni->dichiaraConforme($attiva->load('documenti')->firmata, 'Segreteria didattica, faldone scuola-lavoro', $chi('segreteria'));
+        $firmata($studio, $anno->inizio->copy()->subYear(), today()->addDays(30));
+        $convenzioni->prepara($convenzioni->crea($museo, today()->format('Y-m-d'), $anno->fine->copy()->addYear()->format('Y-m-d'), $chi('docente.informatica')));
+
+        // Percorso in corso di uno studente di quinta: tre giornate convalidate e una da convalidare.
+        [$p] = $convenzioni->creaPercorsi($attiva, [Alunno::find($alunni[0])], ['titolo' => 'Sviluppo di un sito web', 'tutor_id' => $chi('docente.arte')->docente->id, 'tutor_esterno' => 'Lucia Prova', 'dal' => today()->subDays(14)->max($anno->inizio), 'al' => today()->addDays(30), 'ore_previste' => 40,
+            'orario' => 'Pomeriggio, 14:30-17:30', 'attivita' => 'Progettare le pagine, scrivere i testi e controllare che il sito sia accessibile.'], $chi('docente.inglese'));
+        $convenzioni->carica($p, 'firmato', $this->copia('patto-firmato.pdf', "Copia dimostrativa del patto {$p->codice} firmato"), 'carta', 'Segreteria didattica, fascicolo dello studente', $chi('docente.inglese'));
+        foreach ([10, 8, 3, 1] as $n => $g) {
+            $data = today()->subDays($g);
+            if ($data >= $p->dal && ! $data->isWeekend()) {
+                $giornata = $p->giornate()->create(['data' => $data, 'dalle' => '14:30', 'alle' => '17:30', 'minuti' => 180, 'attivita' => ['Presentazione dell\'azienda', 'Struttura delle pagine', 'Scrittura dei testi', 'Prove su telefono'][$n], 'autore_id' => $chi('studente25')->id]);
+                $n < 3 && $servizio->convalida($p, $chi('docente.arte'), $giornata);
+            }
+        }
+    }
+
+    private function copia(string $nome, string $testo): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($nome, Pdf::loadHTML('<p>'.e($testo).'.</p>')->output());
+    }
 
     /** Rubrica, una lettera ricevuta con la risposta, una richiesta della famiglia con il suo esito e un documento ancora da protocollare. */
     private function protocollo(): void

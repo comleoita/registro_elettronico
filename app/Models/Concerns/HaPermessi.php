@@ -12,6 +12,7 @@ use App\Models\Riunione;
 use App\Models\Scrutinio;
 use App\Models\SupplenzaOraria;
 use App\Models\Voto;
+use App\Services\ScuolaLavoro;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -220,6 +221,59 @@ trait HaPermessi
     public function responsabileBes(): bool
     {
         return once(fn () => $this->insegnante() && Incarico::attivi()->where('tipo', 'responsabile_bes')->where('user_id', $this->id)->exists());
+    }
+
+    /** Referente della formazione scuola-lavoro per tutta la scuola. */
+    public function referenteFsl(): bool
+    {
+        return once(fn () => $this->insegnante() && Incarico::attivi()->where('tipo', 'fsl_istituto')->where('user_id', $this->id)->exists());
+    }
+
+    /** Formazione scuola-lavoro di tutte le classi: dirigenza e referenti di istituto. */
+    public function gestisceFsl(): bool
+    {
+        return $this->dirigenza() || $this->referenteFsl();
+    }
+
+    /** Classi dell'anno in corso di cui è referente per la formazione scuola-lavoro. */
+    private function classiReferenteFsl(): Collection
+    {
+        return once(fn () => $this->insegnante() ? Incarico::attivi()->where('tipo', 'fsl_classe')->where('user_id', $this->id)->pluck('classe_id') : collect());
+    }
+
+    /** Ore di formazione scuola-lavoro di una classe: coordinatore e referenti di quella classe, referenti di istituto e dirigenza. */
+    public function gestisceFslClasse(Classe $classe): bool
+    {
+        return $this->gestisceFsl() || ($classe->anno_scolastico_id === anno_corrente()?->id && ($this->coordina($classe) || $this->classiReferenteFsl()->contains($classe->id)));
+    }
+
+    public function gestisceFslAlunno(Alunno $alunno): bool
+    {
+        return $this->gestisceFsl() || ($this->insegnante() && $alunno->classe !== null && $this->gestisceFslClasse($alunno->classe));
+    }
+
+    /** Classi del triennio di cui segue la formazione scuola-lavoro. */
+    public function classiFsl(): Collection
+    {
+        return once(function () {
+            if (! $this->gestisceFsl() && ! $this->insegnante()) {
+                return collect();
+            }
+
+            return app(ScuolaLavoro::class)->classi($this->gestisceFsl() ? null : fn ($q) => $q->where(fn ($w) => $w->where('coordinatore_id', $this->docente->id)->orWhereIn('id', $this->classiReferenteFsl())));
+        });
+    }
+
+    /** Strutture e convenzioni: anche la segreteria, che conserva gli originali. */
+    public function gestisceConvenzioni(): bool
+    {
+        return $this->gestisceFsl() || $this->segreteria();
+    }
+
+    /** Ore di uno studente in sola lettura: segreteria, studente e genitori. */
+    public function vedeFsl(Alunno $alunno): bool
+    {
+        return $this->gestione() || $this->gestisceFslAlunno($alunno) || ($this->famiglia() && $this->alunniSeguiti()->contains('id', $alunno->id));
     }
 
     /** Permesso "Web": cura tutto il sito della scuola. Dirigente e vicedirigenti lo hanno di diritto. */
