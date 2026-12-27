@@ -100,7 +100,7 @@ class ModuliRegistroTest extends TestCase
         app(Sito::class)->attiva(true);
         $this->come('vicedirigente');
         $this->get('/gestione-sito/registro')->assertOk()->assertDontSee('Indirizzi di albo e trasparenza');
-        $this->put('/impostazioni/moduli/protocollo', ['acceso' => 0])->assertRedirect(route('gestione-sito.registro').'#indirizzi');
+        $this->put('/impostazioni/moduli/protocollo', ['acceso' => 0])->assertRedirect(route('gestione-sito.registro'));
         $this->get('/gestione-sito/registro')->assertSee('Indirizzi di albo e trasparenza');
         $this->get('/impostazioni/moduli')->assertSee('Scrivili ora');
         // Finché manca l'indirizzo la pagina del sito resta.

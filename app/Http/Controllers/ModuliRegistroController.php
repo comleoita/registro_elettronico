@@ -30,7 +30,7 @@ class ModuliRegistroController extends Controller
         }
         $nome = ModuliRegistro::TUTTI[$modulo][0];
         if ($modulo === 'protocollo' && ! $si && ModuliRegistro::acceso('sito')) {
-            return redirect()->to(route('gestione-sito.registro').'#indirizzi')->with('ok', "\"$nome\" è spento. Ora scrivi qui gli indirizzi dell'albo online e di Amministrazione trasparente.");
+            return redirect()->route('gestione-sito.registro')->with('ok', "\"$nome\" è spento. Ora scrivi qui gli indirizzi dell'albo online e di Amministrazione trasparente.");
         }
         $dopo = $modulo === 'protocollo' && $si ? ' I documenti fatti nel frattempo non hanno il numero: usa "Recupera quelli già fatti" nelle impostazioni del protocollo.' : '';
 

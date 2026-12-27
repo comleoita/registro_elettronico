@@ -47,7 +47,7 @@ class SitoTest extends TestCase
         return Contenuto::create($dati + ['tipo' => $tipo, 'titolo' => 'Prova '.$tipo, 'sommario' => 'Breve', 'testo' => '<p>Testo di prova</p>', 'stato' => 'pubblicato']);
     }
 
-    public function test_spento_non_esiste_e_lo_accende_solo_il_dirigente(): void
+    public function test_spento_non_esiste_e_lo_accende_solo_la_dirigenza(): void
     {
         $this->get('/')->assertRedirect('/login');
         foreach (['/sito', '/novita', '/albo-online', '/amministrazione-trasparente', '/sitemap.xml'] as $u) {
@@ -58,8 +58,13 @@ class SitoTest extends TestCase
         $this->come('vicedirigente');
         $this->get('/gestione-sito')->assertOk()->assertSee('Il sito è spento');
         $this->get('/sito')->assertOk()->assertSee('Anteprima');
+        // Il permesso "Web" fa curare il sito, non metterlo in linea.
+        $web = User::firstWhere('username', 'segreteria');
+        Incarico::create(['tipo' => 'web', 'user_id' => $web->id, 'anno_scolastico_id' => anno_corrente()->id, 'dal' => '2026-09-01']);
+        $this->come('segreteria');
+        $this->get('/gestione-sito')->assertOk();
         $this->put('/gestione-sito/attivo', ['attivo' => 1])->assertForbidden();
-        $this->come('dirigente');
+        $this->come('vicedirigente');
         $this->put('/gestione-sito/attivo', ['attivo' => 1])->assertSessionHasNoErrors();
         $this->get('/')->assertOk()->assertSee('scorciatoie', false);
         $this->visitatore();

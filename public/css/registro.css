@@ -251,3 +251,6 @@ main .scheda.prossimo-passo, main .scheda.da-votare { border-left: 4px solid var
 .fsl-passi { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; list-style: none; padding: 0; margin: 0 0 1.5rem; } .fsl-passi li { display: flex; align-items: center; gap: .5rem; color: #455b71; } .fsl-passi li > span:first-child { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 2px solid #5c6f82; font-weight: 700; font-size: .9rem; } .fsl-passi .fatto { color: #00452e; font-weight: 600; } .fsl-passi .fatto > span:first-child { background: #007a4d; border-color: #007a4d; color: #fff; }
 .fsl-impronta { overflow-wrap: anywhere; font-size: .78rem; } .fsl-ore { max-width: 8rem; }
 @media (max-width: 767px) { .fsl-classe :is(th, td):not(:first-child, :nth-last-child(-n+2)) { display: none; } .fsl-classe .fsl-barra { min-width: 6rem; } }
+
+/* Le sezioni aperte da un collegamento non finiscono sotto la barra fissa */
+.scheda[id] { scroll-margin-top: 6rem; }
