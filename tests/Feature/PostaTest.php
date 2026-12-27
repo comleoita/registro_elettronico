@@ -89,6 +89,7 @@ class PostaTest extends TestCase
 
     public function test_pagina_e_regole(): void
     {
+        $this->partialMock(CaselleInArrivo::class)->shouldReceive('inizia')->twice(); // Nessun collegamento vero.
         $this->come('dirigente');
         $this->get('/impostazioni/posta')->assertOk()->assertSee('Posta certificata')->assertSee('peo[conferma_ricezione]', false)->assertDontSee('pec[conferma_ricezione]', false);
         $d = ['in_tipo' => 'pop', 'in_host' => 'pop.pec.it', 'in_utente' => 'scuola', 'in_password' => 'chiave-uno', 'in_attiva' => 1, 'out_protezione' => 'ssl'];
@@ -145,12 +146,15 @@ class PostaTest extends TestCase
             $this->assertSame(0, $c->leggi());
             $this->assertStringContainsString('non accettati', impostazione('casella_pec_errore'));
             Segreti::scrivi('casella_pec_password', 'giusta');
-            $this->assertSame(0, $c->leggi(), 'La posta vecchia non si importa');
+            $c->inizia('pec'); // Al salvataggio: la posta vecchia non si importa, quella successiva sì.
+            $this->assertSame(0, Attesa::where('oggetto', 'Domanda')->count());
             file_put_contents("$dir/2.eml", $this->eml('nuovo'));
             $this->assertSame(1, $c->leggi());
             $this->assertSame(0, $c->leggi());
             $a = Attesa::latest('id')->first();
             $this->assertSame('Domanda', $a->oggetto);
+            $this->come('segreteria');
+            $this->get('/protocollo')->assertSee('Da Mario Bianchi (mario@example.org)');
             $this->assertStringContainsString("\n.con un punto", str_replace("\r", '', $a->dati['testo']), 'Il punto raddoppiato torna singolo');
             unlink("$dir/1.eml");
             $this->assertSame(0, $c->leggi());

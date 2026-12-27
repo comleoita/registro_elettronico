@@ -50,6 +50,14 @@ class CaselleInArrivo
         return collect(array_keys(Posta::CASELLE))->filter($this->attiva(...))->sum($this->leggiCasella(...));
     }
 
+    /** Segna subito da dove partire: i messaggi che arrivano prima della lettura successiva non vanno persi. */
+    public function inizia(string $casella): void
+    {
+        if ($this->attiva($casella) && ! self::v($casella, 'ultimo')) {
+            $this->leggiCasella($casella);
+        }
+    }
+
     private function leggiCasella(string $casella): int
     {
         try {

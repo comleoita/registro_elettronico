@@ -255,7 +255,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 
 | Funzione | Che cosa manca |
 |---|---|
-| Posta: lettura e invio con PEO e PEC | Vere caselle IMAP, POP e SMTP della scuola |
+| Posta: lettura e invio con PEO e PEC | Vere caselle della scuola, con connessione cifrata e PEC. IMAP, POP3, SMTP e le due conferme sono stati provati solo con un server di posta locale |
 | Protocollo: pacchetti per la conservazione | La consegna a un conservatore qualificato |
 | Codici QR di verifica sui PDF | La lettura con un telefono da una copia stampata |
 | SPID, CIE ed eIDAS | Il Gateway delle Identità del Ministero, con le credenziali di una scuola |

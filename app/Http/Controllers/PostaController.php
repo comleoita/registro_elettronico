@@ -24,7 +24,7 @@ class PostaController extends Controller
         return view('impostazioni.posta', ['caselle' => collect(Posta::CASELLE)->map(fn ($n, $c) => ['nome' => $n, 'arrivo' => $arrivo->attiva($c), 'uscita' => $posta->attiva($c), 'configurata' => (bool) impostazione(Posta::chiave($c, 'host'))])]);
     }
 
-    public function update(Request $request, string $casella)
+    public function update(Request $request, string $casella, CaselleInArrivo $arrivo)
     {
         $host = ['nullable', 'string', 'max:190', 'regex:/^[A-Za-z0-9.-]+$/'];
         $d = $request->validate([
@@ -76,6 +76,8 @@ class PostaController extends Controller
         Impostazione::scrivi($in('conferma_ricezione'), $casella === 'peo' && $si('conferma_ricezione') ? '1' : '0');
         Impostazione::scrivi($in('conferma_protocollo'), $si('conferma_protocollo') ? '1' : '0');
         LogAttivita::scrivi('impostazioni', null, ['sezione' => Posta::CASELLE[$casella]]);
+
+        $arrivo->inizia($casella);
 
         return $this->fatto(Posta::CASELLE[$casella].': impostazioni salvate.');
     }
