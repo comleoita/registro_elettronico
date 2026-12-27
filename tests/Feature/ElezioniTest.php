@@ -573,7 +573,68 @@ class ElezioniTest extends TestCase
         $this->assertNull($altro->fresh()->codice_scade);
         auth()->logout();
         session()->flush();
-        $this->get(route('elezioni.seggio'))->assertSee('tagliando-esempio', false)->assertSee('K7MPQ-4XR9T')->assertDontSee('BRESCIA-5003');
+        $this->get(route('elezioni.seggio'))->assertSee('tagliando-esempio', false)->assertSee('K7MPQ-4XR9T')->assertDontSee('BRESCIA-5003')->assertDontSee('oppure');
+        // Due elezioni aperte con codici diversi: due esempi separati da una O.
+        $altra = $e->replicate(['seggio']);
+        $altra->fill(['seggio' => ['codice' => 'voce', 'carta' => 58, 'stampa' => false]])->save();
+        $this->get(route('elezioni.seggio'))->assertSeeInOrder(['BRESCIA-5003', '<span class="oppure">O</span>', 'K7MPQ-4XR9T'], false);
+        $altra->update(['modo_voto' => 'online']);
+        $this->get(route('elezioni.seggio'))->assertDontSee('BRESCIA-5003');
+    }
+
+    public function test_solo_online_solo_a_scuola_o_entrambi(): void
+    {
+        $dati = ['tipo' => 'classe', 'titolo' => 'Prova', 'apre' => '2026-12-20T08:00', 'chiude' => '2026-12-20T18:00', 'posti' => ['studenti' => 1], 'classi' => [1]];
+        $this->da('dirigente')->get(route('elezioni.create', ['tipo' => 'classe']))->assertSeeInOrder(['Solo online', 'Online e a scuola', 'Solo a scuola']);
+        $this->post(route('elezioni.store'), $dati + ['modo_voto' => 'posta'])->assertSessionHasErrors('modo_voto');
+        $crea = function (string $modo) use ($dati) {
+            Carbon::setTestNow('2026-12-10 09:00');
+            $this->da('dirigente')->post(route('elezioni.store'), $dati + ['modo_voto' => $modo])->assertSessionHasNoErrors();
+            $e = Elezione::latest('id')->first();
+            $this->assertSame($modo, $e->modo_voto);
+
+            return $e;
+        };
+
+        // Solo online: niente seggio né codici, e un avviso se qualcuno non ha le credenziali.
+        $e = $crea('online');
+        $c = $e->collegi->first();
+        $this->get(route('elezioni.show', $e))->assertDontSee('non ha le credenziali');
+        Alunno::where('user_id', $this->utente('studente3')->id)->update(['user_id' => null]);
+        $this->get(route('elezioni.show', $e))->assertSee('Un elettore non ha le credenziali');
+        $this->servizio()->indici($e->fresh(), $this->utente('dirigente'));
+        $this->assertStringContainsString('Si vota solo online', app(StampeElezioni::class)->manifesto($e->fresh()));
+        $e = $this->apri($e->fresh());
+        $x = $this->elettore($c, 'studente1');
+        $this->get(route('elezioni.show', $e))->assertSee('Si vota solo online')->assertDontSee('Apri il seggio');
+        $this->get(route('elezioni.elettori', $e))->assertOk()->assertDontSee('Impostazioni del seggio')->assertDontSee(route('elezioni.elettori.codice', $x));
+        $this->post(route('elezioni.elettori.codice', $x))->assertSessionHasErrors();
+        $this->post(route('elezioni.elettori.aggiungi', $c), ['nome' => 'Verdi Ugo'])->assertSessionHasErrors();
+        $this->put(route('elezioni.seggio.opzioni', $e), ['codice' => 'voce', 'carta' => 58])->assertForbidden();
+        $this->da('studente1')->get(route('elezioni.vota', $x))->assertOk();
+        $this->servizio()->annulla($e, 'Prova');
+
+        // Solo a scuola: dal registro non si vota, al seggio sì.
+        $e = $crea('scuola');
+        $c = $e->collegi->first();
+        $this->servizio()->indici($e, $this->utente('dirigente'));
+        $this->assertStringContainsString('Si vota solo a scuola', app(StampeElezioni::class)->manifesto($e->fresh()));
+        $e = $this->apri($e->fresh());
+        $x = $this->elettore($c, 'studente1');
+        $this->da('studente1')->get(route('elezioni.index'))->assertSee('Si vota a scuola, al seggio')->assertDontSee(route('elezioni.vota', $x));
+        $this->get(route('elezioni.show', $e))->assertSee('Si vota a scuola, al seggio')->assertDontSee(route('elezioni.vota', $x));
+        $this->get(route('elezioni.vota', $x))->assertForbidden();
+        $this->post(route('elezioni.vota.invia', $x), ['bianca' => 1])->assertForbidden();
+        $this->da('dirigente')->get(route('elezioni.show', $e))->assertSee('Apri il seggio');
+        $this->post(route('elezioni.elettori.codice', $x))->assertSessionHasNoErrors();
+        $codice = session('codice_voto')[1];
+        auth()->logout();
+        $this->post(route('elezioni.seggio.codice'), ['codice' => $codice])->assertSessionHasNoErrors();
+        $this->post(route('elezioni.seggio.vota'), ['bianca' => 1])->assertOk();
+        $this->assertTrue($x->fresh()->ha_votato);
+        $this->chiudi($e);
+        $this->servizio()->scrutina($e->fresh(), null);
+        $this->assertStringContainsString('si sono svolte al seggio allestito a scuola, ', $e->fresh()->verbale);
     }
 
     // --- Permessi e scelte

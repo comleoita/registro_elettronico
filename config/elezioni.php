@@ -24,6 +24,13 @@ return [
     'votazione' => ['classe' => 'il Consiglio di classe', 'istituto' => 'il Consiglio di istituto', 'consulta' => 'la Consulta provinciale degli studenti', 'garanzia' => 'l\'Organo di garanzia'],
     'votante' => ['docenti' => 'Docente', 'ata' => 'Personale ATA', 'genitori' => 'Genitore', 'studenti' => 'Studente'],
 
+    /* Come si vota: lo sceglie la dirigenza quando prepara l'elezione. */
+    'modi' => [
+        'online' => ['nome' => 'Solo online', 'descrizione' => 'Si vota dal registro con le proprie credenziali. Non si allestisce il seggio: chi non ha le credenziali non può votare.', 'verbale' => 'online', 'luogo' => 'Solo online, dal registro elettronico', 'manifesto' => 'Si vota solo online: si entra nel registro elettronico con le proprie credenziali e si apre la voce "Elezioni".'],
+        'entrambi' => ['nome' => 'Online e a scuola', 'descrizione' => 'Si vota dal registro oppure al seggio, con un codice dato dalla commissione.', 'verbale' => 'online e al seggio allestito a scuola', 'luogo' => 'Online dal registro elettronico, oppure al seggio a scuola', 'manifesto' => 'Si entra nel registro elettronico con le proprie credenziali e si apre la voce "Elezioni". In alternativa si vota a scuola, al seggio, con un codice consegnato dalla commissione elettorale.'],
+        'scuola' => ['nome' => 'Solo a scuola', 'descrizione' => 'Tutti votano al seggio, con un codice dato dalla commissione. Dal registro di casa non si vota.', 'verbale' => 'al seggio allestito a scuola', 'luogo' => 'Solo a scuola, al seggio', 'manifesto' => 'Si vota solo a scuola: al seggio la commissione elettorale controlla il documento e consegna un codice per votare.'],
+    ],
+
     /* Seggio a scuola. I codici a voce sono pochi rispetto a quelli casuali: per questo scadono. */
     'seggio' => ['codice' => 'voce', 'carta' => 58, 'stampa' => false],
     'codici' => ['voce' => 'Da dire a voce, per esempio BRESCIA-5003', 'casuale' => 'Lettere e numeri, per esempio K7MPQ-4XR9T'],

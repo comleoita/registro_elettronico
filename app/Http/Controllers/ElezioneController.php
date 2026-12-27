@@ -94,7 +94,7 @@ class ElezioneController extends Controller
     {
         $classe = $tipo === 'classe';
         $dati = $request->validate([
-            'titolo' => 'required|string|max:150', 'apre' => 'required|date', 'chiude' => 'required|date|after:apre', 'liste_dal' => 'nullable|date', 'liste_fino' => 'nullable|date|after:liste_dal|before:apre', 'regolamento' => 'nullable|string|max:300',
+            'titolo' => 'required|string|max:150', 'apre' => 'required|date', 'chiude' => 'required|date|after:apre', 'liste_dal' => 'nullable|date', 'liste_fino' => 'nullable|date|after:liste_dal|before:apre', 'regolamento' => 'nullable|string|max:300', 'modo_voto' => ['nullable', Rule::in(array_keys(config('elezioni.modi')))],
             'posti' => 'required|array', 'posti.*' => ['nullable', 'integer', $classe ? 'between:0,1' : 'between:0,30'], 'classi' => [$classe ? 'required' : 'nullable', 'array'], 'classi.*' => 'integer',
         ], ['classi.required' => 'Scegli almeno una classe.', 'chiude.after' => 'Il voto deve finire dopo l\'inizio.', 'liste_fino.before' => 'Le candidature devono chiudersi prima del voto.', 'posti.required' => 'Scegli chi vota.']);
         $posti = array_filter(array_map('intval', array_intersect_key($dati['posti'], array_flip(config("elezioni.tipi.$tipo.componenti")))));
@@ -110,7 +110,7 @@ class ElezioneController extends Controller
         if ($errori) {
             throw ValidationException::withMessages($errori);
         }
-        $campi = ['tipo' => $tipo, 'titolo' => $dati['titolo'], 'apre' => $apre, 'chiude' => $chiude, 'regolamento' => $dati['regolamento'] ?? null, 'suppletiva' => $request->boolean('suppletiva')];
+        $campi = ['tipo' => $tipo, 'titolo' => $dati['titolo'], 'apre' => $apre, 'chiude' => $chiude, 'regolamento' => $dati['regolamento'] ?? null, 'suppletiva' => $request->boolean('suppletiva'), 'modo_voto' => $dati['modo_voto'] ?? 'entrambi'];
         // Dalle 9 del ventesimo alle 12 del quindicesimo giorno prima del voto (art. 32 O.M. 215/1991).
         $campi += $classe ? ['liste_dal' => null, 'liste_fino' => null] : ['liste_dal' => $dati['liste_dal'] ?? $apre->copy()->subDays(20)->setTime(9, 0), 'liste_fino' => $dati['liste_fino'] ?? $apre->copy()->subDays(15)->setTime(12, 0)];
 
@@ -169,6 +169,7 @@ class ElezioneController extends Controller
             // Chi vota vede le candidature della propria componente, chi conduce tutte.
             'collegi' => $conduce || $elezione->stato === 'proclamata' ? $elezione->collegi : $elezione->collegi->whereIn('id', $io->keys())->values(),
             'firme' => $elezione->tipo === 'istituto' || $elezione->tipo === 'consulta' ? $elezione->collegi->mapWithKeys(fn ($c) => [$c->id => $c->firmeNecessarie()]) : collect(),
+            'senzaCredenziali' => $conduce && ! $elezione->conSeggio() && in_array($elezione->fase(), ['bozza', 'candidature', 'voto'], true) ? $this->elezioni->senzaCredenziali($elezione) : 0,
             'schede' => $conduce ? DB::table('elezioni_schede')->whereIn('collegio_id', $elezione->collegi->pluck('id'))->count() : null,
         ]);
     }
@@ -452,6 +453,9 @@ class ElezioneController extends Controller
     public function aggiungiElettore(Request $request, Collegio $collegio)
     {
         $this->cambiaElettori($request, $collegio, ['candidature', 'voto']);
+        if (! $collegio->elezione->conSeggio()) {
+            return back()->withErrors('Si vota solo online: chi non è nel registro non potrebbe votare.');
+        }
         $dati = $request->validate(['nome' => ['required', 'string', 'max:150', Rule::unique('elezioni_elettori')->where('collegio_id', $collegio->id)], 'nota' => 'nullable|string|max:150'], ['nome.unique' => 'È già nell\'elenco.']);
         if (isset($collegio->esito['diritto']) || isset($collegio->esito['a_sorte'])) {
             return back()->withErrors('Per questa componente non si vota: l\'elenco non si può più cambiare.');
@@ -498,7 +502,7 @@ class ElezioneController extends Controller
     /** Tipo di codice e stampa del tagliando: li sceglie la commissione quando apre il seggio. */
     public function opzioniSeggio(Request $request, Elezione $elezione)
     {
-        $this->consenti($elezione->conduce($request->user()) && in_array($elezione->fase(), ['candidature', 'voto'], true));
+        $this->consenti($elezione->conduce($request->user()) && $elezione->conSeggio() && in_array($elezione->fase(), ['candidature', 'voto'], true));
         $dati = $request->validate(['codice' => ['required', Rule::in(array_keys(config('elezioni.codici')))], 'carta' => 'required|integer|between:40,210']);
         $elezione->update(['seggio' => ['codice' => $dati['codice'], 'carta' => (int) $dati['carta'], 'stampa' => $request->boolean('stampa')]]);
 

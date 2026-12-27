@@ -3,7 +3,7 @@
 @include('pdf.testata')@include('pdf.protocollo.numero', ['di' => $e, 'tipi' => 'manifesto_elezione'])
 @if (! $e->manifesto_il)<p class="c no">BOZZA</p>@endif
 <h1>Elezioni</h1><p class="sotto">{{ $e->titolo }} - Anno scolastico {{ $e->annoScolastico->nome }}</p>
-<div class="quando">Si vota {{ $e->periodo }}</div>
+<div class="quando">Si vota {{ $e->periodo }}<br><small>{{ config('elezioni.modi.'.$e->modo_voto.'.luogo') }}</small></div>
 <div class="testo">{!! $testo !!}</div>
 @if ($e->tipo === 'classe')
     <table class="blocco"><tr><td class="fascia" colspan="{{ $gruppi->count() }}">Chi si elegge</td></tr><tr>@foreach ($gruppi as $componente => $suoi)<td class="colonna" style="width:{{ 100 / $gruppi->count() }}%"><b class="t">{{ mb_strtoupper(config("elezioni.componenti.$componente")) }}</b><br>

@@ -33,14 +33,14 @@ class VotoElezioneController extends Controller
 
     public function mostra(Request $request, Elettore $elettore)
     {
-        $this->consenti($elettore->user_id === $request->user()->id && $this->apribile($elettore));
+        $this->consenti($elettore->user_id === $request->user()->id && $elettore->collegio->elezione->online() && $this->apribile($elettore));
 
         return $elettore->ha_votato ? $this->fatto('Hai già votato.', 'elezioni.index') : $this->scheda($elettore, route('elezioni.vota.invia', $elettore));
     }
 
     public function vota(Request $request, Elettore $elettore)
     {
-        $this->consenti($elettore->user_id === $request->user()->id && $this->apribile($elettore));
+        $this->consenti($elettore->user_id === $request->user()->id && $elettore->collegio->elezione->online() && $this->apribile($elettore));
         $errore = $this->imbuca($request, $elettore);
 
         return $errore ? redirect()->route('elezioni.vota', $elettore)->withErrors($errore) : redirect()->route('elezioni.ricevuta', $elettore);
@@ -70,15 +70,16 @@ class VotoElezioneController extends Controller
     {
         $x = $this->daSessione($request);
 
-        return $x ? $this->scheda($x, route('elezioni.seggio.vota')) : response()->view('elezioni.seggio', ['esempio' => $this->esempio()])->header('Cache-Control', 'no-store, private');
+        return $x ? $this->scheda($x, route('elezioni.seggio.vota')) : response()->view('elezioni.seggio', ['esempi' => $this->esempi()])->header('Cache-Control', 'no-store, private');
     }
 
-    /** Codice inventato per il disegno del tagliando, dello stesso tipo di quelli che si stanno usando. */
-    private function esempio(): string
+    /** Codici inventati per il disegno del tagliando: uno per ogni tipo usato nelle elezioni aperte. @return list<string> */
+    private function esempi(): array
     {
-        $usati = Elezione::where('stato', 'indetta')->where('apre', '<=', now())->where('chiude', '>', now())->get()->map(fn ($e) => $e->opzioniSeggio()['codice']);
+        $usati = Elezione::where('stato', 'indetta')->where('modo_voto', '!=', 'online')->where('apre', '<=', now())->where('chiude', '>', now())->get()->map(fn ($e) => $e->opzioniSeggio()['codice'])->all();
+        $esempi = config('elezioni.codici_esempio');
 
-        return config('elezioni.codici_esempio')[$usati->isNotEmpty() && ! $usati->contains('voce') ? 'casuale' : 'voce'];
+        return array_values(array_intersect_key($esempi, array_flip($usati ?: ['voce'])));
     }
 
     private function daSessione(Request $request): ?Elettore
@@ -86,7 +87,7 @@ class VotoElezioneController extends Controller
         [$impronta, $scade] = $request->session()->get('elezioni.codice', [null, 0]);
         $x = $impronta && $scade > now()->timestamp ? Elettore::where('codice', $impronta)->where('ha_votato', false)->first() : null;
 
-        return $x && $this->apribile($x) ? $x : null;
+        return $x && $x->collegio->elezione->conSeggio() && $this->apribile($x) ? $x : null;
     }
 
     public function entra(Request $request)
@@ -94,7 +95,7 @@ class VotoElezioneController extends Controller
         $codice = $request->input('codice');
         $impronta = Elezioni::impronta(is_string($codice) ? $codice : '');
         $x = Elettore::conCodice($impronta)->first();
-        if (! $x || ! $this->apribile($x)) {
+        if (! $x || ! $x->collegio->elezione->conSeggio() || ! $this->apribile($x)) {
             return redirect()->route('elezioni.seggio')->withErrors('Codice non valido o scaduto: chiedi alla commissione elettorale.');
         }
         $request->session()->put('elezioni.codice', [$impronta, now()->addMinutes(10)->timestamp]);

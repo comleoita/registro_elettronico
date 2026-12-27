@@ -26,7 +26,7 @@ class StampeElezioni
         $dati = ['e' => $di, 'a3' => $formato === 'a3'];
 
         return match ($quale) {
-            'manifesto' => Pdf::loadView('pdf.elezioni.manifesto', $dati + ['testo' => $this->testo('manifesto_elezione', $di, $this->valoriManifesto($di))])->setPaper($formato),
+            'manifesto' => Pdf::loadView('pdf.elezioni.manifesto', $dati + ['testo' => $this->manifesto($di)])->setPaper($formato),
             'eletti' => Pdf::loadView('pdf.elezioni.eletti', $dati + ['testo' => $this->testo('manifesto_eletti', $di, ['ricorsi' => $di->ricorsiFinoAl()?->format('d/m/Y')])])->setPaper($formato),
             'verbale' => Pdf::loadView('pdf.elezioni.verbale', $dati)->setPaper('a4'),
             default => throw new InvalidArgumentException('Documento non previsto.'),
@@ -41,6 +41,11 @@ class StampeElezioni
     private static function regolamento(Elezione $e): string
     {
         return $e->regolamento ? 'Il voto con strumenti elettronici è disciplinato da: '.rtrim($e->regolamento, '. ').'.' : '';
+    }
+
+    public function manifesto(Elezione $e): string
+    {
+        return $this->testo('manifesto_elezione', $e, $this->valoriManifesto($e));
     }
 
     private function valoriManifesto(Elezione $e): array
@@ -61,7 +66,7 @@ class StampeElezioni
             default => 'Si sceglie tra i candidati. ',
         };
 
-        return ['chi_vota' => $chi->join(' '), 'preferenze' => $come.$preferenze, 'regolamento' => $e->regolamento ? 'considerato quanto previsto da: '.rtrim($e->regolamento, '. ').';' : ''];
+        return ['chi_vota' => $chi->join(' '), 'come_si_vota' => config("elezioni.modi.{$e->modo_voto}.manifesto"), 'preferenze' => $come.$preferenze, 'regolamento' => $e->regolamento ? 'considerato quanto previsto da: '.rtrim($e->regolamento, '. ').';' : ''];
     }
 
     public function decreto(Nomina $n): string
@@ -96,7 +101,7 @@ class StampeElezioni
         $commissione = $e->commissione->isEmpty() ? '' : 'Commissione elettorale: '.$e->commissione->map(fn ($u) => $u->nominativo.' ('.mb_strtolower(config('elezioni.commissione')[$u->pivot->ruolo]).')')->join(', ').'.';
 
         return $this->testo('verbale_elezione', $e, [
-            'data_scrutinio' => $e->scrutinata_il->format('d/m/Y'), 'ora_scrutinio' => $e->scrutinata_il->format('H:i'), 'commissione' => $commissione, 'controllo' => $controllo, 'regolamento' => self::regolamento($e),
+            'data_scrutinio' => $e->scrutinata_il->format('d/m/Y'), 'ora_scrutinio' => $e->scrutinata_il->format('H:i'), 'modo_voto' => config("elezioni.modi.{$e->modo_voto}.verbale"), 'commissione' => $commissione, 'controllo' => $controllo, 'regolamento' => self::regolamento($e),
             'risultati' => new HtmlString($e->collegi->map(fn ($c) => $this->risultati($c))->join('')), 'sorteggi' => new HtmlString($this->sorteggi($e->collegi)), 'osservazioni' => $e->osservazioni ?: 'Nessuna.',
         ]);
     }

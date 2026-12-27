@@ -25,7 +25,7 @@ class Elezione extends Model
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['stato' => 'bozza', 'suppletiva' => false];
+    protected $attributes = ['stato' => 'bozza', 'suppletiva' => false, 'modo_voto' => 'entrambi'];
 
     protected $hidden = ['chiave_segreta'];
 
@@ -72,6 +72,17 @@ class Elezione extends Model
     public function getOrganoAttribute(): string
     {
         return config("elezioni.tipi.{$this->tipo}.nome");
+    }
+
+    public function online(): bool
+    {
+        return $this->modo_voto !== 'scuola';
+    }
+
+    /** Vero se a scuola si allestisce il seggio. */
+    public function conSeggio(): bool
+    {
+        return $this->modo_voto !== 'online';
     }
 
     /** Come si danno i codici a scuola; finché la commissione non sceglie si propone quanto usato l'ultima volta. @return array{codice: string, carta: int, stampa: bool} */

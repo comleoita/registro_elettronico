@@ -216,6 +216,14 @@ class Elezioni
         }
     }
 
+    /** Elettori che con il voto solo online resterebbero esclusi. */
+    public function senzaCredenziali(Elezione $e): int
+    {
+        return $e->stato === 'bozza'
+            ? collect($this->calcola($e))->flatten(1)->whereNull('user_id')->count()
+            : Elettore::ammessi()->whereIn('collegio_id', $e->collegi()->reorder()->select('id'))->whereNull('user_id')->count();
+    }
+
     private function utenti(Elezione $e): Collection
     {
         return Elettore::ammessi()->whereIn('collegio_id', $e->collegi()->reorder()->select('id'))->whereNotNull('user_id')->distinct()->pluck('user_id');
@@ -263,7 +271,7 @@ class Elezioni
         }
         if ($mia && now() < $e->chiude) {
             $si = $e->collegi()->get()->filter(fn ($c) => $this->siVota($c));
-            app(Notifiche::class)->invia(Elettore::ammessi()->whereIn('collegio_id', $si->pluck('id'))->whereNotNull('user_id')->distinct()->pluck('user_id'), 'elezione', "Si vota: {$e->titolo}", 'Puoi votare '.$e->periodo.'.', route('elezioni.index'));
+            app(Notifiche::class)->invia(Elettore::ammessi()->whereIn('collegio_id', $si->pluck('id'))->whereNotNull('user_id')->distinct()->pluck('user_id'), 'elezione', "Si vota: {$e->titolo}", ($e->online() ? 'Puoi votare ' : 'Si vota a scuola, al seggio, ').$e->periodo.'.', route('elezioni.index'));
         }
     }
 
@@ -357,6 +365,9 @@ class Elezioni
     /** Codice per votare a scuola senza credenziali: si vede una volta sola, nel database resta solo l'impronta. */
     public function codice(Elettore $x): string
     {
+        if (! $x->collegio->elezione->conSeggio()) {
+            throw new LogicException('In questa elezione si vota solo online: non c\'è il seggio.');
+        }
         if ($x->escluso) {
             throw new LogicException('Questa persona non può votare.');
         }
