@@ -13,6 +13,9 @@ class ClasseVirtuale extends Command
 
     public function handle(Servizio $s): int
     {
+        if (! modulo('corsi')) {
+            return self::SUCCESS;
+        }
         if ($n = $s->aggiorna()) {
             $this->info("Aggiornamenti: $n.");
         }

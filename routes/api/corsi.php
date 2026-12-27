@@ -2,12 +2,12 @@
 
 use App\Http\Controllers\Api\V1\CorsiController;
 
-return ['nome' => 'Classe virtuale', 'descrizione' => 'Corsi, annunci, lezioni, compiti e consegne. La segreteria non vi accede. Compiti e quiz si preparano, si svolgono (i quiz) e si correggono dal sito.', 'ordine' => 155,
+return ['nome' => 'Classe virtuale', 'descrizione' => 'Corsi, annunci, lezioni, compiti e consegne. La segreteria non vi accede. Compiti e quiz si preparano, si svolgono (i quiz) e si correggono dal sito.', 'ordine' => 155, 'modulo' => 'corsi',
     'schemi' => [
         'CorsoElenco' => ['id' => 'int', 'nome' => 'str', 'sottotitolo' => 'str', 'archiviato' => 'bool', 'da_fare' => 'int? Per le famiglie', 'da_correggere' => 'int? Per i docenti'],
         'Corso' => ['id' => 'int', 'nome' => 'str', 'sottotitolo' => 'str', 'archiviato' => 'bool', 'gestisce' => 'bool Vero per i docenti del corso', 'commenta' => 'bool', 'prossimi' => '[@ElementoElenco] Prossime scadenze'],
         'Annuncio' => ['id' => 'int', 'autore' => 'str', 'data' => 'dataora', 'testo' => 'html?', 'in_alto' => 'bool', 'allegati' => '[@Allegato]', 'commentabile' => 'bool', 'commenti' => '[@Commento] Mai mostrati ai genitori'],
-        'Commento' => ['id' => 'int', 'autore' => 'str', 'data' => 'dataora', 'testo' => 'str', 'nascosto' => 'bool I commenti nascosti li vedono solo i docenti del corso'],
+        'Commento' => ['id' => 'int', 'autore' => 'str', 'data' => 'dataora', 'testo' => 'str', 'nascosto' => 'bool I commenti nascosti li vedono solo i docenti del corso', 'eliminato' => 'bool Resta il posto, perché ci sono risposte', 'risposta_a' => 'int? Commento a cui risponde', 'livello' => 'int Zero per un commento, uno per una risposta e così via: di quanto rientra', 'menzioni' => '[str] Nomi da evidenziare: nel testo sono preceduti da @'],
         'ElementoElenco' => ['id' => 'int', 'tipo' => 'str(materiale,compito,quiz)', 'titolo' => 'str', 'corso' => 'str', 'corso_id' => 'int', 'scadenza' => 'dataora?', 'pubblicato' => 'bool', 'stato' => 'str(da_fare,bozza,consegnata,ritardo,rifare,restituita,manca)? Per le famiglie', 'stato_testo' => 'str?', 'consegnati' => 'int? Per i docenti', 'da_correggere' => 'int? Per i docenti'],
         'ArgomentoCorso' => ['id' => 'int? Vuoto per ciò che non ha un argomento', 'titolo' => 'str?', 'elementi' => '[@ElementoElenco]'],
         'CompitiCorso' => ['attivi' => '[@ElementoElenco]', 'passati' => '[@ElementoElenco]'],
@@ -31,7 +31,8 @@ return ['nome' => 'Classe virtuale', 'descrizione' => 'Corsi, annunci, lezioni, 
         'GET corsi/{corso}' => ['tutti', [CorsiController::class, 'show'], 'Un corso', 'risposta' => '@Corso'],
         'GET corsi/{corso}/annunci' => ['tutti', [CorsiController::class, 'annunci'], 'Bacheca', 'risposta' => '@Annuncio', 'pagine' => true],
         'POST corsi/{corso}/annunci' => ['personale', [CorsiController::class, 'pubblica'], 'Pubblica un annuncio', 'corpo' => ['testo' => 'html*', 'commenti' => 'bool', 'in_alto' => 'bool', 'allegati' => '[file]']],
-        'POST corsi/annunci/{annuncio}/commenti' => ['tutti', [CorsiController::class, 'commenta'], 'Commenta un annuncio', 'corpo' => ['testo' => 'str*']],
+        'POST corsi/annunci/{annuncio}/commenti' => ['tutti', [CorsiController::class, 'commenta'], 'Commenta un annuncio o risponde a un commento', 'corpo' => ['testo' => 'str* Per nominare qualcuno: @ e il suo nome, come in GET corsi/{corso}/persone', 'risposta_a' => 'int Commento a cui si risponde']],
+        'GET corsi/{corso}/persone' => ['tutti', [CorsiController::class, 'persone'], 'Nomi da usare dopo la chiocciola nei commenti', 'risposta' => '[str]'],
         'GET corsi/{corso}/lezioni' => ['tutti', [CorsiController::class, 'lezioni'], 'Materiali, compiti e quiz per argomento', 'risposta' => '[@ArgomentoCorso]'],
         'GET corsi/{corso}/compiti' => ['tutti', [CorsiController::class, 'compiti'], 'Compiti e quiz', 'risposta' => '@CompitiCorso'],
         'GET corsi/{corso}/valutazioni' => ['famiglia', [CorsiController::class, 'valutazioni'], 'Valutazioni dei propri studenti', 'risposta' => '[@ValutazioneCorso]'],

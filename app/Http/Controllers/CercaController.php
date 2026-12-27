@@ -37,7 +37,7 @@ class CercaController extends Controller
             ->map(fn ($a) => ['tipo' => 'Studente', 'nome' => $a->nominativo.($a->classe ? ' - '.$a->classe->nome : ''), 'url' => route('alunni.show', $a)]);
         $docenti = $u->gestione() ? Docente::query()->tap($persona)->get()->map(fn ($d) => ['tipo' => 'Docente', 'nome' => $d->nominativo, 'url' => route('docenti.show', $d)]) : collect();
 
-        $corsi = $u->insegnante() ? app(ClasseVirtuale::class)->delDocente($u)->filter(fn ($c) => str_contains($semplice("$c->nome $c->sottotitolo"), $cercata))->take(5)
+        $corsi = $u->insegnante() && modulo('corsi') ? app(ClasseVirtuale::class)->delDocente($u)->filter(fn ($c) => str_contains($semplice("$c->nome $c->sottotitolo"), $cercata))->take(5)
             ->map(fn ($c) => ['tipo' => 'Corso', 'nome' => "$c->nome - $c->sottotitolo", 'url' => route('corsi.show', $c)]) : collect();
 
         return response()->json($classi->concat($alunni)->concat($docenti)->concat($corsi)->values());

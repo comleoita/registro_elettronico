@@ -4,6 +4,7 @@
             <div class="dropdown"><button class="btn btn-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Nuova domanda <x-icona nome="expand" classe="icon-xs icon-white" /></button><div class="dropdown-menu dropdown-menu-end"><div class="link-list-wrapper"><ul class="link-list">
                 @foreach (\App\Models\Corsi\Domanda::TIPI as $t => $n)<li><a class="dropdown-item list-item" href="{{ route('corsi.domande.crea', [$elemento, 'tipo' => $t]) }}"><span>{{ $n }}</span></a></li>@endforeach
             </ul></div></div></div>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-modale="#modale-importa">Importa</button>
             @if ($archivio->isNotEmpty())<button type="button" class="btn btn-outline-primary btn-sm" data-modale="#modale-archivio">Dall'archivio</button>@endif
         @endunless
     </x-slot:azioni>
@@ -18,6 +19,7 @@
             @if ($d->chiusa())<p class="mb-1"><small>Giusta</small> {{ $quiz->soluzione($d) }}</p>@endif
             @unless ($bloccato)<div class="corso-comandi"><a class="btn btn-link btn-xs" href="{{ route('corsi.domande.modifica', $d) }}">Modifica</a>@if ($domande->count() > 1)@include('corsi.sposta', ['url' => route('corsi.domande.sposta', $d), 'nome' => $d->breve])@endif <x-azione :url="route('corsi.domande.elimina', $d)" metodo="delete" conferma="Eliminare la domanda?" classe="btn btn-link btn-xs">Elimina</x-azione></div>@endunless</li>@endforeach
     </ol>
+    @includeUnless($bloccato, 'corsi.importa-domande', ['azione' => route('corsi.domande.importa', $elemento), 'materie' => null])
     @if ($archivio->isNotEmpty() && ! $bloccato)
         <x-modale id="modale-archivio" titolo="Domande dell'archivio" :azione="route('corsi.domande.archivio', $elemento)" salva="Aggiungi al quiz" larga>
             <div class="col-12 corso-scelta-domande">@foreach ($archivio as $d)<label><input type="checkbox" name="domande[]" value="{{ $d->id }}"><span>{{ $d->breve }}<small>{{ \App\Models\Corsi\Domanda::TIPI[$d->tipo] }}{{ $d->materia ? ' · '.$d->materia->nome : '' }}{{ $d->user_id !== auth()->id() ? ' · '.$d->user?->nominativo : '' }}</small></span></label>@endforeach</div>

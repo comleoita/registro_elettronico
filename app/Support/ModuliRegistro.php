@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Attivita;
+use App\Models\Corsi\Elemento;
+use App\Models\Corsi\Tentativo;
 use App\Models\ElencoLibri;
 use App\Models\Elezioni\Elezione;
 use App\Models\Fsl\Percorso;
@@ -25,6 +27,7 @@ class ModuliRegistro
     /** Codice => nome, icona, che cosa fa. */
     public const TUTTI = [
         'protocollo' => ['Protocollo e gestione documentale', 'protocollo', 'Numeri di protocollo, fascicoli, posta in arrivo, albo online e amministrazione trasparente.'],
+        'corsi' => ['Classe virtuale', 'aula-virtuale', 'Corsi delle classi con lezioni, compiti, quiz e commenti.'],
         'libri' => ['Libri di testo', 'libri', 'Adozioni, tetti di spesa ed elenchi per le famiglie, i verbali e il sito.'],
         'fsl' => ['Scuola-lavoro (ex PCTO)', 'scuola-lavoro', 'Ore degli studenti, percorsi in azienda, strutture e convenzioni.'],
         'sito' => ['Sito web', 'sito', 'Sito pubblico della scuola e minisiti.'],
@@ -81,6 +84,13 @@ class ModuliRegistro
                 array_filter(array_keys(Posta::CASELLE), app(CaselleInArrivo::class)->attiva(...)) ? 'Il registro smette di leggere le caselle di posta. Riaccendendo recupera i messaggi arrivati nel frattempo.' : null,
                 self::acceso('sito') ? 'Sul sito, i pulsanti Albo online e Amministrazione trasparente hanno bisogno dei nuovi indirizzi: te li chiedo subito dopo.' : null,
                 ($n = Pubblicazione::inCorso()->count()) ? $q($n, 'atto è', 'atti sono').' in pubblicazione: sul sito si vedono finché non scrivi i nuovi indirizzi.' : null,
+            ])),
+            'corsi' => array_values(array_filter([
+                'Lezioni, compiti, quiz e commenti non si vedono più, nemmeno nell\'app. Le valutazioni già nel registro restano.',
+                'I compiti già in agenda restano visibili, senza il collegamento per consegnare.',
+                ($n = Elemento::whereNotNull('pubblicato_il')->where('pubblicato_il', '<=', now())->whereIn('tipo', ['compito', 'quiz'])->where('scadenza', '>=', now())->count()) ? $q($n, 'compito o quiz è ancora aperto', 'compiti o quiz sono ancora aperti').': gli studenti non potranno consegnare.' : null,
+                ($n = Elemento::where('pubblicato_il', '>', now())->count()) ? $q($n, 'contenuto programmato', 'contenuti programmati').' uscirà solo quando riaccendi il modulo.' : null,
+                Tentativo::whereNull('consegnato_il')->exists() ? 'Qualche studente sta svolgendo un quiz in questo momento.' : null,
             ])),
             'libri' => array_values(array_filter([
                 'Gli elenchi non si vedono più nel registro, nell\'app e sul sito.',

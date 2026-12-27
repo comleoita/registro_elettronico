@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Collection;
 
 /** Annuncio nella bacheca di un corso. */
 class Annuncio extends Model
@@ -43,6 +44,12 @@ class Annuncio extends Model
     public function messaggi(): MorphMany
     {
         return $this->morphMany(Commento::class, 'commentabile')->orderBy('id');
+    }
+
+    /** Commenti e risposte che l'utente può leggere, nell'ordine in cui si mostrano. */
+    public function commentiPer(User $u, bool $gestisce): Collection
+    {
+        return $u->genitore ? collect() : Commento::inOrdine($this->messaggi, $gestisce);
     }
 
     public function vede(User $u): bool

@@ -34,10 +34,10 @@ class ClasseVirtuale extends Risorsa
     public static function annuncio(Annuncio $a, User $u, bool $gestisce, bool $commenta): array
     {
         // I genitori non vedono i commenti dei ragazzi.
-        $commenti = $u->genitore ? collect() : ($gestisce ? $a->messaggi : $a->messaggi->whereNull('nascosto_il'));
+        $commenti = $a->commentiPer($u, $gestisce);
 
         return ['id' => $a->id, 'autore' => $a->autore?->nominativo ?? 'Docente', 'data' => self::momento($a->created_at), 'testo' => $a->testo === null ? null : (string) $a->testo, 'in_alto' => (bool) $a->in_alto, 'allegati' => self::allegati($a->allegati), 'commentabile' => $a->commenti && $commenta,
-            'commenti' => self::tutte($commenti, fn ($m) => ['id' => $m->id, 'autore' => $m->autore?->nominativo ?? 'Utente', 'data' => self::momento($m->created_at), 'testo' => $m->testo, 'nascosto' => $m->nascosto_il !== null])];
+            'commenti' => self::tutte($commenti, fn ($m) => ['id' => $m->id, 'autore' => $m->autore?->nominativo ?? 'Utente', 'data' => self::momento($m->created_at), 'testo' => $m->testo, 'nascosto' => $m->nascosto_il !== null, 'eliminato' => $m->eliminato_il !== null, 'risposta_a' => $m->risposta_a, 'livello' => $m->livello, 'menzioni' => $m->menzioni ?? []])];
     }
 
     /** @param Collection<int, Elemento> $elementi */

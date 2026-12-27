@@ -9,15 +9,15 @@ use App\Models\Corsi\Tentativo;
 use App\Models\Materia;
 use App\Models\User;
 use App\Services\CorrezioneQuiz;
+use App\Services\DomandeQuiz;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /** Domande dei quiz e dell'archivio, e svolgimento da parte dello studente. */
 class QuizController extends Controller
 {
-    public function __construct(private CorrezioneQuiz $quiz) {}
+    public function __construct(private CorrezioneQuiz $quiz, private DomandeQuiz $domande) {}
 
     // --- Domande del quiz
 
@@ -136,7 +136,7 @@ class QuizController extends Controller
         $materia = $request->integer('materia');
         $domande = Domanda::archivio($u)->with(['materia', 'user'])->when($materia, fn ($q) => $q->where('materia_id', $materia))->orderByDesc('id')->paginate(40)->withQueryString();
 
-        return view('corsi.archivio', ['domande' => $domande, 'materie' => Materia::whereIn('id', Domanda::archivio($u)->select('materia_id'))->orderBy('nome')->pluck('nome', 'id')->union($this->materie($u)), 'quiz' => $this->quiz]);
+        return view('corsi.archivio', ['domande' => $domande, 'materie' => Materia::whereIn('id', Domanda::archivio($u)->select('materia_id'))->orderBy('nome')->pluck('nome', 'id')->union($this->materie($u)), 'mie' => $this->materie($u), 'quiz' => $this->quiz]);
     }
 
     public function creaInArchivio(Request $request)
@@ -156,55 +156,55 @@ class QuizController extends Controller
         return isset(Domanda::TIPI[$request->query('tipo')]) ? $request->query('tipo') : 'scelta';
     }
 
-    /** Controlla la domanda e prepara risposte e soluzione. Le opzioni hanno un codice casuale: l'ordine non dice nulla. */
     private function valida(Request $request, ?string $tipo = null): array
     {
-        $tipo ??= $request->validate(['tipo' => ['required', Rule::in(array_keys(Domanda::TIPI))]])['tipo'];
-        $dati = $request->validate([
-            'testo' => 'required|string|max:20000', 'punti' => 'required|numeric|between:0.25,100', 'spiegazione' => 'nullable|string|max:2000',
-            'opzioni' => 'nullable|array|max:20', 'opzioni.*.testo' => 'nullable|string|max:500', 'opzioni.*.giusta' => 'nullable',
-            'giusta' => 'nullable|in:v,f', 'accettate' => 'nullable|string|max:2000', 'valore' => 'nullable|string|max:30', 'tolleranza' => 'nullable|string|max:30',
-            'coppie' => 'nullable|array|max:20', 'coppie.*.sinistra' => 'nullable|string|max:300', 'coppie.*.destra' => 'nullable|string|max:300',
-        ]);
-        $no = fn (string $m) => throw ValidationException::withMessages(['domanda' => $m]);
-        $domanda = new Domanda(['testo' => $dati['testo']]);
-        if ($domanda->testo === null) {
-            $no('Scrivi il testo della domanda.');
-        }
-        $soluzione = match ($tipo) {
-            'scelta', 'multipla' => (function () use ($dati, $tipo, $no) {
-                $o = collect($dati['opzioni'] ?? [])->filter(fn ($x) => filled($x['testo'] ?? null))->map(fn ($x) => ['id' => Str::lower(Str::random(8)), 'testo' => trim($x['testo']), 'giusta' => ! empty($x['giusta'])])->values();
-                $giuste = $o->where('giusta', true)->pluck('id')->all();
-                if ($o->count() < 2) {
-                    $no('Scrivi almeno due risposte.');
-                }
-                if ($o->pluck('testo')->map(fn ($t) => mb_strtolower($t))->unique()->count() < $o->count()) {
-                    $no('Ci sono due risposte uguali.');
-                }
-                if (! $giuste || ($tipo === 'scelta' && count($giuste) > 1)) {
-                    $no($tipo === 'scelta' ? 'Segna una sola risposta giusta.' : 'Segna almeno una risposta giusta.');
-                }
+        return $this->domande->prepara($request->all(), $tipo);
+    }
 
-                return ['opzioni' => $o->map(fn ($x) => ['id' => $x['id'], 'testo' => $x['testo']])->all(), 'giuste' => $giuste];
-            })(),
-            'vf' => ['giusta' => $dati['giusta'] ?? $no('Indica se è vero o falso.')],
-            'breve' => ['accettate' => array_values(array_filter(array_map(trim(...), preg_split('/\R/', $dati['accettate'] ?? '')), fn ($x) => $x !== '')) ?: $no('Scrivi almeno una risposta accettata.')],
-            'numerica' => ['valore' => CorrezioneQuiz::numero($dati['valore'] ?? '') ?? $no('Scrivi il numero giusto.'), 'tolleranza' => abs(filled($dati['tolleranza'] ?? null) ? CorrezioneQuiz::numero($dati['tolleranza']) ?? $no('La tolleranza deve essere un numero.') : 0)],
-            'abbina' => (function () use ($dati, $no) {
-                $c = collect($dati['coppie'] ?? [])->filter(fn ($x) => filled($x['sinistra'] ?? null) && filled($x['destra'] ?? null))->values();
-                if ($c->count() < 2) {
-                    $no('Scrivi almeno due coppie.');
+    // --- Importazione da JSON
+
+    public function esempio()
+    {
+        return response(json_encode(DomandeQuiz::esempio(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 200, ['Content-Type' => 'application/json; charset=utf-8', 'Content-Disposition' => 'attachment; filename="esempio-domande.json"']);
+    }
+
+    private function dalJson(Request $request): array
+    {
+        $request->validate(['file' => 'nullable|file|max:1024', 'json' => 'required_without:file|nullable|string|max:1000000'], ['json.required_without' => 'Scegli il file oppure incolla il testo.', 'file.max' => 'Il file supera 1 MB.']);
+
+        return $this->domande->daJson($request->file('file')?->get() ?? (string) $request->input('json'));
+    }
+
+    private function importate(int $n): string
+    {
+        return $n === 1 ? '1 domanda importata. Rileggila prima di pubblicare.' : "$n domande importate. Rileggile prima di pubblicare.";
+    }
+
+    public function importa(Request $request, Elemento $elemento)
+    {
+        $this->docente($request, $elemento);
+        $nuove = $this->dalJson($request);
+        $comuni = ['user_id' => $request->user()->id, 'materia_id' => $elemento->corso->materia_id];
+        DB::transaction(function () use ($nuove, $comuni, $elemento, $request) {
+            $ordine = (int) $elemento->domande()->max('ordine');
+            foreach ($nuove as $d) {
+                $elemento->domande()->create($d + $comuni + ['ordine' => ++$ordine]);
+                if ($request->boolean('in_archivio')) {
+                    Domanda::create($d + $comuni);
                 }
-                // Due voci di destra uguali valgono come una sola.
-                $destra = $c->pluck('destra')->map(trim(...))->unique()->mapWithKeys(fn ($t) => [$t => Str::lower(Str::random(8))]);
-                $sinistra = $c->map(fn ($x) => ['id' => Str::lower(Str::random(8)), 'testo' => trim($x['sinistra']), 'destra' => $destra[trim($x['destra'])]]);
+            }
+        });
 
-                return ['sinistra' => $sinistra->map(fn ($x) => ['id' => $x['id'], 'testo' => $x['testo']])->all(), 'destra' => $destra->map(fn ($id, $t) => ['id' => $id, 'testo' => (string) $t])->values()->all(), 'giuste' => $sinistra->pluck('destra', 'id')->all()];
-            })(),
-            default => [],
-        };
+        return $this->fatto($this->importate(count($nuove)), 'corsi.domande', $elemento);
+    }
 
-        return ['tipo' => $tipo, 'testo' => $domanda->testo, 'punti' => $dati['punti'], 'spiegazione' => $dati['spiegazione'] ?? null, 'dati' => $soluzione];
+    public function importaInArchivio(Request $request)
+    {
+        $comuni = $this->perArchivio($request) + ['user_id' => $request->user()->id];
+        $nuove = $this->dalJson($request);
+        DB::transaction(fn () => array_map(fn ($d) => Domanda::create($d + $comuni), $nuove));
+
+        return $this->fatto($this->importate(count($nuove)), 'corsi.archivio');
     }
 
     // --- Svolgimento

@@ -1,6 +1,6 @@
 <x-layout :titolo="'Buongiorno, '.auth()->user()->nome">
     @include('moduli.home')
-    @include('corsi.home')
+    @includeWhen(modulo('corsi'), 'corsi.home')
     @isset($numeri)
         <div class="numeri">@foreach ($numeri as $n => $v)<div><strong>{{ $v }}</strong>{{ $n }}</div>@endforeach</div>
     @endisset
@@ -29,7 +29,7 @@
                     <x-tabella :colonne="['Classe', 'Materia', '']" vuoto="Nessuna cattedra assegnata.">
                         @foreach ($cattedre as $c)
                             <tr><td>{{ $c->classe->nome }}</td><td>{{ $c->materia_gruppo }}@if ($c->docente_id !== auth()->user()->docente->id) <span class="badge bg-secondary">supplenza</span>@endif</td>
-                                <td><a href="{{ route('registro.show', $c->classe) }}">Registro</a> · <a href="{{ route('corsi.cattedra', $c) }}">Classe virtuale</a>@if ($c->materia->conVoto()) · <a href="{{ route('voti.show', $c) }}">Voti</a>@endif</td></tr>
+                                <td><a href="{{ route('registro.show', $c->classe) }}">Registro</a> @if (modulo('corsi')) · <a href="{{ route('corsi.cattedra', $c) }}">Classe virtuale</a>@endif @if ($c->materia->conVoto()) · <a href="{{ route('voti.show', $c) }}">Voti</a>@endif</td></tr>
                         @endforeach
                     </x-tabella>
                     @if ($coordinate->isNotEmpty())<p class="mb-0">Coordini: @foreach ($coordinate as $c)<a class="me-2" href="{{ route('classi.show', $c) }}">{{ $c->nome }}</a>@endforeach</p>@endif

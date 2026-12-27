@@ -64,6 +64,7 @@ class BachecaController extends Controller
     public function nascondi(Request $request, Commento $commento)
     {
         $this->consenti($this->annuncio($commento)->corso->gestisce($request->user()));
+        abort_if($commento->eliminato_il !== null, 404);
         $commento->update(['nascosto_il' => $commento->nascosto_il ? null : now()]);
 
         return $this->fatto($commento->nascosto_il ? 'Commento nascosto agli studenti.' : 'Commento di nuovo visibile.');
@@ -75,8 +76,9 @@ class BachecaController extends Controller
         $a = $this->annuncio($commento);
         $u = $request->user();
         // Un commento nascosto resta al docente: lo studente non può farlo sparire.
+        abort_if($commento->eliminato_il !== null, 404);
         $this->consenti($a->corso->gestisce($u) || ($commento->autore_id === $u->id && ! $commento->nascosto_il && $a->corso->commenta($u)));
-        $commento->delete();
+        $this->azioni->eliminaCommento($commento);
 
         return $this->fatto('Commento eliminato.');
     }

@@ -57,6 +57,14 @@ class CorsiController extends ApiController
         return $this->riuscita($bacheca->pubblica($request, $corso));
     }
 
+    public function persone(Request $request, Corso $corso)
+    {
+        $u = $request->user();
+        $this->consenti($corso->commenta($u));
+
+        return $this->dati($corso->nominabili($u)->pluck('nome')->all());
+    }
+
     public function commenta(Request $request, Annuncio $annuncio, Bacheca $bacheca)
     {
         return $this->riuscita($bacheca->commenta($request, $annuncio));

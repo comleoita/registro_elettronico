@@ -992,3 +992,62 @@ if (documento) {
     documento.addEventListener('riempito', aggiorna);
     aggiorna();
 }
+// Commenti: dopo la chiocciola si sceglie una persona del corso, con il mouse o con le frecce.
+document.querySelectorAll('textarea[data-nomina]').forEach((campo, n) => {
+    const nomi = [...(document.querySelector(campo.dataset.nomina)?.options ?? [])].map((o) => o.value);
+    if (!nomi.length) return;
+    const semplice = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const lista = Object.assign(document.createElement('ul'), { className: 'nomina', id: `nomina-${n}`, hidden: true });
+    lista.setAttribute('role', 'listbox');
+    lista.setAttribute('aria-label', 'Persone del corso');
+    campo.after(lista);
+    Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-controls': lista.id, 'aria-expanded': 'false' }).forEach(([k, v]) => campo.setAttribute(k, v));
+    let scelta = 0;
+    const cercato = () => campo.value.slice(0, campo.selectionStart).match(/(?:^|[^\p{L}\p{N}])@([\p{L}' ]{0,40})$/u)?.[1];
+    const chiudi = () => { lista.hidden = true; campo.setAttribute('aria-expanded', 'false'); campo.removeAttribute('aria-activedescendant'); };
+    const evidenzia = (i) => {
+        const voci = [...lista.children];
+        scelta = (i + voci.length) % voci.length;
+        voci.forEach((v, k) => v.setAttribute('aria-selected', String(k === scelta)));
+        voci[scelta].scrollIntoView({ block: 'nearest' });
+        campo.setAttribute('aria-activedescendant', voci[scelta].id);
+    };
+    const inserisci = (nome) => {
+        const fine = campo.selectionStart;
+        const inizio = fine - cercato().length;
+        campo.setRangeText(`${nome} `, inizio, fine, 'end');
+        chiudi();
+        campo.focus();
+    };
+    const mostra = () => {
+        const testo = cercato();
+        const parole = testo === undefined ? [] : semplice(testo).split(' ').filter(Boolean);
+        const trovati = testo === undefined || nomi.some((x) => testo.startsWith(`${x} `)) ? [] : nomi.filter((x) => {
+            const parti = semplice(x).split(/[ ']/);
+            return parole.every((p) => semplice(x).startsWith(p) || parti.some((q) => q.startsWith(p)));
+        });
+        if (!trovati.length) { chiudi(); return; }
+        lista.replaceChildren(...trovati.map((x, i) => {
+            const v = Object.assign(document.createElement('li'), { id: `${lista.id}-${i}`, textContent: x });
+            v.setAttribute('role', 'option');
+            return v;
+        }));
+        lista.hidden = false;
+        campo.setAttribute('aria-expanded', 'true');
+        evidenzia(0);
+    };
+    campo.addEventListener('input', mostra);
+    campo.addEventListener('click', mostra);
+    campo.addEventListener('blur', () => setTimeout(chiudi, 150));
+    lista.addEventListener('mousedown', (e) => { e.preventDefault(); const v = e.target.closest('li'); if (v) inserisci(v.textContent); });
+    campo.addEventListener('keydown', (e) => {
+        if (lista.hidden) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') evidenzia(scelta + (e.key === 'ArrowDown' ? 1 : -1));
+        else if (e.key === 'Enter' || e.key === 'Tab') inserisci(lista.children[scelta].textContent);
+        else if (e.key === 'Escape') chiudi();
+        else return;
+        e.preventDefault();
+        e.stopPropagation();
+    });
+});
+document.addEventListener('toggle', (e) => { if (e.target.matches?.('.rispondi[open]')) e.target.querySelector('textarea').focus(); }, true);

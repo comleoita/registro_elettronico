@@ -142,7 +142,7 @@ class Elemento extends Model
     public function vede(User $u): bool
     {
         return match (true) {
-            $u->segreteria() => false,
+            $u->segreteria() || ! modulo('corsi') => false,
             $u->famiglia() => $u->alunniSeguiti()->contains(fn ($a) => $this->assegnatoA($a)),
             $this->corso->insegna($u) => true,
             default => $this->pubblicato() && $this->corso->vede($u),

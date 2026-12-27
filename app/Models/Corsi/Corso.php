@@ -240,7 +240,7 @@ class Corso extends Model
     public function vede(User $u): bool
     {
         return match (true) {
-            $u->segreteria() => false,
+            $u->segreteria() || ! modulo('corsi') => false,
             $u->famiglia() => $u->alunniSeguiti()->contains(fn ($a) => $this->partecipa($a)),
             default => $u->dirigenza() || $this->insegna($u) || ($this->libero() && $this->persone->contains('user_id', $u->id)),
         };
@@ -251,6 +251,20 @@ class Corso extends Model
     {
         return $this->scrivibile() && $this->commenti && ! $u->genitore && $this->vede($u)
             && ($u->famiglia() || $this->insegna($u) || $this->persone->contains('user_id', $u->id));
+    }
+
+    /**
+     * Persone del corso che si possono nominare con la chiocciola. Alle famiglie non si indica il docente di sostegno.
+     *
+     * @return Collection<int, object{user: ?int, nome: string}>
+     */
+    public function nominabili(User $u): Collection
+    {
+        return $this->docenti()->reject(fn ($d) => $d->sostegno && $u->famiglia())->pluck('user')
+            ->concat($this->persone()->with('user')->where('ruolo', 'partecipante')->get()->pluck('user')->filter())
+            ->map(fn ($p) => (object) ['user' => $p->id, 'nome' => $p->nominativo])
+            ->concat($this->alunni()->map(fn ($a) => (object) ['user' => $a->user_id, 'nome' => $a->nominativo]))
+            ->reject(fn ($p) => $p->user === $u->id)->unique(fn ($p) => $p->user ?? $p->nome)->values();
     }
 
     /** Studenti seguiti dall'utente (sé stesso o i figli) che frequentano il corso. */

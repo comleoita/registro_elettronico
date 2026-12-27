@@ -8,8 +8,10 @@ use App\Models\Attivita;
 use App\Models\Avviso;
 use App\Models\Cattedra;
 use App\Models\Classe;
+use App\Models\Corsi\Commento;
 use App\Models\Corsi\Consegna;
 use App\Models\Corsi\Corso;
+use App\Models\Corsi\Domanda;
 use App\Models\Corsi\Elemento;
 use App\Models\Corsi\Griglia;
 use App\Models\Docente;
@@ -185,6 +187,100 @@ class ClasseVirtualeTest extends TestCase
         $this->delete("/corsi/annunci/$a->id");
         Storage::assertMissing($file->percorso);
         $this->assertDatabaseMissing('corso_commenti', ['id' => $m->id]);
+    }
+
+    public function test_risposte_annidate_e_persone_nominate(): void
+    {
+        $corso = $this->corso();
+        $a = $corso->annunci()->create(['testo' => '<p>Gita</p>', 'commenti' => true, 'autore_id' => User::firstWhere('username', 'docente.italiano')->id]);
+        $scrivi = function (string $t, ?Commento $padre = null) use ($a) {
+            $this->post("/corsi/annunci/$a->id/commenti", ['testo' => $t, 'risposta_a' => $padre?->id])->assertSessionHasNoErrors();
+
+            return Commento::latest('id')->first();
+        };
+        $due = Alunno::find(2);
+        $tre = Alunno::find(3);
+        $avvisi = fn (?int $u) => Avviso::where('user_id', $u)->where('evento', 'corso')->count();
+
+        $this->come('studente1');
+        $this->get("/corsi/$corso->id")->assertOk()->assertSee('<option value="'.e($due->nominativo).'">', false);
+        $prima = $avvisi($due->user_id);
+        $uno = $scrivi("Ciao @{$due->nominativo}, vieni? <i>x</i> @Nessuno");
+        $this->assertSame([$due->nominativo], $uno->menzioni);
+        $this->assertSame($prima + 1, $avvisi($due->user_id));
+        $this->get("/corsi/$corso->id")->assertSee('<span class="menzione">@'.e($due->nominativo).'</span>', false)->assertSee('&lt;i&gt;x&lt;/i&gt;', false)->assertDontSee('<span class="menzione">@Nessuno', false);
+
+        $this->come('studente2');
+        $risposta = $scrivi('Sì', $uno);
+        $this->come('studente3');
+        $sotto = $scrivi('Anche io', $risposta);
+        $this->assertSame(2, $avvisi($due->user_id) - $prima);
+        $this->get("/corsi/$corso->id")->assertSeeInOrder(['Ciao', 'livello-1', 'Sì', 'livello-2', 'Anche io']);
+
+        // Eliminato, il primo commento lascia il posto; sparisce con l'ultima risposta.
+        $this->come('studente1');
+        $this->delete("/corsi/commenti/$uno->id")->assertSessionHas('ok');
+        $this->get("/corsi/$corso->id")->assertSee('Commento eliminato')->assertSee('Anche io')->assertDontSee('vieni?');
+        $this->post("/corsi/annunci/$a->id/commenti", ['testo' => 'x', 'risposta_a' => $uno->id])->assertSessionHasErrors();
+        $this->delete("/corsi/commenti/$uno->id")->assertNotFound();
+
+        // Nascosto un commento, agli studenti spariscono anche le risposte sotto.
+        $this->come('docente.italiano');
+        $this->put("/corsi/commenti/$risposta->id")->assertSessionHas('ok');
+        $this->get("/corsi/$corso->id")->assertSee('Anche io');
+        $this->come('studente3');
+        $this->get("/corsi/$corso->id")->assertDontSee('Anche io');
+        $this->post("/corsi/annunci/$a->id/commenti", ['testo' => 'x', 'risposta_a' => $risposta->id])->assertSessionHasErrors();
+        $altro = $corso->annunci()->create(['testo' => 'Altro', 'commenti' => true]);
+        $this->post("/corsi/annunci/$altro->id/commenti", ['testo' => 'x', 'risposta_a' => $sotto->id])->assertSessionHasErrors();
+
+        $this->come('docente.italiano');
+        $this->delete("/corsi/commenti/$sotto->id");
+        $this->delete("/corsi/commenti/$risposta->id");
+        $this->assertSame(0, $a->messaggi()->count());
+        // Lo studente non può nominare il sostegno né sé stesso.
+        $this->assertNotContains($tre->nominativo, $corso->nominabili($tre->user)->pluck('nome'));
+        $sostegno = $corso->docenti()->where('sostegno', true)->pluck('user.nominativo');
+        $this->assertEmpty($corso->nominabili($tre->user)->pluck('nome')->intersect($sostegno));
+    }
+
+    public function test_domande_da_json(): void
+    {
+        $e = $this->corso()->elementi()->create(['tipo' => 'quiz', 'titolo' => 'Quiz', 'autore_id' => User::firstWhere('username', 'docente.italiano')->id]);
+        $this->come('studente1');
+        $this->get('/corsi/domande/esempio.json')->assertForbidden();
+        $this->post("/corsi/elementi/$e->id/domande/importa", ['json' => '[]'])->assertForbidden();
+        $this->come('docente.italiano');
+        $this->get("/corsi/elementi/$e->id/domande")->assertOk()->assertSee('Scarica il file di esempio');
+        $esempio = $this->get('/corsi/domande/esempio.json')->assertOk()->assertDownload('esempio-domande.json')->getContent();
+        $this->assertSame(array_keys(Domanda::TIPI), array_column(json_decode($esempio, true)['domande'], 'tipo'));
+
+        // Il file di esempio si importa così com'è, anche come lo restituisce uno strumento di intelligenza artificiale.
+        $this->post("/corsi/elementi/$e->id/domande/importa", ['file' => UploadedFile::fake()->createWithContent('domande.json', $esempio), 'in_archivio' => 1])->assertSessionHasNoErrors();
+        $d = $e->domande()->get()->keyBy('tipo');
+        $this->assertCount(7, $d);
+        $this->assertSame(['Roma', 'v', 9.81, 0.05, 4.0], [collect($d['scelta']->dati['opzioni'])->firstWhere('id', $d['scelta']->dati['giuste'][0])['testo'], $d['vf']->dati['giusta'], $d['numerica']->dati['valore'], $d['numerica']->dati['tolleranza'], $d['aperta']->punti]);
+        $this->assertSame(7, Domanda::whereNull('elemento_id')->where('user_id', auth()->id())->where('materia_id', $this->corso()->materia_id)->count());
+        $this->post('/corsi/domande/importa', ['json' => "Ecco le domande:\n```json\n$esempio\n```\nBuon lavoro"])->assertSessionHasNoErrors();
+        $this->get('/corsi/domande')->assertOk()->assertSee('capitale');
+
+        // Un errore ferma tutto e dice quale domanda correggere; il testo resta testo.
+        $n = $e->domande()->count();
+        $giusta = ['tipo' => 'vf', 'testo' => 'Se a < b <script>x</script>', 'risposta' => 'falso'];
+        foreach ([[$giusta, ['tipo' => 'scelta', 'testo' => 'x', 'opzioni' => [['testo' => 'solo', 'giusta' => true]]]], [$giusta, ['tipo' => 'boh', 'testo' => 'x']], [$giusta, 'x'], [$giusta, ['tipo' => 'numerica', 'testo' => 'x', 'risposta' => ['a']]], [$giusta, ['tipo' => 'aperta', 'testo' => 'x', 'punti' => ['a']]]] as $righe) {
+            $this->post("/corsi/elementi/$e->id/domande/importa", ['json' => json_encode(['domande' => $righe])])->assertSessionHasErrors('json');
+            $this->assertStringContainsString('Domanda 2', session('errors')->first('json'));
+        }
+        foreach (['', '{', '[]', '{"domande": 3}', json_encode(array_fill(0, 201, $giusta))] as $errato) {
+            $this->post("/corsi/elementi/$e->id/domande/importa", ['json' => $errato])->assertSessionHasErrors('json');
+        }
+        $this->assertSame($n, $e->domande()->count());
+        $this->post("/corsi/elementi/$e->id/domande/importa", ['json' => json_encode([$giusta])])->assertSessionHasNoErrors();
+        $ultima = $e->domande()->get()->last();
+        $this->assertSame('f', $ultima->dati['giusta']);
+        $this->assertStringContainsString('a &lt; b &lt;script&gt;', $ultima->testo);
+        $this->come('docente.matematica');
+        $this->post("/corsi/elementi/$e->id/domande/importa", ['json' => $esempio])->assertForbidden();
     }
 
     public function test_il_compito_segue_l_agenda(): void

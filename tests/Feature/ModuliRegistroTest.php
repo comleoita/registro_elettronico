@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Alunno;
 use App\Models\Attivita;
 use App\Models\Circolare;
+use App\Models\Corsi\Elemento;
 use App\Models\Elezioni\Elezione;
 use App\Models\Impostazione;
 use App\Models\Protocollo\Registrazione;
@@ -44,7 +45,7 @@ class ModuliRegistroTest extends TestCase
 
     public function test_ogni_modulo_spento_chiude_le_sue_pagine_e_non_rompe_le_altre(): void
     {
-        $pagine = ['protocollo' => 'protocollo', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'sito' => 'gestione-sito', 'elezioni' => 'elezioni'];
+        $pagine = ['protocollo' => 'protocollo', 'corsi' => 'corsi', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'sito' => 'gestione-sito', 'elezioni' => 'elezioni'];
         $altre = ['', 'impostazioni/moduli', 'studenti/1', 'docenti/1', 'incarichi', 'incarichi/nuovo', 'attivita', 'attivita/nuova', 'circolari', 'circolari/nuova', 'certificati', 'calendario-riunioni', 'profilo', 'impostazioni/posta', 'orari', 'archivio', 'moduli/richieste'];
         foreach ($pagine as $m => $url) {
             $this->come('dirigente');
@@ -71,8 +72,8 @@ class ModuliRegistroTest extends TestCase
         }
         $this->come('genitore1');
         $this->get('/')->assertOk();
-        foreach (['elezioni', 'libri', 'fsl', 'protocollo'] as $c) {
-            $this->artisan('registro:'.['elezioni' => 'elezioni', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'protocollo' => 'protocollo'][$c])->assertSuccessful();
+        foreach (['elezioni', 'corsi', 'libri', 'fsl', 'protocollo'] as $c) {
+            $this->artisan('registro:'.['elezioni' => 'elezioni', 'corsi' => 'corsi', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'protocollo' => 'protocollo'][$c])->assertSuccessful();
         }
     }
 
@@ -136,6 +137,31 @@ class ModuliRegistroTest extends TestCase
         $this->come('vicedirigente');
         $this->put('/gestione-sito/attivo', ['attivo' => 0])->assertRedirect();
         $this->assertFalse(app(Sito::class)->attivo());
+    }
+
+    public function test_senza_classe_virtuale_restano_i_compiti_in_agenda(): void
+    {
+        $e = Elemento::whereNotNull('pubblicato_il')->whereHas('eventi')->first() ?? $this->compitoInAgenda();
+        $evento = $e->eventi()->firstOrFail();
+        $this->come('dirigente');
+        $this->get('/impostazioni/moduli')->assertSee('Lezioni, compiti, quiz e commenti non si vedono più');
+        $this->put('/impostazioni/moduli/corsi', ['acceso' => 0])->assertSessionHasNoErrors();
+        $this->artisan('registro:corsi')->assertSuccessful();
+        $this->get('/agenda?mese='.$evento->data->format('Y-m'))->assertOk()->assertSee($evento->titolo)->assertDontSee('Apri nella classe virtuale');
+        $this->come('studente1');
+        $this->get('/')->assertOk()->assertDontSee(route('corsi.index'));
+        $this->get("/corsi/elementi/{$e->id}")->assertNotFound();
+        $this->get('/impostazioni/moduli')->assertForbidden();
+        Impostazione::scrivi('modulo_corsi', '1');
+        $this->get("/corsi/elementi/{$e->id}")->assertOk();
+    }
+
+    private function compitoInAgenda(): Elemento
+    {
+        $this->come('docente.italiano');
+        $this->post('/corsi/1/elementi', ['tipo' => 'compito', 'titolo' => 'Tema sul viaggio', 'scadenza' => '2026-12-15T18:00', 'agenda' => 'compito', 'pubblica' => 'ora', 'destinatari' => 'tutti', 'da_consegnare' => 1])->assertSessionHasNoErrors();
+
+        return Elemento::latest('id')->first();
     }
 
     public function test_un_elezione_in_corso_non_si_spegne(): void

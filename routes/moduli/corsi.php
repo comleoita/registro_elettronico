@@ -4,7 +4,7 @@ use App\Http\Controllers\Corsi as C;
 use Illuminate\Support\Facades\Route;
 
 /* Classe virtuale. Chi può fare cosa dipende dal singolo corso: lo controllano i controller con le regole di App\Models\Corsi\Corso. */
-Route::middleware(['auth', 'utente'])->prefix('corsi')->name('corsi.')->group(function () {
+Route::middleware(['auth', 'utente', 'modulo:corsi'])->prefix('corsi')->name('corsi.')->group(function () {
     Route::controller(C\CorsoController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('da-fare', 'daFare')->name('da-fare');
@@ -79,12 +79,15 @@ Route::middleware(['auth', 'utente'])->prefix('corsi')->name('corsi.')->group(fu
         Route::get('elementi/{elemento}/domande/nuova', 'crea')->name('domande.crea');
         Route::post('elementi/{elemento}/domande', 'salva')->name('domande.salva');
         Route::post('elementi/{elemento}/domande/archivio', 'daArchivio')->name('domande.archivio');
+        Route::post('elementi/{elemento}/domande/importa', 'importa')->middleware('throttle:20,1')->name('domande.importa');
         Route::get('domande/{domanda}', 'modifica')->whereNumber('domanda')->name('domande.modifica');
         Route::put('domande/{domanda}', 'aggiorna')->whereNumber('domanda')->name('domande.aggiorna');
         Route::delete('domande/{domanda}', 'elimina')->whereNumber('domanda')->name('domande.elimina');
         Route::post('domande/{domanda}/sposta', 'sposta')->name('domande.sposta');
+        Route::get('domande/esempio.json', 'esempio')->middleware('can:personale')->name('domande.esempio');
         Route::middleware('can:insegnante')->group(function () {
             Route::get('domande', 'archivio')->name('archivio');
+            Route::post('domande/importa', 'importaInArchivio')->middleware('throttle:20,1')->name('archivio.importa');
             Route::get('domande/nuova', 'creaInArchivio')->name('archivio.crea');
             Route::post('domande', 'salvaInArchivio')->name('archivio.salva');
         });

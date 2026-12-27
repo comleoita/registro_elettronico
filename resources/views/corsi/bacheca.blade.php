@@ -1,5 +1,6 @@
 @php($u = auth()->user())
 <x-corso :corso="$corso" scheda="show" :gestisce="$gestisce">
+    @if ($commenta)<datalist id="nominabili">@foreach ($corso->nominabili($u) as $p)<option value="{{ $p->nome }}"></option>@endforeach</datalist>@endif
     <div class="row">
         <div class="col-lg-8">
             @if ($gestisce)
@@ -11,7 +12,7 @@
                     </div><button class="btn btn-primary btn-sm">Pubblica</button></form></details>
             @endif
             @forelse ($annunci as $a)
-                @php($messaggi = $u->genitore ? collect() : ($gestisce ? $a->messaggi : $a->messaggi->whereNull('nascosto_il')))
+                @php($messaggi = $a->commentiPer($u, $gestisce))
                 <article class="scheda annuncio" id="annuncio-{{ $a->id }}">
                     <header><strong>{{ $a->autore?->nominativo ?? 'Docente' }}</strong> <small>{{ $a->created_at->translatedFormat('j F Y, H:i') }}</small>@if ($a->in_alto) <span class="stato">In alto</span>@endif
                         @if ($gestisce)<span class="annuncio-comandi"><a href="{{ route('corsi.annunci.modifica', $a) }}">Modifica</a> <x-azione :url="route('corsi.annunci.elimina', $a)" metodo="delete" conferma="Eliminare l'annuncio con i suoi commenti?" classe="btn btn-link btn-xs">Elimina</x-azione></span>@endif</header>
@@ -19,14 +20,8 @@
                     @include('corsi.file', ['file' => $a->allegati])
                     @if ($messaggi->isNotEmpty() || ($a->commenti && $commenta))
                         <div class="commenti">
-                            @foreach ($messaggi as $m)
-                                <div @class(['commento', 'nascosto' => $m->nascosto_il])><strong>{{ $m->autore?->nominativo ?? 'Utente' }}</strong> <small>{{ $m->created_at->translatedFormat('j M, H:i') }}{{ $m->nascosto_il ? ' · nascosto agli studenti' : '' }}</small><div class="testo-libero">{{ $m->testo }}</div>
-                                    @if ($gestisce)<x-azione :url="route('corsi.commenti.nascondi', $m)" metodo="put" classe="btn btn-link btn-xs">{{ $m->nascosto_il ? 'Mostra' : 'Nascondi' }}</x-azione> @endif
-                                    @if ($gestisce || ($m->autore_id === $u->id && $commenta))<x-azione :url="route('corsi.commenti.elimina', $m)" metodo="delete" conferma="Eliminare il commento?" classe="btn btn-link btn-xs">Elimina</x-azione>@endif</div>
-                            @endforeach
-                            @if ($a->commenti && $commenta)
-                                <form method="post" action="{{ route('corsi.annunci.commenta', $a) }}" class="scrivi-commento">@csrf<input type="hidden" name="_commento" value="1"><label class="visually-hidden" for="commento-{{ $a->id }}">Scrivi un commento</label><textarea class="form-control" id="commento-{{ $a->id }}" name="testo" rows="1" maxlength="2000" placeholder="Scrivi un commento" required></textarea><button class="btn btn-outline-primary btn-sm">Invia</button></form>
-                            @endif
+                            @foreach ($messaggi as $m)@include('corsi.commento', ['scrive' => $a->commenti && $commenta])@endforeach
+                            @if ($a->commenti && $commenta)@include('corsi.scrivi-commento', ['id' => "commenta-$a->id", 'risposta' => null])@endif
                         </div>
                     @endif
                 </article>

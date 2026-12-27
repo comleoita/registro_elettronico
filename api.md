@@ -440,7 +440,8 @@ Corsi, annunci, lezioni, compiti e consegne. La segreteria non vi accede. Compit
 | `GET corsi/{corso}` | Un corso | tutti |
 | `GET corsi/{corso}/annunci` | Bacheca | tutti |
 | `POST corsi/{corso}/annunci` | Pubblica un annuncio | personale |
-| `POST corsi/annunci/{annuncio}/commenti` | Commenta un annuncio | tutti |
+| `POST corsi/annunci/{annuncio}/commenti` | Commenta un annuncio o risponde a un commento | tutti |
+| `GET corsi/{corso}/persone` | Nomi da usare dopo la chiocciola nei commenti | tutti |
 | `GET corsi/{corso}/lezioni` | Materiali, compiti e quiz per argomento | tutti |
 | `GET corsi/{corso}/compiti` | Compiti e quiz | tutti |
 | `GET corsi/{corso}/valutazioni` | Valutazioni dei propri studenti | studenti e genitori |

@@ -70,7 +70,7 @@ class Agenda extends Azione
 
     public function proprio(Request $request, EventoAgenda $evento): void
     {
-        abort_if($evento->elemento_id !== null, 422, 'Questo impegno nasce da un compito della classe virtuale: si modifica da lì.');
+        abort_if($evento->elemento_id !== null && modulo('corsi'), 422, 'Questo impegno nasce da un compito della classe virtuale: si modifica da lì.');
         $this->consenti($evento->autore_id === $request->user()->id || $request->user()->dirigenza());
     }
 
