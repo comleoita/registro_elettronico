@@ -958,3 +958,24 @@ window.addEventListener('load', () => {
     const t = document.querySelector('template[data-carta][data-subito]');
     if (t) stampaTagliando(t);
 });
+
+// Seggio: il lettore di codici a barre scrive il codice fiscale come una tastiera, dovunque sia il cursore.
+const seggio = document.querySelector('form[data-tessera]');
+if (seggio) {
+    const casella = seggio.elements.fiscale;
+    const forma = /[A-Z]{6}[\dLMNP-V]{2}[A-Z][\dLMNP-V]{2}[A-Z][\dLMNP-V]{3}[A-Z]$/;
+    let attesa;
+    seggio.addEventListener('input', (e) => {
+        clearTimeout(attesa);
+        const letto = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').match(forma);
+        if (!letto) return;
+        for (const c of [seggio.elements.cognome, seggio.elements.nome]) c.value = '';
+        casella.value = letto[0];
+        // Molti lettori premono anche Invio: si aspetta un attimo per non cercare due volte.
+        attesa = setTimeout(() => seggio.requestSubmit(), 200);
+    });
+    seggio.addEventListener('submit', () => clearTimeout(attesa));
+    document.addEventListener('keydown', (e) => {
+        if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && document.activeElement === document.body) casella.focus();
+    });
+}

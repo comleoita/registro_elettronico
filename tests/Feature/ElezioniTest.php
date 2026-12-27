@@ -637,6 +637,60 @@ class ElezioniTest extends TestCase
         $this->assertStringContainsString('si sono svolte al seggio allestito a scuola, ', $e->fresh()->verbale);
     }
 
+    public function test_ricerca_al_seggio_e_genitori_con_piu_figli(): void
+    {
+        $e = $this->indetta('classe', ['studenti' => 1, 'genitori' => 1], [1, 2]);
+        $g = $this->utente('genitore1')->genitore;
+        $g->update(['codice_fiscale' => 'RSSMRA80A01H501U', 'cognome' => 'De Santis', 'nome' => 'Maria']);
+        // Un altro figlio nella stessa classe e uno in un'altra.
+        $classi = $g->alunni->map->classe->pluck('id');
+        $prima = $classi->first();
+        $seconda = $prima === 1 ? 2 : 1;
+        $fratello = fn (int $classe) => Iscrizione::whereNull('al')->where('classe_id', $classe)->whereNotIn('alunno_id', $g->alunni()->pluck('alunni.id'))->first()->alunno;
+        $g->alunni()->attach($gemello = $fratello($prima), ['parentela' => 'madre']);
+        $g->alunni()->attach($altro = $fratello($seconda), ['parentela' => 'madre']);
+        $e = $this->apri($e);
+        $sue = Elettore::with('collegio')->whereIn('collegio_id', $e->collegi()->reorder()->select('id'))->where('chiave', "g:{$g->id}")->get();
+        $this->assertCount(2, $sue); // una volta per classe, non per figlio
+        $stessa = $sue->firstWhere('collegio.classe_id', $prima);
+        $this->assertStringContainsString($gemello->nominativo, $stessa->nota);
+
+        $url = route('elezioni.elettori', $e);
+        $trova = fn (array $dati) => $this->post(route('elezioni.elettori.trova', $e), $dati)->assertRedirect($url);
+        $this->da('segreteria');
+        // Tessera sanitaria: anche in minuscolo o nella casella sbagliata; il codice fiscale non finisce nell'indirizzo.
+        foreach ([['fiscale' => 'rssmra80a01h501u'], ['cognome' => 'RSSMRA80A01H501U'], ['fiscale' => 'RSSMRA80A01H501U', 'cognome' => 'Altro']] as $dati) {
+            $trova($dati);
+            $this->get($url)->assertOk()->assertSee('Trovata una persona')->assertSee('Vota 2 volte')->assertSee($altro->nominativo)->assertSee($gemello->nominativo)->assertSee('rowspan="2"', false);
+        }
+        // Il codice vale per una classe sola e la ricerca resta.
+        $this->from($url)->post(route('elezioni.elettori.codice', $stessa))->assertRedirect($url);
+        $this->get($url)->assertSee('Trovata una persona')->assertSee($stessa->collegio->nome);
+        $this->servizio()->vota($stessa, ['bianca' => 1]);
+        $this->assertFalse($sue->firstWhere('id', '!=', $stessa->id)->fresh()->ha_votato);
+        $this->get($url)->assertSee('Ha già votato')->assertSee(route('elezioni.elettori.codice', $sue->firstWhere('id', '!=', $stessa->id)));
+        // Per nome, senza sapere la classe.
+        $trova(['cognome' => 'de san', 'nome' => 'mar']);
+        $this->get($url)->assertSee('De Santis Maria')->assertSee('RSSMRA80A01H501U');
+        $trova(['cognome' => 'de san', 'nome' => 'zzz']);
+        $this->get($url)->assertSee('Nessun elettore con questi dati');
+        $this->post(route('elezioni.elettori.trova', $e), ['fiscale' => 'RSSMRA80A01'])->assertSessionHasErrors();
+        $this->get(route('elezioni.elettori', [$e, 'tutti' => 1]))->assertSee('Tutti gli elettori');
+        $this->get($url)->assertSee('Tutti gli elettori');
+        // Aggiunto a mano: si trova con il codice fiscale.
+        $c = $e->collegi()->first();
+        $this->post(route('elezioni.elettori.aggiungi', $c), ['nome' => 'Neri Ugo', 'codice_fiscale' => 'XX'])->assertSessionHasErrors('codice_fiscale');
+        $this->post(route('elezioni.elettori.aggiungi', $c), ['nome' => 'Neri Ugo', 'codice_fiscale' => 'bncgvn85t10f205g'])->assertSessionHasNoErrors();
+        $trova(['fiscale' => 'BNCGVN85T10F205G']);
+        $this->get($url)->assertSee('Neri Ugo');
+        // Stesso nome senza codice fiscale: potrebbe essere un doppione.
+        $doppione = Genitore::create(['cognome' => 'De Santis', 'nome' => 'Maria']);
+        Elettore::create(['collegio_id' => $stessa->collegio_id, 'chiave' => "g:{$doppione->id}", 'nome' => 'De Santis Maria']);
+        $trova(['cognome' => 'De Santis']);
+        $this->get($url)->assertSee('Persone trovate: 2')->assertSee('controlla che non sia la stessa persona');
+        $this->da('docente.italiano')->post(route('elezioni.elettori.trova', $e), ['cognome' => 'De'])->assertForbidden();
+    }
+
     // --- Permessi e scelte
 
     public function test_permessi(): void

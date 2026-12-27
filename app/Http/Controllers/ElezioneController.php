@@ -14,7 +14,9 @@ use App\Models\User;
 use App\Services\CopieProtocollate;
 use App\Services\Elezioni;
 use App\Services\Notifiche;
+use App\Services\RicercaElettori;
 use App\Services\StampeElezioni;
+use App\Support\CodiceFiscale;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -435,14 +437,39 @@ class ElezioneController extends Controller
         $this->consenti($elezione->conduce($request->user()) && $elezione->stato !== 'bozza');
         $elezione->load('collegi.classe');
         $c = $elezione->collegi->firstWhere('id', $request->integer('elenco')) ?? $elezione->collegi->first();
-        $q = trim((string) $request->query('q'));
+        // La ricerca resta anche dopo aver preparato un codice; il codice fiscale non passa mai dall'indirizzo della pagina.
+        $sessione = "elezioni.ricerca.{$elezione->id}";
+        if ($request->hasAny(['tutti', 'elenco', 'page'])) {
+            $request->session()->forget($sessione);
+        }
+        $ricerca = $request->session()->get($sessione);
 
         return view('elezioni.elettori', [
-            'e' => $elezione, 'c' => $c, 'q' => $q, 'fase' => $elezione->fase(),
-            'elettori' => $c->elettori()->when($q !== '', fn ($w) => $w->where('nome', 'like', "%$q%"))->paginate(50)->withQueryString(),
+            'e' => $elezione, 'c' => $c, 'ricerca' => $ricerca, 'massimo' => RicercaElettori::MASSIMO,
+            'persone' => $ricerca ? app(RicercaElettori::class)->cerca($elezione, $ricerca['cognome'], $ricerca['nome'], $ricerca['fiscale']) : null, 'fase' => $elezione->fase(),
+            'elettori' => $c->elettori()->paginate(50)->withQueryString(),
             // Chi ha votato lo vede solo la commissione, come nel registro di un seggio; che cosa e quando non è scritto da nessuna parte.
             'mostraVoto' => $elezione->chiude <= now(), 'seggio' => $elezione->opzioniSeggio(),
         ]);
+    }
+
+    /** Cerca in tutti gli elenchi, per nome o con la tessera sanitaria: il codice fiscale basta da solo. */
+    public function trova(Request $request, Elezione $elezione)
+    {
+        $this->consenti($elezione->conduce($request->user()) && $elezione->stato !== 'bozza');
+        $dati = array_map(fn ($x) => trim((string) $x), $request->validate(['cognome' => 'nullable|string|max:80', 'nome' => 'nullable|string|max:80', 'fiscale' => 'nullable|string|max:40']) + ['cognome' => '', 'nome' => '', 'fiscale' => '']);
+        // Il lettore scrive dove si trova il cursore, anche nella casella sbagliata.
+        $fiscale = RicercaElettori::fiscale($dati['fiscale']) ?? RicercaElettori::fiscale($dati['cognome']) ?? RicercaElettori::fiscale($dati['nome']);
+        $pagina = fn (array $altro = []) => redirect()->route('elezioni.elettori', [$elezione] + $altro);
+        if (! $fiscale && $dati['fiscale'] !== '') {
+            return $pagina()->withErrors('Il codice fiscale non è completo: leggi di nuovo la tessera oppure cerca per cognome e nome.');
+        }
+        if (! $fiscale && $dati['cognome'].$dati['nome'] === '') {
+            return $pagina(['tutti' => 1]);
+        }
+        $request->session()->put("elezioni.ricerca.{$elezione->id}", $fiscale ? ['cognome' => '', 'nome' => '', 'fiscale' => $fiscale] : ['cognome' => $dati['cognome'], 'nome' => $dati['nome'], 'fiscale' => null]);
+
+        return $pagina();
     }
 
     private function cambiaElettori(Request $request, Collegio $c, array $fasi): void
@@ -456,11 +483,12 @@ class ElezioneController extends Controller
         if (! $collegio->elezione->conSeggio()) {
             return back()->withErrors('Si vota solo online: chi non è nel registro non potrebbe votare.');
         }
-        $dati = $request->validate(['nome' => ['required', 'string', 'max:150', Rule::unique('elezioni_elettori')->where('collegio_id', $collegio->id)], 'nota' => 'nullable|string|max:150'], ['nome.unique' => 'È già nell\'elenco.']);
+        $request->merge(['codice_fiscale' => mb_strtoupper(trim((string) $request->input('codice_fiscale'))) ?: null]);
+        $dati = $request->validate(['nome' => ['required', 'string', 'max:150', Rule::unique('elezioni_elettori')->where('collegio_id', $collegio->id)], 'nota' => 'nullable|string|max:150', 'codice_fiscale' => ['nullable', 'string', fn ($a, $v, $errore) => CodiceFiscale::valido($v) || $errore('Il codice fiscale non è valido.')]], ['nome.unique' => 'È già nell\'elenco.']);
         if (isset($collegio->esito['diritto']) || isset($collegio->esito['a_sorte'])) {
             return back()->withErrors('Per questa componente non si vota: l\'elenco non si può più cambiare.');
         }
-        $this->elezioni->aggiungiElettore($collegio, $dati['nome'], $dati['nota'] ?? null);
+        $this->elezioni->aggiungiElettore($collegio, $dati['nome'], $dati['nota'] ?? null, $dati['codice_fiscale'] ?? null);
 
         return $this->fatto('Elettore aggiunto. Per farlo votare a scuola prepara il suo codice.');
     }
@@ -495,6 +523,7 @@ class ElezioneController extends Controller
             'data' => $e->apre->format('d/m/Y'),
             'votazione' => 'Votazione per '.config("elezioni.votazione.{$e->tipo}").($c->classe ? ' della '.$c->classe->nome : ''),
             'ruolo' => config("elezioni.votante.{$c->componente}"),
+            'elenco' => $c->nome,
             'scade' => $elettore->fresh()->codice_scade?->format('H:i'),
         ]]);
     }

@@ -371,6 +371,9 @@ class Elezioni
         if ($x->escluso) {
             throw new LogicException('Questa persona non può votare.');
         }
+        if (! $this->siVota($x->collegio)) {
+            throw new LogicException("{$x->collegio->nome}: non si vota, perché non ci sono candidati tra cui scegliere.");
+        }
         $aVoce = $x->collegio->elezione->opzioniSeggio()['codice'] === 'voce';
         $scade = $aVoce ? now()->addMinutes(config('elezioni.minuti_codice_a_voce')) : null;
         do {
@@ -647,9 +650,9 @@ class Elezioni
     }
 
     /** Elettore aggiunto a mano: per esempio un collaboratore scolastico senza utenza. */
-    public function aggiungiElettore(Collegio $c, string $nome, ?string $nota): Elettore
+    public function aggiungiElettore(Collegio $c, string $nome, ?string $nota, ?string $fiscale = null): Elettore
     {
-        $x = $c->elettori()->create(['chiave' => 'x:'.Str::lower(Str::random(20)), 'nome' => $nome, 'nota' => $nota, 'aggiunto' => true]);
+        $x = $c->elettori()->create(['chiave' => 'x:'.Str::lower(Str::random(20)), 'nome' => $nome, 'nota' => $nota, 'aggiunto' => true, 'codice_fiscale' => $fiscale]);
         LogAttivita::scrivi('elettore aggiunto', $c->elezione, ['elettore' => $nome, 'elenco' => $c->nome]);
 
         return $x;
