@@ -52,6 +52,7 @@ Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, prot
 - **Google Workspace**: si sceglie chi gestisce l'accesso, Google o il registro; account, unità organizzative e gruppi per classe di studenti, docenti e ATA si aggiornano dal registro.
 - **Posta elettronica** in un solo posto: ricezione (IMAP o POP) e invio (SMTP) separati per PEO e PEC, con conferme di ricezione e di protocollo a scelta.
 - **Posta con protocollo**: le email si leggono, si scrivono e hanno risposta dal registro; ogni messaggio spedito prende il numero in uscita e resta nella stessa conversazione.
+- **Certificati** (Comunicazioni > Certificati): iscrizione, frequenza, voti finali, esame di Stato, sostitutivo del diploma del primo ciclo, servizio e testo libero. Due registri numerati (studio e servizio), dicitura dell'art. 40 del D.P.R. 445/2000, bollo, protocollo, fascicolo, consegna dal registro o per email. I testi si cambiano da Impostazioni > Modelli.
 - **Sito della scuola** facoltativo, davanti al registro: menu e pagine secondo il modello nazionale per le scuole.
 - **Immagini del sito**: raccolta a riquadri con ricerca per nome e parole chiave. Nell'editor le immagini si caricano, si trascinano o si incollano; quelle inserite nei documenti restano riservate a chi li può leggere.
 - **Minisiti tematici** (Erasmus, eTwinning, biblioteca...) in `/minisiti/nome` o su un dominio proprio, con colori, menu e piè di pagina propri, affidabili anche a studenti.

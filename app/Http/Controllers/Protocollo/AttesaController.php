@@ -74,6 +74,23 @@ class AttesaController extends Controller
         return response()->streamDownload(fn () => print ($file), $d['nome'], ['Content-Type' => 'application/octet-stream', 'Cache-Control' => 'no-store, private']);
     }
 
+    /** Messaggio leggibile nel registro, senza eseguire nulla di ciò che contiene. */
+    public function visualizza(Request $request, Attesa $attesa, int $n)
+    {
+        $this->consenti($attesa->vede($request->user()));
+        $d = $attesa->dati['documenti'][$n] ?? abort(404);
+        abort_unless($d['mime'] === 'message/rfc822', 404);
+
+        return self::eml(app(ArchivioProtocollo::class)->leggi($d['percorso'], $d['sha256']), route('protocollo.attese.file', [$attesa, $n]));
+    }
+
+    public static function eml(string $file, string $scarica)
+    {
+        $m = rescue(fn () => PostaProtocollo::leggi($file)) ?? abort(422, 'Il messaggio non si può leggere: scarica il file.');
+
+        return view('protocollo.eml', ['m' => $m, 'scarica' => $scarica, 'sha256' => hash('sha256', $file)]);
+    }
+
     public function scarta(Request $request, Attesa $attesa, PostaProtocollo $posta)
     {
         $this->consenti($attesa->vede($request->user()));

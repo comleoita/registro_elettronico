@@ -328,6 +328,19 @@ class RegistrazioneController extends Controller
         return $this->scarica($file, $copia === 'timbrato' ? "prot-{$r->progressivo}-{$r->anno}-".$documento->nome : $documento->nome);
     }
 
+    /** Un messaggio protocollato si legge anche senza scaricarlo. */
+    public function visualizza(Request $request, Documento $documento)
+    {
+        $r = $documento->registrazione;
+        $this->consenti($r->apre($request->user()));
+        abort_unless($documento->mime === 'message/rfc822', 404);
+        if ($r->eRiservata()) {
+            LogAttivita::scrivi('lettura', $documento, ['numero' => $r->numero_completo]);
+        }
+
+        return AttesaController::eml($documento->contenuto(), route('protocollo.documento', $documento));
+    }
+
     private function scarica(string $file, string $nome, string $tipo = 'application/octet-stream')
     {
         return response()->streamDownload(fn () => print ($file), $nome, ['Content-Type' => $tipo, 'Cache-Control' => 'no-store, private']);

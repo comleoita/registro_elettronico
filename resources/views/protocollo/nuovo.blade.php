@@ -17,7 +17,7 @@
                 <x-area nome="oggetto" etichetta="Oggetto" :valore="$i['oggetto'] ?? null" righe="2" maxlength="1000" required />
                 <x-campo nome="documenti[]" :etichetta="$attesa ? 'Aggiungi altri file' : 'Documento e allegati'" tipo="file" multiple aiuto="Il primo file è il documento principale. Massimo 20 MB ciascuno." />
                 <x-scelta nome="voce_id" etichetta="Titolario" :opzioni="$voci" :valore="$i['voce_id'] ?? null" vuoto="Da classificare" />
-                @if ($dati['documenti'] ?? [])<div class="col-12 mb-3"><strong>File già caricati</strong><ul class="da-fare">@foreach ($dati['documenti'] as $n => $f)<li><a href="{{ route('protocollo.attese.file', [$attesa, $n]) }}">{{ $f['nome'] }}</a></li>@endforeach</ul></div>@endif
+                @if ($dati['documenti'] ?? [])<div class="col-12 mb-3"><strong>File già caricati</strong><ul class="da-fare">@foreach ($dati['documenti'] as $n => $f)<li>@if ($f['mime'] === 'message/rfc822')@include('protocollo.file-eml', ['nome' => $f['nome'], 'visualizza' => route('protocollo.attese.visualizza', [$attesa, $n]), 'scarica' => route('protocollo.attese.file', [$attesa, $n])])@else<a href="{{ route('protocollo.attese.file', [$attesa, $n]) }}">{{ $f['nome'] }}</a>@endif</li>@endforeach</ul></div>@endif
                 @if ($dati['testo'] ?? null)<div class="col-12 mb-3"><details open><summary>Testo del messaggio</summary><p class="testo-libero mt-2">{{ $dati['testo'] }}</p></details></div>@endif
                 @include('protocollo.scelta-fascicoli')
                 <x-spunta nome="riservata" etichetta="Riservato: lo vedono solo dirigenza, chi lo registra e gli assegnatari" :valore="old('riservata', $i['riservata'] ?? false)" col="col-12 mb-3" />

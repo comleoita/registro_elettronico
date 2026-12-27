@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Alunno;
 use App\Models\Cattedra;
+use App\Models\Certificato;
 use App\Models\CertificazioneCompetenze;
 use App\Models\DisponibilitaColloquio;
 use App\Models\DocumentoDidattico;
@@ -54,6 +55,7 @@ class FamigliaController extends Controller
                 'prove' => Prova::with(['materia', 'aula'])->whereRelation('studenti', 'alunno_id', $alunno->id)->whereHas('sessione', fn ($q) => $q->whereNotNull('pubblicata_il')->where('anno_scolastico_id', anno_corrente()?->id))->orderBy('data')->orderBy('inizio')->get(),
                 'documenti' => $alunno->documenti()->with('allegati')->where('visibile_famiglia', true)->get(), 'formazione' => $alunno->formazioneLavoro,
                 'didattici' => DocumentoDidattico::perFamiglia($alunno, $classe),
+                'certificati' => Certificato::where('alunno_id', $alunno->id)->where('visibile', true)->whereNull('annullato_il')->latest('id')->get(),
                 'archiviati' => RegistroArchiviato::visibiliA($request->user())->with('annoScolastico')->where('alunno_id', $alunno->id)->where('anno_scolastico_id', '!=', anno_corrente()->id)->orderByDesc('anno_scolastico_id')->get(),
                 'certificazioni' => CertificazioneCompetenze::with('scrutinio.classe.annoScolastico')->where('alunno_id', $alunno->id)->get()->filter(fn ($c) => app(Competenze::class)->visibileAllaFamiglia($c)),
             ],

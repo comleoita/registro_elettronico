@@ -30,6 +30,7 @@ return [
         'verbale' => ['breve' => 'verbale', 'nome' => 'Verbali delle riunioni', 'quando' => 'quando la riunione è terminata', 'verso' => 'interno', 'voce' => null, 'modo' => 'automatico', 'conservazione' => 9999],
         'delibera' => ['nome' => 'Delibere', 'quando' => 'quando la riunione è terminata', 'verso' => 'interno', 'voce' => null, 'modo' => 'automatico', 'conservazione' => 9999],
         'attestato' => ['nome' => 'Attestati', 'quando' => 'all\'emissione', 'verso' => 'uscita', 'voce' => 'IV.2', 'modo' => 'automatico', 'conservazione' => null],
+        'certificato' => ['nome' => 'Certificati della segreteria', 'quando' => 'all\'emissione', 'verso' => 'uscita', 'voce' => null, 'modo' => 'automatico', 'conservazione' => null],
         'manifesto_elezione' => ['breve' => 'manifesto', 'nome' => 'Manifesti delle elezioni', 'quando' => 'quando si pubblicano', 'verso' => 'interno', 'voce' => 'I.7', 'modo' => 'automatico', 'conservazione' => 6],
         'verbale_elezione' => ['breve' => 'verbale', 'nome' => 'Verbali delle elezioni', 'quando' => 'alla proclamazione', 'verso' => 'interno', 'voce' => 'I.7', 'modo' => 'automatico', 'conservazione' => 9999],
         'eletti_elezione' => ['breve' => 'manifesto degli eletti', 'nome' => 'Manifesti degli eletti', 'quando' => 'alla proclamazione', 'verso' => 'interno', 'voce' => 'I.7', 'modo' => 'automatico', 'conservazione' => 9999],

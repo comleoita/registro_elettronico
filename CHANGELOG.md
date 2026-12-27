@@ -11,6 +11,8 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 - Incarichi con nome libero e decreto di nomina.
 - Posta PEO e PEC in un'unica pagina, con conferme di ricezione e di protocollo.
 - Email lette, scritte e con risposta dal protocollo, con numero automatico, conversazioni ed esito della consegna.
+- Messaggi di posta leggibili nel registro; quelli identici arrivano una volta sola.
+- Certificati della segreteria per studenti e personale, con registro numerato, protocollo e risultati degli esami di Stato.
 - Codice fiscale sotto ai nomi nel protocollo e nei fascicoli personali.
 - Immagini nelle circolari, anche incollate; eliminazione di una circolare con recupero del numero.
 - Nuova pagina di accesso; SPID e CIE installabili a scuola, CNS.

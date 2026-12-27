@@ -32,9 +32,20 @@ class Modello extends Model
         'verbale_elezione' => ['Verbale delle elezioni', self::ELEZIONE + ['data_scrutinio' => 'Giorno dello scrutinio', 'ora_scrutinio' => 'Ora dello scrutinio', 'commissione' => 'Commissione elettorale', 'controllo' => 'Votanti e schede', 'risultati' => 'Voti ed eletti', 'sorteggi' => 'Sorteggi', 'osservazioni' => 'Osservazioni della commissione', 'regolamento' => 'Regolamento o delibera sul voto online']],
         'decreto_elezione' => ['Decreto di nomina degli eletti', self::ELEZIONE + ['nominativo' => 'Cognome e nome', 'carica' => 'Carica', 'classe' => 'Classe', 'premessa' => 'Motivo della nomina', 'durata' => 'Durata della carica', 'decorrenza' => 'Data di inizio']],
         'decreto_incarico' => ['Decreto di nomina per un incarico', ['nominativo' => 'Cognome e nome', 'incarico' => 'Incarico, con la classe se c\'è', 'classe' => 'Classe', 'decorrenza' => 'Data di inizio', 'durata' => 'Durata dell\'incarico', 'note' => 'Note scritte alla nomina']],
+        'certificato_iscrizione' => ['Certificato di iscrizione', self::PERSONA + self::CLASSE],
+        'certificato_frequenza' => ['Certificato di iscrizione e frequenza', self::PERSONA + self::CLASSE + ['frequenza' => '"frequenta" oppure "ha frequentato"', 'periodo' => 'Periodo di frequenza']],
+        'certificato_esito' => ['Certificato con voti e risultato finale', self::PERSONA + self::CLASSE + ['iscritto' => '"iscritto" o "iscritta"', 'voti' => 'Tabella dei voti finali', 'esito' => 'Risultato dello scrutinio finale', 'credito' => 'Credito scolastico']],
+        'certificato_esame' => ['Certificato di superamento dell\'esame di Stato', self::PERSONA + ['anno' => 'Anno scolastico dell\'esame', 'esame' => 'Nome dell\'esame', 'corso' => 'Percorso di studi', 'voto' => 'Punteggio, con la lode', 'dettagli' => 'Commissione, data e numero del diploma']],
+        'certificato_sostitutivo' => ['Certificato sostitutivo del diploma del primo ciclo', self::PERSONA + ['anno' => 'Anno scolastico dell\'esame', 'voto' => 'Votazione', 'diploma' => 'Numero del diploma']],
+        'certificato_servizio' => ['Certificato di servizio', self::PERSONA + ['servizi' => 'Elenco dei periodi di servizio']],
+        'certificato_altro' => ['Altro certificato', self::PERSONA],
         'manuale_protocollo' => ['Manuale di gestione del protocollo', []],
         'autorizzazione' => ['Autorizzazione per uscite e iniziative', ['alunno' => 'Cognome e nome', 'classe' => 'Classe', 'tipo' => 'Tipo di iniziativa', 'titolo' => 'Titolo', 'data' => 'Data o periodo', 'orario' => 'Orario', 'luogo' => 'Luogo', 'accompagnatori' => 'Accompagnatori', 'costo' => 'Costo indicativo', 'scadenza' => 'Termine per rispondere']],
     ];
+
+    private const PERSONA = ['persona' => 'Nome, nascita e codice fiscale'];
+
+    private const CLASSE = ['iscrizione' => '"è iscritto" oppure "è stato iscritto"', 'anno' => 'Anno scolastico', 'classe' => 'Classe', 'corso' => 'Ordine di scuola e indirizzo'];
 
     private const ELEZIONE = ['titolo' => 'Titolo dell\'elezione', 'organo' => 'Organo da eleggere', 'periodo' => 'Giorni e orari del voto'];
 

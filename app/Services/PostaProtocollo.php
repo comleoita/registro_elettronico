@@ -40,12 +40,16 @@ class PostaProtocollo
         if ($casella && app(PostaProtocollata::class)->ricevuta($eml, $casella)) {
             return null;
         }
+        // Lo stesso file, byte per byte, non entra due volte.
+        if ($gia = Attesa::where('impronta', hash('sha256', $eml))->oldest('id')->first()) {
+            return $gia;
+        }
         try {
             $m = self::leggi($eml);
         } catch (Throwable $e) {
             // Un messaggio malformato non blocca gli altri: si conserva intero e i dati li scrive la segreteria.
             report($e);
-            $m = ['id' => null, 'mittente' => '', 'email' => null, 'oggetto' => 'Messaggio da leggere', 'data' => null, 'testo' => '', 'pec' => false, 'rispondi' => false, 'riferimenti' => [], 'allegati' => []];
+            $m = ['id' => null, 'mittente' => '', 'email' => null, 'a' => '', 'oggetto' => 'Messaggio da leggere', 'data' => null, 'testo' => '', 'pec' => false, 'rispondi' => false, 'riferimenti' => [], 'allegati' => []];
         }
         $documenti = [['nome' => 'messaggio.eml', 'mime' => 'message/rfc822', 'contenuto' => $eml], ...$m['allegati']];
 
@@ -55,7 +59,7 @@ class PostaProtocollo
             'corrispondenti' => [['ruolo' => 'mittente', 'tipo' => $m['email'] ? 'ente' : 'anonimo', 'nome' => $m['mittente'] ?: 'Mittente sconosciuto', 'recapito' => $m['email']]],
             'mezzo' => $m['pec'] ? 'pec' : 'email', 'arrivata_il' => $m['data'], 'testo' => Str::limit($m['testo'], 20000), 'tipo_documento' => $m['pec'] ? 'PEC' : 'Email', 'posta' => $posta,
             'risponde_a' => PostaProtocollata::aCosaRisponde($m['riferimenti'])?->id,
-        ]));
+        ]), hash('sha256', $eml));
         if ($a->wasRecentlyCreated) {
             ConfermaPosta::manda($posta, 'ricezione');
         }
@@ -80,7 +84,7 @@ class PostaProtocollo
             && ! preg_match('/^(no-?reply|non-?rispondere|mailer-daemon|postmaster|bounce)/i', $email);
     }
 
-    private function crea(string $chiave, string $oggetto, array $documenti, array $dati): Attesa
+    private function crea(string $chiave, string $oggetto, array $documenti, array $dati, ?string $impronta = null): Attesa
     {
         if ($gia = Attesa::firstWhere('chiave', $chiave)) {
             return $gia;
@@ -89,7 +93,7 @@ class PostaProtocollo
             return new Attesa(['stato' => 'protocollata', 'registrazione_id' => $r->id, 'oggetto' => $r->oggetto]);
         }
 
-        return Attesa::create(['stato' => 'attesa', 'tipo' => 'posta', 'verso' => 'entrata', 'oggetto' => mb_substr(trim($oggetto), 0, 1000), 'chiave' => $chiave, 'dati' => $dati + ['documenti' => array_map(fn ($d) => collect($this->protocollo->congela($d))->except('gia')->all(), $documenti)], 'autore_id' => auth()->id()]);
+        return Attesa::create(['stato' => 'attesa', 'tipo' => 'posta', 'verso' => 'entrata', 'oggetto' => mb_substr(trim($oggetto), 0, 1000), 'chiave' => $chiave, 'impronta' => $impronta, 'dati' => $dati + ['documenti' => array_map(fn ($d) => collect($this->protocollo->congela($d))->except('gia')->all(), $documenti)], 'autore_id' => auth()->id()]);
     }
 
     /** Un allegato .eml caricato dalla posta si scarta con i suoi file. */
@@ -98,7 +102,7 @@ class PostaProtocollo
         app(ArchivioProtocollo::class)->scarta(array_column($a->dati['documenti'] ?? [], 'percorso'));
     }
 
-    /** @return array{id: ?string, id_originale: ?string, rispondi: bool, riferimenti: list<string>, mittente: string, email: ?string, oggetto: string, data: ?string, testo: string, pec: bool, allegati: list<array{nome: string, mime: string, contenuto: string}>} */
+    /** @return array{id: ?string, id_originale: ?string, rispondi: bool, riferimenti: list<string>, mittente: string, email: ?string, a: string, oggetto: string, data: ?string, testo: string, pec: bool, allegati: list<array{nome: string, mime: string, contenuto: string}>} */
     public static function leggi(string $eml): array
     {
         $m = $busta = Message::from($eml, false);
@@ -126,7 +130,7 @@ class PostaProtocollo
         $testo = trim((string) ($m->getTextContent() ?: html_entity_decode(strip_tags((string) $m->getHtmlContent()), ENT_QUOTES | ENT_HTML5)));
         $email = $da && method_exists($da, 'getEmail') ? $da->getEmail() : null;
 
-        return ['id' => $id, 'id_originale' => $m->getHeaderValue(HeaderConsts::MESSAGE_ID), 'rispondi' => self::rispondibile($busta, $m, $email), 'riferimenti' => self::riferimenti($m), 'mittente' => trim((string) ($da && method_exists($da, 'getPersonName') ? $da->getPersonName() : '')) ?: (string) $email, 'email' => $email, 'oggetto' => trim((string) $m->getHeaderValue(HeaderConsts::SUBJECT)), 'data' => $data ? Carbon::instance($data)->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s') : null, 'testo' => $testo, 'pec' => $pec, 'allegati' => $allegati];
+        return ['id' => $id, 'id_originale' => $m->getHeaderValue(HeaderConsts::MESSAGE_ID), 'rispondi' => self::rispondibile($busta, $m, $email), 'riferimenti' => self::riferimenti($m), 'mittente' => trim((string) ($da && method_exists($da, 'getPersonName') ? $da->getPersonName() : '')) ?: (string) $email, 'email' => $email, 'a' => trim((string) $m->getHeader(HeaderConsts::TO)?->getRawValue()), 'oggetto' => trim((string) $m->getHeaderValue(HeaderConsts::SUBJECT)), 'data' => $data ? Carbon::instance($data)->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s') : null, 'testo' => $testo, 'pec' => $pec, 'allegati' => $allegati];
     }
 
     /** Messaggi a cui risponde, dal più recente. */

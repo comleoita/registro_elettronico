@@ -14,6 +14,7 @@ Route::middleware(['auth', 'utente'])->prefix('protocollo')->name('protocollo.')
     // Decide il controller: chi ha inviato una richiesta può scaricare la sua ricevuta e i suoi file.
     Route::controller(P\RegistrazioneController::class)->group(function () {
         Route::get('{registrazione}/ricevuta', 'ricevuta')->whereNumber('registrazione')->name('ricevuta');
+        Route::get('documenti/{documento}/visualizza', 'visualizza')->whereNumber('documento')->name('documento.visualizza');
         Route::get('documenti/{documento}/{copia?}', 'documento')->whereNumber('documento')->whereIn('copia', ['originale', 'timbrato'])->name('documento');
     });
 
@@ -54,6 +55,7 @@ Route::middleware(['auth', 'utente'])->prefix('protocollo')->name('protocollo.')
             Route::post('protocolla', 'insieme')->name('insieme');
             Route::post('documento/{tipo}/{id}', 'documento')->whereNumber('id')->name('documento');
             Route::get('{attesa}/file/{n}', 'file')->whereNumber(['attesa', 'n'])->name('file');
+            Route::get('{attesa}/file/{n}/visualizza', 'visualizza')->whereNumber(['attesa', 'n'])->name('visualizza');
             Route::delete('{attesa}', 'scarta')->name('scarta');
         });
         Route::controller(P\ArchivioController::class)->prefix('fascicoli')->name('fascicoli.')->group(function () {

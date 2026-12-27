@@ -148,4 +148,23 @@ class PostaProtocollataTest extends TestCase
         $this->assertSame('errore', $i->fresh()->stato);
         $this->get('/protocollo/posta/messaggi/'.$i->messaggio->registrazione_id)->assertSee('non è arrivato')->assertSee('Riprova');
     }
+
+    public function test_messaggio_identico_scartato_e_leggibile_nel_registro(): void
+    {
+        $this->come('segreteria');
+        $a = $this->arriva('doppio@example.org', "X-Prova: <script>alert(1)</script>\r\n");
+        $eml = $this->get("/protocollo/attese/{$a->id}/file/0")->assertOk()->streamedContent();
+        $this->assertSame(hash('sha256', $eml), $a->impronta);
+        $this->get('/protocollo')->assertSee('Posso avere informazioni?')->assertSee('Visualizza')->assertSee('Scarica');
+        $this->get("/protocollo/attese/{$a->id}/file/0/visualizza")->assertOk()->assertSee('Posso avere informazioni?')->assertSee('scuola@example.org')->assertDontSee('<script>alert(1)', false);
+
+        // Lo stesso file caricato a mano, anche se la prima copia è già stata tolta.
+        $a->update(['stato' => 'scartata', 'chiave' => null]);
+        $this->post('/protocollo/attese', ['posta' => [UploadedFile::fake()->createWithContent('copia.eml', $eml)]])->assertSessionHas('ok', fn ($m) => str_contains($m, 'già stato caricato'));
+        $this->assertSame(1, Attesa::where('tipo', 'posta')->count());
+        $this->assertNotSame($a->id, $this->arriva('altro@example.org')->id);
+
+        $this->come('docente.italiano');
+        $this->get("/protocollo/attese/{$a->id}/file/0/visualizza")->assertForbidden();
+    }
 }

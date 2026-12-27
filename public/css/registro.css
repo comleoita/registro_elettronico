@@ -145,6 +145,7 @@ button.stato-giorno:hover .lettera, button.stato-ora:hover { filter: brightness(
 @media (max-width: 575px) { .righe-protocollo > li, .cerca-protocollo { flex-wrap: wrap; } .cerca-protocollo > input { flex-basis: 100%; } .cerca-protocollo > select { flex: 1 1 40%; max-width: none; } .righe-protocollo > li > .comandi { flex-basis: 100%; justify-content: flex-start; } }
 
 /* Posta con protocollo */
+.inizio-testo { margin: .2rem 0; font-size: .95rem; } .file-eml { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-size: .9rem; } .dati-eml { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; } .dati-eml dd { margin: 0; overflow-wrap: anywhere; }
 .fiscale { display: block; font-size: .8rem; font-weight: 400; color: #455b71; overflow-wrap: anywhere; }
 .posta-cartelle { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 .messaggio { border-left: 4px solid #5c6f82; } .messaggio-uscita { border-left-color: var(--bs-primary); } .numero-messaggio { font-weight: 600; white-space: nowrap; }

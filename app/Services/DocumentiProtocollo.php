@@ -8,6 +8,7 @@ use App\Http\Controllers\ScrutinioController;
 use App\Models\Alunno;
 use App\Models\Attestato;
 use App\Models\Autorizzazione;
+use App\Models\Certificato;
 use App\Models\CertificazioneCompetenze;
 use App\Models\Circolare;
 use App\Models\Classe;
@@ -95,6 +96,7 @@ class DocumentiProtocollo
             $m instanceof Riunione => $this->riunione($tipo, $m),
             $m instanceof Delibera => $this->delibera($m),
             $m instanceof Attestato => $this->attestato($m),
+            $m instanceof Certificato => $this->certificato($m),
             $m instanceof DocumentoAlunno => $this->alunno($m),
             $m instanceof Elezione => $this->elezione($tipo, $m),
             $m instanceof Nomina => $this->nomina($m),
@@ -132,6 +134,7 @@ class DocumentiProtocollo
             'verbale' => Riunione::where('anno_scolastico_id', $anno)->where('stato', 'terminata')->whereNotNull('verbale'),
             'delibera' => Delibera::whereHas('riunione', fn ($q) => $q->where('anno_scolastico_id', $anno)->where('stato', 'terminata')),
             'attestato' => Attestato::where('anno_scolastico_id', $anno)->whereNull('annullato_il'),
+            'certificato' => Certificato::where('anno', now()->year)->whereNull('annullato_il'),
             'manifesto_elezione' => Elezione::where('anno_scolastico_id', $anno)->whereNotNull('manifesto_il')->where('stato', '!=', 'annullata'),
             'verbale_elezione', 'eletti_elezione' => Elezione::where('anno_scolastico_id', $anno)->where('stato', 'proclamata'),
             'nomina_elezione' => Nomina::whereHas('collegio.elezione', fn ($q) => $q->where('anno_scolastico_id', $anno)),
@@ -351,6 +354,19 @@ class DocumentiProtocollo
             'documenti' => fn () => [self::pdf('attestato-'.$a->alunno->nominativo, 'pdf.attestato', ['attestato' => $a], 'landscape')],
             'corrispondenti' => [Protocollo::persona($a->alunno, 'destinatario')],
             'fascicoli' => fn () => [app(Fascicoli::class)->studente($a->alunno)],
+        ];
+    }
+
+    private function certificato(Certificato $c): array
+    {
+        $c->loadMissing(['alunno', 'user']);
+        $di = $c->alunno ?? $c->user;
+
+        return [
+            'oggetto' => "{$c->titolo} n. {$c->numero_completo} - {$c->intestatario}", 'versione' => self::impronta($c->id, $c->testo), 'nome' => 'Certificato', 'voce' => $c->registro === 'studio' ? 'V.4' : 'VII.2',
+            'documenti' => fn () => [['nome' => $c->nome_file, 'mime' => 'application/pdf', 'contenuto' => app(Certificati::class)->pdf($c)]],
+            'corrispondenti' => [$di ? Protocollo::persona($di, 'destinatario') : ['ruolo' => 'destinatario', 'tipo' => 'persona', 'nome' => $c->intestatario]],
+            'fascicoli' => fn () => array_filter([$c->alunno ? app(Fascicoli::class)->studente($c->alunno) : ($c->user ? app(Fascicoli::class)->personale($c->user) : null)]),
         ];
     }
 
