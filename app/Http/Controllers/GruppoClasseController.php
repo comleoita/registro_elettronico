@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cattedra;
 use App\Models\Classe;
+use App\Models\Corsi\Corso;
 use App\Models\Docente;
 use App\Models\EventoAgenda;
 use App\Models\GruppoClasse;
@@ -95,9 +96,9 @@ class GruppoClasseController extends Controller
     public function destroy(GruppoClasse $gruppo)
     {
         // Senza il gruppo questi dati risulterebbero di tutta la classe.
-        foreach ([$gruppo->cattedre(), Lezione::where('gruppo_id', $gruppo->id), EventoAgenda::where('gruppo_id', $gruppo->id), Materiale::where('gruppo_id', $gruppo->id), Nota::where('gruppo_id', $gruppo->id)] as $q) {
+        foreach ([$gruppo->cattedre(), Lezione::where('gruppo_id', $gruppo->id), EventoAgenda::where('gruppo_id', $gruppo->id), Materiale::where('gruppo_id', $gruppo->id), Nota::where('gruppo_id', $gruppo->id), Corso::where('gruppo_id', $gruppo->id)->conContenuti()] as $q) {
             if ($q->exists()) {
-                return back()->withErrors('Il gruppo ha cattedre, lezioni, note, impegni o materiali: non si può eliminare.');
+                return back()->withErrors('Il gruppo ha cattedre, lezioni, note, impegni, materiali o contenuti nella classe virtuale: non si può eliminare.');
             }
         }
         $gruppo->iscrizioni()->update(['gruppo_id' => null]);

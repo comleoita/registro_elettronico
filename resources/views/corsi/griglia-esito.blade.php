@@ -1,0 +1,1 @@
+<ul class="griglia-esito">@foreach ($griglia['criteri'] as $i => $c)<li><span>{{ $c['nome'] }}</span><strong>{{ isset($livelli[$i]) ? $griglia['livelli'][$livelli[$i]]['nome'] ?? '-' : '-' }}</strong></li>@endforeach</ul>

@@ -7,6 +7,9 @@ use App\Models\Autorizzazione;
 use App\Models\Circolare;
 use App\Models\Consultazione;
 use App\Models\ContributoDocumento;
+use App\Models\Corsi\Annuncio;
+use App\Models\Corsi\Domanda;
+use App\Models\Corsi\Elemento;
 use App\Models\Delibera;
 use App\Models\DocumentoDidattico;
 use App\Models\EventoAgenda;
@@ -44,6 +47,7 @@ class ImmaginiTesto
         Circolare::class => ['testo'], Riunione::class => ['convocazione', 'verbale'], PuntoRiunione::class => ['testo'], Delibera::class => ['testo'], Scrutinio::class => ['verbale'],
         DocumentoDidattico::class => ['testo'], ContributoDocumento::class => ['testo'], EventoAgenda::class => ['descrizione'], Attivita::class => ['descrizione'],
         Autorizzazione::class => ['testo'], Consultazione::class => ['descrizione'], Modulo::class => ['istruzioni'], Modello::class => ['testo'],
+        Annuncio::class => ['testo'], Elemento::class => ['testo'], Domanda::class => ['testo'],
     ];
 
     /** Segue i salvataggi dei documenti, da qualunque parte arrivino. */
@@ -149,6 +153,7 @@ class ImmaginiTesto
             $d instanceof Autorizzazione => $d->vede($u) || $d->riguarda($u),
             $d instanceof Consultazione => $u->gestione() || ($d->pubblicata_il && $d->apre <= today() && $d->destinatari()->where('user_id', $u->id)->exists()),
             $d instanceof Modulo => $u->personale() || $d->inviabileDa($u),
+            $d instanceof Annuncio, $d instanceof Elemento, $d instanceof Domanda => $d->vede($u),
             // I modelli non contengono dati di persone: servono a chi compone i documenti.
             $d instanceof Modello => $u->personale(),
             default => false,

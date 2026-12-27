@@ -1,0 +1,1 @@
+<span class="corso-sposta"><x-azione :url="$url" :dati="['verso' => 'su']" classe="btn btn-link btn-xs" aria-label="Sposta su: {{ $nome }}">Su</x-azione><x-azione :url="$url" :dati="['verso' => 'giu']" classe="btn btn-link btn-xs" aria-label="Sposta giù: {{ $nome }}">Giù</x-azione></span>

@@ -28,8 +28,8 @@
                 @php($inserisce = $scrive && anno_corrente() && $d >= anno_corrente()->inizio && $d <= anno_corrente()->fine)
                 <td @class(['fuori' => $d->month !== $mese->month || $ch, 'oggi' => $d->isToday(), 'inserisce' => $inserisce]) @if ($inserisce) data-giorno @endif><strong>{{ $d->day }}</strong>@if ($inserisce)<button type="button" class="aggiungi" data-modale="#modale-evento" data-dati="{{ json_encode(['campi' => ['data' => $d->format('Y-m-d')]]) }}" aria-label="Nuovo evento il {{ $d->translatedFormat('j F') }}">+</button>@endif @if ($ch) <small>{{ $ch->descrizione }}</small>@endif
                     @foreach ($eventi[$d->format('Y-m-d')] ?? [] as $e)
-                        @php($puo = $e->autore_id === $u->id || $u->dirigenza())
-                        <details class="evento evento-{{ $e->colore }}"><summary><strong>{{ $e->classe->nome }}{{ $e->gruppo && ! $e->materia ? ' '.$e->gruppo->nome : '' }}</strong> {{ $e->titolo }}</summary>{{ etichetta('tipi_evento', $e->tipo) }}{{ $e->materia ? ' di '.$e->materia_gruppo : '' }}{{ $e->ora ? ", {$e->ora}ª ora" : '' }}<div class="testo-formattato">{!! $e->descrizione !!}</div>{{ $e->autore->nominativo }}@if ($puo)<br><a href="{{ route('agenda.edit', $e) }}">Modifica</a>@endif</details>
+                        @php($puo = ! $e->elemento_id && ($e->autore_id === $u->id || $u->dirigenza()))
+                        <details class="evento evento-{{ $e->colore }}"><summary><strong>{{ $e->classe->nome }}{{ $e->gruppo && ! $e->materia ? ' '.$e->gruppo->nome : '' }}</strong> {{ $e->titolo }}</summary>{{ etichetta('tipi_evento', $e->tipo) }}{{ $e->materia ? ' di '.$e->materia_gruppo : '' }}{{ $e->ora ? ", {$e->ora}ª ora" : '' }}<div class="testo-formattato">{!! $e->descrizione !!}</div>{{ $e->autore->nominativo }}@if ($puo)<br><a href="{{ route('agenda.edit', $e) }}">Modifica</a>@endif @if ($e->elemento?->vede($u))<br><a href="{{ route('corsi.elementi.show', $e->elemento) }}">Apri nella classe virtuale</a>@endif</details>
                     @endforeach</td>
             @endfor
         </tr>@endfor

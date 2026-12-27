@@ -40,6 +40,7 @@ class Notifiche
         'documento' => ['Documenti didattici e certificazioni', null, 'Novità su un documento', false],
         'protocollo' => ['Protocollo: documenti assegnati', 'personale', 'Documento da vedere nel protocollo', false],
         'osservazione' => ['Osservazioni dei docenti', 'famiglia', 'Nuova osservazione di un docente', false],
+        'corso' => ['Classe virtuale', null, 'Novità nella classe virtuale', false],
         'altro' => ['Altri avvisi', null, 'Nuovo avviso', false],
         'accesso' => ['Sicurezza dell\'accesso', null, 'Avviso di sicurezza sul tuo accesso', true],
     ];

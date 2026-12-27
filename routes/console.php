@@ -14,6 +14,7 @@ Artisan::command('inspire', function () {
  * La coda si svuota da qui, quindi non serve tenere acceso un altro programma.
  */
 Schedule::command('registro:notifiche')->everyMinute()->withoutOverlapping(10);
+Schedule::command('registro:corsi')->everyMinute()->withoutOverlapping(10);
 Schedule::command('registro:elezioni')->everyMinute()->withoutOverlapping(10);
 Schedule::command('queue:work --stop-when-empty --max-time=50')->everyMinute()->withoutOverlapping(5);
 Schedule::command('registro:notifiche --pulizia')->dailyAt('03:30');
