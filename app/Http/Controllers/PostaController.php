@@ -54,6 +54,10 @@ class PostaController extends Controller
             throw ValidationException::withMessages(["$casella.out_host" => 'Per inviare le conferme serve il server in uscita di questa casella.']);
         }
 
+        // La lettura senza cifratura vale solo per il server per cui è stata impostata.
+        if (($d['in_host'] ?? '') !== (string) impostazione($in('host'))) {
+            Impostazione::scrivi($in('protezione'), null);
+        }
         // Una casella diversa si legge da capo: i segni di quella di prima non valgono.
         if (($d['in_host'] ?? '') !== (string) impostazione($in('host')) || ($d['in_utente'] ?? '') !== (string) impostazione($in('utente')) || $d['in_tipo'] !== impostazione($in('tipo'), 'imap') || ($d['in_cartella'] ?? '') !== (string) impostazione($in('cartella'))) {
             Impostazione::scrivi($in('ultimo'), null);

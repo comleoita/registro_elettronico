@@ -89,7 +89,7 @@ class PostaTest extends TestCase
 
     public function test_pagina_e_regole(): void
     {
-        $this->partialMock(CaselleInArrivo::class)->shouldReceive('inizia')->twice(); // Nessun collegamento vero.
+        $this->partialMock(CaselleInArrivo::class)->shouldReceive('inizia')->times(4); // Nessun collegamento vero.
         $this->come('dirigente');
         $this->get('/impostazioni/posta')->assertOk()->assertSee('Posta certificata')->assertSee('peo[conferma_ricezione]', false)->assertDontSee('pec[conferma_ricezione]', false);
         $d = ['in_tipo' => 'pop', 'in_host' => 'pop.pec.it', 'in_utente' => 'scuola', 'in_password' => 'chiave-uno', 'in_attiva' => 1, 'out_protezione' => 'ssl'];
@@ -98,6 +98,12 @@ class PostaTest extends TestCase
         $this->assertSame(['995', '0', '1'], [impostazione('casella_pec_porta'), impostazione('casella_pec_conferma_ricezione'), impostazione('casella_pec_attiva')]);
         $this->assertSame('chiave-uno', Segreti::leggi('casella_pec_password'));
         $this->put('/impostazioni/posta/pec', ['pec' => ['in_host' => 'altro.it', 'in_password' => ''] + $d])->assertSessionHasErrors('pec.in_password');
+        // Cambiando server la lettura torna cifrata.
+        Impostazione::scrivi('casella_pec_protezione', 'nessuna');
+        $this->put('/impostazioni/posta/pec', ['pec' => $d])->assertSessionHasNoErrors();
+        $this->assertSame('nessuna', impostazione('casella_pec_protezione'));
+        $this->put('/impostazioni/posta/pec', ['pec' => ['in_host' => 'altro.it'] + $d])->assertSessionHasNoErrors();
+        $this->assertNull(impostazione('casella_pec_protezione'));
         // Le due caselle non si toccano fra loro.
         $this->assertNull(impostazione('casella_peo_host'));
         $this->put('/impostazioni/posta/pec', ['pec' => ['in_tipo' => 'imap', 'out_protezione' => 'ssl']])->assertSessionHasNoErrors();
