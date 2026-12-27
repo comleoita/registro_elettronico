@@ -16,6 +16,7 @@ use App\Models\DocumentoAlunno;
 use App\Models\DocumentoDidattico;
 use App\Models\Elezioni\Elezione;
 use App\Models\Elezioni\Nomina;
+use App\Models\Incarico;
 use App\Models\Modulo;
 use App\Models\Nota;
 use App\Models\Protocollo\Regola;
@@ -97,6 +98,7 @@ class DocumentiProtocollo
             $m instanceof DocumentoAlunno => $this->alunno($m),
             $m instanceof Elezione => $this->elezione($tipo, $m),
             $m instanceof Nomina => $this->nomina($m),
+            $m instanceof Incarico => $this->incarico($m),
             default => throw new InvalidArgumentException('Documento non previsto dal protocollo.'),
         };
     }
@@ -131,6 +133,7 @@ class DocumentiProtocollo
             'manifesto_elezione' => Elezione::where('anno_scolastico_id', $anno)->whereNotNull('manifesto_il')->where('stato', '!=', 'annullata'),
             'verbale_elezione', 'eletti_elezione' => Elezione::where('anno_scolastico_id', $anno)->where('stato', 'proclamata'),
             'nomina_elezione' => Nomina::whereHas('collegio.elezione', fn ($q) => $q->where('anno_scolastico_id', $anno)),
+            'nomina_incarico' => Incarico::where('anno_scolastico_id', $anno)->whereNotNull('decreto'),
             'documento_riservato' => DocumentoAlunno::where(fn ($q) => $q->where('riservato', true)->orWhereIn('tipo', DocumentoAlunno::SEMPRE_RISERVATI)),
             'documento_studente' => DocumentoAlunno::where('riservato', false)->whereNotIn('tipo', DocumentoAlunno::SEMPRE_RISERVATI),
         };
@@ -379,6 +382,21 @@ class DocumentiProtocollo
             'documenti' => fn () => [['nome' => Str::slug("nomina {$n->nome}").'.pdf', 'mime' => 'application/pdf', 'contenuto' => app(StampeElezioni::class)->pdf('decreto', $n)->output()]],
             'corrispondenti' => [$n->user ? Protocollo::persona($n->user, 'destinatario', $studente) : ['ruolo' => 'destinatario', 'tipo' => 'persona', 'nome' => $n->nome]],
             'fascicoli' => fn () => array_filter([$studente ? $fascicoli->studente($studente) : ($n->user ? $fascicoli->personale($n->user) : null), $fascicoli->serie('Elezioni degli organi collegiali', $c->elezione->annoScolastico, 'I.7')]),
+        ];
+    }
+
+    private function incarico(Incarico $i): array
+    {
+        $i->loadMissing(['user.alunno', 'user.genitore.alunni.iscrizioneCorrente', 'classe', 'annoScolastico']);
+        $figli = $i->user->genitore?->alunni;
+        $studente = $i->user->alunno ?? $figli?->first(fn ($a) => $a->iscrizioneCorrente?->classe_id === $i->classe_id) ?? $figli?->first();
+        $fascicoli = app(Fascicoli::class);
+
+        return [
+            'oggetto' => "Decreto di nomina - {$i->user->nominativo}: {$i->nome}".($i->classe ? ", classe {$i->classe->nome}" : '').", a.s. {$i->annoScolastico->nome}", 'versione' => self::impronta($i->decreto), 'nome' => 'Decreto di nomina', 'voce' => $i->user->personale() ? 'VII.6' : 'I.7',
+            'documenti' => fn () => [self::pdf('nomina-'.$i->user->nominativo, 'pdf.incarico', ['i' => $i])],
+            'corrispondenti' => [Protocollo::persona($i->user, 'destinatario', $studente)],
+            'fascicoli' => fn () => array_filter([$studente ? $fascicoli->studente($studente) : $fascicoli->personale($i->user)]),
         ];
     }
 

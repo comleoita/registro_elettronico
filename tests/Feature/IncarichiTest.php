@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\DestinatariCircolare;
 use App\Services\Riunioni;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class IncarichiTest extends TestCase
@@ -106,5 +107,53 @@ class IncarichiTest extends TestCase
         $this->come('docente.arte');
         $this->get('/documenti/fascicoli')->assertForbidden();
         $this->get('/incarichi')->assertForbidden();
+    }
+
+    public function test_incarico_libero_con_decreto_inviato_e_protocollato(): void
+    {
+        Storage::fake();
+        $u = User::find($this->id('docente.arte'));
+        $this->come('segreteria');
+        $this->get('/incarichi/nuovo?tipo=altro&q='.urlencode($u->cognome))->assertOk()->assertSee('Protocolla il decreto')->assertSee($u->cognome);
+        $dati = ['tipo' => 'altro', 'dal' => '2026-10-20', 'persone' => [$u->id]];
+        $this->post('/incarichi', $dati)->assertSessionHasErrors('titolo');
+        $this->post('/incarichi', $dati + ['titolo' => 'Referente progetti Erasmus', 'invia' => 1, 'protocolla' => 1])->assertSessionHasNoErrors();
+        $i = Incarico::firstWhere('titolo', 'Referente progetti Erasmus');
+        $this->assertStringContainsString('Referente progetti Erasmus', $i->decreto);
+        $this->assertStringContainsString($u->nominativo, $i->decreto);
+        $r = $i->protocolli()->first();
+        $this->assertSame('uscita', $r->verso);
+        $this->assertStringContainsString('Referente progetti Erasmus', $r->oggetto);
+        $this->assertSame('VII.6', $r->voce->codice);
+        $this->assertDatabaseHas('avvisi', ['user_id' => $u->id, 'titolo' => 'La tua nomina']);
+        // Stesso nome due volte no, un altro incarico libero sì.
+        $this->post('/incarichi', $dati + ['titolo' => 'Referente progetti Erasmus'])->assertSessionHasErrors();
+        $this->post('/incarichi', $dati + ['titolo' => 'Referente biblioteca'])->assertSessionHasNoErrors();
+        $senza = Incarico::firstWhere('titolo', 'Referente biblioteca');
+        $this->assertNotNull($senza->decreto);
+        $this->assertNull($senza->inviato_il);
+        $this->assertSame(0, $senza->protocolli()->count());
+        $this->get('/incarichi')->assertOk()->assertSee('Referente biblioteca')->assertSee('Non inviato')->assertSee($r->estremi);
+        $this->get("/incarichi/{$senza->id}/decreto")->assertOk();
+        $this->assertSame(0, $senza->protocolli()->count()); // Scaricare non protocolla.
+
+        $this->come('docente.arte');
+        $this->get('/profilo')->assertOk()->assertSee('Referente progetti Erasmus');
+        $this->get("/incarichi/{$i->id}/decreto")->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get("/incarichi/{$senza->id}/decreto")->assertForbidden(); // Non ancora inviato.
+        $this->come('docente.scienze');
+        $this->get("/incarichi/{$i->id}/decreto")->assertForbidden();
+        $this->post("/incarichi/{$senza->id}/decreto", ['invia' => 1])->assertForbidden();
+
+        $this->come('segreteria');
+        $this->post("/incarichi/{$senza->id}/decreto", ['invia' => 1, 'protocolla' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(1, $senza->protocolli()->count());
+        $this->post("/incarichi/{$senza->id}/decreto", ['protocolla' => 1]);
+        $this->assertSame(1, $senza->protocolli()->count());
+        $this->delete("/incarichi/{$i->id}")->assertSessionHasNoErrors();
+        $this->assertNotNull($r->fresh()->annullata_il);
+        $this->get(route('protocollo.show', $r))->assertOk();
+        // Il responsabile BES lo nomina la dirigenza, quindi anche il decreto.
+        $this->post('/incarichi/'.Incarico::firstWhere('tipo', 'responsabile_bes')->id.'/decreto', ['invia' => 1])->assertForbidden();
     }
 }

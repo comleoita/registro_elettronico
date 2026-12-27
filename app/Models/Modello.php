@@ -31,6 +31,7 @@ class Modello extends Model
         'manifesto_eletti' => ['Manifesto degli eletti', self::ELEZIONE + ['ricorsi' => 'Ultimo giorno per i ricorsi']],
         'verbale_elezione' => ['Verbale delle elezioni', self::ELEZIONE + ['data_scrutinio' => 'Giorno dello scrutinio', 'ora_scrutinio' => 'Ora dello scrutinio', 'commissione' => 'Commissione elettorale', 'controllo' => 'Votanti e schede', 'risultati' => 'Voti ed eletti', 'sorteggi' => 'Sorteggi', 'osservazioni' => 'Osservazioni della commissione', 'regolamento' => 'Regolamento o delibera sul voto online']],
         'decreto_elezione' => ['Decreto di nomina degli eletti', self::ELEZIONE + ['nominativo' => 'Cognome e nome', 'carica' => 'Carica', 'classe' => 'Classe', 'premessa' => 'Motivo della nomina', 'durata' => 'Durata della carica', 'decorrenza' => 'Data di inizio']],
+        'decreto_incarico' => ['Decreto di nomina per un incarico', ['nominativo' => 'Cognome e nome', 'incarico' => 'Incarico, con la classe se c\'è', 'classe' => 'Classe', 'decorrenza' => 'Data di inizio', 'durata' => 'Durata dell\'incarico', 'note' => 'Note scritte alla nomina']],
         'manuale_protocollo' => ['Manuale di gestione del protocollo', []],
         'autorizzazione' => ['Autorizzazione per uscite e iniziative', ['alunno' => 'Cognome e nome', 'classe' => 'Classe', 'tipo' => 'Tipo di iniziativa', 'titolo' => 'Titolo', 'data' => 'Data o periodo', 'orario' => 'Orario', 'luogo' => 'Luogo', 'accompagnatori' => 'Accompagnatori', 'costo' => 'Costo indicativo', 'scadenza' => 'Termine per rispondere']],
     ];

@@ -6,6 +6,7 @@ use App\Mail\Messaggio;
 use App\Models\ChiaveDueFattori;
 use App\Models\CodiceMonouso;
 use App\Models\IdentitaEsterna;
+use App\Models\Incarico;
 use App\Models\LogAttivita;
 use App\Models\PreferenzaNotifiche;
 use App\Models\User;
@@ -30,7 +31,7 @@ class ProfiloController extends Controller
         $u = $request->user();
 
         return view('profilo.show', [
-            'u' => $u, 'preferenze' => PreferenzaNotifiche::find($u->id) ?? new PreferenzaNotifiche, 'eventi' => Notifiche::scelte($u), 'posta' => $posta->attiva(), 'telegram' => $telegram->attivo(),
+            'u' => $u, 'incarichi' => Incarico::attivi()->where('user_id', $u->id)->with('classe')->orderBy('dal')->get(), 'preferenze' => PreferenzaNotifiche::find($u->id) ?? new PreferenzaNotifiche, 'eventi' => Notifiche::scelte($u), 'posta' => $posta->attiva(), 'telegram' => $telegram->attivo(),
             'inAttesa' => CodiceMonouso::where(['user_id' => $u->id, 'tipo' => 'email'])->whereNull('usato_il')->where('scade_il', '>', now())->value('dato'),
             'chiave' => ChiaveDueFattori::whereKey($u->id)->whereNotNull('attivo_il')->first(), 'obbligatorio' => DueFattori::obbligatorio($u),
             'google' => IdentitaEsterna::where(['user_id' => $u->id, 'fornitore' => 'google'])->first(), 'sessioni' => $sessioni->elenco($u, $request),

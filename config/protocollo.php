@@ -34,6 +34,7 @@ return [
         'verbale_elezione' => ['breve' => 'verbale', 'nome' => 'Verbali delle elezioni', 'quando' => 'alla proclamazione', 'verso' => 'interno', 'voce' => 'I.7', 'modo' => 'automatico', 'conservazione' => 9999],
         'eletti_elezione' => ['breve' => 'manifesto degli eletti', 'nome' => 'Manifesti degli eletti', 'quando' => 'alla proclamazione', 'verso' => 'interno', 'voce' => 'I.7', 'modo' => 'automatico', 'conservazione' => 9999],
         'nomina_elezione' => ['nome' => 'Decreti di nomina degli eletti', 'quando' => 'alla proclamazione', 'verso' => 'uscita', 'voce' => 'I.7', 'modo' => 'automatico', 'conservazione' => 9999],
+        'nomina_incarico' => ['nome' => 'Decreti di nomina per gli incarichi', 'quando' => 'quando lo chiede chi nomina', 'verso' => 'uscita', 'voce' => null, 'modo' => 'automatico', 'conservazione' => 9999],
         'documento_riservato' => ['nome' => 'PEI, PDP e documenti riservati degli studenti', 'quando' => 'al caricamento', 'verso' => 'interno', 'voce' => null, 'modo' => 'automatico', 'conservazione' => 9999, 'riservata' => true, 'sempre_riservata' => true],
         'documento_studente' => ['nome' => 'Altri documenti degli studenti', 'quando' => 'al caricamento', 'verso' => 'interno', 'voce' => 'V.4', 'modo' => 'proposta', 'conservazione' => 9999],
     ],

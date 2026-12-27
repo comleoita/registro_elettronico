@@ -10,6 +10,8 @@
         <p class="small text-secondary mt-3 mb-0">Se qualcosa non è corretto, rivolgiti alla segreteria.</p>
     </x-scheda>
 
+    @if ($incarichi->isNotEmpty())<x-scheda titolo="I tuoi incarichi"><ul class="mb-0">@foreach ($incarichi as $i)<li>{{ $i->nome }}{{ $i->classe ? ', '.$i->classe->nome : '' }}, dal @giorno($i->dal){{ $i->al ? ' al '.$i->al->format('d/m/Y') : '' }}@if ($i->nomina_id) - <a href="{{ route('elezioni.nomine.decreto', $i->nomina_id) }}">Decreto di nomina</a>@elseif ($i->decreto && $i->inviato_il) - <a href="{{ route('incarichi.decreto', $i) }}">Decreto di nomina</a>@endif</li>@endforeach</ul></x-scheda>@endif
+
     <x-scheda titolo="Email" id="email">
         <p>@if ($confermata)Il tuo indirizzo <strong>{{ $u->email }}</strong> è confermato: puoi usarlo per gli avvisi e se dimentichi la password.
             @elseif ($u->email)L'indirizzo <strong>{{ $u->email }}</strong> non è ancora confermato. Finché non lo confermi non riceverai avvisi e non potrai recuperare la password da solo.

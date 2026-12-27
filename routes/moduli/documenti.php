@@ -58,11 +58,13 @@ Route::middleware(['auth', 'utente'])->group(function () {
         });
     });
 
+    Route::get('incarichi/{incarico}/decreto', [C\IncaricoController::class, 'decreto'])->whereNumber('incarico')->name('incarichi.decreto');
     Route::middleware('can:gestione')->controller(C\IncaricoController::class)->prefix('incarichi')->name('incarichi.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('esporta/{formato}', 'esporta')->name('esporta');
         Route::get('nuovo', 'create')->name('create');
         Route::post('/', 'store')->name('store');
+        Route::post('{incarico}/decreto', 'emetti')->name('emetti');
         Route::put('{incarico}', 'update')->name('update');
         Route::delete('{incarico}', 'destroy')->name('destroy');
     });

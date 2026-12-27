@@ -537,7 +537,7 @@ class Elezioni
         $n->decreto = $this->stampe->decreto($n);
         $n->save();
         foreach ($n->user_id ? self::incarichi($c) : [] as $tipo) {
-            Incarico::create(['anno_scolastico_id' => $c->elezione->anno_scolastico_id, 'tipo' => $tipo, 'user_id' => $n->user_id, 'classe_id' => $c->classe_id, 'dal' => $n->dal, 'note' => 'Elezioni del '.$c->elezione->apre->format('d/m/Y'), 'autore_id' => $u?->id]);
+            Incarico::create(['anno_scolastico_id' => $c->elezione->anno_scolastico_id, 'tipo' => $tipo, 'user_id' => $n->user_id, 'classe_id' => $c->classe_id, 'dal' => $n->dal, 'nomina_id' => $n->id, 'note' => 'Elezioni del '.$c->elezione->apre->format('d/m/Y'), 'autore_id' => $u?->id]);
         }
 
         return $n;

@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Casts\Giorno;
 use App\Enums\Ruolo;
+use App\Models\Concerns\Protocollabile;
 use App\Models\Concerns\Tracciabile;
+use App\Models\Elezioni\Nomina;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Incarico o carica elettiva. Danno permessi in più solo il responsabile BES (fascicoli), il responsabile delle riunioni e i permessi Web (sito) e Protocollo. */
 class Incarico extends Model
 {
-    use Tracciabile;
+    use Protocollabile, Tracciabile;
 
     private const PERSONALE = [Ruolo::Docente, Ruolo::Vicedirigente, Ruolo::Segreteria];
 
@@ -29,6 +31,8 @@ class Incarico extends Model
         'consiglio_istituto' => ['Consiglio di istituto', [...self::PERSONALE, Ruolo::Genitore, Ruolo::Studente], false, true],
         'organo_garanzia' => ['Organo di garanzia', [Ruolo::Genitore, Ruolo::Studente, Ruolo::Docente, Ruolo::Vicedirigente], false, true],
         'rsu' => ['RSU', self::PERSONALE, false, true],
+        // Il nome lo scrive la scuola, per esempio "Referente progetti Erasmus". Non dà permessi.
+        'altro' => ['Altro', [...self::PERSONALE, Ruolo::Genitore, Ruolo::Studente], false, false],
     ];
 
     /** Rappresentanti previsti in ogni consiglio di classe (art. 5 D.Lgs. 297/1994). */
@@ -40,7 +44,7 @@ class Incarico extends Model
 
     protected function casts(): array
     {
-        return ['dal' => Giorno::class, 'al' => Giorno::class];
+        return ['dal' => Giorno::class, 'al' => Giorno::class, 'decreto_il' => 'datetime', 'inviato_il' => 'datetime'];
     }
 
     /** Incarichi che solo la dirigenza può dare o togliere. */
@@ -54,6 +58,22 @@ class Incarico extends Model
     public static function pluriennali(): array
     {
         return array_keys(array_filter(self::TIPI, fn ($t) => $t[3]));
+    }
+
+    public function datiPerLog(array $dati): array
+    {
+        return array_diff_key($dati, array_flip(['decreto', 'created_at', 'updated_at']));
+    }
+
+    public function getNomeAttribute(): string
+    {
+        return $this->titolo ?: self::TIPI[$this->tipo][0];
+    }
+
+    /** Eletto con le votazioni del registro: il decreto è quello delle elezioni. */
+    public function nomina(): BelongsTo
+    {
+        return $this->belongsTo(Nomina::class);
     }
 
     public function annoScolastico(): BelongsTo

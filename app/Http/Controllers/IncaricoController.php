@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\AnnoScolastico;
 use App\Models\Classe;
 use App\Models\Incarico;
+use App\Models\Protocollo\Regola;
 use App\Models\User;
+use App\Services\DecretiIncarico;
 use App\Services\EsportaTabella;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /** Incarichi e rappresentanti eletti. Il responsabile BES, che riceve permessi in più, lo nomina solo la dirigenza. */
@@ -15,14 +18,14 @@ class IncaricoController extends Controller
 {
     private function elenco(Request $request)
     {
-        return Incarico::with(['user', 'classe', 'annoScolastico'])->select('incarichi.*')->join('users', 'users.id', '=', 'incarichi.user_id')
+        return Incarico::with(['user', 'classe', 'annoScolastico', 'nomina.protocolli', 'protocolli'])->select('incarichi.*')->join('users', 'users.id', '=', 'incarichi.user_id')
             ->when($request->query('tipo'), fn ($q, $t) => $q->where('incarichi.tipo', $t))
             ->when($request->integer('classe'), fn ($q, $id) => $q->where('incarichi.classe_id', $id))
             ->when($request->integer('anno'), fn ($q, $id) => $q->where('incarichi.anno_scolastico_id', $id))
             ->when(! $request->boolean('cessati') && ! $request->integer('anno'), fn ($q) => $q->attivi())
             ->when(trim((string) $request->query('q')), function ($q, $testo) {
                 foreach (array_filter(explode(' ', $testo)) as $p) {
-                    $q->where(fn ($w) => $w->where('users.cognome', 'like', "%$p%")->orWhere('users.nome', 'like', "%$p%"));
+                    $q->where(fn ($w) => $w->where('users.cognome', 'like', "%$p%")->orWhere('users.nome', 'like', "%$p%")->orWhere('incarichi.titolo', 'like', "%$p%"));
                 }
             })->orderBy('incarichi.tipo')->orderBy('incarichi.classe_id')->orderBy('users.cognome')->orderBy('users.nome');
     }
@@ -39,7 +42,7 @@ class IncaricoController extends Controller
     public function esporta(Request $request, string $formato, EsportaTabella $esporta)
     {
         return $esporta->risposta($formato, 'Incarichi e rappresentanti', ['Incarico', 'Nominativo', 'Classe', 'Anno scolastico', 'Dal', 'Al'],
-            $this->elenco($request)->get()->map(fn ($i) => [Incarico::TIPI[$i->tipo][0], $i->user->nominativo, $i->classe?->nome, $i->annoScolastico->nome, $i->dal->format('d/m/Y'), $i->al?->format('d/m/Y')]));
+            $this->elenco($request)->get()->map(fn ($i) => [$i->nome, $i->user->nominativo, $i->classe?->nome, $i->annoScolastico->nome, $i->dal->format('d/m/Y'), $i->al?->format('d/m/Y')]));
     }
 
     /** Tipi che l'utente può assegnare. */
@@ -78,14 +81,17 @@ class IncaricoController extends Controller
             $persone = $query->with(['alunno.iscrizioneCorrente.classe'])->limit(61)->get();
         }
 
-        return view('incarichi.nuovo', compact('tipi', 'tipo', 'classi', 'classe', 'diClasse', 'persone', 'q'));
+        $protocolla = Regola::per('nomina_incarico')->modo === 'automatico';
+        $titoli = Incarico::whereNotNull('titolo')->distinct()->orderBy('titolo')->limit(100)->pluck('titolo');
+
+        return view('incarichi.nuovo', compact('tipi', 'tipo', 'classi', 'classe', 'diClasse', 'persone', 'q', 'protocolla', 'titoli'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, DecretiIncarico $decreti)
     {
         abort_unless(anno_corrente(), 422, 'Definire prima l\'anno scolastico corrente.');
         $tipi = $this->tipi($request->user());
-        $dati = $request->validate(['tipo' => ['required', Rule::in(array_keys(Incarico::TIPI))], 'classe_id' => 'nullable|integer', 'persone' => 'required|array|max:20', 'persone.*' => 'integer', 'dal' => 'required|date', 'al' => 'nullable|date|after_or_equal:dal', 'note' => 'nullable|string|max:200'], ['persone.required' => 'Scegli almeno una persona.']);
+        $dati = $request->validate(['tipo' => ['required', Rule::in(array_keys(Incarico::TIPI))], 'titolo' => 'exclude_unless:tipo,altro|required|string|max:150', 'classe_id' => 'nullable|integer', 'persone' => 'required|array|max:20', 'persone.*' => 'integer', 'dal' => 'required|date', 'al' => 'nullable|date|after_or_equal:dal', 'note' => 'nullable|string|max:200'], ['persone.required' => 'Scegli almeno una persona.', 'titolo.required' => 'Scrivi il nome dell\'incarico.']);
         $this->consenti(isset($tipi[$dati['tipo']]));
         $classe = null;
         if (Incarico::TIPI[$dati['tipo']][2]) {
@@ -98,17 +104,34 @@ class IncaricoController extends Controller
         if ($utenti->count() !== count(array_unique($dati['persone']))) {
             return back()->withInput()->withErrors('Una delle persone scelte non può ricevere questo incarico.');
         }
-        $gia = Incarico::with('user')->attivi()->where('tipo', $dati['tipo'])->where('classe_id', $classe?->id)->whereIn('user_id', $utenti->pluck('id'))->first();
+        $gia = Incarico::with('user')->attivi()->where('tipo', $dati['tipo'])->where('classe_id', $classe?->id)->when($dati['titolo'] ?? null, fn ($q, $t) => $q->where('titolo', $t))->whereIn('user_id', $utenti->pluck('id'))->first();
         if ($gia) {
             return back()->withInput()->withErrors("{$gia->user->nominativo} ha già questo incarico.");
         }
-        foreach ($utenti as $x) {
-            Incarico::create(['anno_scolastico_id' => anno_corrente()->id, 'tipo' => $dati['tipo'], 'user_id' => $x->id, 'classe_id' => $classe?->id, 'dal' => $dati['dal'], 'al' => $dati['al'] ?? null, 'note' => $dati['note'] ?? null, 'autore_id' => $request->user()->id]);
-        }
+        $nuovi = DB::transaction(fn () => $utenti->map(fn ($x) => Incarico::create(['anno_scolastico_id' => anno_corrente()->id, 'tipo' => $dati['tipo'], 'titolo' => $dati['titolo'] ?? null, 'user_id' => $x->id, 'classe_id' => $classe?->id, 'dal' => $dati['dal'], 'al' => $dati['al'] ?? null, 'note' => $dati['note'] ?? null, 'autore_id' => $request->user()->id])));
+        $esito = $decreti->emetti($nuovi, $request->boolean('invia'), $request->boolean('protocolla'));
         $previsti = $classe ? (Incarico::PREVISTI[$classe->ordine][$dati['tipo']] ?? null) : null;
         $ora = $classe ? Incarico::attivi()->where('tipo', $dati['tipo'])->where('classe_id', $classe->id)->count() : 0;
 
-        return $this->fatto('Incarico registrato.'.($previsti && $ora > $previsti ? " Attenzione: in {$classe->nome} ora sono $ora, di norma ne sono previsti $previsti. Chiudi l'incarico di chi è decaduto." : ''), 'incarichi.index', ['tipo' => $dati['tipo']]);
+        return $this->fatto('Incarico registrato.'.$esito.($previsti && $ora > $previsti ? " Attenzione: in {$classe->nome} ora sono $ora, di norma ne sono previsti $previsti. Chiudi l'incarico di chi è decaduto." : ''), 'incarichi.index', ['tipo' => $dati['tipo']]);
+    }
+
+    /** Decreto di un incarico già registrato, oppure invio e protocollo decisi in un secondo momento. */
+    public function emetti(Request $request, Incarico $incarico, DecretiIncarico $decreti)
+    {
+        $this->autorizza($request, $incarico);
+        abort_if($incarico->nomina_id, 422, 'Chi è stato eletto ha già il decreto delle elezioni.');
+
+        return $this->fatto('Decreto pronto.'.$decreti->emetti(collect([$incarico]), $request->boolean('invia'), $request->boolean('protocolla')));
+    }
+
+    public function decreto(Request $request, Incarico $incarico, DecretiIncarico $decreti)
+    {
+        $u = $request->user();
+        $this->consenti(($incarico->user_id === $u->id && $incarico->inviato_il) || ($u->gestione() && isset($this->tipi($u)[$incarico->tipo])));
+        abort_unless($incarico->decreto, 404);
+
+        return $decreti->scarica($incarico);
     }
 
     private function autorizza(Request $request, Incarico $i): void
@@ -119,16 +142,20 @@ class IncaricoController extends Controller
     public function update(Request $request, Incarico $incarico)
     {
         $this->autorizza($request, $incarico);
+        $prima = $incarico->only(['dal', 'al', 'note']);
         $incarico->update($request->validate(['dal' => 'required|date', 'al' => 'nullable|date|after_or_equal:dal', 'note' => 'nullable|string|max:200']));
 
-        return $this->fatto('Incarico aggiornato.');
+        // Il decreto già emesso resta com'è: chiudere l'incarico non riscrive l'atto di nomina.
+        $cambiato = $incarico->decreto && ($prima['dal'] != $incarico->dal || $prima['note'] !== $incarico->note);
+
+        return $this->fatto('Incarico aggiornato.'.($cambiato ? ' Il decreto già emesso non cambia: se serve, da "Decreto" ne prepari uno nuovo.' : ''));
     }
 
-    public function destroy(Request $request, Incarico $incarico)
+    public function destroy(Request $request, Incarico $incarico, DecretiIncarico $decreti)
     {
         $this->autorizza($request, $incarico);
-        $incarico->delete();
+        $annullati = $decreti->elimina($incarico, $request->user());
 
-        return $this->fatto('Incarico eliminato.');
+        return $this->fatto('Incarico eliminato.'.($annullati ? ' Nel protocollo il decreto resta, annullato.' : ''));
     }
 }
