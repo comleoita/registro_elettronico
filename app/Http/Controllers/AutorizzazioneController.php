@@ -2,16 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Ruolo;
 use App\Models\Alunno;
 use App\Models\Autorizzazione;
 use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\Modello;
-use App\Models\User;
 use App\Services\ApprovazioneUscite;
 use App\Services\AssenzeDocenti;
-use App\Services\ControlliUscita;
+use App\Services\Azioni\Autorizzazioni;
 use App\Services\EsportaTabella;
 use App\Services\Notifiche;
 use App\Services\Protocollo;
@@ -29,39 +27,13 @@ class AutorizzazioneController extends Controller
 {
     private const RIGHE_PDF = 400;
 
-    public function __construct(private Notifiche $notifiche, private ControlliUscita $controlli, private AssenzeDocenti $assenze, private ApprovazioneUscite $approvazione) {}
-
-    /** Avvisi di sovrapposizione da mostrare dopo il salvataggio; gli errori bloccano. */
-    private function controlla(Autorizzazione $a): string
-    {
-        ['errori' => $errori, 'avvisi' => $avvisi] = $this->controlli->iniziativa($a);
-        if ($errori) {
-            throw ValidationException::withMessages(['accompagnatori' => $errori]);
-        }
-
-        return $avvisi ? ' Attenzione: '.implode(' ', $avvisi) : '';
-    }
+    public function __construct(private Notifiche $notifiche, private AssenzeDocenti $assenze, private ApprovazioneUscite $approvazione, private Autorizzazioni $azioni) {}
 
     private string $avvisi = '';
 
     public function index(Request $request)
     {
-        $u = $request->user();
-        $elenco = Autorizzazione::where('anno_scolastico_id', anno_corrente()?->id)->visibiliA($u)
-            ->when($request->query('q'), fn ($q, $t) => $q->where('titolo', 'like', "%$t%"))
-            ->when($request->query('periodo') !== 'passate', fn ($q) => $q->where('al', '>=', today()->format('Y-m-d'))->orderBy('dal'), fn ($q) => $q->where('al', '<', today()->format('Y-m-d'))->orderByDesc('dal'))->orderBy('id');
-        if ($u->famiglia()) {
-            $ids = $u->alunniSeguiti()->pluck('id');
-
-            return view('moduli.autorizzazioni.famiglia', ['autorizzazioni' => $elenco->with(['alunni' => fn ($q) => $q->whereIn('alunni.id', $ids), 'risposte' => fn ($q) => $q->whereIn('alunno_id', $ids)])->paginate(20)->withQueryString()]);
-        }
-
-        return view('moduli.autorizzazioni.index', ['autorizzazioni' => $elenco->with(['alunni', 'risposte', 'accompagnatori', 'autore'])->paginate(20)->withQueryString(), 'crea' => $this->crea($request)]);
-    }
-
-    private function crea(Request $request): bool
-    {
-        return $request->user()->gestione() || $request->user()->insegnante();
+        return view($request->user()->famiglia() ? 'moduli.autorizzazioni.famiglia' : 'moduli.autorizzazioni.index', $this->azioni->index($request));
     }
 
     /** Classi e studenti fra cui l'utente può scegliere. */
@@ -87,7 +59,7 @@ class AutorizzazioneController extends Controller
 
     public function create(Request $request)
     {
-        $this->consenti($this->crea($request));
+        $this->consenti($this->azioni->crea($request));
         $modello = $request->integer('modello') ? Modello::generali('autorizzazione')->findOrFail($request->integer('modello')) : Modello::predefinito('autorizzazione');
 
         return $this->modulo($request, new Autorizzazione(['tipo' => 'uscita', 'testo' => $modello->testo, 'classi' => [], 'singoli' => []]));
@@ -124,7 +96,7 @@ class AutorizzazioneController extends Controller
             $a->fill(['al' => $dati['al'] ?? $dati['dal'], 'classi' => array_map('intval', array_values($dati['classi'] ?? [])), 'singoli' => $singoli] + array_diff_key($dati, array_flip(['accompagnatori', 'allegati'])))->save();
             $a->accompagnatori()->sync($dati['accompagnatori'] ?? []);
             $a->componi();
-            $this->avvisi = $this->controlla($a);
+            $this->avvisi = $this->azioni->controlla($a);
             $this->allega($request, $a);
             // Se cambia ciò che è stato approvato, l'approvazione va chiesta di nuovo.
             if ($a->inviata_il && $prima !== $this->sostanza($a->unsetRelation('accompagnatori'))) {
@@ -144,7 +116,7 @@ class AutorizzazioneController extends Controller
 
     public function store(Request $request)
     {
-        $this->consenti($this->crea($request));
+        $this->consenti($this->azioni->crea($request));
         abort_unless(anno_corrente(), 422, 'Definire l\'anno scolastico corrente.');
 
         $a = $this->salva($request, new Autorizzazione(['anno_scolastico_id' => anno_corrente()->id, 'autore_id' => $request->user()->id]));
@@ -164,29 +136,7 @@ class AutorizzazioneController extends Controller
 
     public function show(Request $request, Autorizzazione $autorizzazione)
     {
-        $u = $request->user();
-        $a = $autorizzazione->load(['alunni', 'accompagnatori', 'allegati', 'autore']);
-        if ($u->famiglia()) {
-            $this->consenti($a->riguarda($u));
-            $miei = $a->studentiDi($u);
-            $a->load(['risposte' => fn ($q) => $q->with('user')->whereIn('alunno_id', $miei->pluck('id'))]);
-
-            return view('moduli.autorizzazioni.rispondi', ['a' => $a, 'studenti' => $miei]);
-        }
-        $this->consenti($a->vede($u));
-
-        return view('moduli.autorizzazioni.show', ['a' => $a->load('risposte.user'), 'gestisce' => $a->gestisce($u), 'tutti' => $a->vedeTutti($u), 'esiti' => $a->esiti(), 'classi' => $gruppi = $this->gruppi($request, $a), 'scelta' => $gruppi->firstWhere('classe.id', $request->integer('classe')), 'livello' => $livello = $a->approva ?? $this->approvazione->livello($a), 'approva' => $a->inAttesa() && $this->approvazione->puoApprovare($u, $a), 'diretta' => $livello === 'nessuna' || $this->approvazione->puoApprovare($u, $a, $livello), 'modificabile' => $a->pubblicata_il && ! $a->annullata_il && $a->al >= today()]);
-    }
-
-    /** Studenti visibili all'utente, raggruppati per classe. */
-    private function gruppi(Request $request, Autorizzazione $a): Collection
-    {
-        $visibili = $a->vedeTutti($request->user()) ? null : $a->classiVisibili($request->user());
-        $alunni = $a->alunni->filter(fn ($s) => $visibili === null || $visibili->contains($s->pivot->classe_id));
-        $perClasse = $alunni->toBase()->groupBy(fn ($s) => $s->pivot->classe_id);
-        $classi = Classe::whereIn('id', $perClasse->keys())->orderBy('ordine')->orderBy('anno')->orderBy('sezione')->get();
-
-        return $classi->map(fn ($c) => ['classe' => $c, 'alunni' => $perClasse[$c->id]])->toBase();
+        return view($request->user()->famiglia() ? 'moduli.autorizzazioni.rispondi' : 'moduli.autorizzazioni.show', $this->azioni->show($request, $autorizzazione));
     }
 
     public function pubblica(Request $request, Autorizzazione $autorizzazione)
@@ -204,10 +154,10 @@ class AutorizzazioneController extends Controller
             return back()->withErrors('Nessuno studente coinvolto.');
         }
         // Dalla bozza alla pubblicazione possono essersi aggiunti altri impegni.
-        $avvisi = $this->controlla($autorizzazione);
+        $avvisi = $this->azioni->controlla($autorizzazione);
         DB::transaction(function () use ($autorizzazione, $request) {
             if (! $autorizzazione->approvata_il) {
-                $this->approvata($autorizzazione, $request->user());
+                $this->azioni->approvata($autorizzazione, $request->user());
             }
             $autorizzazione->update(['pubblicata_il' => now()]);
         });
@@ -227,7 +177,7 @@ class AutorizzazioneController extends Controller
             return back()->withErrors('Il termine è già passato: aggiorna le date.');
         }
         $a->componi();
-        $avvisi = $this->controlla($a);
+        $avvisi = $this->azioni->controlla($a);
         $a->update(['inviata_il' => now(), 'approva' => $this->approvazione->livello($a), 'motivo_rifiuto' => null, 'approvatore_id' => null]);
         app(Protocollo::class)->evento('richiesta_gita', $a);
         $this->notifiche->invia($this->approvazione->approvatori($a), 'autorizzazione', 'Uscita da approvare', "{$a->titolo}, {$a->periodo}, di {$a->autore->nominativo}.", route('moduli.autorizzazioni.show', $a));
@@ -237,29 +187,7 @@ class AutorizzazioneController extends Controller
 
     public function decidi(Request $request, Autorizzazione $autorizzazione)
     {
-        $a = $autorizzazione;
-        abort_unless($a->inAttesa(), 422, 'La richiesta non è più in attesa.');
-        $this->consenti($this->approvazione->puoApprovare($request->user(), $a));
-        $dati = $request->validate(['esito' => 'required|in:approva,respingi', 'motivo_rifiuto' => 'required_if:esito,respingi|nullable|string|max:500'], ['motivo_rifiuto.required_if' => 'Scrivi il motivo, così il docente può correggere.']);
-        $avvisi = '';
-        if ($dati['esito'] === 'approva') {
-            $avvisi = $this->controlla($a);
-            DB::transaction(fn () => $this->approvata($a, $request->user()));
-        } else {
-            $a->update(['inviata_il' => null, 'approva' => null, 'approvatore_id' => $request->user()->id, 'motivo_rifiuto' => $dati['motivo_rifiuto']]);
-        }
-        app(Protocollo::class)->evento('esito_gita', $a->fresh());
-        $this->notifiche->invia([$a->autore], 'autorizzazione', $a->approvata_il ? 'Uscita approvata' : 'Uscita non approvata', $a->approvata_il ? "{$a->titolo}: ora puoi avviare la raccolta delle adesioni." : "{$a->titolo}: {$a->motivo_rifiuto}", route('moduli.autorizzazioni.show', $a));
-
-        return $this->fatto($a->approvata_il ? 'Uscita approvata. L\'organizzatore può avviare la raccolta delle adesioni.'.$avvisi : 'Uscita non approvata: il docente è stato avvisato.', 'moduli.autorizzazioni.index');
-    }
-
-    /** Da qui gli accompagnatori sono assenti nelle altre classi. */
-    private function approvata(Autorizzazione $a, User $da): void
-    {
-        $a->update(['inviata_il' => $a->inviata_il ?? now(), 'approvata_il' => now(), 'approvatore_id' => $da->id, 'motivo_rifiuto' => null]);
-        $this->assenze->accompagnatori($a);
-        DB::afterCommit(fn () => $this->avvisaAccompagnatori($a, $a->accompagnatori->pluck('id')));
+        return $this->prosegui($this->azioni->decidi($request, $autorizzazione));
     }
 
     public function regole(Request $request)
@@ -273,18 +201,6 @@ class AutorizzazioneController extends Controller
         ApprovazioneUscite::salva($request->validate(['giorni' => 'required|integer|between:1,30', 'accompagnatori' => 'required|integer|between:0,30', 'lunga' => $livello, 'breve_pochi' => $livello, 'breve_molti' => $livello, 'altro' => $livello]));
 
         return $this->fatto('Soglie salvate: valgono per le prossime richieste.');
-    }
-
-    /** Avvisa i nuovi accompagnatori e la dirigenza, che deve provvedere alle sostituzioni. */
-    private function avvisaAccompagnatori(Autorizzazione $a, Collection $docenti): void
-    {
-        if ($docenti->isEmpty()) {
-            return;
-        }
-        $url = route('moduli.autorizzazioni.show', $a);
-        $scelti = $a->accompagnatori->whereIn('id', $docenti);
-        $this->notifiche->invia($scelti->map->user->filter(), 'autorizzazione', 'Sei accompagnatore', "{$a->titolo}, {$a->periodo}.", $url);
-        $this->notifiche->invia(User::whereIn('ruolo', [Ruolo::Dirigente, Ruolo::Vicedirigente])->where('attivo', true)->get(), 'autorizzazione', 'Accompagnatori da sostituire', "{$a->titolo}, {$a->periodo}: ".$scelti->pluck('nominativo')->join(', ').'.', $url);
     }
 
     private function avvisa(Autorizzazione $a, iterable $utenti, string $titolo): void
@@ -304,12 +220,12 @@ class AutorizzazioneController extends Controller
             $a->update(['scadenza' => $dati['scadenza'], 'altri_accompagnatori' => $dati['altri_accompagnatori'] ?? null]);
             $aggiunti = collect($a->accompagnatori()->sync($dati['accompagnatori'] ?? [])['attached']);
             $nuovi = $request->boolean('nuovi_iscritti') ? $a->componi(false) : [];
-            $avvisi = $this->controlla($a);
+            $avvisi = $this->azioni->controlla($a);
             $this->assenze->accompagnatori($a);
 
             return [$nuovi, $avvisi];
         });
-        $this->avvisaAccompagnatori($a, $aggiunti);
+        $this->azioni->avvisaAccompagnatori($a, $aggiunti);
         if ($nuovi) {
             $this->avvisa($a, Autorizzazione::firmatari($a->alunni->whereIn('id', $nuovi)), 'Autorizzazione da firmare');
         }
@@ -367,25 +283,7 @@ class AutorizzazioneController extends Controller
 
     public function rispondi(Request $request, Autorizzazione $autorizzazione)
     {
-        $u = $request->user();
-        $dati = $request->validate(['alunno_id' => 'required|integer', 'esito' => 'required|boolean', 'nota' => 'nullable|string|max:500']);
-        $alunno = $autorizzazione->pubblicata_il ? $autorizzazione->alunni->firstWhere('id', (int) $dati['alunno_id']) : null;
-        $this->consenti($alunno && Autorizzazione::puoFirmare($u, $alunno));
-        if (! $autorizzazione->aperta()) {
-            return back()->withErrors('Il termine per rispondere è passato: rivolgiti alla scuola.');
-        }
-        $this->registra($autorizzazione, $alunno, $u->id, $u->genitore ? 'genitore' : 'studente', $dati);
-        if ($autorizzazione->esiti()[$alunno->id] === 'contrasto') {
-            $this->notifiche->invia([$autorizzazione->autore], 'autorizzazione', 'Genitori in disaccordo', "{$autorizzazione->titolo}: {$alunno->nominativo}", route('moduli.autorizzazioni.show', $autorizzazione));
-        }
-
-        return $this->fatto('Risposta registrata. Puoi cambiarla fino al '.$autorizzazione->scadenza->format('d/m/Y').'.');
-    }
-
-    private function registra(Autorizzazione $a, Alunno $alunno, int $userId, string $come, array $dati): void
-    {
-        $a->risposte()->create(['alunno_id' => $alunno->id, 'user_id' => $userId, 'come' => $come, 'esito' => (bool) $dati['esito'], 'nota' => $dati['nota'] ?? null]);
-        $a->unsetRelation('risposte');
+        return $this->prosegui($this->azioni->rispondi($request, $autorizzazione));
     }
 
     /** Autorizzazione consegnata su carta: la registra chi gestisce l'iniziativa, anche dopo il termine. */
@@ -395,7 +293,7 @@ class AutorizzazioneController extends Controller
         $this->consenti($a->gestisce($request->user()));
         $dati = $request->validate(['alunno_id' => ['required', Rule::in($a->alunni->pluck('id'))], 'esito' => 'required|boolean', 'nota' => 'nullable|string|max:500']);
         abort_unless($a->pubblicata_il && ! $a->annullata_il && $a->al >= today(), 422, 'L\'iniziativa non è più modificabile.');
-        $this->registra($a, $a->alunni->firstWhere('id', (int) $dati['alunno_id']), $request->user()->id, 'carta', $dati);
+        $this->azioni->registra($a, $a->alunni->firstWhere('id', (int) $dati['alunno_id']), $request->user()->id, 'carta', $dati);
 
         return $this->fatto('Risposta su carta registrata.');
     }
@@ -425,7 +323,7 @@ class AutorizzazioneController extends Controller
         $this->consenti($a->vede($request->user()));
         $esiti = $a->esiti();
         $note = $a->vedeTutti($request->user());
-        $gruppi = $this->gruppi($request, $a)->when($request->integer('classe'), fn ($g, $c) => $g->where('classe.id', $c));
+        $gruppi = $this->azioni->gruppi($request, $a)->when($request->integer('classe'), fn ($g, $c) => $g->where('classe.id', $c));
         // Un PDF con centinaia di righe esaurisce la memoria del server.
         if ($formato === 'pdf' && $gruppi->sum(fn ($g) => $g['alunni']->count()) > self::RIGHE_PDF) {
             return back()->withErrors('Per il PDF scegli prima una classe. L\'elenco completo si scarica in Excel o CSV.');

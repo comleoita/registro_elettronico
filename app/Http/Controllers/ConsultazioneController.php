@@ -7,6 +7,7 @@ use App\Models\Consultazione;
 use App\Models\Impostazione;
 use App\Models\LogAttivita;
 use App\Models\User;
+use App\Services\Azioni\Consultazioni;
 use App\Services\EsportaTabella;
 use App\Services\Notifiche;
 use App\Support\Campi;
@@ -18,18 +19,11 @@ use Illuminate\Validation\ValidationException;
 /** Consultazioni: questionari nominali o anonimi per famiglie, studenti e docenti. */
 class ConsultazioneController extends Controller
 {
-    public function __construct(private Notifiche $notifiche) {}
+    public function __construct(private Notifiche $notifiche, private Consultazioni $azioni) {}
 
     public function index(Request $request)
     {
-        $u = $request->user();
-        $oggi = today()->format('Y-m-d');
-        $ricevute = Consultazione::ricevuteDa($u)->where('anno_scolastico_id', anno_corrente()?->id)->orderByDesc('chiude')->orderByDesc('id')->get();
-
-        return view('moduli.consultazioni.index', [
-            'ricevute' => $ricevute, 'daFare' => Consultazione::daCompilare($u)->pluck('id'), 'oggi' => $oggi,
-            'gestite' => $u->gestione() ? Consultazione::where('anno_scolastico_id', anno_corrente()?->id)->orderByDesc('id')->paginate(20) : null,
-        ]);
+        return view('moduli.consultazioni.index', $this->azioni->index($request));
     }
 
     private function modulo(Consultazione $c)
@@ -80,34 +74,12 @@ class ConsultazioneController extends Controller
 
     public function show(Request $request, Consultazione $consultazione)
     {
-        $u = $request->user();
-        $c = $consultazione;
-        $mia = $c->destinatari()->where('user_id', $u->id)->first();
-        $destinatario = $mia && $c->pubblicata_il && $c->apre <= today();
-        $this->consenti($u->gestione() || $destinatario);
-        $esiti = $u->gestione() ? $c->pubblicata_il && $c->esitiLeggibili() : $c->esiti_pubblici && $c->chiusa() && $c->partecipazione()[0] >= $c->soglia;
-
-        return view('moduli.consultazioni.show', [
-            'c' => $c, 'gestione' => $u->gestione(), 'puoRispondere' => $destinatario && $c->aperta() && ! $mia->risposto, 'risposto' => (bool) $mia?->risposto,
-            'esiti' => $esiti ? $c->esiti($u->gestione()) : null, 'partecipazione' => $c->partecipazione(), 'perRuolo' => $u->gestione() ? $c->partecipazionePerRuolo() : [],
-        ]);
+        return view('moduli.consultazioni.show', $this->azioni->show($request, $consultazione));
     }
 
     public function rispondi(Request $request, Consultazione $consultazione)
     {
-        $u = $request->user();
-        $this->consenti($consultazione->destinatari()->where('user_id', $u->id)->exists());
-        if (! $consultazione->aperta()) {
-            return back()->withErrors('La consultazione non è aperta.');
-        }
-        [$regole, $nomi] = Campi::validazione($consultazione->domande);
-        $dati = $request->validate($regole, [], $nomi);
-        $risposte = Campi::risposte($consultazione->domande, $dati['risposte'] ?? []);
-        if (! $risposte) {
-            return back()->withErrors('Rispondi ad almeno una domanda.');
-        }
-
-        return $consultazione->rispondi($u, $risposte) ? $this->fatto('Grazie, le tue risposte sono state registrate.', 'moduli.consultazioni.show', $consultazione) : back()->withErrors('Hai già risposto: le risposte non si possono cambiare.');
+        return $this->prosegui($this->azioni->rispondi($request, $consultazione));
     }
 
     public function pubblica(Consultazione $consultazione)

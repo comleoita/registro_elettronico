@@ -6,33 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\Corsi\Annuncio;
 use App\Models\Corsi\Commento;
 use App\Models\Corsi\Corso;
+use App\Services\Azioni\Bacheca;
 use App\Services\ClasseVirtuale;
 use Illuminate\Http\Request;
 
 /** Annunci del corso e commenti. */
 class BachecaController extends Controller
 {
-    public function __construct(private ClasseVirtuale $servizio) {}
-
-    private function valida(Request $request): array
-    {
-        $dati = $request->validate(['testo' => 'required|string|max:50000', 'allegati' => 'nullable|array|max:10', 'allegati.*' => self::REGOLE_FILE]);
-
-        return ['testo' => $dati['testo'], 'commenti' => $request->boolean('commenti'), 'in_alto' => $request->boolean('in_alto')];
-    }
+    public function __construct(private ClasseVirtuale $servizio, private Bacheca $azioni) {}
 
     public function pubblica(Request $request, Corso $corso)
     {
-        $this->consenti($corso->gestisce($request->user()));
-        $a = $corso->annunci()->make($this->valida($request) + ['autore_id' => $request->user()->id]);
-        if ($a->testo === null) {
-            return back()->withInput()->withErrors('Scrivi il testo dell\'annuncio.');
-        }
-        $a->save();
-        $this->allega($request, $a);
-        $this->servizio->avvisa($corso->alunni()->pluck('user_id'), 'Nuovo annuncio - '.$corso->nome, trim(html_entity_decode(strip_tags(str_replace('</p>', ' ', $a->testo)))), route('corsi.show', $corso));
-
-        return $this->fatto('Annuncio pubblicato.', 'corsi.show', $corso);
+        return $this->prosegui($this->azioni->pubblica($request, $corso));
     }
 
     public function modifica(Request $request, Annuncio $annuncio)
@@ -45,7 +30,7 @@ class BachecaController extends Controller
     public function aggiorna(Request $request, Annuncio $annuncio)
     {
         $this->consenti($annuncio->corso->gestisce($request->user()));
-        $annuncio->fill($this->valida($request));
+        $annuncio->fill($this->azioni->valida($request));
         if ($annuncio->testo === null) {
             return back()->withInput()->withErrors('Scrivi il testo dell\'annuncio.');
         }
@@ -65,10 +50,7 @@ class BachecaController extends Controller
 
     public function commenta(Request $request, Annuncio $annuncio)
     {
-        $this->consenti($annuncio->commentabile($request->user()));
-        $annuncio->messaggi()->create($request->validate(['testo' => 'required|string|max:2000']) + ['autore_id' => $request->user()->id]);
-
-        return redirect(route('corsi.show', $annuncio->corso).'#annuncio-'.$annuncio->id);
+        return $this->prosegui($this->azioni->commenta($request, $annuncio));
     }
 
     private function annuncio(Commento $commento): Annuncio

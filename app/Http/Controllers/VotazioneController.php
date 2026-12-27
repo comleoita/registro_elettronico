@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Delibera;
 use App\Models\Riunione;
 use App\Models\Votazione;
+use App\Services\Azioni\Votazioni;
 use App\Services\CopieProtocollate;
 use App\Services\EsportaTabella;
 use App\Services\Riunioni;
@@ -18,6 +19,8 @@ use Illuminate\Validation\Rule;
 /** Votazioni in tempo reale e delibere. */
 class VotazioneController extends Controller
 {
+    public function __construct(private Votazioni $azioni) {}
+
     private function conduce(Request $request, Riunione $r): void
     {
         $this->consenti($r->conduce($request->user()));
@@ -104,15 +107,7 @@ class VotazioneController extends Controller
 
     public function vota(Request $request, Votazione $votazione)
     {
-        $r = $votazione->riunione;
-        $io = $r->partecipazione($request->user());
-        $this->consenti($io && $io->vota && $io->presente());
-        $dati = $request->validate(['opzione' => ['required', Rule::exists('votazione_opzioni', 'id')->where('votazione_id', $votazione->id)]], ['opzione.required' => 'Scegli una risposta.']);
-        if ($r->stato !== 'in_corso' || ! $votazione->inCorso()) {
-            return back()->withErrors('La votazione non è aperta.');
-        }
-
-        return $votazione->vota($io, $votazione->opzioni->firstWhere('id', (int) $dati['opzione'])) ? $this->fatto('Voto registrato.') : back()->withErrors('Hai già votato: il voto non si può cambiare.');
+        return $this->prosegui($this->azioni->vota($request, $votazione));
     }
 
     public function chiudi(Request $request, Votazione $votazione)

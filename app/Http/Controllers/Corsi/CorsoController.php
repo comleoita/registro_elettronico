@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Corsi;
 
 use App\Http\Controllers\Controller;
 use App\Models\Alunno;
-use App\Models\AnnoScolastico;
 use App\Models\Attivita;
 use App\Models\Cattedra;
 use App\Models\Classe;
@@ -13,6 +12,7 @@ use App\Models\Corsi\Corso;
 use App\Models\Corsi\Gruppo;
 use App\Models\Docente;
 use App\Models\User;
+use App\Services\Azioni\Corsi;
 use App\Services\ClasseVirtuale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -22,48 +22,21 @@ use Illuminate\Validation\ValidationException;
 /** Elenco dei corsi, pagine del corso e corsi liberi. */
 class CorsoController extends Controller
 {
-    public function __construct(private ClasseVirtuale $servizio) {}
-
-    /** Figlio scelto dal genitore, o lo studente stesso. */
-    private function alunno(Request $request): ?Alunno
-    {
-        $seguiti = $request->user()->alunniSeguiti();
-
-        return $seguiti->firstWhere('id', $request->integer('alunno')) ?? $seguiti->first(fn ($a) => $a->classe) ?? $seguiti->first();
-    }
+    public function __construct(private ClasseVirtuale $servizio, private Corsi $azioni) {}
 
     public function index(Request $request)
     {
-        $u = $request->user();
-        $this->consenti(! $u->segreteria());
-        $anno = $request->integer('anno') ? AnnoScolastico::findOrFail($request->integer('anno')) : anno_corrente();
-        if ($u->famiglia()) {
-            $a = $this->alunno($request);
-            $corsi = $a ? $this->servizio->dellAlunno($a, $anno) : collect();
-
-            return view('corsi.index', ['corsi' => $corsi, 'anno' => $anno, 'alunno' => $a, 'daFare' => $a && $anno?->is(anno_corrente()) ? $this->servizio->daFare($a) : null, 'anni' => $this->servizio->anniPassati($u)]);
-        }
-        $classe = $u->dirigenza() ? Classe::correnti()->find($request->integer('classe')) : null;
-        $corsi = $classe ? $this->servizio->dellaClasse($classe->id) : $this->servizio->delDocente($u, $anno);
-
-        return view('corsi.index', [
-            'corsi' => $corsi, 'anno' => $anno, 'alunno' => null, 'classe' => $classe, 'attese' => $this->servizio->attesePerCorso($corsi),
-            'classi' => $u->dirigenza() ? Classe::correnti()->get() : collect(), 'liberi' => $u->dirigenza() && ! $classe ? $this->servizio->liberi()->whereNotIn('id', $corsi->pluck('id')) : collect(),
-            'anni' => $this->servizio->anniPassati($u),
-        ]);
+        return view('corsi.index', $this->azioni->index($request));
     }
 
     public function daFare(Request $request)
     {
-        $this->consenti($request->user()->famiglia());
-        $a = $this->alunno($request);
-
-        return view('corsi.da-fare', ['alunno' => $a, 'gruppi' => $a ? $this->servizio->daFare($a) : []]);
+        return view('corsi.da-fare', $this->azioni->daFare($request));
     }
 
     public function daCorreggere(Request $request)
     {
-        return view('corsi.da-correggere', ['elementi' => $this->servizio->daCorreggere($request->user())]);
+        return view('corsi.da-correggere', $this->azioni->daCorreggere($request));
     }
 
     /** Dal registro si arriva al corso della cattedra. */
@@ -79,15 +52,7 @@ class CorsoController extends Controller
 
     public function show(Request $request, Corso $corso)
     {
-        $u = $request->user();
-        $this->consenti($corso->vede($u));
-
-        return view('corsi.bacheca', [
-            'corso' => $corso, 'gestisce' => $corso->gestisce($u), 'commenta' => $corso->commenta($u),
-            'annunci' => $corso->annunci()->with(['autore', 'allegati', ...($u->genitore ? [] : ['messaggi.autore'])])->orderByDesc('in_alto')->orderByDesc('id')->paginate(15),
-            'prossimi' => $corso->elementi()->reorder('scadenza')->whereIn('tipo', ['compito', 'quiz'])->where('scadenza', '>=', now())
-                ->when(! $corso->insegna($u), fn ($q) => $q->pubblicati())->with('destinatari')->limit(20)->get()->filter(fn ($e) => $e->setRelation('corso', $corso)->vede($u))->take(5),
-        ]);
+        return view('corsi.bacheca', $this->azioni->show($request, $corso));
     }
 
     public function persone(Request $request, Corso $corso)
@@ -109,14 +74,7 @@ class CorsoController extends Controller
 
     public function valutazioni(Request $request, Corso $corso)
     {
-        $u = $request->user();
-        $this->consenti($corso->vede($u));
-        $docente = ! $u->famiglia();
-        $alunni = $docente ? $corso->alunni() : $corso->alunniDi($u);
-        $elementi = $corso->elementi()->pubblicati()->daConsegnare()->with(['destinatari', 'consegne' => fn ($q) => $q->with('votoRegistro.classe')->whereIn('alunno_id', $alunni->pluck('id'))])->reorder('pubblicato_il')->get()
-            ->each(fn ($e) => $e->setRelation('corso', $corso)->consegne->each->setRelation('elemento', $e));
-
-        return view($docente ? 'corsi.valutazioni' : 'corsi.valutazioni-studente', ['corso' => $corso, 'alunni' => $alunni, 'elementi' => $elementi, 'gestisce' => $corso->gestisce($u)]);
+        return view($request->user()->famiglia() ? 'corsi.valutazioni-studente' : 'corsi.valutazioni', $this->azioni->valutazioni($request, $corso));
     }
 
     // --- Impostazioni e corsi liberi

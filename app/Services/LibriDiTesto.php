@@ -10,6 +10,7 @@ use App\Models\Libro;
 use App\Models\Materia;
 use App\Models\PuntoRiunione;
 use App\Models\Riunione;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -400,5 +401,22 @@ class LibriDiTesto
         $testo = fn (string $k, int $n) => ($v = preg_replace('/\s+/u', ' ', $r[$k] ?? '')) === '' || strtoupper($v) === 'ND' ? null : mb_substr($v, 0, $n);
 
         return ['titolo' => $testo('TITOLO', 300) ?? 'Senza titolo', 'sottotitolo' => $testo('SOTTOTITOLO', 300), 'autori' => ($a = $testo('AUTORI', 300)) ? mb_convert_case($a, MB_CASE_TITLE) : null, 'volume' => $testo('VOLUME', 20), 'editore' => ($e = $testo('EDITORE', 150)) ? mb_convert_case($e, MB_CASE_TITLE) : null, 'prezzo' => $this->prezzo($r['PREZZO'])];
+    }
+
+    /** Libri dell'anno e, se già pubblici, di quello successivo, per ogni studente seguito. */
+    public function perFamiglia(User $u): Collection
+    {
+        $anno = $this->annoCorrente();
+
+        return $u->alunniSeguiti()->map(function ($a) use ($anno) {
+            $c = $a->classe;
+            if (! $c) {
+                return null;
+            }
+            $gruppo = $c->gruppoDi($a)?->nome;
+            $prossimo = ElencoLibri::with('adozioni.libro')->where(['anno_inizio' => $anno + 1, 'ordine' => $c->ordine, 'anno' => $c->anno + 1, 'sezione' => $c->sezione])->first();
+
+            return ['alunno' => $a, 'gruppo' => $gruppo, 'elenchi' => collect([ElencoLibri::with('adozioni.libro')->di($c, $anno)->first(), $prossimo])->filter(fn ($e) => $e?->pubblico())->sortByDesc('anno_inizio')->values()];
+        })->filter()->values();
     }
 }

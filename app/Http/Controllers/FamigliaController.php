@@ -3,137 +3,35 @@
 namespace App\Http\Controllers;
 
 use App\Models\Alunno;
-use App\Models\Cattedra;
-use App\Models\Certificato;
-use App\Models\CertificazioneCompetenze;
 use App\Models\DisponibilitaColloquio;
-use App\Models\DocumentoDidattico;
-use App\Models\EventoAgenda;
 use App\Models\EventoPresenza;
-use App\Models\Lezione;
-use App\Models\Materiale;
-use App\Models\Nota;
-use App\Models\Osservazione;
 use App\Models\PrenotazioneColloquio;
-use App\Models\PresenzaOra;
-use App\Models\Recuperi\Prova;
-use App\Models\RegistroArchiviato;
-use App\Models\Scrutinio;
-use App\Services\Competenze;
-use App\Services\Frequenza;
-use App\Services\Notifiche;
-use App\Support\Valutazione;
+use App\Services\Azioni\Famiglia;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class FamigliaController extends Controller
 {
-    public const SEZIONI = ['voti' => 'Voti', 'assenze' => 'Assenze', 'agenda' => 'Agenda', 'lezioni' => 'Argomenti', 'note' => 'Note', 'materiali' => 'Materiali', 'documenti' => 'Pagelle e documenti', 'colloqui' => 'Colloqui'];
+    public function __construct(private Famiglia $azioni) {}
+
+    public const SEZIONI = Famiglia::SEZIONI;
 
     public function show(Request $request, Alunno $alunno, string $sezione = 'voti')
     {
-        $this->consenti($request->user()->vedeAlunno($alunno));
-        abort_unless(isset(self::SEZIONI[$sezione]), 404);
-        $classe = $alunno->classe;
-        abort_unless($classe, 404, 'Nessuna iscrizione nell\'anno in corso.');
-        $oggi = today()->format('Y-m-d');
-        $dati = match ($sezione) {
-            'voti' => ['periodi' => anno_corrente()->periodi->map(fn ($p) => ['periodo' => $p,
-                'materie' => $alunno->voti()->with(['materia', 'classe', 'docente'])->where('classe_id', $classe->id)->whereBetween('data', [$p->inizio->format('Y-m-d'), $p->fine->format('Y-m-d')])->orderBy('data')->get()
-                    ->groupBy('materia_id')->map(fn ($v) => ['materia' => $v[0]->materia, 'voti' => $v, 'media' => Valutazione::media($v)])->sortBy('materia.ordine')])],
-            'assenze' => ['frequenza' => app(Frequenza::class)->alunno($alunno, $classe), 'eventi' => $alunno->eventiPresenza()->with('giustificatore')->where('classe_id', $classe->id)->orderByDesc('data')->get(), 'singole' => PresenzaOra::where('alunno_id', $alunno->id)->where('classe_id', $classe->id)->whereIn('stato', ['assente', 'fuori'])->orderByDesc('data')->orderBy('ora')->get(), 'giustifica' => $this->puoGiustificare($request, $alunno)],
-            'agenda' => ['eventi' => EventoAgenda::with(['materia', 'autore'])->perAlunno($alunno, $classe)->where('data', '>=', $request->boolean('passati') ? '1900-01-01' : $oggi)->orderBy('data')->orderBy('ora')->get()->groupBy(fn ($e) => $e->data->format('Y-m-d'))],
-            // Le attività di sostegno compaiono solo ai genitori dell'alunno e solo se il docente ha scelto di mostrarle.
-            'lezioni' => ['attivita' => $request->user()->genitore ? $alunno->attivitaSostegno()->with('docente')->where('visibile_famiglia', true)->orderByDesc('data')->limit(30)->get() : collect(),
-                'lezioni' => Lezione::with(['materia', 'docente'])->perAlunno($alunno, $classe)->orderByDesc('data')->orderBy('ora')->paginate(30)],
-            'note' => ['note' => Nota::with(['autore', 'gruppo'])->where('classe_id', $classe->id)->whereNull('annullata_il')->where(fn ($q) => $q->where('alunno_id', $alunno->id)
-                ->orWhere(fn ($w) => $w->whereNull('alunno_id')->where(fn ($x) => $x->whereNull('gruppo_id')->orWhere('gruppo_id', $classe->gruppoDi($alunno)?->id))))->orderByDesc('data')->get(), 'osservazioni' => Osservazione::with('autore')->where('alunno_id', $alunno->id)->where('visibile_famiglia', true)->orderByDesc('data')->get()],
-            'materiali' => ['materiali' => Materiale::with(['materia', 'docente', 'allegati'])->perFamiglia($alunno, $classe)->orderByDesc('id')->get()],
-            'documenti' => [
-                'scrutini' => Scrutinio::with('periodo')->where('classe_id', $classe->id)->whereNotNull('pubblicato_il')->get(),
-                'prove' => Prova::with(['materia', 'aula'])->whereRelation('studenti', 'alunno_id', $alunno->id)->whereHas('sessione', fn ($q) => $q->whereNotNull('pubblicata_il')->where('anno_scolastico_id', anno_corrente()?->id))->orderBy('data')->orderBy('inizio')->get(),
-                'documenti' => $alunno->documenti()->with('allegati')->where('visibile_famiglia', true)->get(), 'formazione' => $alunno->formazioneLavoro,
-                'didattici' => DocumentoDidattico::perFamiglia($alunno, $classe),
-                'certificati' => Certificato::where('alunno_id', $alunno->id)->where('visibile', true)->whereNull('annullato_il')->latest('id')->get(),
-                'archiviati' => RegistroArchiviato::visibiliA($request->user())->with('annoScolastico')->where('alunno_id', $alunno->id)->where('anno_scolastico_id', '!=', anno_corrente()->id)->orderByDesc('anno_scolastico_id')->get(),
-                'certificazioni' => CertificazioneCompetenze::with('scrutinio.classe.annoScolastico')->where('alunno_id', $alunno->id)->get()->filter(fn ($c) => app(Competenze::class)->visibileAllaFamiglia($c)),
-            ],
-            'colloqui' => $this->colloqui($request, $alunno, $classe),
-        };
-
-        return view("famiglia.$sezione", $dati + ['alunno' => $alunno, 'classe' => $classe, 'sezione' => $sezione, 'sezioni' => self::SEZIONI]);
-    }
-
-    /** Lo studente maggiorenne giustifica da sé; i genitori solo se la scuola lo consente ancora. */
-    private function puoGiustificare(Request $request, Alunno $alunno): bool
-    {
-        $u = $request->user();
-
-        return $alunno->rappresentatoDa($u);
+        return view("famiglia.$sezione", $this->azioni->sezione($request, $alunno, $sezione) + ['sezioni' => self::SEZIONI]);
     }
 
     public function giustifica(Request $request, EventoPresenza $evento)
     {
-        $this->consenti($this->puoGiustificare($request, $evento->alunno));
-        abort_if($evento->giustificata(), 422, 'Evento già giustificato.');
-        $evento->update($request->validate(['motivazione' => 'required|string|max:255']) + ['giustificata_da' => $request->user()->id, 'giustificata_il' => now()]);
-
-        return $this->fatto('Giustificazione inviata.');
-    }
-
-    private function colloqui(Request $request, Alunno $alunno, $classe): array
-    {
-        // Il docente di sostegno compare solo alla famiglia dell'alunno che segue.
-        $sostegno = $alunno->cattedreSostegno()->pluck('cattedre.id');
-        $docenti = Cattedra::where('classe_id', $classe->id)->valideIl()->with(['docente', 'materia', 'sostituzioni' => fn ($q) => $q->valideIl()])->get()
-            ->filter(fn ($c) => $c->sostegno() ? $sostegno->contains($c->id) : $c->riguarda($alunno, $classe))
-            ->flatMap(fn ($c) => collect([$c->docente_id])->merge($c->sostituzioni->pluck('supplente_id'))->map(fn ($id) => ['id' => $id, 'materia' => $c->materia->nome]))
-            ->groupBy('id')->map(fn ($r) => $r->pluck('materia')->unique()->join(', '));
-
-        return [
-            'materie' => $docenti,
-            'disponibilita' => DisponibilitaColloquio::with('docente')->withCount('prenotazioni')->whereIn('docente_id', $docenti->keys())->where('attiva', true)->where('data', '>', today()->format('Y-m-d'))->orderBy('data')->orderBy('inizio')->get(),
-            'prenotazioni' => PrenotazioneColloquio::with('disponibilita.docente')->where('alunno_id', $alunno->id)->get()->sortByDesc('disponibilita.data'),
-            'prenota' => $alunno->rappresentatoDa($request->user()),
-        ];
+        return $this->prosegui($this->azioni->giustifica($request, $evento));
     }
 
     public function prenota(Request $request, Alunno $alunno, DisponibilitaColloquio $disponibilita)
     {
-        $u = $request->user();
-        $this->consenti($alunno->rappresentatoDa($u) && $alunno->classe);
-        $ammessa = $this->colloqui($request, $alunno, $alunno->classe)['disponibilita']->contains('id', $disponibilita->id);
-        $this->consenti($ammessa);
-        $dati = $request->validate(['messaggio' => 'nullable|string|max:255']);
-        DB::transaction(function () use ($disponibilita, $alunno, $u, $dati) {
-            $bloccata = DisponibilitaColloquio::lockForUpdate()->find($disponibilita->id);
-            if ($bloccata->prenotazioni()->where('alunno_id', $alunno->id)->exists()) {
-                throw ValidationException::withMessages(['colloquio' => 'Colloquio già prenotato.']);
-            }
-            if ($bloccata->prenotazioni()->count() >= $bloccata->posti) {
-                throw ValidationException::withMessages(['colloquio' => 'Posti esauriti.']);
-            }
-            $bloccata->prenotazioni()->create($dati + ['genitore_id' => $u->genitore?->id, 'alunno_id' => $alunno->id]);
-        });
-
-        $this->avvisaDocente($disponibilita, $alunno, 'Nuova prenotazione di un colloquio');
-
-        return $this->fatto('Colloquio prenotato.');
-    }
-
-    private function avvisaDocente(DisponibilitaColloquio $d, Alunno $alunno, string $titolo): void
-    {
-        app(Notifiche::class)->invia([$d->docente?->user_id], 'colloquio', $titolo, "Famiglia di {$alunno->nominativo}, ".$d->data->format('d/m/Y').' alle '.substr($d->inizio, 0, 5), route('colloqui.index'));
+        return $this->prosegui($this->azioni->prenota($request, $alunno, $disponibilita));
     }
 
     public function disdici(Request $request, PrenotazioneColloquio $prenotazione)
     {
-        $this->consenti($prenotazione->di($request->user()));
-        abort_unless($prenotazione->disponibilita->data->isFuture(), 422, 'Il colloquio non si può più disdire.');
-        $prenotazione->delete();
-        $this->avvisaDocente($prenotazione->disponibilita, $prenotazione->alunno, 'Colloquio disdetto dalla famiglia');
-
-        return $this->fatto('Prenotazione annullata.');
+        return $this->prosegui($this->azioni->disdici($request, $prenotazione));
     }
 }

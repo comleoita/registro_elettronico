@@ -12,6 +12,7 @@ use App\Models\Scrutinio;
 use App\Models\TipoRiunione;
 use App\Models\User;
 use App\Models\VersioneTesto;
+use App\Services\Azioni\RiunioniUtente;
 use App\Services\CopieProtocollate;
 use App\Services\LibriDiTesto;
 use App\Services\OccupazioneAule;
@@ -32,7 +33,7 @@ use Illuminate\Validation\ValidationException;
 /** Riunioni degli organi collegiali diverse dagli scrutini. */
 class RiunioneController extends Controller
 {
-    public function __construct(private Riunioni $riunioni) {}
+    public function __construct(private Riunioni $riunioni, private RiunioniUtente $azioni) {}
 
     private function crea(User $u): bool
     {
@@ -42,15 +43,10 @@ class RiunioneController extends Controller
     public function index(Request $request)
     {
         $u = $request->user();
-        $vista = $request->query('vista') === 'tutte' && $u->personale() ? 'tutte' : 'mie';
-        $q = Riunione::with(['tipo', 'classe', 'aula', 'partecipanti'])->where('anno_scolastico_id', anno_corrente()?->id)
-            ->when($vista === 'mie', fn ($q) => $q->where('stato', '!=', 'calendarizzata')->whereHas('partecipanti', fn ($p) => $p->where('user_id', $u->id)), fn ($q) => $q->visibiliA($u))
-            ->when($request->query('q'), fn ($q, $t) => $q->where(fn ($w) => $w->where('titolo', 'like', "%$t%")->orWhereHas('punti', fn ($p) => $p->where('titolo', 'like', "%$t%"))))
-            ->when($request->query('tipo'), fn ($q, $t) => $q->where('tipo_id', $t))->when($request->query('stato'), fn ($q, $s) => $q->where('stato', $s))->when($request->query('classe'), fn ($q, $c) => $q->where('classe_id', $c))
-            ->when($request->date('dal'), fn ($q, $d) => $q->where('data', '>=', $d->format('Y-m-d')))->when($request->date('al'), fn ($q, $d) => $q->where('data', '<=', $d->format('Y-m-d')));
+        $vista = $this->azioni->vista($request);
 
         return view('riunioni.index', [
-            'riunioni' => $q->orderByRaw('data < ?', [today()->format('Y-m-d')])->orderByRaw('case when data >= ? then data end', [today()->format('Y-m-d')])->orderByDesc('data')->orderBy('inizio')->paginate(25)->withQueryString(),
+            'riunioni' => $this->azioni->elenco($request)->paginate(25)->withQueryString(),
             'vista' => $vista, 'crea' => $this->crea($u), 'messaggi' => MessaggioRiunione::orderBy('nome')->get(), 'daFirmare' => Riunione::daFirmare($u)->count(), 'tipi' => TipoRiunione::orderBy('nome')->pluck('nome', 'id'), 'classi' => $u->personale() ? Classe::correnti()->get()->pluck('nome', 'id') : collect(),
         ]);
     }
@@ -139,12 +135,7 @@ class RiunioneController extends Controller
     public function show(Request $request, Riunione $riunione)
     {
         $u = $request->user();
-        $riunione->load(['tipo', 'classe', 'materia', 'aula', 'partecipanti.user', 'punti', 'votazioni.opzioni', 'votazioni.punto', 'delibere.punto', 'delibere.protocolli', 'allegati', 'annoScolastico']);
-        $this->consenti($riunione->vede($u));
-        $io = $riunione->partecipazione($u);
-        if ($io && ! $io->letta_il && $riunione->convocata_il) {
-            $io->update(['letta_il' => now()]);
-        }
+        $io = $this->azioni->apri($riunione, $u);
         $organizza = $riunione->organizza($u);
 
         return view('riunioni.show', [
@@ -427,36 +418,7 @@ class RiunioneController extends Controller
 
     public function firma(Request $request)
     {
-        $u = $request->user();
-        $dati = $request->validate(['riunioni' => 'required_without:documenti|array', 'riunioni.*' => 'integer', 'documenti' => 'nullable|array', 'documenti.*' => 'array', 'documenti.*.*' => 'string|max:40', 'firma' => ['required', Rule::in(['codice', 'grafica', 'presa_visione'])], 'password' => 'required_if:firma,codice|nullable|current_password', 'immagine' => 'required_if:firma,grafica|nullable|string|max:300000', 'confermo' => 'accepted'],
-            ['riunioni.required_without' => 'Scegli almeno un documento.', 'immagine.required_if' => 'Disegna la firma.', 'confermo.accepted' => 'Conferma di aver letto i documenti.', 'password.current_password' => 'La password non è corretta.']);
-        $immagine = $dati['firma'] === 'grafica' ? $this->immagine($dati['immagine']) : null;
-        $n = 0;
-        $scelti = $dati['documenti'] ?? [];
-        foreach (Riunione::daFirmare($u)->whereIn('id', [...$dati['riunioni'] ?? [], ...array_keys($scelti)]) as $r) {
-            if ($r->partecipazione($u)->tipoFirma($r) !== $dati['firma']) {
-                continue;
-            }
-            if ($r->impronta !== $this->riunioni->impronta($r)) {
-                return back()->withErrors("{$r->titolo}: il documento è cambiato dopo la chiusura. Chiedi alla dirigenza di riaprirlo.");
-            }
-            $this->riunioni->firma($r, $r->partecipazione($u), $immagine, $scelti[$r->id] ?? null);
-            $n += count($scelti[$r->id] ?? $r->documentiDaFirmare());
-        }
-
-        return $this->fatto($n === 1 ? 'Documento firmato.' : "$n documenti firmati.");
-    }
-
-    /** La firma arriva dal riquadro di disegno come JPEG: si accetta solo una vera immagine di dimensioni ragionevoli. */
-    private function immagine(string $dato): string
-    {
-        $binario = str_starts_with($dato, 'data:image/jpeg;base64,') ? base64_decode(substr($dato, 23), true) : false;
-        $info = $binario ? @getimagesizefromstring($binario) : false;
-        if (! $info || $info[2] !== IMAGETYPE_JPEG || $info[0] > 1200 || $info[1] > 600) {
-            throw ValidationException::withMessages(['immagine' => 'La firma non è valida: disegnala di nuovo.']);
-        }
-
-        return 'data:image/jpeg;base64,'.base64_encode($binario);
+        return $this->prosegui($this->azioni->firma($request));
     }
 
     // --- Seduta a distanza
