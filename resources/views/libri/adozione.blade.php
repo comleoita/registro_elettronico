@@ -1,0 +1,2 @@
+<x-spunta nome="da_acquistare" etichetta="Da acquistare" :valore="$nuovo" col="col-md-4" aiuto="Togli la spunta se gli studenti lo hanno già." /><x-spunta nome="consigliato" etichetta="Solo consigliato" col="col-md-4" aiuto="Facoltativo: non conta nella spesa." /><x-spunta nome="nuova" etichetta="Nuova adozione" col="col-md-4" aiuto="Non era in uso l'anno prima." />
+<x-area nome="relazione" etichetta="Motivazione della nuova adozione" righe="3" maxlength="5000" aiuto="Serve solo per le nuove adozioni e va nel verbale." />

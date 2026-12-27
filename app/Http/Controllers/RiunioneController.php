@@ -13,6 +13,7 @@ use App\Models\TipoRiunione;
 use App\Models\User;
 use App\Models\VersioneTesto;
 use App\Services\CopieProtocollate;
+use App\Services\LibriDiTesto;
 use App\Services\OccupazioneAule;
 use App\Services\Riunioni;
 use App\Services\SeduteScrutinio;
@@ -147,7 +148,7 @@ class RiunioneController extends Controller
         $organizza = $riunione->organizza($u);
 
         return view('riunioni.show', [
-            'r' => $riunione, 'scrutinio' => $riunione->scrutinio(), 'messaggi' => $organizza && $riunione->modificabile() ? MessaggioRiunione::orderBy('nome')->get() : collect(), 'io' => $io, 'organizza' => $organizza, 'conduce' => $riunione->conduce($u), 'vedeVerbale' => $riunione->vedeVerbale($u),
+            'r' => $riunione, 'scrutinio' => $riunione->scrutinio(), 'libri' => $u->personale() ? app(LibriDiTesto::class)->elenchi($riunione) : collect(), 'messaggi' => $organizza && $riunione->modificabile() ? MessaggioRiunione::orderBy('nome')->get() : collect(), 'io' => $io, 'organizza' => $organizza, 'conduce' => $riunione->conduce($u), 'vedeVerbale' => $riunione->vedeVerbale($u),
             'occupati' => $organizza && $riunione->modificabile() ? $this->riunioni->occupati($riunione) : [],
             'sovrapposizioni' => $organizza && $riunione->modificabile() ? $this->riunioni->sovrapposizioni($riunione) : collect(),
             'proposta' => $organizza && $riunione->modificabile() ? ($riunione->convocazione ?? $this->riunioni->convocazione($riunione)) : null,

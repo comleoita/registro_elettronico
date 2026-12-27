@@ -43,6 +43,7 @@
     </x-scheda>
 
     @if ($scrive)
+        @if ($libri->isNotEmpty())<x-scheda titolo="Libri di testo"><p>L'elenco con spesa e tetto entra da solo nel verbale, al punto sui libri di testo, quando lo componi. Prima controllalo:</p><p class="mb-0">@foreach ($libri as $l)<a class="me-3" href="{{ route('libri.show', $l) }}">{{ $l->nome }}, {{ $l->anno_scolastico }}</a> @endforeach</p></x-scheda>@endif
         <x-scheda titolo="Discussione"><form method="post" action="{{ route('riunioni.discussione', $r) }}">@csrf @forelse ($r->punti as $p)<div class="row"><x-area nome="testi[{{ $p->id }}]" :etichetta="$loop->iteration.'. '.$p->titolo" :valore="$p->testo" righe="5" data-editor="breve" /></div>@empty<p>Aggiungi prima i punti all'ordine del giorno.</p>@endforelse @if ($r->punti->isNotEmpty())<button class="btn btn-primary btn-sm">Salva la discussione</button>@endif</form></x-scheda>
     @endif
 

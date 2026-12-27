@@ -100,7 +100,7 @@ class Riunioni
             'presenti' => new HtmlString('<p><strong>Presenti ('.$presenti->count().'):</strong> '.e($presenti->map($orari)->join('; ')).'</p>'),
             'assenti' => new HtmlString($assenti->isEmpty() ? '<p><strong>Assenti:</strong> nessuno</p>' : '<p><strong>Assenti ('.$assenti->count().'):</strong> '.e($assenti->map(fn ($p) => $p->nome.' ('.mb_strtolower(str_replace('Assente ', '', Riunione::PRESENZE[$p->presenza])).')')->join('; ')).'</p>'),
             'apertura' => $r->aperta_alle ?? $r->inizio, 'chiusura' => $r->chiusa_alle ?? '____', 'anno_scolastico' => $r->annoScolastico->nome,
-            'discussione' => new HtmlString($this->daScrutinio($r) ?? $r->punti->values()->map(fn ($p, $i) => '<p><strong>Punto '.($i + 1).': '.e($p->titolo).'</strong></p>'.($p->testo ?: '<p>&hellip;</p>'))->join('')),
+            'discussione' => new HtmlString($this->daScrutinio($r) ?? $r->punti->values()->map(fn ($p, $i) => '<p><strong>Punto '.($i + 1).': '.e($p->titolo).'</strong></p>'.(($libri = LibriDiTesto::riguarda($p) ? app(LibriDiTesto::class)->perVerbale($r) : '') ? $p->testo.$libri : ($p->testo ?: '<p>&hellip;</p>')))->join('')),
             'delibere' => new HtmlString($this->esiti($r)),
         ];
     }
@@ -224,6 +224,7 @@ class Riunioni
                 $p->update(['deve_firmare' => $deve, 'firmata_il' => null, 'firma_tipo' => null, 'firma_immagine' => null, 'firma_impronta' => null]);
             }
             $r->update(['stato' => $firma ? 'in_firma' : 'terminata', 'terminata_il' => $firma ? null : now(), 'impronta' => $this->impronta($r)]);
+            app(LibriDiTesto::class)->verbaleChiuso($r);
         });
         if ($r->stato === 'in_firma') {
             $this->avvisa($r, 'firma', "Verbale da firmare: {$r->titolo}", $r->partecipanti()->where('deve_firmare', true)->pluck('user_id'));
@@ -258,6 +259,9 @@ class Riunioni
                 $p->update(['firmata_il' => null, 'firma_tipo' => null, 'firma_immagine' => null, 'firma_impronta' => null] + ($verbale ? ['deve_firmare' => false] : []));
             }
             $r->update(['stato' => $verbale ? 'in_corso' : 'in_firma', 'terminata_il' => null]);
+            if ($verbale) {
+                app(LibriDiTesto::class)->verbaleRiaperto($r);
+            }
         });
     }
 }

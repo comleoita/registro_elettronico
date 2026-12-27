@@ -52,6 +52,7 @@ Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, prot
 - **Google Workspace**: si sceglie chi gestisce l'accesso, Google o il registro; account, unità organizzative e gruppi per classe di studenti, docenti e ATA si aggiornano dal registro.
 - **Posta elettronica** in un solo posto: ricezione (IMAP o POP) e invio (SMTP) separati per PEO e PEC, con conferme di ricezione e di protocollo a scelta.
 - **Posta con protocollo**: le email si leggono, si scrivono e hanno risposta dal registro; ogni messaggio spedito prende il numero in uscita e resta nella stessa conversazione.
+- **Libri di testo** (Didattica > Libri di testo): adozioni per classe proposte dai docenti, spesa confrontata con il tetto del D.M. 51/2026 (riduzioni del 10% e 30%, incremento fino al 20% motivato e approvato), elenco nel verbale del consiglio, delibera del collegio, pagina sul sito e per le famiglie, PDF ed Excel. I libri si cercano per titolo grazie ai [dati aperti del Ministero](https://dati.istruzione.it/opendata/opendata/catalogo/elements1/?area=Adozioni+libri+di+testo) (licenza IODL 2.0), importati per regione; le copertine arrivano da [Open Library](https://openlibrary.org/), quando ci sono, oppure si caricano a mano. A Open Library si invia solo l'ISBN e la ricerca si può spegnere.
 - **Certificati** (Comunicazioni > Certificati): iscrizione, frequenza, voti finali, esame di Stato, sostitutivo del diploma del primo ciclo, servizio e testo libero. Due registri numerati (studio e servizio), dicitura dell'art. 40 del D.P.R. 445/2000, bollo, protocollo, fascicolo, consegna dal registro o per email. I testi si cambiano da Impostazioni > Modelli.
 - **Sito della scuola** facoltativo, davanti al registro: menu e pagine secondo il modello nazionale per le scuole.
 - **Immagini del sito**: raccolta a riquadri con ricerca per nome e parole chiave. Nell'editor le immagini si caricano, si trascinano o si incollano; quelle inserite nei documenti restano riservate a chi li può leggere.
@@ -267,6 +268,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | Installazione guidata | MySQL e un server Linux: provata solo su Windows con SQLite |
 | Classe virtuale | Classi vere, telefoni e molte consegne insieme |
 | Prove di recupero | Un'intera scuola con gli scrutini finali chiusi |
+| Libri di testo | Un ciclo intero di adozioni, con consigli, collegio e consiglio di istituto. L'importazione è stata provata con i dati di una sola regione; l'invio all'AIE non c'è |
 | Entrare nel registro con Google | Un vero dominio Google Workspace |
 | Entrare in Google Workspace con il registro | Un vero dominio Google Workspace |
 | Entrare in WordPress e altri siti con il registro | Un vero sito con un componente OpenID Connect |

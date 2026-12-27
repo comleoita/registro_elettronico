@@ -8,6 +8,7 @@ use App\Models\Aula;
 use App\Models\Circolare;
 use App\Models\Classe;
 use App\Models\Docente;
+use App\Models\ElencoLibri;
 use App\Models\Impostazione;
 use App\Models\Indirizzo;
 use App\Models\Protocollo\Pubblicazione;
@@ -49,6 +50,7 @@ class Sito
         'circolari' => ['Circolari', 'Solo quelle che hanno "Al sito web" tra i destinatari.'],
         'attivita' => ['Attività e progetti extrascolastici', 'Solo le attività con l\'opzione "Mostra sul sito": titolo, periodo e descrizione, mai gli iscritti.'],
         'numeri' => ['I numeri della scuola', 'Quanti studenti, classi e docenti ci sono nell\'anno in corso.'],
+        'libri' => ['Libri di testo', 'Elenchi deliberati di ogni classe, con copertine, prezzi e spesa. Le proposte non si vedono mai.'],
         'quadri' => ['Quadri orari dei percorsi di studio', 'Materie e ore settimanali di ogni indirizzo.'],
     ];
 
@@ -71,7 +73,7 @@ class Sito
     /** Menu principale per chi guarda: senza le voci nascoste e senza quelle che non può aprire. */
     public function menu(?User $u): Collection
     {
-        $chiuse = array_filter(['orario' => ! $u && ! $this->mostra('orario'), 'circolari' => ! $this->mostra('circolari'), 'numeri' => ! $this->mostra('numeri')]);
+        $chiuse = array_filter(['orario' => ! $u && ! $this->mostra('orario'), 'circolari' => ! $this->mostra('circolari'), 'numeri' => ! $this->mostra('numeri'), 'libri' => ! $this->mostra('libri')]);
         $livelli = Contenuto::livelli($u);
 
         return Voce::whereNull('genitore_id')->where('visibile', true)->with(['contenuto', 'voci' => fn ($q) => $q->where('visibile', true)->with('contenuto')])->orderBy('ordine')->orderBy('id')->get()
@@ -92,6 +94,13 @@ class Sito
     public function attivita(): Builder
     {
         return Attivita::where('sul_sito', true)->with('annoScolastico')->when(! $this->mostra('attivita'), fn ($q) => $q->whereRaw('1 = 0'))->orderByDesc('dal');
+    }
+
+    /** Libri di testo: solo elenchi definitivi, dell'anno in corso e di quello dopo. */
+    public function elenchiLibri(): Collection
+    {
+        return ElencoLibri::with('adozioni.libro')->where('stato', 'deliberata')->where('anno_inizio', '>=', app(LibriDiTesto::class)->annoCorrente())->orderByDesc('anno_inizio')->ordinati()->get()
+            ->filter(fn ($e) => $e->adozioni->isNotEmpty() && $e->pubblico())->values();
     }
 
     /** @return array<string, int|string> Totali dell'anno in corso: nessun dato riferibile a una persona. */

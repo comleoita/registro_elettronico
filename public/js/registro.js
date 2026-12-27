@@ -877,3 +877,37 @@ document.querySelectorAll('form[data-quiz]').forEach((modulo) => {
     }
     conta();
 });
+
+// Libri di testo: si cerca nel catalogo e nei libri adottati nella regione, la scelta compila il modulo.
+document.querySelectorAll('[data-cerca-libro]').forEach((riquadro) => {
+    const campo = riquadro.querySelector('input');
+    const elenco = riquadro.querySelector('.trovati');
+    const stato = riquadro.querySelector('[role=status]');
+    const aiuto = stato.textContent;
+    let attesa;
+    let turno = 0;
+    const cerca = async () => {
+        const q = campo.value.trim();
+        const mio = ++turno;
+        if (q.length < 3) { elenco.replaceChildren(); stato.textContent = aiuto; return; }
+        stato.textContent = 'Ricerca in corso…';
+        const libri = await fetch(`${riquadro.dataset.cercaLibro}?${new URLSearchParams({ q })}`, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (mio !== turno) return;
+        stato.textContent = libri === null ? 'La ricerca non è riuscita: riprova.' : libri.length ? `Risultati: ${libri.length}. Scegli il libro.` : 'Nessun libro trovato: scrivi i dati qui sotto.';
+        elenco.replaceChildren(...(libri ?? []).map((l) => {
+            const b = Object.assign(document.createElement('button'), { type: 'button', textContent: l.titolo + (l.volume && l.volume !== 'U' ? ` vol. ${l.volume}` : '') });
+            b.append(Object.assign(document.createElement('small'), { textContent: [l.autori, l.editore, l.isbn, l.prezzo == null ? null : `${Number(l.prezzo).toFixed(2).replace('.', ',')} €`].filter(Boolean).join(', ') }));
+            b.addEventListener('click', () => {
+                ['titolo', 'sottotitolo', 'autori', 'volume', 'editore', 'isbn', 'prezzo', 'versione'].forEach((n) => { campo.form.elements[n].value = l[n] ?? ''; });
+                elenco.replaceChildren();
+                stato.textContent = l.da === 'repertorio' ? 'Dati compilati. Controlla il prezzo: può essere cambiato.' : 'Dati compilati.';
+                campo.form.elements.materia_id.focus();
+            });
+            const li = document.createElement('li');
+            li.append(b);
+            return li;
+        }));
+    };
+    campo.addEventListener('input', () => { clearTimeout(attesa); attesa = setTimeout(cerca, 350); });
+    campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(attesa); cerca(); } });
+});

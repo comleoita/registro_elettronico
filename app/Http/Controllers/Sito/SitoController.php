@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Sito;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\LibroController;
 use App\Models\Allegato;
 use App\Models\Circolare;
+use App\Models\ElencoLibri;
 use App\Models\Protocollo\Pubblicazione;
 use App\Models\Sito\Area;
 use App\Models\Sito\Argomento;
@@ -97,6 +99,21 @@ class SitoController extends Controller
         abort_unless($this->sito->mostra('numeri'), 404);
 
         return view('sito.numeri', ['numeri' => $this->sito->numeri()]);
+    }
+
+    public function libri(Request $request)
+    {
+        abort_unless($this->sito->mostra('libri'), 404);
+        $elenchi = $this->sito->elenchiLibri();
+
+        return view('sito.libri', ['elenchi' => $elenchi, 'e' => $elenchi->firstWhere('id', $request->integer('classe')) ?? $elenchi->first()]);
+    }
+
+    public function pdfLibri(ElencoLibri $elenco)
+    {
+        abort_unless($this->sito->mostra('libri') && $elenco->pubblico(), 404);
+
+        return LibroController::documento($elenco);
     }
 
     public function servizi(Request $request, string $per)
