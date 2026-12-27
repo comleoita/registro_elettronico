@@ -6,6 +6,7 @@ use App\Models\ClasseConcorso;
 use App\Models\Contratto;
 use App\Models\Docente;
 use App\Models\LogAttivita;
+use App\Services\Azioni\Anagrafica;
 use App\Services\EsportaTabella;
 use App\Services\ImportaAnagrafica;
 use App\Support\CodiceFiscale;
@@ -15,23 +16,17 @@ use Illuminate\Validation\Rule;
 
 class DocenteController extends Controller
 {
-    private function elenco(Request $request)
-    {
-        return Docente::with(['classeConcorso', 'contratti'])->cerca($request->query('q'))
-            ->when($request->query('contratto') === 'determinato', fn ($q) => $q->where('tempo_determinato', true))
-            ->when($request->query('contratto') === 'indeterminato', fn ($q) => $q->where('tempo_determinato', false))
-            ->orderBy('cognome')->orderBy('nome');
-    }
+    public function __construct(private Anagrafica $anagrafica) {}
 
     public function index(Request $request)
     {
-        return view('docenti.index', ['docenti' => $this->elenco($request)->paginate(25)->withQueryString()]);
+        return view('docenti.index', ['docenti' => $this->anagrafica->docenti($request)->paginate(25)->withQueryString()]);
     }
 
     public function esporta(Request $request, string $formato, EsportaTabella $esporta)
     {
         LogAttivita::scrivi('esportazione', null, ['elenco' => 'docenti', 'formato' => $formato]);
-        $righe = $this->elenco($request)->get()->map(function ($d) {
+        $righe = $this->anagrafica->docenti($request)->get()->map(function ($d) {
             $c = $d->contratti->sortByDesc('al')->first();
 
             return [$d->cognome, $d->nome, $d->codice_fiscale, $d->data_nascita?->format('d/m/Y'), $d->email, $d->telefono, $d->classeConcorso?->codice,
@@ -55,8 +50,7 @@ class DocenteController extends Controller
 
     public function show(Docente $docente)
     {
-        $docente->load(['contratti.classeConcorso', 'contratti.docenteSostituito', 'assenze', 'user', 'classeConcorso',
-            'cattedre' => fn ($q) => $q->whereHas('classe', fn ($w) => $w->where('anno_scolastico_id', anno_corrente()?->id))->with(['classe', 'materia', 'classeConcorso', 'sostituzioni.supplente'])]);
+        $this->anagrafica->docente($docente);
 
         return view('docenti.show', ['docente' => $docente, 'concorso' => ClasseConcorso::where('attiva', true)->orderBy('codice')->get(), 'altri' => Docente::where('id', '!=', $docente->id)->where('attivo', true)->orderBy('cognome')->get()]);
     }

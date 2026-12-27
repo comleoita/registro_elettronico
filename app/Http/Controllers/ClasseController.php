@@ -7,8 +7,8 @@ use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\Indirizzo;
 use App\Services\Articolazione;
+use App\Services\Azioni\Anagrafica;
 use App\Services\Credenziali;
-use App\Services\Frequenza;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,15 +16,11 @@ use Illuminate\Validation\Rule;
 
 class ClasseController extends Controller
 {
+    public function __construct(private Anagrafica $anagrafica) {}
+
     public function index(Request $request)
     {
-        $u = $request->user();
-        $classi = Classe::correnti()->with(['coordinatore', 'gruppi'])->withCount(['iscrizioni' => fn ($q) => $q->whereNull('al')])->get();
-        if (! $u->gestione()) {
-            $classi = $classi->filter(fn ($c) => $u->insegnaIn($c) || $u->coordina($c));
-        }
-
-        return view('classi.index', ['classi' => $classi]);
+        return view('classi.index', ['classi' => $this->anagrafica->classi($request)]);
     }
 
     public function create()
@@ -62,17 +58,9 @@ class ClasseController extends Controller
         };
     }
 
-    public function show(Request $request, Classe $classe, Frequenza $frequenza)
+    public function show(Request $request, Classe $classe)
     {
-        $u = $request->user();
-        $this->consenti($u->gestione() || $u->insegnaIn($classe) || $u->coordina($classe));
-        $alunni = $classe->alunniIl();
-
-        return view('classi.show', [
-            'classe' => $classe->load(['indirizzoStudio.materie', 'gruppi.indirizzoStudio.materie', 'cattedre.docente', 'cattedre.materia', 'cattedre.classeConcorso', 'cattedre.sostituzioni.supplente', 'coordinatore', 'segretario']),
-            'alunni' => $alunni,
-            'frequenza' => $frequenza->riepilogo($classe, $alunni),
-        ]);
+        return view('classi.show', $this->anagrafica->classe($request, $classe));
     }
 
     public function edit(Classe $classe)

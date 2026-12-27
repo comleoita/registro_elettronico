@@ -11,7 +11,7 @@ use App\Models\EventoAgenda;
 use App\Models\EventoPresenza;
 use App\Models\OrarioLezione;
 use App\Models\Riunione;
-use App\Models\SupplenzaOraria;
+use App\Services\Azioni\SostituzioniGiorno;
 use App\Services\Frequenza;
 use App\Services\Sito;
 use Illuminate\Http\Request;
@@ -51,7 +51,7 @@ class HomeController extends Controller
                 'coordinate' => $u->classiCoordinate(),
                 'orario' => OrarioLezione::with(['cattedra.classe', 'cattedra.materia'])->whereIn('cattedra_id', $cattedre->pluck('id'))->where('giorno', today()->dayOfWeekIso)->orderBy('ora')->get(),
                 'disposizioni' => $u->docente->disposizioni()->where('giorno', today()->dayOfWeekIso)->orderBy('ora')->pluck('ora'),
-                'supplenze' => SupplenzaOraria::with(['classe', 'docenteAssente'])->where('supplente_id', $u->docente->id)->where('data', '>=', $oggi)->orderBy('data')->orderBy('ora')->get(),
+                'supplenze' => app(SostituzioniGiorno::class)->assegnate($u),
             ];
         }
         if ($u->gestione()) {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Api\Errori;
 use App\Http\Middleware\ApplicaTema;
 use App\Http\Middleware\ControllaUtente;
 use App\Http\Middleware\DominioMinisito;
@@ -29,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // Password e chiavi non tornano mai nella sessione dopo un errore di compilazione.
         $exceptions->dontFlash(['attuale', 'password_email', 'password_codice', 'posta_password', 'telegram_token', 'google_segreto', 'spid_segreto', 'peo.in_password', 'peo.out_password', 'pec.in_password', 'pec.out_password']);
+        // Le API rispondono sempre nella stessa forma, anche per indirizzi che non esistono.
+        $exceptions->render(fn (Throwable $e, Request $request) => $request->is('api/*') ? Errori::da($e) : null);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

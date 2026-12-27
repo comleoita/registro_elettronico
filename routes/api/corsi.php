@@ -1,0 +1,42 @@
+<?php
+
+use App\Http\Controllers\Api\V1\CorsiController;
+
+return ['nome' => 'Classe virtuale', 'descrizione' => 'Corsi, annunci, lezioni, compiti e consegne. La segreteria non vi accede. Compiti e quiz si preparano, si svolgono (i quiz) e si correggono dal sito.', 'ordine' => 155,
+    'schemi' => [
+        'CorsoElenco' => ['id' => 'int', 'nome' => 'str', 'sottotitolo' => 'str', 'archiviato' => 'bool', 'da_fare' => 'int? Per le famiglie', 'da_correggere' => 'int? Per i docenti'],
+        'Corso' => ['id' => 'int', 'nome' => 'str', 'sottotitolo' => 'str', 'archiviato' => 'bool', 'gestisce' => 'bool Vero per i docenti del corso', 'commenta' => 'bool', 'prossimi' => '[@ElementoElenco] Prossime scadenze'],
+        'Annuncio' => ['id' => 'int', 'autore' => 'str', 'data' => 'dataora', 'testo' => 'html?', 'in_alto' => 'bool', 'allegati' => '[@Allegato]', 'commentabile' => 'bool', 'commenti' => '[@Commento] Mai mostrati ai genitori'],
+        'Commento' => ['id' => 'int', 'autore' => 'str', 'data' => 'dataora', 'testo' => 'str', 'nascosto' => 'bool I commenti nascosti li vedono solo i docenti del corso'],
+        'ElementoElenco' => ['id' => 'int', 'tipo' => 'str(materiale,compito,quiz)', 'titolo' => 'str', 'corso' => 'str', 'corso_id' => 'int', 'scadenza' => 'dataora?', 'pubblicato' => 'bool', 'stato' => 'str(da_fare,bozza,consegnata,ritardo,rifare,restituita,manca)? Per le famiglie', 'stato_testo' => 'str?', 'consegnati' => 'int? Per i docenti', 'da_correggere' => 'int? Per i docenti'],
+        'ArgomentoCorso' => ['id' => 'int? Vuoto per ciò che non ha un argomento', 'titolo' => 'str?', 'elementi' => '[@ElementoElenco]'],
+        'CompitiCorso' => ['attivi' => '[@ElementoElenco]', 'passati' => '[@ElementoElenco]'],
+        'DaFare' => ['studente' => '@Persona?', 'in_ritardo' => '[@ElementoElenco]', 'questa_settimana' => '[@ElementoElenco]', 'piu_avanti' => '[@ElementoElenco]', 'consegnati' => '[@ElementoElenco]', 'restituiti' => '[@ElementoElenco] Dell\'ultimo mese'],
+        'Elemento' => ['id' => 'int', 'tipo' => 'str(materiale,compito,quiz)', 'titolo' => 'str', 'corso' => 'str', 'corso_id' => 'int', 'argomento' => 'str?', 'autore' => 'str?', 'scadenza' => 'dataora?', 'pubblicato' => 'bool', 'testo' => 'html?', 'link' => 'str?', 'allegati' => '[@Allegato]', 'materiale' => '@MaterialeCollegato?', 'criteri' => '[@Criterio]', 'pagina' => 'url Pagina del registro, dove si svolgono i quiz e si correggono i lavori',
+            'lavoro' => '@Lavoro? Per studenti e genitori', 'lavori' => '[@LavoroStudente]? Per docenti e dirigenza'],
+        'MaterialeCollegato' => ['titolo' => 'str', 'descrizione' => 'str?', 'link' => 'str?', 'allegati' => '[@Allegato]'],
+        'Criterio' => ['nome' => 'str', 'descrizione' => 'str?'],
+        'Lavoro' => ['studente' => '@Persona', 'stato' => 'str(da_fare,bozza,consegnata,ritardo,rifare,restituita,manca)', 'stato_testo' => 'str', 'consegnato_il' => 'dataora?', 'testo' => 'html? I genitori lo leggono dopo la consegna', 'allegati' => '[@Allegato]', 'puo_consegnare' => 'bool', 'puo_ritirare' => 'bool', 'puo_scrivere' => 'bool Messaggi al docente', 'valutazione' => '@ValutazioneLavoro?', 'quiz' => '@RisultatoQuiz?', 'messaggi' => '[@MessaggioCorso] Solo per lo studente'],
+        'ValutazioneLavoro' => ['voto' => 'str?', 'giudizio' => 'str?', 'nel_registro' => 'bool', 'da_rifare' => 'bool'],
+        'RisultatoQuiz' => ['tentativi' => 'int', 'punti' => 'num? Quando il docente li rende visibili', 'massimo' => 'num?', 'completo' => 'bool Falso se alcune risposte aspettano il docente'],
+        'MessaggioCorso' => ['id' => 'int', 'autore' => 'str?', 'mio' => 'bool', 'data' => 'dataora', 'testo' => 'str'],
+        'LavoroStudente' => ['studente' => '@Persona', 'stato' => 'str(da_fare,consegnata,ritardo,rifare,restituita,manca)', 'stato_testo' => 'str', 'consegnato_il' => 'dataora?', 'voto' => 'str?'],
+        'ValutazioneCorso' => ['studente' => '@Persona', 'elementi' => '[@ElementoValutato]'],
+        'ElementoValutato' => ['elemento_id' => 'int', 'titolo' => 'str', 'stato' => 'str(da_fare,bozza,consegnata,ritardo,rifare,restituita,manca)', 'stato_testo' => 'str', 'voto' => 'str?', 'giudizio' => 'str?'],
+    ],
+    'rotte' => [
+        'GET corsi' => ['tutti', [CorsiController::class, 'index'], 'I propri corsi', 'query' => ['alunno' => 'int Per un genitore: quale figlio', 'anno' => 'int Numero di un anno passato', 'classe' => 'int Solo dirigenza: corsi di una classe'], 'risposta' => '[@CorsoElenco]'],
+        'GET corsi/da-fare' => ['famiglia', [CorsiController::class, 'daFare'], 'Compiti e quiz da fare', 'query' => ['alunno' => 'int'], 'risposta' => '@DaFare'],
+        'GET corsi/da-correggere' => ['insegnante', [CorsiController::class, 'daCorreggere'], 'Lavori che aspettano il docente', 'risposta' => '[@ElementoElenco]'],
+        'GET corsi/{corso}' => ['tutti', [CorsiController::class, 'show'], 'Un corso', 'risposta' => '@Corso'],
+        'GET corsi/{corso}/annunci' => ['tutti', [CorsiController::class, 'annunci'], 'Bacheca', 'risposta' => '@Annuncio', 'pagine' => true],
+        'POST corsi/{corso}/annunci' => ['personale', [CorsiController::class, 'pubblica'], 'Pubblica un annuncio', 'corpo' => ['testo' => 'html*', 'commenti' => 'bool', 'in_alto' => 'bool', 'allegati' => '[file]']],
+        'POST corsi/annunci/{annuncio}/commenti' => ['tutti', [CorsiController::class, 'commenta'], 'Commenta un annuncio', 'corpo' => ['testo' => 'str*']],
+        'GET corsi/{corso}/lezioni' => ['tutti', [CorsiController::class, 'lezioni'], 'Materiali, compiti e quiz per argomento', 'risposta' => '[@ArgomentoCorso]'],
+        'GET corsi/{corso}/compiti' => ['tutti', [CorsiController::class, 'compiti'], 'Compiti e quiz', 'risposta' => '@CompitiCorso'],
+        'GET corsi/{corso}/valutazioni' => ['famiglia', [CorsiController::class, 'valutazioni'], 'Valutazioni dei propri studenti', 'risposta' => '[@ValutazioneCorso]'],
+        'GET corsi/elementi/{elemento}' => ['tutti', [CorsiController::class, 'elemento'], 'Un materiale, compito o quiz', 'query' => ['alunno' => 'int Per un genitore con più figli nel corso'], 'risposta' => '@Elemento'],
+        'POST corsi/elementi/{elemento}/consegna' => ['famiglia', [CorsiController::class, 'consegna'], 'Salva la bozza o consegna', 'corpo' => ['azione' => 'str(bozza,consegna)*', 'testo' => 'html?', 'allegati' => '[file] Si aggiungono a quelli già caricati, massimo 10', 'togli' => '[int] Allegati da togliere'], 'note' => 'Solo lo studente: il genitore consulta. Con i file la richiesta va inviata come multipart/form-data.'],
+        'POST corsi/elementi/{elemento}/ritira' => ['famiglia', [CorsiController::class, 'ritira'], 'Ritira la consegna'],
+        'POST corsi/elementi/{elemento}/messaggi/{alunno}' => ['tutti', [CorsiController::class, 'messaggio'], 'Messaggio privato fra studente e docente', 'corpo' => ['testo' => 'str*']],
+    ]];

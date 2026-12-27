@@ -246,7 +246,7 @@ class Richieste extends Azione
         return $this->fatto('Richiesta annullata.');
     }
 
-    private function archiviabile(Richiesta $r): bool
+    public function archiviabile(Richiesta $r): bool
     {
         return $r->stato !== 'archiviata' && ($r->stato !== 'inviata' || ! $r->modulo->pratica);
     }

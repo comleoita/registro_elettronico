@@ -24,6 +24,20 @@ class Applicazione extends Model
         return self::where(['tipo' => 'google', 'attiva' => true])->exists();
     }
 
+    /** App installata su telefoni e tablet: usa le API, non ha segreto e deve usare PKCE. */
+    public function app(): bool
+    {
+        return $this->tipo === 'app';
+    }
+
+    /** L'indirizzo di ritorno è uno di quelli dichiarati; per le app su questo stesso dispositivo la porta è libera (RFC 8252, 7.3). */
+    public function accetta(string $ritorno): bool
+    {
+        $senzaPorta = fn (string $r) => preg_replace('~^(http://(?:127\.0\.0\.1|\[::1\])):\d{1,5}(?=/|$)~', '$1', $r);
+
+        return in_array($ritorno, $this->ritorni, true) || ($this->app() && in_array($senzaPorta($ritorno), array_map($senzaPorta, $this->ritorni), true));
+    }
+
     /** Perché questa persona non può entrare, o null se può. */
     public function rifiuto(User $u): ?string
     {

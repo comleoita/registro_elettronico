@@ -85,6 +85,13 @@
         <x-scheda titolo="Account Google"><p class="mb-0">Il tuo account Google della scuola è collegato dal {{ $google->created_at->format('d/m/Y') }}. <x-azione :url="route('profilo.google.scollega')" metodo="delete" conferma="Scollegare l'account Google?">Scollega</x-azione></p></x-scheda>
     @endif
 
+    @if ($dispositivi->isNotEmpty())
+        <x-scheda titolo="App collegate" id="app">
+            <p>Questi dispositivi usano il registro con la tua utenza. Se ne hai perso uno, scollegalo e cambia la password.</p>
+            <x-tabella :colonne="['Dispositivo', 'App', 'Ultimo uso', '']">@foreach ($dispositivi as $d)<tr><td>{{ $d->nome }}<br><small class="text-secondary">Collegato il @giorno($d->created_at)</small></td><td>{{ $d->applicazione->nome }}</td><td>{{ $d->ultimo_uso?->format('d/m/Y H:i') }}</td><td><x-azione :url="route('profilo.app.scollega', $d)" metodo="delete" conferma="Scollegare questo dispositivo?">Scollega</x-azione></td></tr>@endforeach</x-tabella>
+        </x-scheda>
+    @endif
+
     <x-scheda titolo="Sessioni aperte" id="sessioni">
         @if ($sessioni->isEmpty())<p class="mb-0">L'elenco non è disponibile su questo server. Cambiando la password si chiudono comunque tutte le altre sessioni.</p>@else
             <x-tabella :colonne="['Dispositivo', 'Indirizzo IP', 'Ultima attività', '']">@foreach ($sessioni as $s)<tr><td>{{ $s->dispositivo }}</td><td>{{ $s->ip }}</td><td>{{ $s->attiva_il->format('d/m/Y H:i') }}</td><td>@if ($s->questa)<strong>Questa sessione</strong>@else<x-azione :url="route('profilo.sessione.chiudi', $s->id)" metodo="delete">Chiudi</x-azione> @endif</td></tr>@endforeach</x-tabella>

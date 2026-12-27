@@ -34,6 +34,23 @@ class AttivitaExtra extends Azione
         ];
     }
 
+    /** Attività aperta da chi la gestisce o vi insegna. */
+    public function scheda(Request $request, Attivita $attivita): Attivita
+    {
+        $this->consenti($attivita->gestisce($request->user()) || $attivita->haDocente($request->user()));
+
+        return $attivita->load(['referente', 'docenti', 'gruppi', 'alunni.iscrizioneCorrente.classe', 'incontri.gruppo', 'incontri.aula', 'incontri.docente']);
+    }
+
+    public function incontro(Request $request, Incontro $incontro): array
+    {
+        $u = $request->user();
+        $a = $incontro->attivita;
+        $this->consenti($a->gestisce($u) || $a->haDocente($u));
+
+        return ['incontro' => $incontro->load(['presenze', 'gruppo', 'aula']), 'attivita' => $a, 'alunni' => $a->alunni()->with('iscrizioneCorrente.classe')->get()->filter(fn ($x) => $incontro->riguarda($x)), 'puoFirmare' => $a->haDocente($u) || $u->dirigenza()];
+    }
+
     public function presenze(Request $request, Incontro $incontro): Esito
     {
         $u = $request->user();

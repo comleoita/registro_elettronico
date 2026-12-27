@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\Messaggio;
+use App\Models\Api\Dispositivo;
 use App\Models\ChiaveDueFattori;
 use App\Models\CodiceMonouso;
 use App\Models\IdentitaEsterna;
@@ -10,6 +11,7 @@ use App\Models\Incarico;
 use App\Models\LogAttivita;
 use App\Models\PreferenzaNotifiche;
 use App\Models\User;
+use App\Services\Api\Dispositivi;
 use App\Services\DueFattori;
 use App\Services\Notifiche;
 use App\Services\Posta;
@@ -34,7 +36,7 @@ class ProfiloController extends Controller
             'u' => $u, 'incarichi' => Incarico::attivi()->where('user_id', $u->id)->with('classe')->orderBy('dal')->get(), 'preferenze' => PreferenzaNotifiche::find($u->id) ?? new PreferenzaNotifiche, 'eventi' => Notifiche::scelte($u), 'posta' => $posta->attiva(), 'telegram' => $telegram->attivo(),
             'inAttesa' => CodiceMonouso::where(['user_id' => $u->id, 'tipo' => 'email'])->whereNull('usato_il')->where('scade_il', '>', now())->value('dato'),
             'chiave' => ChiaveDueFattori::whereKey($u->id)->whereNotNull('attivo_il')->first(), 'obbligatorio' => DueFattori::obbligatorio($u),
-            'google' => IdentitaEsterna::where(['user_id' => $u->id, 'fornitore' => 'google'])->first(), 'sessioni' => $sessioni->elenco($u, $request),
+            'google' => IdentitaEsterna::where(['user_id' => $u->id, 'fornitore' => 'google'])->first(), 'sessioni' => $sessioni->elenco($u, $request), 'dispositivi' => Dispositivo::with('applicazione')->where('user_id', $u->id)->validi()->orderByDesc('ultimo_uso')->get(),
         ]);
     }
 
@@ -143,6 +145,7 @@ class ProfiloController extends Controller
         }
         // Le sessioni aperte senza codice non valgono più.
         $sessioni->chiudiTutte($u, $request->session()->getId());
+        app(Dispositivi::class)->revocaUtente($u, 'Attivato il codice temporaneo.');
         LogAttivita::scrivi('sicurezza', $u, ['evento' => 'codice temporaneo attivato']);
         $notifiche->invia([$u], 'accesso', 'Codice temporaneo attivato', 'Dal prossimo accesso servirà anche il codice dell\'app.', route('profilo.show'));
 
@@ -204,6 +207,16 @@ class ProfiloController extends Controller
         return $this->fatto('Altre sessioni chiuse.', 'profilo.show');
     }
 
+    public function scollegaApp(Request $request, Dispositivo $dispositivo, Dispositivi $dispositivi)
+    {
+        $this->consenti($dispositivo->user_id === $request->user()->id);
+        if ($dispositivo->valido()) {
+            $dispositivi->revoca($dispositivo, 'Scollegato dalla persona.');
+        }
+
+        return $this->fatto('Dispositivo scollegato.', 'profilo.show');
+    }
+
     // --- Dirigenza
 
     /** Telefono perso: la dirigenza toglie codice temporaneo e account collegati, e l'operazione resta nel registro delle attività. */
@@ -215,6 +228,7 @@ class ProfiloController extends Controller
         $dueFattori->azzera($utente);
         IdentitaEsterna::where('user_id', $utente->id)->delete();
         $sessioni->chiudiTutte($utente);
+        app(Dispositivi::class)->revocaUtente($utente, 'Accessi azzerati dalla dirigenza.');
         LogAttivita::scrivi('sicurezza', $utente, ['evento' => 'codice temporaneo e account collegati azzerati dalla dirigenza']);
         $notifiche->invia([$utente], 'accesso', 'La dirigenza ha azzerato il tuo codice temporaneo', 'Puoi attivarlo di nuovo dal profilo.', route('profilo.show'));
 

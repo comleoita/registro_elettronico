@@ -95,8 +95,7 @@ class AttivitaController extends Controller
     public function show(Request $request, Attivita $attivita)
     {
         $u = $request->user();
-        $this->consenti($attivita->gestisce($u) || $attivita->haDocente($u));
-        $attivita->load(['referente', 'docenti', 'gruppi', 'alunni.iscrizioneCorrente.classe', 'incontri.gruppo', 'incontri.aula', 'incontri.docente', 'attestati.protocolli']);
+        $this->azioni->scheda($request, $attivita)->load('attestati.protocolli');
         $gestisce = $attivita->gestisce($u);
 
         return view('attivita.show', [
@@ -216,10 +215,7 @@ class AttivitaController extends Controller
 
     public function incontro(Request $request, Incontro $incontro)
     {
-        $a = $incontro->attivita;
-        $this->consenti($a->gestisce($request->user()) || $a->haDocente($request->user()));
-
-        return view('attivita.incontro', ['incontro' => $incontro->load(['presenze', 'gruppo', 'aula']), 'attivita' => $a, 'alunni' => $a->alunni()->with('iscrizioneCorrente.classe')->get()->filter(fn ($x) => $incontro->riguarda($x)), 'puoFirmare' => $a->haDocente($request->user()) || $request->user()->dirigenza()]);
+        return view('attivita.incontro', $this->azioni->incontro($request, $incontro));
     }
 
     public function presenze(Request $request, Incontro $incontro)

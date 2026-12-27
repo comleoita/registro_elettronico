@@ -6,11 +6,13 @@ use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\OraLezione;
 use App\Models\SupplenzaOraria;
+use App\Models\User;
 use App\Models\VariazioneOrario;
 use App\Services\Notifiche;
 use App\Services\Sostituzioni;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -24,6 +26,12 @@ class SostituzioniGiorno extends Azione
         $data = $request->validate(['data' => 'nullable|date_format:Y-m-d'])['data'] ?? null;
 
         return $this->sostituzioni->del($data ? Carbon::parse($data) : today());
+    }
+
+    /** Sostituzioni di oggi e dei prossimi giorni di un docente. */
+    public function assegnate(User $u): Collection
+    {
+        return SupplenzaOraria::with(['classe', 'docenteAssente'])->where('supplente_id', $u->docente?->id ?? 0)->where('data', '>=', today()->format('Y-m-d'))->orderBy('data')->orderBy('ora')->get();
     }
 
     private function torna(string $messaggio, Sostituzioni $q): Esito

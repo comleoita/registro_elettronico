@@ -43,6 +43,7 @@ use App\Models\Riunione;
 use App\Models\ScadenzaDocumento;
 use App\Models\Sito\Minisito;
 use App\Models\Sostituzione;
+use App\Models\Sso\Applicazione;
 use App\Models\TipoRiunione;
 use App\Models\User;
 use App\Models\Voto;
@@ -188,6 +189,7 @@ class DemoSeeder extends Seeder
             app(Credenziali::class)->uniforma([Ruolo::Studente, Ruolo::Genitore, Ruolo::Docente, Ruolo::Vicedirigente]);
             Docente::whereIn('cognome', ['Barone', 'Pace', 'Donati', 'Ferri'])->update(['ore_disposizione' => 3]);
             app(Disposizioni::class)->colloca();
+            $this->appEsempio();
         }
     }
 
@@ -275,6 +277,12 @@ class DemoSeeder extends Seeder
         foreach (['LAT' => 'Versione a pagina 40', 'INF' => 'Completare il programma'] as $k => $titolo) {
             EventoAgenda::create(['classe_id' => $classe->id, 'gruppo_id' => $cattedre[$k]->gruppo_id, 'materia_id' => $cattedre[$k]->materia_id, 'autore_id' => $docenti[$k === 'LAT' ? 'lettere' : 'informatica']->user_id, 'tipo' => 'compito', 'data' => $prossima, 'titolo' => $titolo]);
         }
+    }
+
+    /** Un'app riconosciuta per provare le API, che restano spente finché il dirigente non le accende. */
+    private function appEsempio(): void
+    {
+        Applicazione::create(['nome' => 'App di esempio', 'tipo' => 'app', 'client_id' => 'app-di-esempio', 'segreto' => '', 'ritorni' => ['http://127.0.0.1/accesso'], 'ruoli' => array_column(Ruolo::cases(), 'value'), 'attiva' => true]);
     }
 
     /** Qualche avviso da leggere e un genitore che ha già confermato l'email e scelto che cosa ricevere. */
