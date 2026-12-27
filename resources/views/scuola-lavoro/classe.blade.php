@@ -4,7 +4,7 @@
     <p>{{ $classe->indirizzo }}, anno scolastico {{ $classe->annoScolastico->nome }}. Coordinatore: {{ $classe->coordinatore?->nominativo ?? 'da nominare' }}. Referenti: {{ $referenti->join(', ') ?: 'nessuno' }}.@can('dirigenza') <a href="{{ route('incarichi.create', ['tipo' => 'fsl_classe', 'classe' => $classe->id]) }}">Nomina</a>@endcan</p>
     <div class="numeri"><div><strong>{{ $righe->pluck('ore')->filter()->unique()->sort()->join(' / ') ?: '?' }}</strong>Ore da raggiungere nel triennio</div><div><strong>{{ $righe->where('stato', 'completo')->count() }}/{{ $righe->count() }}</strong>Studenti con il monte ore completo</div><div><strong>{{ $righe->where('stato', 'indietro')->count() }}</strong>Studenti indietro</div></div>
     <x-scheda titolo="Studenti">
-        <x-tabella :colonne="['Studente', ...$anni->all(), 'Ore', 'Monte ore', 'Percentuale', 'Situazione']" vuoto="Nessuno studente iscritto.">
+        <x-tabella class="fsl-classe" :colonne="['Studente', ...$anni->all(), 'Ore', 'Monte ore', 'Percentuale', 'Situazione']" vuoto="Nessuno studente iscritto.">
             @foreach ($righe as $r)
                 <tr><td><a href="{{ route('scuola-lavoro.alunno', $r['alunno']) }}">{{ $r['alunno']->nominativo }}</a>@if ($r['gruppo'])<small class="d-block text-secondary">{{ $r['gruppo'] }}</small>@endif</td>
                     @foreach ($anni as $a)<td>{{ isset($r['anni'][$a]) ? $ore($r['anni'][$a]) : '-' }}</td>@endforeach

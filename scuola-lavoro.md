@@ -1,6 +1,6 @@
 # Formazione scuola-lavoro (ex PCTO)
 
-Il registro tiene insieme ore, percorsi in azienda, convenzioni e documenti firmati. Si trova in **Attività > Scuola-lavoro (ex PCTO)**.
+Il registro tiene insieme ore, percorsi in azienda, convenzioni e documenti firmati. Si trova in **Didattica > Scuola-lavoro (ex PCTO)**.
 
 [Quante ore servono](#quante-ore-servono) · [Chi se ne occupa](#chi-se-ne-occupa) · [Seguire una classe](#seguire-una-classe) · [Attività della scuola](#attività-della-scuola) · [Convenzioni](#convenzioni) · [Percorsi in azienda](#percorsi-in-azienda) · [Studenti e famiglie](#studenti-e-famiglie) · [Limiti](#limiti)
 
