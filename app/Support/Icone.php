@@ -96,10 +96,10 @@ class Icone
             return $temi->asset('svg/sprites.svg')."#it-$nome";
         }
         if (in_array($nome, self::simboli('svg/registro.svg', 'reg-'), true)) {
-            return asset('svg/registro.svg')."#reg-$nome";
+            return risorsa('svg/registro.svg')."#reg-$nome";
         }
 
-        return asset('themes/'.GestoreTemi::PREDEFINITO.'/svg/sprites.svg')."#it-$nome";
+        return risorsa('themes/'.GestoreTemi::PREDEFINITO.'/svg/sprites.svg')."#it-$nome";
     }
 
     /** Nomi (senza prefisso) dei simboli di uno sprite in public/, letti una sola volta. */

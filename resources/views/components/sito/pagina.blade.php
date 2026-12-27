@@ -30,7 +30,7 @@
     <link rel="alternate" type="application/rss+xml" title="Novità" href="{{ route('sito.feed') }}">
     <link rel="stylesheet" href="{{ asset('themes/bootstrap-italia/css/bootstrap-italia.min.css') }}">
     {{ $testa ?? '' }}
-    <link rel="stylesheet" href="{{ asset('css/sito.css') }}">
+    <link rel="stylesheet" href="{{ risorsa('css/sito.css') }}">
 </head>
 <body @class(['sito', 'sezione-'.$sezione => $sezione])>
 <div class="skiplinks"><a class="visually-hidden-focusable" href="#contenuto">Vai al contenuto</a><a class="visually-hidden-focusable" href="#piede">Vai al piè di pagina</a></div>
@@ -115,7 +115,7 @@
 <script>window.__PUBLIC_PATH__ = @json(asset('themes/bootstrap-italia/fonts'));</script>
 <script src="{{ asset('themes/bootstrap-italia/js/bootstrap-italia.bundle.min.js') }}"></script>
 <script>window.bootstrap?.loadFonts?.(window.__PUBLIC_PATH__);</script>
-<script src="{{ asset('js/sito.js') }}"></script>
+<script src="{{ risorsa('js/sito.js') }}"></script>
 {{ $script ?? '' }}
 </body>
 </html>

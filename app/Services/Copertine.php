@@ -10,13 +10,15 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Copertine dei libri. Si cercano su Open Library con il solo ISBN e si conservano qui dopo averle ridisegnate:
+ * Copertine dei libri. Si cercano nei servizi di config/libri.php con il solo ISBN e si conservano qui dopo averle ridisegnate:
  * chi apre la pagina non si collega ad altri siti.
  */
 class Copertine
 {
-    /** Open Library accetta 100 richieste ogni cinque minuti: ci si ferma molto prima. */
-    public const PER_VOLTA = 20;
+    /** Quante cercarne con un clic; l'operazione automatica di ogni ora ne cerca di più. */
+    public const PER_VOLTA = 60;
+
+    private const LATO_MINIMO = 40;
 
     public function __construct(private ScaricaImmagine $rete) {}
 
@@ -45,15 +47,23 @@ class Copertine
         if (! $l->isbn || $l->copertina) {
             return false;
         }
-        try {
-            $this->salva($l, $this->rete->scarica("https://covers.openlibrary.org/b/isbn/{$l->isbn}-L.jpg?default=false"), 'openlibrary');
+        foreach (config('libri.copertine') as $fonte => $url) {
+            try {
+                $dati = $this->rete->scarica(str_replace('{isbn}', $l->isbn, $url));
+                // Quando la copertina manca, un servizio può rispondere con un'immagine di un solo punto.
+                if (min(array_slice(@getimagesizefromstring($dati) ?: [0, 0], 0, 2)) < self::LATO_MINIMO) {
+                    continue;
+                }
+                $this->salva($l, $dati, $fonte);
 
-            return true;
-        } catch (RuntimeException) {
-            $l->update(['copertina_cercata_il' => now()]);
-
-            return false;
+                return true;
+            } catch (RuntimeException) {
+                // Si passa al servizio successivo.
+            }
         }
+        $l->update(['copertina_cercata_il' => now()]);
+
+        return false;
     }
 
     /** Libri senza copertina, mai cercati o cercati da più di tre mesi. */

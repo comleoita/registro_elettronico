@@ -1,6 +1,6 @@
 {{-- Conto di una classe o di un gruppo: $c da LibriDiTesto::conto(). --}}
 @php($euro = fn ($v) => number_format($v, 2, ',', '.').' €')
-<link rel="stylesheet" href="{{ asset('css/libri.css') }}">
+<link rel="stylesheet" href="{{ risorsa('css/libri.css') }}">
 <div class="spesa">
     @if ($c->gruppo)<h3 class="h6">{{ $c->gruppo }}</h3>@endif
     <div class="spesa-cifre"><strong>{{ $euro($c->spesa) }}</strong><span>@if ($c->tetto !== null)su un tetto di {{ $euro($c->tetto) }}@else da acquistare @endif</span></div>

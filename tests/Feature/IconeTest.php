@@ -47,10 +47,10 @@ class IconeTest extends TestCase
 
     public function test_le_icone_arrivano_dall_insieme_giusto(): void
     {
-        $this->assertStringEndsWith('svg/registro.svg#reg-studenti', Icone::indirizzo('studenti'));
-        $this->assertStringEndsWith('themes/bootstrap-italia/svg/sprites.svg#it-search', Icone::indirizzo('search'));
+        $this->assertMatchesRegularExpression('~/svg/registro\.svg\?v=[0-9a-f]+#reg-studenti$~', Icone::indirizzo('studenti'));
+        $this->assertMatchesRegularExpression('~/themes/bootstrap-italia/svg/sprites\.svg\?v=[0-9a-f]+#it-search$~', Icone::indirizzo('search'));
         Impostazione::scrivi('tema', 'tema-non-installato');
-        $this->assertStringEndsWith('svg/registro.svg#reg-studenti', Icone::indirizzo('studenti'));
+        $this->assertMatchesRegularExpression('~/svg/registro\.svg\?v=[0-9a-f]+#reg-studenti$~', Icone::indirizzo('studenti'));
     }
 
     public function test_home_menu_e_titoli_mostrano_le_icone(): void

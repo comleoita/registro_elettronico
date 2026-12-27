@@ -14,7 +14,7 @@
     @foreach ($temi->dati()['css'] as $css)
         <link rel="stylesheet" href="{{ $temi->asset($css) }}">
     @endforeach
-    <link rel="stylesheet" href="{{ asset('css/registro.css') }}">
+    <link rel="stylesheet" href="{{ risorsa('css/registro.css') }}">
     <link rel="stylesheet" href="{{ $temi->asset('css/istituzionale.css') }}">
 </head>
 <body @class(['istituzionale', 'ospite' => ! $u])>
@@ -94,7 +94,7 @@
     <script src="{{ $temi->asset($js) }}"></script>
 @endforeach
 <script>window.bootstrap?.loadFonts?.(window.__PUBLIC_PATH__);</script>
-<script src="{{ asset('js/registro.js') }}"></script>
-<script src="{{ asset('js/cerca.js') }}"></script>
+<script src="{{ risorsa('js/registro.js') }}"></script>
+<script src="{{ risorsa('js/cerca.js') }}"></script>
 </body>
 </html>

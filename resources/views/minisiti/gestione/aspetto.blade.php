@@ -24,5 +24,5 @@
             @foreach ($colonne as $n => $c)<div class="row"><x-campo :nome="'colonne['.$n.'][titolo]'" :etichetta="'Titolo della colonna '.($n + 1)" :valore="$c['titolo'] ?? null" maxlength="60" /></div>@include('minisiti.gestione.righe', ['nome' => "colonne[$n][voci]", 'righe' => $c['voci'] ?? [], 'massimo' => 8]) @endforeach</x-scheda>
         <button class="btn btn-primary">Salva</button>
     </form>
-    <script src="{{ asset('js/minisiti-gestione.js') }}" defer></script>
+    <script src="{{ risorsa('js/minisiti-gestione.js') }}" defer></script>
 </x-layout>

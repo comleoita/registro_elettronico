@@ -57,4 +57,13 @@ return [
         'DS0707ALTLAZIO' => 'Lazio', 'DS0708ALTLIGURIA' => 'Liguria', 'DS0709ALTLOMBARDIA' => 'Lombardia', 'DS0710ALTMARCHE' => 'Marche', 'DS0711ALTMOLISE' => 'Molise', 'DS0712ALTPIEMONTE' => 'Piemonte', 'DS0713ALTPUGLIA' => 'Puglia',
         'DS0714ALTSARDEGNA' => 'Sardegna', 'DS0715ALTSICILIA' => 'Sicilia', 'DS0716ALTTOSCANA' => 'Toscana', 'DS0717ALTTRENTINOALTOADIGE' => 'Trentino-Alto Adige', 'DS0718ALTUMBRIA' => 'Umbria', 'DS0719ALTVALLEDAOSTA' => 'Valle d\'Aosta', 'DS0720ALTVENETO' => 'Veneto',
     ],
+
+    // Copertine: si prova ogni servizio nell'ordine. Al posto di {isbn} va il codice del libro.
+    'copertine' => [
+        'biblioteche' => 'https://covers.biblioteche.cloud/covers/{isbn}',
+        'openlibrary' => 'https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false',
+    ],
+
+    // Dati dei libri che mancano negli elenchi del Ministero: catalogo del Servizio bibliotecario nazionale.
+    'sbn' => 'https://opac.sbn.it/opacmobilegw/search.json',
 ];

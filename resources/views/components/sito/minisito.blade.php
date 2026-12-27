@@ -22,7 +22,7 @@
     @if ($immagine)<meta property="og:image" content="{{ url($immagine) }}">@endif
     <link rel="canonical" href="{{ $m->canonico($indirizzo) }}">
     <link rel="stylesheet" href="{{ asset('themes/bootstrap-italia/css/bootstrap-italia.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/sito.css') }}">
+    <link rel="stylesheet" href="{{ risorsa('css/sito.css') }}">
 </head>
 <body class="sito minisito" style="{{ $m->stile() }}">
 <div class="skiplinks"><a class="visually-hidden-focusable" href="#contenuto">Vai al contenuto</a><a class="visually-hidden-focusable" href="#piede">Vai al piè di pagina</a></div>
@@ -63,6 +63,6 @@
     <ul class="sito-legali">@foreach ($servizio->legali($m) as $n => $url)<li><a href="{{ $url }}">{{ $n }}</a></li>@endforeach</ul>
     <p class="sito-recapiti">{{ $m->nome }} è un sito di <strong>{{ $scuola['nome'] }}</strong>@if ($dove), {{ implode(', ', $dove) }}@endif @if ($x = impostazione('istituto_codice'))<br>Codice meccanografico: {{ $x }}@endif</p>
 </div></footer>
-<script src="{{ asset('js/sito.js') }}"></script>
+<script src="{{ risorsa('js/sito.js') }}"></script>
 </body>
 </html>

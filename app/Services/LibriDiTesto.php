@@ -237,7 +237,7 @@ class LibriDiTesto
     // --- Ricerca di un libro
 
     /** @return Collection<int, array> prima i libri della scuola, poi quelli adottati nella regione */
-    public function cerca(string $testo): Collection
+    public function cerca(string $testo, bool $ovunque = false): Collection
     {
         $campi = ['isbn', 'titolo', 'sottotitolo', 'autori', 'volume', 'editore', 'prezzo'];
         $nostri = Libro::cerca($testo)->orderBy('titolo')->limit(15)->get();
@@ -248,8 +248,10 @@ class LibriDiTesto
         $altri = $q->orderByDesc('adozioni')->limit(max(5, 20 - $nostri->count()))->get();
         $esito = $nostri->map(fn ($l) => $l->only([...$campi, 'versione']) + ['da' => 'catalogo'])->toBase()
             ->concat($altri->map(fn ($l) => ['prezzo' => $l->prezzo === null ? null : (float) $l->prezzo] + array_intersect_key((array) $l, array_flip($campi)) + ['versione' => null, 'da' => 'repertorio']));
-        if ($esito->isEmpty() && ($isbn = Libro::isbn($testo)) && $this->serviziEsterni() && ($l = $this->daOpenLibrary($isbn))) {
-            $esito->push($l);
+        // Fuori dagli elenchi del Ministero si cerca solo se lì il libro manca, o se chi scrive lo chiede.
+        if (($esito->isEmpty() || $ovunque) && $this->serviziEsterni()) {
+            $esito = $ovunque ? collect() : $esito;
+            $esito = $esito->concat(app(MetadatiLibri::class)->cerca($testo));
         }
 
         return $esito->values();
@@ -258,23 +260,6 @@ class LibriDiTesto
     public function serviziEsterni(): bool
     {
         return impostazione('libri_copertine', '1') === '1';
-    }
-
-    /** Dati di un libro da Open Library: al servizio arriva soltanto il codice ISBN. */
-    private function daOpenLibrary(string $isbn): ?array
-    {
-        try {
-            $d = Http::connectTimeout(4)->timeout(8)->acceptJson()->get('https://openlibrary.org/api/books', ['bibkeys' => "ISBN:$isbn", 'format' => 'json', 'jscmd' => 'data'])->json("ISBN:$isbn");
-        } catch (Throwable) {
-            return null;
-        }
-        $testo = fn ($v, int $n = 300) => is_string($v) && trim($v) !== '' ? mb_substr(trim(strip_tags($v)), 0, $n) : null;
-        if (! is_array($d) || ! $testo($d['title'] ?? null)) {
-            return null;
-        }
-        $nomi = fn ($k) => $testo(collect(is_array($d[$k] ?? null) ? $d[$k] : [])->pluck('name')->filter(fn ($n) => is_string($n))->join(', '), $k === 'publishers' ? 150 : 300);
-
-        return ['isbn' => $isbn, 'titolo' => $testo($d['title']), 'sottotitolo' => $testo($d['subtitle'] ?? null), 'autori' => $nomi('authors'), 'volume' => null, 'editore' => $nomi('publishers'), 'prezzo' => null, 'versione' => null, 'da' => 'openlibrary'];
     }
 
     // --- Dati ufficiali

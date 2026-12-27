@@ -10,7 +10,7 @@
     ];
     $schede = ['registro' => 'Credenziali della scuola'] + $metodi;
 @endphp
-<link rel="stylesheet" href="{{ asset('css/accesso.css') }}?v={{ @filemtime(public_path('css/accesso.css')) }}">
+<link rel="stylesheet" href="{{ risorsa('css/accesso.css') }}">
 @if ($metodi)
 <p class="accesso-invito">Scegli la modalità di accesso che preferisci. In ogni caso entri nella stessa utenza.</p>
 <ul class="nav nav-tabs accesso-schede" role="tablist">
@@ -32,7 +32,7 @@
     <div class="tab-pane fade" id="{{ $id }}-{{ $k }}" role="tabpanel" aria-labelledby="{{ $id }}-scheda-{{ $k }}">
         <p>{{ $testi[$k][1] }}</p>
         @if ($testi[$k][2])<p>{{ $testi[$k][3] }} <a href="{{ $testi[$k][2] }}">Maggiori informazioni</a></p>@endif
-        <div class="accesso-piede"><a class="btn btn-primary btn-icon" href="{{ route('accesso.esterno', $k) }}"><svg class="icon icon-white" aria-hidden="true"><use href="{{ asset('svg/registro.svg') }}#reg-accesso-{{ $k === 'google' ? 'esterno' : $k }}"></use></svg><span>{{ $testi[$k][0] }}</span></a></div>
+        <div class="accesso-piede"><a class="btn btn-primary btn-icon" href="{{ route('accesso.esterno', $k) }}"><svg class="icon icon-white" aria-hidden="true"><use href="{{ risorsa('svg/registro.svg') }}#reg-accesso-{{ $k === 'google' ? 'esterno' : $k }}"></use></svg><span>{{ $testi[$k][0] }}</span></a></div>
     </div>
     @endforeach
 </div>

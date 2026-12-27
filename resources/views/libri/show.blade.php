@@ -21,7 +21,7 @@
     @if ($materie->isNotEmpty())
         @php($gruppi = collect($e->gruppi ?? [])->pluck('nome', 'nome'))
         <x-modale id="modale-libro" titolo="Aggiungi un libro" :azione="route('libri.aggiungi', $e)" salva="Aggiungi" larga>
-            <div class="col-12" data-cerca-libro="{{ route('libri.cerca') }}"><div class="form-group mb-2"><label class="active" for="cerca-libro">Cerca per titolo, autore o ISBN</label><input class="form-control" type="search" id="cerca-libro" autocomplete="off"><small class="form-text" role="status" aria-live="polite">Scegli il libro e i dati si compilano da soli. Se non c'è, scrivili qui sotto.</small></div><ul class="trovati"></ul></div>
+            <div class="col-12" data-cerca-libro="{{ route('libri.cerca') }}" data-ovunque="{{ $esterni ? 1 : '' }}"><div class="form-group mb-2"><label class="active" for="cerca-libro">Cerca per titolo, autore o ISBN</label><input class="form-control" type="search" id="cerca-libro" autocomplete="off"><small class="form-text" role="status" aria-live="polite">Scegli il libro e i dati si compilano da soli. Se non c'è, scrivili qui sotto.</small></div><ul class="trovati"></ul></div>
             @include('libri.campi')
             <x-scelta nome="materia_id" etichetta="Materia" :opzioni="$materie->pluck('nome', 'id')" :vuoto="$materie->count() > 1 ? 'Scegli' : null" required />
             @if ($gruppi->isNotEmpty())<x-scelta nome="gruppo" etichetta="Per chi" :opzioni="$gruppi" vuoto="Tutta la classe" />@endif

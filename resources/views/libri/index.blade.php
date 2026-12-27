@@ -6,7 +6,7 @@
         @if ($u->dirigenza() && $daApprovare->isNotEmpty())<button type="button" class="btn btn-primary btn-sm" data-modale="#modale-approva">Registra l'approvazione</button> @endif
         @if ($u->gestione()) <x-azione :url="route('libri.prepara', ['anno' => $anno])" classe="btn btn-outline-primary btn-sm">Prepara gli elenchi</x-azione> <x-esporta rotta="libri.esporta" :parametri="['anno' => $anno]" /> @else <a class="btn btn-outline-primary btn-sm" href="{{ route('libri.catalogo') }}">Catalogo dei libri</a> @endif
     </x-slot:azioni>
-    <link rel="stylesheet" href="{{ asset('css/libri.css') }}">
+    <link rel="stylesheet" href="{{ risorsa('css/libri.css') }}">
     <form class="row align-items-end"><x-scelta nome="anno" etichetta="Anno scolastico" :opzioni="$anni" :valore="$anno" col="col-md-3" data-invia />@if ($mie)<x-scelta nome="tutte" etichetta="Classi" :opzioni="['0' => 'Le tue', '1' => 'Tutte']" :valore="(int) request()->boolean('tutte')" col="col-md-3" data-invia />@endif
         @if ($u->gestione())<div class="col-md-6 mb-4"><a href="{{ route('libri.riepilogo', ['formato' => 'xlsx', 'anno' => $anno]) }}">Riepilogo della spesa in Excel</a>, <a href="{{ route('libri.riepilogo', ['formato' => 'pdf', 'anno' => $anno]) }}">in PDF</a></div>@endif</form>
     @if ($elenchi->isEmpty())

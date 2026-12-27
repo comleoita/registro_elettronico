@@ -1,6 +1,6 @@
 {{-- Libri di un elenco. $righe: adozioni; $u: chi può modificarle, se c'è. --}}
 @php($u ??= null)
-<link rel="stylesheet" href="{{ asset('css/libri.css') }}">
+<link rel="stylesheet" href="{{ risorsa('css/libri.css') }}">
 <ul class="libri">
     @foreach ($righe as $a)
         @php($l = $a->libro)

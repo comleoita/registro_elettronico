@@ -59,5 +59,5 @@
             <x-campo nome="file" etichetta="Oppure carica un'immagine" tipo="file" accept="image/*" /><x-campo nome="file_testo" etichetta="Che cosa mostra" />
         </x-modale>
     @endforeach
-    <script src="{{ asset('js/sito-gestione.js') }}" defer></script>
+    <script src="{{ risorsa('js/sito-gestione.js') }}" defer></script>
 </x-layout>

@@ -63,7 +63,7 @@ class LibroController extends Controller
         $u = $request->user();
         $elenco->load(['adozioni.libro', 'adozioni.materia', 'adozioni.proponente', 'consiglio', 'riunione']);
 
-        return view('libri.show', ['e' => $elenco, 'conti' => $elenco->conti(), 'cura' => $elenco->curatoDa($u), 'materie' => $elenco->materiePer($u), 'incremento' => $this->libri->incremento(),
+        return view('libri.show', ['e' => $elenco, 'conti' => $elenco->conti(), 'cura' => $elenco->curatoDa($u), 'esterni' => $this->libri->serviziEsterni(), 'materie' => $elenco->materiePer($u), 'incremento' => $this->libri->incremento(),
             'consigli' => $u->gestione() ? Classe::correnti()->get()->pluck('nome_completo', 'id') : collect()]);
     }
 
@@ -71,7 +71,7 @@ class LibroController extends Controller
     {
         $q = trim((string) $request->query('q'));
 
-        return response()->json(mb_strlen($q) < 3 ? [] : $this->libri->cerca(mb_substr($q, 0, 100)));
+        return response()->json(mb_strlen($q) < 3 ? [] : $this->libri->cerca(mb_substr($q, 0, 100), $request->boolean('ovunque')));
     }
 
     private function regoleLibro(): array

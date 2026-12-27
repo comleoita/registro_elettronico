@@ -886,28 +886,36 @@ document.querySelectorAll('[data-cerca-libro]').forEach((riquadro) => {
     const aiuto = stato.textContent;
     let attesa;
     let turno = 0;
-    const cerca = async () => {
+    const cerca = async (ovunque = false) => {
         const q = campo.value.trim();
         const mio = ++turno;
         if (q.length < 3) { elenco.replaceChildren(); stato.textContent = aiuto; return; }
-        stato.textContent = 'Ricerca in corso…';
-        const libri = await fetch(`${riquadro.dataset.cercaLibro}?${new URLSearchParams({ q })}`, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        stato.textContent = ovunque ? 'Ricerca nel catalogo delle biblioteche…' : 'Ricerca in corso…';
+        const libri = await fetch(`${riquadro.dataset.cercaLibro}?${new URLSearchParams(ovunque ? { q, ovunque: 1 } : { q })}`, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
         if (mio !== turno) return;
         stato.textContent = libri === null ? 'La ricerca non è riuscita: riprova.' : libri.length ? `Risultati: ${libri.length}. Scegli il libro.` : 'Nessun libro trovato: scrivi i dati qui sotto.';
         elenco.replaceChildren(...(libri ?? []).map((l) => {
-            const b = Object.assign(document.createElement('button'), { type: 'button', textContent: l.titolo + (l.volume && l.volume !== 'U' ? ` vol. ${l.volume}` : '') });
-            b.append(Object.assign(document.createElement('small'), { textContent: [l.autori, l.editore, l.isbn, l.prezzo == null ? null : `${Number(l.prezzo).toFixed(2).replace('.', ',')} €`].filter(Boolean).join(', ') }));
+            const b = Object.assign(document.createElement('button'), { type: 'button', textContent: (l.titolo || 'Titolo da scrivere') + (l.volume && l.volume !== 'U' ? ` vol. ${l.volume}` : '') });
+            b.append(Object.assign(document.createElement('small'), { textContent: [l.autori, l.editore, l.uscita, l.isbn, l.prezzo == null ? null : `${Number(l.prezzo).toFixed(2).replace('.', ',')} €`].filter(Boolean).join(', ') }));
             b.addEventListener('click', () => {
                 ['titolo', 'sottotitolo', 'autori', 'volume', 'editore', 'isbn', 'prezzo', 'versione'].forEach((n) => { campo.form.elements[n].value = l[n] ?? ''; });
                 elenco.replaceChildren();
-                stato.textContent = l.da === 'repertorio' ? 'Dati compilati. Controlla il prezzo: può essere cambiato.' : 'Dati compilati.';
-                campo.form.elements.materia_id.focus();
+                stato.textContent = l.da === 'catalogo' ? 'Dati compilati.' : l.da === 'repertorio' ? 'Dati compilati. Controlla il prezzo: può essere cambiato.' : 'Dati compilati da un catalogo in rete. Controllali e aggiungi il prezzo.';
+                campo.form.elements[l.titolo ? 'materia_id' : 'titolo'].focus();
             });
             const li = document.createElement('li');
             li.append(b);
             return li;
         }));
+        // I risultati sono della scuola o del Ministero: se il libro non è fra questi, si cerca fuori.
+        if (!ovunque && riquadro.dataset.ovunque && libri?.length && libri.every((l) => ['catalogo', 'repertorio'].includes(l.da))) {
+            const altro = Object.assign(document.createElement('button'), { type: 'button', className: 'altrove', textContent: 'Non è fra questi? Cerca nel catalogo nazionale delle biblioteche' });
+            altro.addEventListener('click', () => cerca(true));
+            const li = document.createElement('li');
+            li.append(altro);
+            elenco.append(li);
+        }
     };
-    campo.addEventListener('input', () => { clearTimeout(attesa); attesa = setTimeout(cerca, 350); });
+    campo.addEventListener('input', () => { clearTimeout(attesa); attesa = setTimeout(() => cerca(), 350); });
     campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(attesa); cerca(); } });
 });

@@ -21,5 +21,5 @@
             <x-campo nome="url" etichetta="Oppure un indirizzo" col="col-12" placeholder="https://" aiuto="Per l'elenco dei minisiti scrivi /minisiti" />
         </x-modale>
     @endforeach
-    <script src="{{ asset('js/sito-gestione.js') }}" defer></script>
+    <script src="{{ risorsa('js/sito-gestione.js') }}" defer></script>
 </x-layout>

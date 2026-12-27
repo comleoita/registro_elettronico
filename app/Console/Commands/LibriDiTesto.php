@@ -34,7 +34,7 @@ class LibriDiTesto extends Command
             return self::SUCCESS;
         }
         if ($libri->serviziEsterni()) {
-            $e = $copertine->cercaMancanti();
+            $e = $copertine->cercaMancanti(200);
             $this->info("Copertine cercate: {$e['cercate']}, trovate: {$e['trovate']}.");
         }
 

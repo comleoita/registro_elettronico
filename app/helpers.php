@@ -34,3 +34,9 @@ function logo_scuola(): ?string
 
     return $file ? route('logo', ['v' => substr(md5($file), 0, 8)]) : null;
 }
+
+/** Indirizzo di uno stile o di uno script: cambia quando cambia il file, così il browser non usa quello vecchio. */
+function risorsa(string $file): string
+{
+    return asset($file).'?v='.dechex(@filemtime(public_path($file)) ?: 0);
+}

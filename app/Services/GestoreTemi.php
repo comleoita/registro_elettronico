@@ -42,7 +42,7 @@ class GestoreTemi
     {
         $slug = is_file(public_path("themes/{$this->attivo()}/$file")) ? $this->attivo() : self::PREDEFINITO;
 
-        return asset("themes/$slug/$file");
+        return risorsa("themes/$slug/$file");
     }
 
     /** Le viste del tema hanno la precedenza su resources/views; quelle del tema attivo su quelle del predefinito. */

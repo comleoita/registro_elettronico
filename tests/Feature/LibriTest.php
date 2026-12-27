@@ -9,6 +9,7 @@ use App\Models\Indirizzo;
 use App\Models\Libro;
 use App\Models\Materia;
 use App\Models\Riunione;
+use App\Services\Copertine;
 use App\Services\LibriDiTesto;
 use App\Services\ScaricaImmagine;
 use App\Services\Sito;
@@ -261,7 +262,7 @@ class LibriTest extends TestCase
         $this->delete("/libri/catalogo/{$falsa->id}")->assertSessionHasNoErrors();
     }
 
-    public function test_stampe_e_ricerca_esterna(): void
+    public function test_stampe(): void
     {
         $e = $this->elenco();
         $this->riempi($e, 25);
@@ -272,9 +273,61 @@ class LibriTest extends TestCase
             }
         }
         $this->get("/libri/elenchi/{$e->id}/pdf")->assertOk();
+    }
+
+    public function test_dati_dal_catalogo_nazionale_se_il_libro_manca(): void
+    {
+        $sbn = ['briefRecords' => [
+            ['isbn' => '978-88-04-66823-7', 'livello' => 'Monografia', 'autorePrincipale' => 'Orwell, George <1903-1950>', 'titolo' => '1984 : <b>romanzo</b> / di George Orwell ; traduzione di Stefano Manferlotti', 'pubblicazione' => '[Milano] : Mondadori : Oscar, 2019'],
+            ['isbn' => '978-88-04-66823-7', 'livello' => 'Monografia', 'titolo' => '1984', 'pubblicazione' => 'Milano : Mondadori, 2016'],
+            ['isbn' => '978-88-494-3144-5', 'livello' => 'Monografia', 'titolo' => 'Vol. 3 : Tutti i colori : base / Leonardo Sasso', 'pubblicazione' => 'Novara : Petrini, 2026'],
+            ['isbn' => '978-88-494-1917-7', 'titolo' => '1 / Leonardo Sasso'], ['livello' => 'Monografia', 'titolo' => 'Senza codice'], ['isbn' => 5, 'titolo' => []],
+        ]];
+        Http::fake(['opac.sbn.it/*' => fn ($r) => Http::response(str_contains($r->url(), '9788849419177') ? ['briefRecords' => [$sbn['briefRecords'][3]]] : (str_contains($r->url(), 'nulla') || str_contains($r->url(), '9788808220653') ? ['briefRecords' => []] : $sbn)),
+            'openlibrary.org/api/*9788849419177*' => Http::response([]),
+            'openlibrary.org/api/*' => Http::response(['ISBN:9788808220653' => ['title' => 'Un <b>titolo</b>', 'authors' => [['name' => 'Autore']], 'publishers' => [['name' => 'Editore']]]]),
+            'openlibrary.org/search.json*' => Http::response(['docs' => [['title' => 'Altro', 'isbn' => ['9780000000002', '9788858407769'], 'publisher' => ['A', 'B'], 'author_name' => ['Verdi']]]])]);
+        $this->come('docente.matematica');
+        // Ricerca in rete spenta.
+        $this->getJson('/libri/cerca?q=orwell')->assertOk()->assertJsonCount(0);
+        Http::assertNothingSent();
         Impostazione::scrivi('libri_copertine', '1');
-        Http::fake(['openlibrary.org/*' => Http::response(['ISBN:9788804668237' => ['title' => 'Un <b>titolo</b>', 'authors' => [['name' => 'Autore']], 'publishers' => [['name' => 'Editore']]]])]);
-        $this->getJson('/libri/cerca?q=9788804668237')->assertOk()->assertJsonPath('0.titolo', 'Un titolo')->assertJsonPath('0.da', 'openlibrary');
-        Http::assertSent(fn ($r) => $r->hasHeader('User-Agent') === false || ! str_contains($r->header('User-Agent')[0], '@'));
+        $atteso = ['isbn' => '9788804668237', 'titolo' => '1984', 'sottotitolo' => 'romanzo', 'autori' => 'George Orwell', 'editore' => 'Mondadori, Oscar', 'uscita' => '2019', 'da' => 'sbn'];
+        $this->getJson('/libri/cerca?q=orwell')->assertJsonCount(2)->assertJson([$atteso, ['titolo' => 'Tutti i colori', 'sottotitolo' => 'base', 'volume' => '3']]);
+        $this->getJson('/libri/cerca?q=8804668237')->assertJsonPath('0.titolo', '1984');
+        Http::assertSentCount(2);
+        $this->getJson('/libri/cerca?q=orwell');
+        $this->getJson('/libri/cerca?q=97888046682');
+        Http::assertSentCount(2);
+        $this->getJson('/libri/cerca?q=9788849419177')->assertJsonPath('0.titolo', '')->assertJsonPath('0.volume', '1')->assertJsonPath('0.autori', 'Leonardo Sasso');
+        // Se manca anche lì si prova Open Library.
+        $this->getJson('/libri/cerca?q=9788808220653')->assertJsonPath('0.titolo', 'Un titolo')->assertJsonPath('0.da', 'openlibrary');
+        $this->getJson('/libri/cerca?q=nulla')->assertJsonPath('0.isbn', '9788858407769')->assertJsonPath('0.editore', null);
+        // Un libro della scuola basta; si cerca fuori solo su richiesta.
+        Libro::create(['titolo' => 'Orwell a scuola', 'isbn' => '9788857790978']);
+        $this->getJson('/libri/cerca?q=orwell')->assertJsonCount(1)->assertJsonPath('0.da', 'catalogo');
+        $this->getJson('/libri/cerca?q=orwell&ovunque=1')->assertJsonCount(2)->assertJsonPath('0.da', 'sbn');
+    }
+
+    public function test_copertina_mancante_o_presa_dal_secondo_servizio(): void
+    {
+        $disegna = function (int $l, int $a) {
+            ob_start();
+            imagejpeg(imagecreatetruecolor($l, $a));
+
+            return ob_get_clean();
+        };
+        $chieste = [];
+        $this->mock(ScaricaImmagine::class)->shouldReceive('scarica')->andReturnUsing(function ($url) use ($disegna, &$chieste) {
+            $chieste[] = $url;
+
+            return $disegna(...(str_contains($url, 'biblioteche') || str_contains($url, '9788858407769') ? [1, 1] : [100, 150]));
+        });
+        $a = Libro::create(['titolo' => 'A', 'isbn' => '9788804668237']);
+        $b = Libro::create(['titolo' => 'B', 'isbn' => '9788858407769']);
+        $this->assertSame(['cercate' => 2, 'trovate' => 1], app(Copertine::class)->cercaMancanti());
+        $this->assertSame(['openlibrary', null], [$a->fresh()->copertina_fonte, $b->fresh()->copertina]);
+        $this->assertCount(4, $chieste);
+        $this->assertSame(0, app(Copertine::class)->mancanti()->count());
     }
 }

@@ -2,7 +2,7 @@
 @php($u = auth()->user())
 <x-layout titolo="Catalogo dei libri" :percorso="['Libri di testo' => route('libri.index')]">
     <x-slot:azioni>@if ($mancanti)<x-azione :url="route('libri.copertine')" classe="btn btn-outline-primary btn-sm">Cerca le copertine mancanti ({{ $mancanti }})</x-azione>@endif</x-slot:azioni>
-    <link rel="stylesheet" href="{{ asset('css/libri.css') }}">
+    <link rel="stylesheet" href="{{ risorsa('css/libri.css') }}">
     <form class="row align-items-end"><x-campo nome="q" etichetta="Titolo, autore, editore o ISBN" :valore="request('q')" col="col-md-6" /><x-scelta nome="incompleti" etichetta="Mostra" :opzioni="['0' => 'Tutti', '1' => 'Senza prezzo o versione']" :valore="(int) request()->boolean('incompleti')" col="col-md-4" data-invia /></form>
     @if ($libri->isEmpty())<p>Nessun libro.</p>@endif
     <ul class="libri mb-4">@foreach ($libri as $l)
