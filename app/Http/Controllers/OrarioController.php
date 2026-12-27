@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Aula;
 use App\Models\Cattedra;
 use App\Models\Classe;
 use App\Models\Disposizione;
@@ -13,15 +12,14 @@ use App\Models\Indisponibilita;
 use App\Models\OraLezione;
 use App\Models\OrarioLezione;
 use App\Models\OrarioVersione;
+use App\Services\Azioni\OrarioConsultazione;
 use App\Services\EsportaTabella;
 use App\Services\OccupazioneAule;
 use App\Services\Orario\Generatore;
 use App\Services\Orario\Problema;
 use App\Services\Sito;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -31,6 +29,8 @@ use Illuminate\Validation\ValidationException;
 /** Consultazione dell'orario (aperta a tutti), vincoli, generazione automatica e bozze. */
 class OrarioController extends Controller
 {
+    public function __construct(private OrarioConsultazione $azioni) {}
+
     private const CARICA = ['cattedra.docente', 'cattedra.classe', 'cattedra.materia', 'aulaAssegnata'];
 
     /** Senza accesso l'orario si vede solo se la scuola lo ha reso pubblico; non contiene dati di studenti. */
@@ -41,68 +41,10 @@ class OrarioController extends Controller
         }
     }
 
-    /** Solo il personale vede le ore di sostegno: per tutti gli altri rivelerebbero la presenza di alunni seguiti. */
-    private function interno(): bool
-    {
-        return (bool) auth()->user()?->personale();
-    }
-
-    private function lezioni(): Builder
-    {
-        return OrarioLezione::correnti()->when(! $this->interno(), fn ($q) => $q->whereHas('cattedra', fn ($c) => $c->senzaSostegno()));
-    }
-
-    /** @return array{classe: Collection, docente: Collection, aula: Collection} */
-    private function soggetti(): array
-    {
-        $cattedre = Cattedra::whereIn('classe_id', Classe::correnti()->reorder()->select('id'))->when(! $this->interno(), fn ($q) => $q->senzaSostegno());
-
-        return [
-            'classe' => Classe::correnti()->get()->mapWithKeys(fn ($c) => [$c->id => $c->nome]),
-            'docente' => Docente::where(fn ($q) => $q->whereIn('id', (clone $cattedre)->select('docente_id'))->orWhereHas('disposizioni'))->orderBy('cognome')->orderBy('nome')->get()->mapWithKeys(fn ($d) => [$d->id => $d->nominativo]),
-            'aula' => Aula::where('attiva', true)->orderBy('nome')->pluck('nome', 'id'),
-        ];
-    }
-
-    private function filtra(Builder $q, string $tipo, int $id): Builder
-    {
-        return match ($tipo) {
-            'classe' => $q->whereRelation('cattedra', 'classe_id', $id),
-            'docente' => $q->whereRelation('cattedra', 'docente_id', $id),
-            default => $q->where('aula_id', $id),
-        };
-    }
-
-    /** Ore a disposizione per docente, come "giorno-ora". */
-    private function disposizioni(?int $docente = null): Collection
-    {
-        return Disposizione::when($docente, fn ($q) => $q->where('docente_id', $docente))->get()->groupBy('docente_id')->map(fn ($x) => $x->map(fn ($d) => "$d->giorno-$d->ora")->flip());
-    }
-
-    private function proprioGruppo(Request $request, Classe $classe): ?int
-    {
-        $alunno = $request->user()?->famiglia() && $classe->articolata() ? $request->user()->alunniSeguiti()->first(fn ($a) => $a->classe?->is($classe)) : null;
-
-        return $alunno ? $classe->gruppoDi($alunno)?->id : null;
-    }
-
-    /** Lezioni di tutta la classe e del gruppo indicato, senza quelle degli altri gruppi. */
-    private function delGruppo(Collection $lezioni, ?GruppoClasse $gruppo): Collection
-    {
-        return $gruppo ? $lezioni->filter(fn ($l) => in_array($l->cattedra->gruppo_id, [null, $gruppo->id], true))->values() : $lezioni;
-    }
-
-    private function giorni(Collection $lezioni): array
-    {
-        $attivi = array_unique([...array_map('intval', Problema::regole()['giorni']), ...$lezioni->pluck('giorno')->all()]);
-
-        return array_intersect_key(config('registro.giorni'), array_flip($attivi));
-    }
-
     public function index(Request $request)
     {
         $this->visibile($request);
-        $soggetti = $this->soggetti();
+        $soggetti = $this->azioni->soggetti();
         $cerca = trim((string) $request->query('q'));
         $tipo = in_array($request->query('tipo'), ['classe', 'docente', 'aula'], true) ? $request->query('tipo') : null;
         $id = (int) $request->query('id');
@@ -127,9 +69,9 @@ class OrarioController extends Controller
         }
         // Chi ha figli o studia in una classe articolata parte dall'orario del proprio gruppo.
         $classe = $tipo === 'classe' && $cerca === '' ? Classe::with('gruppi')->find($id) : null;
-        $gruppo = $classe?->gruppi->firstWhere('id', $request->query('gruppo') ?? $this->proprioGruppo($request, $classe));
-        $lezioni = $cerca === '' && $id ? $this->filtra($this->lezioni()->with([...self::CARICA, 'cattedra.sostituzioni' => fn ($q) => $q->valideIl()->with('supplente')]), $tipo, $id)->get() : collect();
-        $lezioni = $this->delGruppo($lezioni, $gruppo);
+        $gruppo = $classe?->gruppi->firstWhere('id', $request->query('gruppo') ?? $this->azioni->proprioGruppo($request, $classe));
+        $lezioni = $cerca === '' && $id ? $this->azioni->filtra($this->azioni->lezioni()->with([...self::CARICA, 'cattedra.sostituzioni' => fn ($q) => $q->valideIl()->with('supplente')]), $tipo, $id)->get() : collect();
+        $lezioni = $this->azioni->delGruppo($lezioni, $gruppo);
         $ore = OraLezione::orderBy('numero')->get();
         $adesso = now()->format('H:i');
         $ora = $ore->first(fn ($o) => $o->inizio <= $adesso && $adesso < $o->fine);
@@ -137,7 +79,7 @@ class OrarioController extends Controller
         // Chi non ha fatto l'accesso resta nelle pagine del sito della scuola, se è attivo.
         return view(! $request->user() && app(Sito::class)->attivo() ? 'sito.orario' : 'orario.index', [
             'soggetti' => $soggetti, 'tipo' => $tipo, 'id' => $id, 'cerca' => $cerca, 'trovati' => $trovati, 'nome' => $soggetti[$tipo][$id] ?? null, 'gruppi' => $classe?->gruppi ?? collect(), 'gruppo' => $gruppo,
-            'lezioni' => $lezioni, 'ore' => $ore, 'giorni' => $this->giorni($lezioni), 'disposizioni' => $tipo === 'docente' && $cerca === '' && $id ? $this->disposizioni($id)->first() : null,
+            'lezioni' => $lezioni, 'ore' => $ore, 'giorni' => $this->azioni->giorni($lezioni), 'disposizioni' => $tipo === 'docente' && $cerca === '' && $id ? $this->azioni->disposizioni($id)->first() : null,
             'impegni' => $tipo === 'aula' && $id && $cerca === '' && $request->user()?->personale() ? app(OccupazioneAule::class)->prossimi($id) : collect(),
             'adesso' => $ora ? $lezioni->where('giorno', today()->dayOfWeekIso)->where('ora', $ora->numero) : collect(), 'oraAdesso' => $ora,
         ]);
@@ -149,10 +91,10 @@ class OrarioController extends Controller
         $this->visibile($request);
         $versione = $request->query('versione') ? OrarioVersione::findOrFail($request->query('versione')) : null;
         $this->consenti(! $versione || (bool) $request->user()?->gestione());
-        $lezioni = ($versione ? $versione->lezioni()->getQuery() : $this->lezioni())->with(self::CARICA)->get();
+        $lezioni = ($versione ? $versione->lezioni()->getQuery() : $this->azioni->lezioni())->with(self::CARICA)->get();
         $ore = OraLezione::orderBy('numero')->get();
-        $disposizioni = $versione ? collect() : $this->disposizioni();
-        $comune = ['disposizioni' => $disposizioni, 'ore' => $ore, 'giorni' => $this->giorni($lezioni), 'bozza' => $versione && ! $versione->pubblicata_il];
+        $disposizioni = $versione ? collect() : $this->azioni->disposizioni();
+        $comune = ['disposizioni' => $disposizioni, 'ore' => $ore, 'giorni' => $this->azioni->giorni($lezioni), 'bozza' => $versione && ! $versione->pubblicata_il];
         if ($tipo === 'quadro') {
             return Pdf::loadView('pdf.quadro-orario', $comune + ['docenti' => $lezioni->groupBy('cattedra.docente_id')->sortBy(fn ($l) => $l[0]->cattedra->docente->nominativo), 'soloDisposizione' => Docente::whereIn('id', $disposizioni->keys()->diff($lezioni->pluck('cattedra.docente_id')))->orderBy('cognome')->orderBy('nome')->get()])->setPaper('a3', 'landscape')->download('quadro-orario-docenti.pdf');
         }
@@ -160,9 +102,9 @@ class OrarioController extends Controller
             // L'orario della classe si affigge e si distribuisce: il sostegno non vi compare mai.
             $lezioni = $lezioni->reject(fn ($l) => $l->cattedra->sostegno());
         }
-        $soggetti = $this->soggetti()[$tipo];
+        $soggetti = $this->azioni->soggetti()[$tipo];
         if ($tipo === 'classe' && $id && ($gruppo = GruppoClasse::where('classe_id', $id)->find($request->query('gruppo')))) {
-            $lezioni = $this->delGruppo($lezioni, $gruppo);
+            $lezioni = $this->azioni->delGruppo($lezioni, $gruppo);
             $soggetti[$id] = $gruppo->nome_completo;
         }
         abort_if($id && ! isset($soggetti[$id]), 404);
@@ -243,12 +185,12 @@ class OrarioController extends Controller
 
     public function versione(Request $request, OrarioVersione $versione)
     {
-        $soggetti = $this->soggetti();
+        $soggetti = $this->azioni->soggetti();
         $tipo = in_array($request->query('tipo'), ['docente', 'aula'], true) ? $request->query('tipo') : 'classe';
         $id = (int) $request->query('id', $soggetti[$tipo]->keys()->first());
-        $lezioni = $this->filtra($versione->lezioni()->getQuery()->with(self::CARICA), $tipo, $id)->get();
+        $lezioni = $this->azioni->filtra($versione->lezioni()->getQuery()->with(self::CARICA), $tipo, $id)->get();
 
-        return view('orario.versione', ['versione' => $versione, 'soggetti' => $soggetti, 'tipo' => $tipo, 'id' => $id, 'nome' => $soggetti[$tipo][$id] ?? '', 'lezioni' => $lezioni, 'ore' => OraLezione::orderBy('numero')->get(), 'giorni' => $this->giorni($lezioni)]);
+        return view('orario.versione', ['versione' => $versione, 'soggetti' => $soggetti, 'tipo' => $tipo, 'id' => $id, 'nome' => $soggetti[$tipo][$id] ?? '', 'lezioni' => $lezioni, 'ore' => OraLezione::orderBy('numero')->get(), 'giorni' => $this->azioni->giorni($lezioni)]);
     }
 
     public function scambia(Request $request, OrarioVersione $versione, Generatore $generatore)
@@ -288,7 +230,7 @@ class OrarioController extends Controller
 
     public function vincoli(Request $request)
     {
-        $soggetti = $this->soggetti();
+        $soggetti = $this->azioni->soggetti();
         $tipo = in_array($request->query('tipo'), ['classe', 'aula'], true) ? $request->query('tipo') : 'docente';
         $id = (int) $request->query('id', $soggetti[$tipo]->keys()->first());
         abort_if($soggetti[$tipo]->isNotEmpty() && ! isset($soggetti[$tipo][$id]), 404);
@@ -296,7 +238,7 @@ class OrarioController extends Controller
         return view('orario.vincoli', [
             'soggetti' => $soggetti, 'tipo' => $tipo, 'id' => $id, 'docente' => $tipo === 'docente' ? Docente::find($id) : null, 'classe' => $tipo === 'classe' ? Classe::find($id) : null, 'regole' => Problema::regole(),
             'celle' => Indisponibilita::where('tipo', $tipo)->where('soggetto_id', $id)->get()->mapWithKeys(fn ($i) => ["$i->giorno-$i->ora" => $i->livello]),
-            'ore' => OraLezione::orderBy('numero')->get(), 'giorni' => $this->giorni(collect()),
+            'ore' => OraLezione::orderBy('numero')->get(), 'giorni' => $this->azioni->giorni(collect()),
         ]);
     }
 
@@ -307,7 +249,7 @@ class OrarioController extends Controller
             'giorno_libero' => 'nullable|integer|between:1,6', 'max_giorno' => 'nullable|integer|between:1,12', 'max_consecutive' => 'nullable|integer|between:1,12', 'max_buche' => 'nullable|integer|between:0,20',
             'ore_giorni' => 'nullable|array', 'ore_giorni.*' => 'nullable|integer|between:0,12', 'estendi' => 'nullable|in:indirizzo,anno',
         ]);
-        abort_unless(isset($this->soggetti()[$dati['tipo']][$dati['id']]), 404);
+        abort_unless(isset($this->azioni->soggetti()[$dati['tipo']][$dati['id']]), 404);
         DB::transaction(function () use ($dati, $request) {
             Indisponibilita::where('tipo', $dati['tipo'])->where('soggetto_id', $dati['id'])->delete();
             foreach (array_filter($dati['celle'] ?? []) as $cella => $livello) {

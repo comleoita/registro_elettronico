@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- API per una futura app: accesso dal browser con PKCE, dispositivi scollegabili, descrizione OpenAPI. Spente finché il dirigente non le accende.
 - Formazione scuola-lavoro (ex PCTO): referenti, ore e percentuali per classe, convenzioni e patti formativi con copia firmata cifrata, percorsi in azienda, ore automatiche dalle attività extrascolastiche.
 - Classe virtuale con lezioni, compiti, griglie e quiz, collegata a registro, agenda e voti.
 - Scrutini aperti dalla convocazione del Consiglio, sufficienza con lieve aiuto, prove di recupero e scrutinio differito.

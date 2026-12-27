@@ -22,6 +22,7 @@ Guide con le schermate:
 - **[Orario](orario.md)**: da aule e disponibilità alla generazione automatica, fino alle stampe.
 - **[Sito della scuola](sito-web.md)**: contenuti, dati presi dal registro, albo online e minisiti.
 - **[Scuola-lavoro, ex PCTO](scuola-lavoro.md)**: ore e percentuali per classe, convenzioni, percorsi in azienda e ore automatiche dalle attività.
+- **[API per un'app](api.md)**: funzioni per famiglie, docenti e dirigenza con gli stessi permessi delle pagine, accesso dal browser e dispositivi scollegabili. Spente finché il dirigente non le accende.
 - **[Elezioni](elezioni.md)**: dalla preparazione al seggio, fino ai decreti di nomina.
 
 ## Funzioni
@@ -282,6 +283,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | Libri di testo | Un ciclo intero di adozioni, con consigli, collegio e consiglio di istituto. L'importazione è stata provata con i dati di una sola regione; l'invio all'AIE non c'è |
 | Entrare nel registro con Google | Un vero dominio Google Workspace |
 | Entrare in Google Workspace con il registro | Un vero dominio Google Workspace |
+| API per un'app | Un'app su un telefono vero, l'accesso all'app con SPID, CIE, CNS o Google e l'uso con molte persone insieme |
 | Entrare in WordPress e altri siti con il registro | Un vero sito con un componente OpenID Connect |
 | Email e Telegram | Un server di posta e un bot Telegram reali |
 | Seduta a distanza | Una vera videochiamata |

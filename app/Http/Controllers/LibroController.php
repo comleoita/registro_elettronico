@@ -367,18 +367,7 @@ class LibroController extends Controller
     {
         $u = $request->user();
         $this->consenti($u->famiglia());
-        $anno = $this->libri->annoCorrente();
-        $figli = $u->alunniSeguiti()->map(function ($a) use ($anno) {
-            $c = $a->classe;
-            if (! $c) {
-                return null;
-            }
-            $gruppo = $c->gruppoDi($a)?->nome;
-            $prossimo = ElencoLibri::with('adozioni.libro')->where(['anno_inizio' => $anno + 1, 'ordine' => $c->ordine, 'anno' => $c->anno + 1, 'sezione' => $c->sezione])->first();
 
-            return ['alunno' => $a, 'gruppo' => $gruppo, 'elenchi' => collect([ElencoLibri::with('adozioni.libro')->di($c, $anno)->first(), $prossimo])->filter(fn ($e) => $e?->pubblico())->sortByDesc('anno_inizio')->values()];
-        })->filter()->values();
-
-        return view('libri.famiglia', ['figli' => $figli, 'corrente' => $anno]);
+        return view('libri.famiglia', ['figli' => $this->libri->perFamiglia($u), 'corrente' => $this->libri->annoCorrente()]);
     }
 }

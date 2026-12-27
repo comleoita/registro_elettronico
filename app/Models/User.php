@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Ruolo;
 use App\Models\Concerns\HaPermessi;
 use App\Models\Concerns\Tracciabile;
+use App\Services\Api\Dispositivi;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -29,6 +30,12 @@ class User extends Authenticatable
         static::updating(function (self $u) {
             if ($u->isDirty('email') && ! $u->isDirty('email_verificata_il')) {
                 $u->email_verificata_il = null;
+            }
+        });
+        // Con una nuova password o senza utenza anche le app vanno scollegate, come le sessioni.
+        static::updated(function (self $u) {
+            if ($u->wasChanged('password') || ($u->wasChanged('attivo') && ! $u->attivo)) {
+                app(Dispositivi::class)->revocaUtente($u, $u->attivo ? 'La password è cambiata.' : 'Utenza disattivata.');
             }
         });
     }

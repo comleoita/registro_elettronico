@@ -3,371 +3,74 @@
 namespace App\Http\Controllers;
 
 use App\Models\Alunno;
-use App\Models\AttivitaSostegno;
-use App\Models\Chiusura;
 use App\Models\Classe;
-use App\Models\EventoAgenda;
 use App\Models\EventoPresenza;
 use App\Models\Lezione;
-use App\Models\Materia;
 use App\Models\Nota;
-use App\Models\OraLezione;
-use App\Models\OrarioLezione;
-use App\Models\PresenzaOra;
-use App\Models\User;
-use App\Models\VariazioneOrario;
-use App\Services\Frequenza;
-use App\Services\ModuliFamiglie;
-use App\Services\Protocollo;
+use App\Services\Azioni\Registro;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class RegistroController extends Controller
 {
+    public function __construct(private Registro $azioni) {}
+
     public function index(Request $request)
     {
-        $u = $request->user();
-        $classi = Classe::correnti()->with('coordinatore')->get();
-        $mie = $classi->filter(fn ($c) => $u->insegnaIn($c) || $u->coordina($c));
-        $libera = $u->insegnante() && impostazione('firma_sostituzione_libera', '1') === '1';
-
-        return view('registro.index', ['mie' => $mie, 'altre' => $u->gestione() || $libera ? $classi->diff($mie) : collect()]);
+        return view('registro.index', $this->azioni->index($request));
     }
 
     /** Dati utili in classe: nascita, telefoni, entrate e uscite permanenti approvate. */
-    public function studente(Request $request, Classe $classe, Alunno $alunno, ModuliFamiglie $moduli)
+    public function studente(Request $request, Classe $classe, Alunno $alunno)
     {
-        $u = $request->user();
-        $data = ($request->date('data') ?? today())->startOfDay();
-        $this->consenti($u->vedeRegistro($classe, $data) && $u->alunniVisibili($classe, $data)->contains('id', $alunno->id));
-
-        return view($request->ajax() ? 'registro.parti.studente' : 'registro.studente', ['classe' => $classe, 'a' => $alunno->load('genitori'), 'g' => $data->format('Y-m-d'), 'deroghe' => $moduli->deroghe($alunno)]);
+        return view($request->ajax() ? 'registro.parti.studente' : 'registro.studente', $this->azioni->studente($request, $classe, $alunno));
     }
 
-    public function show(Request $request, Classe $classe, Frequenza $frequenza)
+    public function show(Request $request, Classe $classe)
     {
-        $u = $request->user();
-        $data = ($request->date('data') ?? today())->startOfDay();
-        $this->consenti($u->vedeRegistro($classe, $data) || $u->puoFirmare($classe, $data));
-        $g = $data->format('Y-m-d');
-        $gruppo = $classe->gruppi->firstWhere('id', $request->integer('gruppo'));
-        $alunni = $u->alunniVisibili($classe, $data)->when($gruppo, fn ($l) => $l->filter(fn ($a) => $classe->gruppoDi($a)?->is($gruppo))->values());
-        $lezioni = Lezione::with(['docente', 'materia'])->where('classe_id', $classe->id)->where('data', $g)->orderBy('ora')->get()->groupBy('ora');
-        $previste = OrarioLezione::with(['cattedra.materia', 'cattedra.docente'])->where('giorno', $data->dayOfWeekIso)->whereHas('cattedra', fn ($q) => $q->where('classe_id', $classe->id))->get()->groupBy('ora')->map->pluck('cattedra');
-        $cattedre = $u->cattedreAttive($data)->where('classe_id', $classe->id);
-        $personale = $frequenza->orarioPersonale($classe, $alunni);
-        $eventi = EventoPresenza::where('classe_id', $classe->id)->where('data', $g)->get()->groupBy('alunno_id');
-
-        return view('registro.show', [
-            'classe' => $classe,
-            'data' => $data,
-            'ore' => OraLezione::orderBy('numero')->get(),
-            // Le ore del pomeriggio non servono alle classi che escono prima.
-            'ultima' => max((int) OrarioLezione::whereHas('cattedra', fn ($q) => $q->where('classe_id', $classe->id))->max('ora'), (int) $lezioni->keys()->max()) ?: 99,
-            'lezioni' => $lezioni,
-            // In un'ora già firmata restano attese le lezioni degli altri gruppi e, per il docente di sostegno, la propria firma.
-            'previste' => $previste->except(VariazioneOrario::oreTolte($classe->id)[$g] ?? [])->map(fn ($attese, $ora) => $attese->filter(fn ($c) => match (true) {
-                ! isset($lezioni[$ora]) => true,
-                $c->sostegno() => $cattedre->contains($c) && ! $lezioni[$ora]->contains('docente_id', $u->docente?->id),
-                default => $lezioni[$ora]->every(fn ($l) => $l->separataDa($c)),
-            })->values())->filter->isNotEmpty(),
-            'variazioni' => VariazioneOrario::where('classe_id', $classe->id)->where('data', $g)->get(),
-            'gruppo' => $gruppo,
-            'fuori' => array_filter(array_map(fn ($p) => $p['fuori'][$data->dayOfWeekIso] ?? [], $personale)),
-            'sostegno' => AttivitaSostegno::with('alunno')->where('classe_id', $classe->id)->where('data', $g)->get()->filter(fn ($s) => $u->vedeSostegno($s->alunno))->groupBy(fn ($s) => $s->docente_id.'-'.$s->ora),
-            'alunni' => $alunni,
-            'eventi' => $eventi,
-            'oreSingole' => PresenzaOra::where('classe_id', $classe->id)->where('data', $g)->get()->groupBy('alunno_id')->map->pluck('stato', 'ora'),
-            // Chi copre una sola ora vede l'elenco solo dopo la firma o l'assegnazione della supplenza.
-            'dettagli' => $u->vedeRegistro($classe, $data),
-            'daGiustificare' => EventoPresenza::with('alunno')->where('classe_id', $classe->id)->whereNull('giustificata_il')->where('data', '<=', $g)->whereIn('alunno_id', $alunni->pluck('id'))->orderBy('data')->get(),
-            'agenda' => EventoAgenda::with(['materia', 'autore'])->where('classe_id', $classe->id)->where('data', $g)->orderBy('ora')->get(),
-            'note' => Nota::with(['alunno', 'autore', 'gruppo', 'protocolli'])->where('classe_id', $classe->id)->where('data', $g)->where(fn ($q) => $q->whereNull('alunno_id')->orWhereIn('alunno_id', $u->alunniVisibili($classe, $data)->pluck('id'))->orWhere('autore_id', $u->id))->get(),
-            'cattedre' => $cattedre,
-            'scrive' => $u->scriveRegistro($classe, $data),
-            'firma' => $u->puoFirmare($classe, $data),
-            'materie' => Materia::orderBy('nome')->get(),
-            'chiusura' => Chiusura::where('dal', '<=', $g)->where('al', '>=', $g)->first(),
-        ]);
-    }
-
-    private function giornoValido(Carbon $data): void
-    {
-        $g = $data->format('Y-m-d');
-        $anno = anno_corrente();
-        $errore = match (true) {
-            $data->isFuture() => 'Non si può compilare il registro per una data futura.',
-            $data->isSunday() => 'La domenica non è un giorno di lezione.',
-            ! $anno || $g < $anno->inizio->format('Y-m-d') || $g > $anno->fine->format('Y-m-d') => 'La data è fuori dall\'anno scolastico corrente.',
-            Chiusura::sospesa($data) => 'In questa data le lezioni sono sospese.',
-            default => null,
-        };
-        if ($errore) {
-            throw ValidationException::withMessages(['data' => $errore]);
-        }
+        return view('registro.show', $this->azioni->show($request, $classe));
     }
 
     public function firma(Request $request, Classe $classe)
     {
-        $dati = $request->validate([
-            'data' => 'required|date',
-            'ora' => 'required|exists:ore_lezione,numero',
-            'ore' => 'required|integer|between:1,3',
-            'materia_id' => 'nullable|exists:materie,id',
-            'tipo' => 'required|in:ordinaria,compresenza,sostituzione,sostegno',
-            'gruppo_id' => ['nullable', Rule::exists('gruppi_classe', 'id')->where('classe_id', $classe->id)],
-            'argomento' => 'nullable|string|max:3000',
-            'attivita' => 'nullable|array',
-            'attivita.*' => 'nullable|string|max:3000',
-        ]);
-        $data = Carbon::parse($dati['data'])->startOfDay();
-        $u = $request->user();
-        $this->consenti($u->puoFirmare($classe, $data));
-        $this->giornoValido($data);
-        $gruppo = isset($dati['gruppo_id']) ? (int) $dati['gruppo_id'] : null;
-        $seguiti = collect();
-        if ($dati['tipo'] !== 'sostituzione') {
-            $proprie = $u->cattedreAttive($data)->where('classe_id', $classe->id)->where('materia_id', (int) ($dati['materia_id'] ?? 0));
-            if ($proprie->isEmpty()) {
-                return back()->withInput()->withErrors('Puoi firmare come ordinaria o in compresenza solo una materia della tua cattedra. Per coprire un\'altra ora scegli "In sostituzione".');
-            }
-            if ($gruppo !== null) {
-                $proprie = $proprie->filter(fn ($c) => in_array($c->gruppo_id, [null, $gruppo], true));
-            }
-            if ($proprie->isEmpty() || $proprie->pluck('gruppo_id')->unique()->count() > 1) {
-                return back()->withInput()->withErrors(['gruppo_id' => $proprie->isEmpty() ? 'Non insegni questa materia al gruppo scelto.' : 'Scegli a quale gruppo hai fatto lezione.']);
-            }
-            // La cattedra dice a chi si fa lezione: solo la firma di sostegno affianca il docente della materia.
-            $gruppo = $proprie->first()->gruppo_id;
-            $sostegno = $proprie->first()->sostegno();
-            if ($dati['tipo'] === 'sostegno' && ! $sostegno) {
-                return back()->withInput()->withErrors(['tipo' => 'La firma di sostegno richiede una cattedra di sostegno.']);
-            }
-            $dati['tipo'] = $sostegno ? 'sostegno' : $dati['tipo'];
-            $seguiti = $sostegno ? $proprie->first()->alunniSeguiti : collect();
-        }
-        $ultima = (int) OraLezione::max('numero');
-        $ore = range((int) $dati['ora'], min($ultima, $dati['ora'] + $dati['ore'] - 1));
-        $altrove = Lezione::with('classe')->where('docente_id', $u->docente->id)->where('data', $data->format('Y-m-d'))->whereIn('ora', $ore)->where('classe_id', '!=', $classe->id)->first();
-        if ($altrove) {
-            return back()->withInput()->withErrors("Hai già firmato la {$altrove->ora}ª ora in {$altrove->classe->nome}.");
-        }
-        if ($dati['tipo'] === 'ordinaria') {
-            $nuova = (new Lezione(['classe_id' => $classe->id, 'materia_id' => $dati['materia_id'], 'gruppo_id' => $gruppo]))->setRelation('classe', $classe);
-            $altro = Lezione::with(['docente', 'materia'])->where('classe_id', $classe->id)->where('data', $data->format('Y-m-d'))->whereIn('ora', $ore)->where('tipo', 'ordinaria')->where('docente_id', '!=', $u->docente->id)->get()
-                ->first(fn ($l) => ! $l->separataDa($nuova));
-            if ($altro) {
-                return back()->withInput()->withErrors("La {$altro->ora}ª ora è già firmata da {$altro->docente->nominativo}: firma in compresenza.");
-            }
-        }
-        foreach ($ore as $ora) {
-            Lezione::updateOrCreate(['classe_id' => $classe->id, 'data' => $data->format('Y-m-d'), 'ora' => $ora, 'docente_id' => $u->docente->id], [
-                'materia_id' => $dati['materia_id'] ?? null, 'gruppo_id' => $gruppo, 'tipo' => $dati['tipo'], 'argomento' => $dati['argomento'] ?? null,
-                'educazione_civica' => $request->boolean('educazione_civica'), 'orientamento' => $request->boolean('orientamento'),
-            ]);
-        }
-
-        foreach ($seguiti as $a) {
-            if (trim((string) ($dati['attivita'][$a->id] ?? '')) !== '') {
-                AttivitaSostegno::updateOrCreate(['alunno_id' => $a->id, 'docente_id' => $u->docente->id, 'data' => $data->format('Y-m-d'), 'ora' => $ore[0]], [
-                    'classe_id' => $classe->id, 'testo' => $dati['attivita'][$a->id], 'visibile_famiglia' => $request->boolean("visibile.{$a->id}"),
-                ]);
-            }
-        }
-
-        return $this->fatto('Lezione firmata.');
+        return $this->prosegui($this->azioni->firma($request, $classe));
     }
 
     public function eliminaLezione(Request $request, Lezione $lezione)
     {
-        $this->consenti($request->user()->dirigenza() || ($request->user()->insegnante() && $lezione->docente_id === $request->user()->docente->id));
-        $lezione->delete();
-        // Senza più firme in quell'ora, gli stati della singola ora non hanno valore.
-        $ora = ['classe_id' => $lezione->classe_id, 'data' => $lezione->data->format('Y-m-d'), 'ora' => $lezione->ora];
-        if (! Lezione::where($ora)->exists()) {
-            PresenzaOra::where($ora)->get()->each->delete();
-        }
-
-        return $this->fatto('Firma annullata.');
+        return $this->prosegui($this->azioni->eliminaLezione($request, $lezione));
     }
 
     /** Presenza di uno o più studenti nella giornata. */
     public function presenza(Request $request, Classe $classe)
     {
-        $dati = $request->validate([
-            'data' => 'required|date',
-            'alunni' => 'required|array|max:60',
-            'alunni.*' => 'integer',
-            'stato' => 'required|in:presente,assente,gita,ritardo,uscita',
-            'ora' => ['nullable', 'required_if:stato,ritardo,uscita', 'exists:ore_lezione,numero'],
-            'orario' => 'nullable|date_format:H:i',
-            'motivazione' => 'nullable|required_if_accepted:giustifica|string|max:255',
-        ], ['alunni.required' => 'Scegli almeno uno studente.', 'ora.required_if' => 'Indica l\'ora di lezione.', 'motivazione.required_if_accepted' => 'Per giustificare scrivi il motivo.']);
-        $u = $request->user();
-        $data = Carbon::parse($dati['data'])->startOfDay();
-        $this->consenti($u->scriveRegistro($classe, $data));
-        $this->giornoValido($data);
-        $g = $data->format('Y-m-d');
-        $alunni = $u->alunniVisibili($classe, $data)->whereIn('id', $dati['alunni']);
-        $this->consenti($alunni->count() === count(array_unique($dati['alunni'])));
-        $personale = app(Frequenza::class)->orarioPersonale($classe, $alunni);
-        $giorno = $data->dayOfWeekIso;
-        $stato = $dati['stato'];
-        $dettagli = ['orario' => in_array($stato, ['ritardo', 'uscita'], true) ? ($dati['orario'] ?? null) : null];
-        if (! empty($dati['motivazione'])) {
-            $dettagli['motivazione'] = $dati['motivazione'];
-        }
-        if ($request->boolean('giustifica') || $stato === 'gita') {
-            // Una gita non è un'assenza: non c'è nulla da giustificare.
-            $dettagli += ['motivazione' => 'Attività della scuola', 'giustificata_da' => $u->id, 'giustificata_il' => now()];
-        }
-        DB::transaction(function () use ($alunni, $classe, $g, $u, $personale, $giorno, $stato, $dati, $dettagli) {
-            $esistenti = EventoPresenza::whereIn('alunno_id', $alunni->pluck('id'))->where('data', $g)->get()->groupBy('alunno_id');
-            foreach ($alunni as $a) {
-                $eventi = ($esistenti[$a->id] ?? collect())->toBase()->keyBy('tipo');
-                // Entrata in ritardo e uscita possono valere nello stesso giorno; gli altri stati sono alternativi.
-                $voluti = match ($stato) {
-                    'presente' => [],
-                    'assente' => ['assenza' => null],
-                    'gita' => ['gita' => null],
-                    default => [$stato => (int) $dati['ora']] + $eventi->only(['ritardo', 'uscita'])->map->ora->all(),
-                };
-                if (isset($voluti['ritardo'], $voluti['uscita']) && $voluti['uscita'] < $voluti['ritardo']) {
-                    throw ValidationException::withMessages(['ora' => "{$a->nominativo} uscirebbe prima di entrare: controlla le ore."]);
-                }
-                // Chi non è a scuola per scelta durante religione non è in ritardo né in uscita anticipata.
-                $sue = $personale[$a->id]['ore'][$giorno];
-                if (isset($personale[$a->id]['fuori'][$giorno]) && $sue) {
-                    $voluti = array_filter($voluti, fn ($ora, $tipo) => ! ($tipo === 'ritardo' && $ora < $sue[0]) && ! ($tipo === 'uscita' && $ora >= end($sue)), ARRAY_FILTER_USE_BOTH);
-                }
-                $eventi->diffKeys($voluti)->each->delete();
-                foreach ($voluti as $tipo => $ora) {
-                    $suo = in_array($tipo, [$stato, $stato === 'assente' ? 'assenza' : $stato], true) ? $dettagli : [];
-                    if ($e = $eventi->get($tipo)) {
-                        $e->update(['ora' => $ora] + $suo);
-                    } else {
-                        EventoPresenza::create($suo + ['alunno_id' => $a->id, 'classe_id' => $classe->id, 'data' => $g, 'tipo' => $tipo, 'ora' => $ora, 'registrata_da' => $u->id]);
-                    }
-                }
-            }
-        });
-
-        return $this->fatto($alunni->count() === 1 ? $alunni->first()->nominativo.': registro aggiornato.' : $alunni->count().' studenti aggiornati.');
+        return $this->prosegui($this->azioni->presenza($request, $classe));
     }
 
     /** Stato di uno studente in una sola ora già firmata. */
     public function presenzaOra(Request $request, Classe $classe)
     {
-        $dati = $request->validate([
-            'data' => 'required|date', 'ora' => 'required|integer', 'alunno_id' => 'required|integer',
-            'stato_ora' => ['required', Rule::in([...array_keys(config('registro.stati_ora')), 'giornata'])],
-        ], ['stato_ora.required' => 'Scegli lo stato.']);
-        $u = $request->user();
-        $data = Carbon::parse($dati['data'])->startOfDay();
-        $g = $data->format('Y-m-d');
-        $ora = (int) $dati['ora'];
-        $lezioni = Lezione::with('materia')->where('classe_id', $classe->id)->where('data', $g)->where('ora', $ora)->get();
-        $alunno = $u->alunniVisibili($classe, $data)->firstWhere('id', $dati['alunno_id']);
-        $this->consenti($alunno && $u->cambiaPresenzaOra($classe, $lezioni->filter(fn ($l) => $l->riguarda($alunno, $classe))));
-        $this->giornoValido($data);
-        $attuale = PresenzaOra::where(['alunno_id' => $alunno->id, 'data' => $g, 'ora' => $ora])->first();
-        $giornata = Frequenza::stato(EventoPresenza::where('alunno_id', $alunno->id)->where('data', $g)->get(), $ora);
-        if (in_array($dati['stato_ora'], ['giornata', $giornata], true)) {
-            $attuale?->delete();
-        } elseif ($attuale) {
-            $attuale->update(['stato' => $dati['stato_ora'], 'autore_id' => $u->id]);
-        } else {
-            PresenzaOra::create(['alunno_id' => $alunno->id, 'classe_id' => $classe->id, 'data' => $g, 'ora' => $ora, 'stato' => $dati['stato_ora'], 'autore_id' => $u->id]);
-        }
-
-        return $this->fatto("{$alunno->nominativo}, {$ora}ª ora: registro aggiornato.");
-    }
-
-    /** Chi insegna solo a una parte della classe non opera sugli altri alunni. */
-    private function puoSu(User $u, Classe $classe, array $alunni, mixed $data): bool
-    {
-        $esclusi = $classe->alunniIl($data)->pluck('id')->diff($u->alunniVisibili($classe, $data)->pluck('id'));
-
-        return $esclusi->intersect($alunni)->isEmpty();
+        return $this->prosegui($this->azioni->presenzaOra($request, $classe));
     }
 
     /** Giustificazione da parte della scuola (libretto cartaceo, telefonata) ed eventuale deroga al limite di assenze. */
     public function giustifica(Request $request, EventoPresenza $evento)
     {
-        $u = $request->user();
-        $this->consenti($u->segreteria() || ($u->scriveRegistro($evento->classe, today()) && $this->puoSu($u, $evento->classe, [$evento->alunno_id], today())));
-        $dati = $request->validate(['motivazione' => 'required|string|max:255']);
-        $deroga = $request->boolean('deroga') && ($request->user()->gestione() || $request->user()->coordina($evento->classe));
-        $evento->update($dati + ['deroga' => $deroga, 'giustificata_da' => $request->user()->id, 'giustificata_il' => now()]);
-
-        return $this->fatto('Giustificazione registrata.');
+        return $this->prosegui($this->azioni->giustifica($request, $evento));
     }
 
     public function nota(Request $request, Classe $classe)
     {
-        $dati = $request->validate([
-            'data' => 'required|date|before_or_equal:today',
-            'tipo' => ['required', Rule::in(array_keys(config('registro.tipi_nota')))],
-            'testo' => 'required|string|max:3000',
-            'alunni' => 'nullable|array',
-            'alunni.*' => Rule::exists('iscrizioni', 'alunno_id')->where('classe_id', $classe->id),
-            'provvedimento' => 'nullable|string|max:255',
-            'gruppo_id' => ['nullable', Rule::exists('gruppi_classe', 'id')->where('classe_id', $classe->id)],
-        ]);
-        $u = $request->user();
-        $this->consenti($u->scriveRegistro($classe, $dati['data']) && $this->puoSu($u, $classe, $dati['alunni'] ?? [], $dati['data']));
-        if (! $u->dirigenza()) {
-            unset($dati['provvedimento']);
-        }
-        $alunni = $dati['alunni'] ?? [null];
-        unset($dati['alunni']);
-        // Senza studenti indicati, chi insegna a un solo gruppo scrive a quello e non al resto della classe.
-        $miei = $classe->articolata() && $alunni === [null] ? $u->alunniVisibili($classe, $dati['data'])->map(fn ($a) => $classe->gruppoDi($a)?->id)->unique() : collect();
-        $gruppo = $dati['gruppo_id'] ?? null;
-        unset($dati['gruppo_id']);
-        if ($alunni !== [null]) {
-            $gruppo = null;
-        } elseif ($gruppo) {
-            $this->consenti($miei->contains((int) $gruppo));
-        } elseif ($miei->count() === 1) {
-            $gruppo = $miei->first();
-        }
-        foreach ($alunni as $id) {
-            $nota = Nota::create($dati + ['alunno_id' => $id, 'classe_id' => $classe->id, 'gruppo_id' => $gruppo, 'autore_id' => $u->id]);
-            if ($id && $nota->tipo === 'disciplinare') {
-                app(Protocollo::class)->evento($nota->provvedimento ? 'provvedimento' : 'nota', $nota);
-            }
-        }
-
-        return $this->fatto('Nota registrata.');
+        return $this->prosegui($this->azioni->nota($request, $classe));
     }
 
     /** Le note non si cancellano: restano in archivio come annullate e non sono più visibili alle famiglie. */
     public function annullaNota(Request $request, Nota $nota)
     {
-        $this->consenti($request->user()->dirigenza() || $nota->autore_id === $request->user()->id);
-        $nota->update(['annullata_il' => now()]);
-
-        return $this->fatto('Nota annullata.');
+        return $this->prosegui($this->azioni->annullaNota($request, $nota));
     }
 
     public function argomenti(Request $request, Classe $classe)
     {
-        $u = $request->user();
-        $this->consenti($u->gestione() || $u->insegnaIn($classe) || $u->coordina($classe));
-        $lezioni = Lezione::with(['materia', 'docente'])->where('classe_id', $classe->id)
-            ->when($request->integer('materia'), fn ($q, $id) => $q->where('materia_id', $id))
-            ->when($classe->gruppi->firstWhere('id', $request->integer('gruppo')), fn ($q, $g) => $q->where(fn ($w) => $w->whereNull('gruppo_id')->orWhere('gruppo_id', $g->id)));
-
-        return view('registro.argomenti', [
-            'classe' => $classe,
-            'materie' => $classe->materie(),
-            'civica' => (clone $lezioni)->where('educazione_civica', true)->count(),
-            'orientamento' => (clone $lezioni)->where('orientamento', true)->count(),
-            'lezioni' => $lezioni->orderByDesc('data')->orderBy('ora')->paginate(40)->withQueryString(),
-        ]);
+        return view('registro.argomenti', $this->azioni->argomenti($request, $classe));
     }
 }

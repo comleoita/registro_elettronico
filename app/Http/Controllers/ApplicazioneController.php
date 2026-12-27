@@ -23,7 +23,7 @@ class ApplicazioneController extends Controller
     public function index()
     {
         return view('sso.index', [
-            'applicazioni' => Applicazione::orderBy('nome')->get(), 'ruoli' => collect(Ruolo::cases())->mapWithKeys(fn ($r) => [$r->value => $r->etichetta()]),
+            'applicazioni' => Applicazione::where('tipo', '!=', 'app')->orderBy('nome')->get(), 'ruoli' => collect(Ruolo::cases())->mapWithKeys(fn ($r) => [$r->value => $r->etichetta()]),
             'emittente' => AccessoUnico::emittente(), 'utilizzabile' => AccessoUnico::utilizzabile(), 'dominio' => impostazione('sso_dominio'), 'associati' => User::whereNotNull('account_scuola')->count(),
         ]);
     }
@@ -67,6 +67,7 @@ class ApplicazioneController extends Controller
 
     public function update(Request $request, Applicazione $applicazione)
     {
+        abort_if($applicazione->app(), 404);
         $applicazione->update($this->dati($request, $applicazione));
         LogAttivita::scrivi('sicurezza', $applicazione, ['evento' => 'servizio esterno '.($applicazione->attiva ? 'modificato, attivo' : 'modificato, spento')]);
 
@@ -75,6 +76,7 @@ class ApplicazioneController extends Controller
 
     public function segreto(Applicazione $applicazione)
     {
+        abort_if($applicazione->app(), 404);
         $segreto = Str::random(48);
         $applicazione->update(['segreto' => hash('sha256', $segreto)]);
         Concessione::where('applicazione_id', $applicazione->id)->delete();
@@ -85,6 +87,7 @@ class ApplicazioneController extends Controller
 
     public function destroy(Applicazione $applicazione)
     {
+        abort_if($applicazione->app(), 404);
         LogAttivita::scrivi('sicurezza', $applicazione, ['evento' => 'servizio esterno '.'eliminato', 'nome' => $applicazione->nome]);
         $applicazione->delete();
 

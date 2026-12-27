@@ -41,21 +41,21 @@ class ControllaUtente
         return $next($request);
     }
 
-    /** Chi entra con Google, SPID o CIE non usa la password temporanea e può non conoscerla. */
-    public static function passwordDaCambiare($u): bool
+    /** Chi entra con Google, SPID o CIE non usa la password temporanea e può non conoscerla. Le API, senza sessione, indicano il metodo. */
+    public static function passwordDaCambiare($u, ?string $metodo = null): bool
     {
-        return $u->cambio_password && session('accesso.metodo', 'password') === 'password';
+        return $u->cambio_password && ($metodo ?? session('accesso.metodo', 'password')) === 'password';
     }
 
-    public static function codiceDaAttivare($u): bool
+    public static function codiceDaAttivare($u, ?string $metodo = null): bool
     {
-        return DueFattori::obbligatorio($u) && ! DueFattori::sostituito(session('accesso.metodo')) && ! app(DueFattori::class)->attivo($u);
+        return DueFattori::obbligatorio($u) && ! DueFattori::sostituito($metodo ?? session('accesso.metodo')) && ! app(DueFattori::class)->attivo($u);
     }
 
     /** Finché mancano questi passaggi le altre pagine non si aprono e il menu resta nascosto. */
-    public static function daCompletare($u): bool
+    public static function daCompletare($u, ?string $metodo = null): bool
     {
-        return self::passwordDaCambiare($u) || self::codiceDaAttivare($u);
+        return self::passwordDaCambiare($u, $metodo) || self::codiceDaAttivare($u, $metodo);
     }
 
     public static function bloccato($u): ?string

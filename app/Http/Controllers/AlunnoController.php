@@ -8,6 +8,7 @@ use App\Models\DocumentoAlunno;
 use App\Models\Genitore;
 use App\Models\GruppoClasse;
 use App\Models\LogAttivita;
+use App\Services\Azioni\Anagrafica;
 use App\Services\DocumentiProtocollo;
 use App\Services\EsportaTabella;
 use App\Services\ImportaAnagrafica;
@@ -20,24 +21,18 @@ use Illuminate\Validation\Rule;
 
 class AlunnoController extends Controller
 {
-    private function elenco(Request $request)
-    {
-        return Alunno::with(['iscrizioneCorrente.classe', 'iscrizioneCorrente.gruppo'])->cerca($request->query('q'))
-            ->when(array_key_exists((string) $request->query('religione'), config('registro.religione')), fn ($q) => $q->where('religione', $request->query('religione')))
-            ->when($request->integer('classe'), fn ($q, $id) => $q->whereHas('iscrizioneCorrente', fn ($w) => $w->where('classe_id', $id)->whereNull('al')))
-            ->orderBy('cognome')->orderBy('nome');
-    }
+    public function __construct(private Anagrafica $anagrafica) {}
 
     public function index(Request $request)
     {
-        return view('alunni.index', ['alunni' => $this->elenco($request)->paginate(25)->withQueryString(), 'classi' => Classe::correnti()->get()]);
+        return view('alunni.index', ['alunni' => $this->anagrafica->alunni($request)->paginate(25)->withQueryString(), 'classi' => Classe::correnti()->get()]);
     }
 
     public function esporta(Request $request, string $formato, EsportaTabella $esporta)
     {
         $classe = Classe::find($request->integer('classe'));
         LogAttivita::scrivi('esportazione', null, ['elenco' => 'alunni', 'formato' => $formato, 'classe' => $classe?->nome]);
-        $alunni = $this->elenco($request)->with('genitori')->get();
+        $alunni = $this->anagrafica->alunni($request)->with('genitori')->get();
         $titolo = 'Elenco studenti'.($classe ? ' '.$classe->nome : '');
         if ($formato === 'pdf') {
             return $esporta->risposta('pdf', $titolo, ['N.', 'Cognome', 'Nome', 'Classe', 'Data di nascita', 'Luogo di nascita', 'Codice fiscale'],
@@ -85,8 +80,7 @@ class AlunnoController extends Controller
 
     public function show(Request $request, Alunno $alunno)
     {
-        $this->consenti($request->user()->personale() && $request->user()->vedeAlunno($alunno));
-        $alunno->load(['genitori.user', 'iscrizioni.classe.annoScolastico', 'iscrizioni.gruppo', 'documenti.allegati', 'documenti.protocolli', 'formazioneLavoro', 'user']);
+        $this->anagrafica->alunno($request, $alunno)->load(['iscrizioni.classe.annoScolastico', 'iscrizioni.gruppo', 'documenti.allegati', 'documenti.protocolli', 'formazioneLavoro', 'user']);
 
         $alunno->documenti->each->setRelation('alunno', $alunno);
 

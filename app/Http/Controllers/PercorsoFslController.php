@@ -8,6 +8,7 @@ use App\Models\Fsl\Convenzione;
 use App\Models\Fsl\Documento;
 use App\Models\Fsl\Giornata;
 use App\Models\Fsl\Percorso;
+use App\Services\Azioni\Formazione;
 use App\Services\ConvenzioniFsl;
 use App\Services\Notifiche;
 use App\Services\ScuolaLavoro;
@@ -19,10 +20,7 @@ use Illuminate\Validation\ValidationException;
 /** Percorsi degli studenti presso le strutture: patto formativo, presenze e valutazione. */
 class PercorsoFslController extends Controller
 {
-    /** Ore al giorno accettate presso una struttura. */
-    private const MASSIMO = 8;
-
-    public function __construct(private ScuolaLavoro $fsl, private ConvenzioniFsl $convenzioni) {}
+    public function __construct(private ScuolaLavoro $fsl, private ConvenzioniFsl $convenzioni, private Formazione $azioni) {}
 
     /** I percorsi seguiti come tutor e quelli delle proprie classi. */
     public function index(Request $request)
@@ -151,43 +149,12 @@ class PercorsoFslController extends Controller
     /** Lo studente propone le proprie giornate; quelle scritte da tutor e referenti sono già convalidate. */
     public function giornata(Request $request, Percorso $percorso)
     {
-        $u = $request->user();
-        $gestisce = $percorso->gestisce($u);
-        $this->consenti($gestisce || $this->eStudente($request, $percorso));
-        abort_if($percorso->chiuso_il, 422, 'Il percorso è concluso.');
-        $dati = $request->validate([
-            'data' => ['required', 'date', 'after_or_equal:'.$percorso->dal->format('Y-m-d'), 'before_or_equal:'.min(today(), $percorso->al)->format('Y-m-d')], 'dalle' => 'required|date_format:H:i', 'alle' => 'required|date_format:H:i|after:dalle', 'pausa' => 'nullable|integer|between:0,240', 'attivita' => 'nullable|string|max:300',
-        ], ['data.after_or_equal' => 'Il percorso inizia il '.$percorso->dal->format('d/m/Y').'.', 'data.before_or_equal' => 'La data non può essere futura né successiva alla fine del percorso.', 'alle.after' => 'L\'ora di uscita deve seguire quella di entrata.']);
-        if (! $percorso->firmata) {
-            return back()->withInput()->withErrors('Prima delle presenze serve il patto formativo firmato.');
-        }
-        $minuti = (int) Carbon::parse($dati['dalle'])->diffInMinutes(Carbon::parse($dati['alle'])) - (int) ($dati['pausa'] ?? 0);
-        $giorno = $percorso->giornate()->where('data', Carbon::parse($dati['data'])->format('Y-m-d'))->get();
-        $errore = match (true) {
-            $minuti < 15 => 'La pausa è più lunga della presenza.',
-            $giorno->contains(fn ($g) => $dati['dalle'] < $g->alle && $dati['alle'] > $g->dalle) => 'In questo orario c\'è già una presenza.',
-            $giorno->sum('minuti') + $minuti > self::MASSIMO * 60 => 'Si registrano al massimo '.self::MASSIMO.' ore al giorno.',
-            default => null,
-        };
-        if ($errore) {
-            return back()->withInput()->withErrors($errore);
-        }
-        $g = $percorso->giornate()->create(array_diff_key($dati, ['pausa' => 1]) + ['minuti' => $minuti, 'autore_id' => $u->id]);
-        if ($gestisce) {
-            $this->fsl->convalida($percorso, $u, $g);
-        }
-
-        return $this->fatto($gestisce ? 'Presenza registrata.' : 'Presenza inviata: conta dopo la convalida del tutor.');
+        return $this->prosegui($this->azioni->giornata($request, $percorso));
     }
 
     public function convalida(Request $request, Percorso $percorso)
     {
-        $this->consenti($percorso->gestisce($request->user()));
-        abort_if($percorso->chiuso_il, 422, 'Il percorso è concluso.');
-        $solo = $request->integer('giornata') ? $percorso->giornate()->findOrFail($request->integer('giornata')) : null;
-        $n = $this->fsl->convalida($percorso, $request->user(), $solo);
-
-        return $this->fatto($n === 1 ? 'Una presenza convalidata.' : "$n presenze convalidate.");
+        return $this->prosegui($this->azioni->convalida($request, $percorso));
     }
 
     public function eliminaGiornata(Request $request, Giornata $giornata)

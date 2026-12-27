@@ -9,10 +9,12 @@ Route::controller(C\AccessoUnicoController::class)->name('sso.')->group(function
         Route::get('.well-known/openid-configuration', 'configurazione')->name('configurazione');
         Route::get('sso/chiavi', 'chiavi')->name('chiavi');
         Route::post('sso/token', 'token')->name('token');
+        Route::post('sso/revoca', 'revoca')->middleware('throttle:60,1')->name('revoca');
         Route::match(['get', 'post'], 'sso/utente', 'utente')->name('utente');
     });
     Route::middleware('utente')->group(function () {
         Route::get('sso/autorizza', 'autorizza')->name('autorizza');
+        Route::post('sso/consenso', 'conferma')->middleware('auth')->name('consenso');
         Route::get('sso/esci', 'esci')->name('esci');
     });
 });

@@ -4,15 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Avviso;
 use App\Models\Classe;
+use App\Services\Azioni\Avvisi;
 use Illuminate\Http\Request;
 
 class AvvisoController extends Controller
 {
+    public function __construct(private Avvisi $azioni) {}
+
     public function index(Request $request)
     {
-        $vista = $request->query('vista') === 'tutti' ? 'tutti' : 'nuovi';
-
-        return view('avvisi.index', ['vista' => $vista, 'avvisi' => Avviso::where('user_id', $request->user()->id)->when($vista === 'nuovi', fn ($q) => $q->whereNull('letto_il'))->orderByDesc('id')->paginate(30)->withQueryString()]);
+        return view('avvisi.index', $this->azioni->index($request));
     }
 
     /** L'indirizzo salvato è sempre interno: vedi Collegamento::relativo. */
@@ -28,10 +29,7 @@ class AvvisoController extends Controller
 
     public function letti(Request $request)
     {
-        $dati = $request->validate(['avvisi' => 'nullable|array|max:100', 'avvisi.*' => 'integer']);
-        Avviso::where('user_id', $request->user()->id)->whereNull('letto_il')->when(isset($dati['avvisi']), fn ($q) => $q->whereIn('id', $dati['avvisi']))->update(['letto_il' => now()]);
-
-        return $this->fatto(isset($dati['avvisi']) ? 'Avviso segnato come letto.' : 'Avvisi segnati come letti.');
+        return $this->prosegui($this->azioni->letti($request));
     }
 
     /** Agenda della classe per chi riceve l'avviso: il genitore va alla pagina del figlio che la frequenta. */

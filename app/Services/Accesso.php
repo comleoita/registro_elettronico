@@ -87,7 +87,7 @@ class Accesso
     }
 
     /** Cambia con la password: chiude le sessioni aperte prima, qualunque sia il modo in cui sono conservate. */
-    private static function versione(User $u): string
+    public static function versione(User $u): string
     {
         return hash_hmac('sha256', $u->id.'|'.$u->getAuthPassword(), config('app.key'));
     }

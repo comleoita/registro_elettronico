@@ -11,17 +11,17 @@ use App\Models\Fsl\Percorso;
 use App\Models\GruppoClasse;
 use App\Models\Incarico;
 use App\Models\Indirizzo;
+use App\Services\Azioni\Formazione;
 use App\Services\EsportaTabella;
 use App\Services\ScuolaLavoro;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 /** Ore di formazione scuola-lavoro (ex PCTO): riepilogo per classe, dettaglio dello studente, monte ore. */
 class ScuolaLavoroController extends Controller
 {
-    public function __construct(private ScuolaLavoro $fsl) {}
+    public function __construct(private ScuolaLavoro $fsl, private Formazione $azioni) {}
 
     /** Classi seguite; la dirigenza e i referenti di istituto vedono tutte le classi, anche degli anni passati. */
     public function index(Request $request)
@@ -133,32 +133,10 @@ class ScuolaLavoroController extends Controller
             $righe->map(fn ($r) => [$r['alunno']->nominativo, ...$anni->map(fn ($a) => ScuolaLavoro::ore($r['anni'][$a] ?? 0)), ScuolaLavoro::ore($r['minuti']), $r['ore'], $r['percentuale'], ScuolaLavoro::ore($r['mancano']), ScuolaLavoro::STATI[$r['stato']]]));
     }
 
-    private function regole(): array
-    {
-        return ['tipo' => ['required', Rule::in(array_keys(FormazioneLavoro::TIPI))], 'titolo' => 'required|string|max:160', 'ente' => 'nullable|string|max:160', 'dal' => 'required|date|after:2015-08-31', 'al' => 'required|date|after_or_equal:dal|before_or_equal:today',
-            'ore' => ['required', 'numeric', 'between:0.25,500'], 'note' => 'nullable|string|max:200'];
-    }
-
-    private const MESSAGGI = ['al.before_or_equal' => 'Si registrano solo attività già concluse: la data di fine non può essere futura.', 'alunni.required' => 'Scegli almeno uno studente.', 'dal.after' => 'Controlla la data di inizio.'];
-
-    private function esito(array $e): string
-    {
-        return ($e['create'] === 1 ? 'Ore registrate per uno studente.' : "Ore registrate per {$e['create']} studenti.")
-            .($e['saltate'] ? " {$e['saltate']} avevano già questa attività e non sono cambiati." : '')
-            .($e['fuori'] ? ' Le ore svolte prima del triennio restano visibili ma non contano nel monte ore.' : '');
-    }
-
     /** Le stesse ore per più studenti della classe. */
     public function oreClasse(Request $request, Classe $classe)
     {
-        $this->consenti($request->user()->gestisceFslClasse($classe));
-        $dati = $request->validate($this->regole() + ['alunni' => 'required|array', 'alunni.*' => 'integer'], self::MESSAGGI);
-        $ids = $classe->alunniIl()->pluck('id')->intersect($dati['alunni']);
-        if ($ids->count() !== count(array_unique($dati['alunni']))) {
-            return back()->withInput()->withErrors('Uno degli studenti scelti non è in questa classe.');
-        }
-
-        return $this->fatto($this->esito($this->fsl->aggiungi($ids, array_diff_key($dati, ['alunni' => 1]), $request->user())));
+        return $this->prosegui($this->azioni->oreClasse($request, $classe));
     }
 
     // --- Studente
@@ -177,7 +155,7 @@ class ScuolaLavoroController extends Controller
     {
         $this->consenti($request->user()->gestisceFslAlunno($alunno));
 
-        return $this->fatto($this->esito($this->fsl->aggiungi([$alunno->id], $request->validate($this->regole(), self::MESSAGGI), $request->user())));
+        return $this->fatto(Formazione::esito($this->fsl->aggiungi([$alunno->id], $request->validate(Formazione::regole(), Formazione::MESSAGGI), $request->user())));
     }
 
     private function modificabile(Request $request, FormazioneLavoro $ore): void
@@ -189,7 +167,7 @@ class ScuolaLavoroController extends Controller
     public function aggiorna(Request $request, FormazioneLavoro $ore)
     {
         $this->modificabile($request, $ore);
-        $ore->update($request->validate($this->regole(), self::MESSAGGI));
+        $ore->update($request->validate(Formazione::regole(), Formazione::MESSAGGI));
 
         return $this->fatto('Ore aggiornate.');
     }

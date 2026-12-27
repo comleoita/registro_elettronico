@@ -15,6 +15,9 @@ class AccessoUnico
 {
     public const AMBITI = ['openid', 'email', 'profile'];
 
+    /** Ambito delle app installate: usare le API a nome della persona. */
+    public const AMBITO_APP = 'registro';
+
     public const SECONDI_CODICE = 60;
 
     public const SECONDI_TOKEN = 600;
