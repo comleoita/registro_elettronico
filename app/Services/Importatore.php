@@ -9,10 +9,13 @@ use App\Models\Sito\Importazione;
 use App\Models\Sito\Reindirizzamento;
 use App\Models\Sito\VoceImportata;
 use App\Models\User;
+use App\Services\Importa\Drupal;
 use App\Services\Importa\Fonte;
 use App\Services\Importa\Html;
+use App\Services\Importa\Joomla;
 use App\Services\Importa\PrimaVisioneWeb;
 use App\Services\Importa\Testo;
+use App\Services\Importa\WordPress;
 use App\Support\TestoFormattato;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -31,7 +34,7 @@ use Throwable;
 class Importatore
 {
     /** @var list<class-string<Fonte>> */
-    public const FONTI = [PrimaVisioneWeb::class];
+    public const FONTI = [WordPress::class, Drupal::class, Joomla::class, PrimaVisioneWeb::class];
 
     private const MASSIMO_TESTO = 190000;
 
@@ -93,10 +96,13 @@ class Importatore
     /** Prosegue per qualche secondo. Se un altro sta già lavorando a questa importazione non fa nulla e risponde no. */
     public function avanza(Importazione $i, int $secondi = 8): bool
     {
-        $chiave = Cache::lock("importazione-{$i->id}", 180);
+        $chiave = Cache::lock("importazione-{$i->id}", 660);
         if (! $chiave->get()) {
             return false;
         }
+        // Una pagina con molti allegati può richiedere più del tempo normale di una richiesta.
+        set_time_limit(600);
+        ignore_user_abort(true);
         try {
             $fine = microtime(true) + $secondi;
             do {
@@ -144,7 +150,7 @@ class Importatore
             $n = $i->voci()->reorder()->whereIn('stato', ['trovata', 'errore'])->whereIn('tipo', $scelte['tipi'])
                 // La data limita solo notizie ed eventi: una pagina vecchia può essere ancora valida.
                 ->when($scelte['dal'], fn ($q, $dal) => $q->where(fn ($w) => $w->whereNotIn('tipo', ['notizia', 'evento'])->orWhereNull('data')->orWhere('data', '>=', $dal)))
-                ->update(['stato' => 'attesa', 'nota' => null]);
+                ->update(['stato' => 'attesa', 'nota' => null, 'tentativi' => 0]);
             $i->update(['stato' => $n ? 'copia' : $i->stato, 'scelte' => $scelte, 'messaggio' => null]);
 
             return $n;
@@ -159,6 +165,13 @@ class Importatore
 
             return;
         }
+        // Se una pagina ha già interrotto il lavoro due volte si lascia indietro, altrimenti la copia non finirebbe mai.
+        if ($v->tentativi >= 2) {
+            $v->update(['stato' => 'errore', 'nota' => 'Questa pagina interrompe la copia: va portata a mano.']);
+
+            return;
+        }
+        $v->increment('tentativi');
         try {
             $testo = $this->fonte($i)->leggi($v->voce());
             if (! $testo->allegati && Html::piano($testo->html) === '' && ! $testo->campi && ! preg_match('/<(img|iframe|video|audio)\b/i', $testo->html)) {
@@ -213,14 +226,19 @@ class Importatore
             $campi[$k] = $tipo['campi'][$k]['tipo'] === 'editor' ? TestoFormattato::pulisci(Html::semplifica((string) $x, $v->url, fn () => null, fn () => null), true) : Str::limit(Html::piano((string) $x), 290);
         }
         DB::transaction(function () use ($i, $v, $t, $titolo, $html, $tipo, $campi, $copertina, $copie, &$note) {
+            $inizio = ! empty($tipo['periodo']) ? self::data($t->inizio) : null;
+            $senzaInizio = $v->tipo === 'evento' && ! $inizio;
+            if ($senzaInizio) {
+                $note[] = 'Manca il giorno dell\'evento: resta una bozza finché non lo indichi.';
+            }
             $madre = $v->tipo === 'pagina' && $t->sezione && Str::slug($t->sezione) !== Str::slug($titolo) ? $this->sezione($i, $t->sezione) : null;
             // Se una sua sottopagina è arrivata prima, la pagina esiste già ma è vuota: si completa quella.
             $c = ($v->tipo === 'pagina' ? Contenuto::whereIn('id', $i->sezioni ?? [])->where('titolo', $titolo)->whereNull('testo')->first() : null) ?? new Contenuto;
             $c->fill([
                 'tipo' => $v->tipo, 'titolo' => $titolo, 'sommario' => ($s = Html::piano($t->sommario)) ? Str::limit($s, 390) : null, 'testo' => $html ?: null,
                 'categoria' => in_array($t->categoria, $tipo['categorie'], true) ? $t->categoria : null, 'dati' => array_filter($campi), 'genitore_id' => $madre?->id, 'copertina_id' => $copertina?->id,
-                'inizio' => ! empty($tipo['periodo']) ? self::data($t->inizio) : null, 'fine' => ! empty($tipo['periodo']) ? self::data($t->fine) : null,
-                'dal' => self::data($t->data) ?? $v->data, 'stato' => $i->scelte['stato'] ?? 'bozza', 'visibilita' => 'tutti', 'autore_id' => $i->autore_id,
+                'inizio' => $inizio, 'fine' => ! empty($tipo['periodo']) ? self::data($t->fine) : null,
+                'dal' => self::data($t->data) ?? $v->data, 'stato' => $senzaInizio ? 'bozza' : ($i->scelte['stato'] ?? 'bozza'), 'visibilita' => 'tutti', 'autore_id' => $i->autore_id,
             ])->save();
             $c->argomenti()->sync(Argomento::daTesto(implode(',', array_map(fn ($a) => str_replace(',', ' ', Html::piano($a)), $t->argomenti)))->pluck('id'));
             $n = 0;
@@ -337,7 +355,7 @@ class Importatore
     /** Pubblica le bozze di questa importazione. */
     public function pubblica(Importazione $i): int
     {
-        return $this->contenuti($i)->where('stato', 'bozza')->get()->each->update(['stato' => 'pubblicato'])->count();
+        return $this->contenuti($i)->where('stato', 'bozza')->where(fn ($q) => $q->where('tipo', '!=', 'evento')->orWhereNotNull('inizio'))->get()->each->update(['stato' => 'pubblicato'])->count();
     }
 
     /** Toglie quello che è stato copiato, tranne ciò che qualcuno ha poi modificato o pubblicato a mano. @return array{int, int} tolti, tenuti */

@@ -32,6 +32,7 @@ return new class extends Migration
             $table->json('dati')->nullable();
             $table->string('stato', 20)->default('trovata');
             $table->string('nota', 500)->nullable();
+            $table->unsignedTinyInteger('tentativi')->default(0);
             $table->foreignId('contenuto_id')->nullable()->constrained('sito_contenuti')->nullOnDelete();
             $table->unique(['importazione_id', 'origine']);
             $table->index(['importazione_id', 'stato']);

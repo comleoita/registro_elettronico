@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Impostazione;
 use App\Models\Sito\Contenuto;
 use App\Models\Sito\File;
 use App\Models\Sito\Importazione;
@@ -108,6 +109,7 @@ class ImportaSitoTest extends TestCase
 
     public function test_i_vecchi_indirizzi_portano_alla_pagina_nuova_solo_se_pubblica(): void
     {
+        Impostazione::scrivi('sito_attivo', '1');
         $i = $this->importa('bozza');
         auth()->logout();
         $this->get('/pagine/gita')->assertNotFound();
@@ -119,6 +121,14 @@ class ImportaSitoTest extends TestCase
         $this->get('/pagine/gita?fbclid=abc')->assertRedirect($gita->url);
         $this->get('/pvw2/app/default/tools.php?act=downloadFile&id=7')->assertStatus(301);
         $this->get('/pvw2/app/default/tools.php?act=downloadFile&id=99')->assertNotFound();
+        // Stesso indirizzo di prima, o sito spento: nessun rinvio a vuoto.
+        $ptof = Contenuto::where('titolo', 'PTOF')->latest('id')->first();
+        $this->assertSame('ptof', $ptof->slug);
+        $this->get('/pagine/ptof')->assertOk();
+        Impostazione::scrivi('sito_attivo', '0');
+        $this->get('/pagine/ptof')->assertNotFound();
+        $this->get('/pagine/gita')->assertNotFound();
+        Impostazione::scrivi('sito_attivo', '1');
         $gita->delete();
         $this->get('/pagine/gita')->assertNotFound();
     }
@@ -187,6 +197,35 @@ class ImportaSitoTest extends TestCase
         $this->post(route('gestione-sito.trasferimento.avvia', $i), ['tipi' => ['notizia'], 'stato' => 'bozza'])->assertStatus(409);
         $this->post(route('gestione-sito.trasferimento.ferma', $i))->assertSessionHas('ok');
         $this->assertSame('pronta', $i->refresh()->stato);
+    }
+
+    public function test_una_pagina_che_blocca_il_lavoro_si_lascia_indietro(): void
+    {
+        $i = app(Importatore::class)->apri(self::SITO, null, User::where('ruolo', 'dirigente')->first());
+        $this->artisan('registro:importa-sito');
+        app(Importatore::class)->avvia($i->refresh(), ['tipi' => ['pagina'], 'dal' => null, 'stato' => 'bozza']);
+        $i->voci()->where('origine', '/pagine/ptof')->update(['tentativi' => 2]);
+        $this->artisan('registro:importa-sito');
+        $this->assertSame('finita', $i->refresh()->stato);
+        $this->assertSame('errore', $i->voci()->where('origine', '/pagine/ptof')->first()->stato);
+    }
+
+    public function test_un_evento_senza_giorno_resta_bozza(): void
+    {
+        $sito = 'https://wp.example';
+        $this->web->pagine += [
+            $sito => '<html><head><meta name="generator" content="WordPress 7.0"><link rel="https://api.w.org/" href="'.$sito.'/wp-json/"></head><body class="wp-content"><script src="'.$sito.'/wp-content/themes/x/a.js"></script></body></html>',
+        ];
+        $i = app(Importatore::class)->apri($sito, null, User::where('ruolo', 'dirigente')->first());
+        $this->assertSame('wordpress', $i->fonte);
+        $i->update(['stato' => 'pronta']);
+        $i->voci()->create(['origine' => 'e1', 'tipo' => 'evento', 'titolo' => 'Festa', 'url' => $sito.'/evento/festa/', 'stato' => 'trovata']);
+        $this->web->pagine[$sito.'/evento/festa/'] = '<html><body><main><article><h1>Festa</h1><div class="entry-content"><p>Tutti invitati alla festa di fine anno.</p></div></article></main></body></html>';
+        app(Importatore::class)->avvia($i, ['tipi' => ['evento'], 'dal' => null, 'stato' => 'pubblicato']);
+        $this->artisan('registro:importa-sito');
+        $c = Contenuto::where('tipo', 'evento')->latest('id')->first();
+        $this->assertSame(['Festa', 'bozza', null], [$c->titolo, $c->stato, $c->inizio]);
+        $this->assertStringContainsString('Manca il giorno', $i->voci()->first()->nota);
     }
 
     public function test_il_comando_prosegue_da_solo(): void

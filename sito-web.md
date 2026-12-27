@@ -110,6 +110,23 @@ Un minisito può avere un indirizzo suo, per esempio `erasmus.scuola.edu.it`:
 
 Da quel dominio si vede solo il minisito: il registro non è raggiungibile.
 
+## Importare il vecchio sito
+
+Da **Sito web > Importa** si copiano i contenuti del sito che la scuola usa adesso. Sono previsti WordPress (anche con il tema per le scuole), Drupal, Joomla e Prima Visione Web. Il registro legge solo le pagine pubbliche: non servono password e il vecchio sito non cambia.
+
+1. Scrivi l'indirizzo, conferma che il sito è della scuola e premi **Cerca i contenuti**. Il registro riconosce da solo con che cosa è fatto.
+2. Scegli che cosa copiare e, se vuoi, da quale data prendere le notizie. Puoi lasciare tutto in bozza o pubblicare subito.
+3. Premi **Inizia la copia**. Un sito grande può richiedere più di mezz'ora. Se chiudi la pagina il lavoro prosegue con le operazioni automatiche del registro, oppure riprende quando la riapri.
+4. Alla fine, sotto **Da controllare**, trovi ciò che non è stato copiato. Poi puoi pubblicare tutte le bozze insieme.
+
+- **Immagini e documenti** vengono scaricati nell'archivio del sito, dopo gli stessi controlli di quelli caricati a mano. Video e file oltre i 20 MB non si copiano.
+- **Collegamenti:** quelli fra le pagine copiate portano alle pagine nuove. Se il registro prende il dominio del vecchio sito, anche i vecchi indirizzi portano alla pagina giusta.
+- **Annulla l'importazione** elimina ciò che è stato copiato, tranne quello che avete modificato.
+
+Non si copiano il menu, l'albo online, l'amministrazione trasparente e, da Prima Visione Web, le circolari. Albo e trasparenza nascono dal protocollo: i vecchi atti restano da consultare sul servizio di prima, per il tempo previsto dalla legge.
+
+Alcuni dati nel vecchio sito mancano e vanno controllati: la data delle pagine è spesso quella dell'ultima modifica, le notizie di Prima Visione Web a volte indicano solo il mese e gli eventi senza giorno restano bozze.
+
 ## Prima di andare in linea
 
 - Scrivere o rivedere **informativa privacy** e **note legali**.

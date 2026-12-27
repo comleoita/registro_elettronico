@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Importazione del vecchio sito della scuola da WordPress, Drupal, Joomla e Prima Visione Web, con immagini, documenti e rinvii dai vecchi indirizzi.
 - Protocollo, libri di testo, scuola-lavoro, classe virtuale, sito web ed elezioni sono moduli che la dirigenza accende o spegne uno per uno.
 - Educazione civica aperta a tutti i docenti della classe; voto di scrutinio proposto dal coordinatore e discusso dal Consiglio.
 - Credito scolastico solo nello scrutinio finale: minimo o massimo della fascia, con i criteri della scuola.
