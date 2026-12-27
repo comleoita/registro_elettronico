@@ -5,10 +5,15 @@ namespace Tests\Feature;
 use App\Models\Cattedra;
 use App\Models\Classe;
 use App\Models\EventoPresenza;
+use App\Models\Materia;
+use App\Models\Riunione;
 use App\Models\Scrutinio;
 use App\Models\ScrutinioEsito;
 use App\Models\ScrutinioVoto;
+use App\Models\TipoRiunione;
 use App\Services\GestoreScrutinio;
+use App\Services\SeduteScrutinio;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ScrutiniTest extends TestCase
@@ -36,6 +41,13 @@ class ScrutiniTest extends TestCase
         $periodo = anno_corrente()->periodi[0];
         $c = Cattedra::whereHas('docente', fn ($q) => $q->where('cognome', 'Pace'))->whereHas('classe', fn ($q) => $q->where('anno', 3))->first();
         $this->come('docente.scienze');
+        // Prima della convocazione lo scrutinio non è aperto e i docenti non possono aprirlo.
+        $this->get("/scrutini/proposte/{$c->id}/{$periodo->id}")->assertRedirect('/scrutini');
+        $this->post('/scrutini/apertura', ['periodo_id' => $periodo->id, 'classi' => [$c->classe_id]])->assertForbidden();
+        $this->come('dirigente');
+        $this->post('/scrutini/apertura', ['periodo_id' => $periodo->id, 'classi' => [$c->classe_id]])->assertSessionHasNoErrors();
+        $this->come('docente.scienze');
+        $this->get("/scrutini/proposte/{$c->id}/{$periodo->id}")->assertOk();
         $this->post("/scrutini/proposte/{$c->id}/{$periodo->id}", ['righe' => [13 => ['proposto' => 5, 'recupero' => 'studio', 'ore_assenza' => 4], 14 => ['proposto' => 8, 'recupero' => 'corso'], 1 => ['proposto' => 10]]])->assertSessionHasNoErrors();
         $this->assertSame(2, ScrutinioVoto::count());
         $this->assertNull(ScrutinioVoto::firstWhere('alunno_id', 14)->recupero, 'Il recupero vale solo per le insufficienze');
@@ -146,5 +158,61 @@ class ScrutiniTest extends TestCase
         $this->assertSame('ammesso', $g->suggerisci($s, $a, collect(), $esito, $freq(25.0))[0]);
         $esito->deroga_frequenza = true;
         $this->assertSame('ammesso', $g->suggerisci($s, $a, collect(), $esito, $freq(30))[0]);
+    }
+
+    public function test_la_convocazione_apre_lo_scrutinio_e_il_verbale_e_unico(): void
+    {
+        Storage::fake();
+        $classe = Classe::firstWhere('anno', 3);
+        $periodo = anno_corrente()->periodi[0];
+        $tipo = TipoRiunione::where('scrutinio', true)->sole();
+        $this->come('docente.matematica'); // Il coordinatore non convoca gli scrutini.
+        $this->post('/riunioni', ['tipo_id' => $tipo->id, 'classi' => [$classe->id], 'data' => '2026-12-10', 'inizio' => '15:00', 'durata' => 60, 'periodo_id' => $periodo->id])->assertSessionHasErrors('tipo_id');
+        $this->come('dirigente');
+        $this->post('/riunioni', ['tipo_id' => $tipo->id, 'classi' => [$classe->id], 'data' => '2026-12-10', 'inizio' => '15:00', 'durata' => 60, 'periodo_id' => $periodo->id, 'odg' => 'Operazioni di scrutinio'])->assertSessionHasNoErrors();
+        $r = Riunione::where('tipo_id', $tipo->id)->sole();
+        $this->assertSame(0, Scrutinio::count());
+        $this->post("/riunioni/{$r->id}/convoca", ['azione' => 'invia', 'convocazione' => 'Venite']);
+        $s = Scrutinio::sole();
+        $this->assertSame('15:00', $s->ora_inizio);
+        $this->assertNotNull($s->presidente);
+        // Annullare la convocazione di uno scrutinio vuoto lo richiude; una nuova lo riapre.
+        $this->post("/riunioni/{$r->id}/annulla");
+        $this->assertSame(0, Scrutinio::count());
+        $r->update(['stato' => 'convocata']);
+        app(SeduteScrutinio::class)->apri($r->fresh());
+        $s = Scrutinio::sole();
+        $a = app(GestoreScrutinio::class)->alunni($s)->first();
+        foreach (app(GestoreScrutinio::class)->alunni($s) as $x) {
+            foreach ($classe->materiePer($x) as $m) {
+                ScrutinioVoto::create(['scrutinio_id' => $s->id, 'alunno_id' => $x->id, 'materia_id' => $m->id, 'definitivo' => 7]);
+            }
+            ScrutinioEsito::create(['scrutinio_id' => $s->id, 'alunno_id' => $x->id, 'comportamento' => 9]);
+        }
+        $m = Materia::firstWhere('sigla', 'MAT');
+        $url = "/scrutini/{$s->id}/alunni/{$a->id}/voti/{$m->id}";
+        $this->put($url, ['definitivo' => 7, 'aiuto' => 1]);
+        $this->assertFalse(ScrutinioVoto::firstWhere(['alunno_id' => $a->id, 'materia_id' => $m->id])->aiuto);
+        $this->put($url, ['definitivo' => 6, 'aiuto' => 1])->assertSessionHasNoErrors();
+        $this->get("/scrutini/{$s->id}")->assertOk()->assertSee('6*');
+        // Senza la riunione aperta non si chiude.
+        $this->post("/scrutini/{$s->id}/chiudi")->assertSessionHasErrors();
+        $this->post("/riunioni/{$r->id}/avvia")->assertSessionHasNoErrors();
+        $this->post("/riunioni/{$r->id}/appello", ['presenze' => $r->partecipanti()->pluck('id')->mapWithKeys(fn ($id) => [$id => ['presenza' => 'presente']])->all()]);
+        $this->assertTrue($s->presenze()->exists());
+        $p = $r->punti()->first();
+        $this->post("/riunioni/{$r->id}/discussione", ['testi' => [$p->id => '<p>Si approva il quadro.</p>']]);
+        $this->assertStringContainsString('Si approva il quadro', $s->fresh()->verbale);
+        $this->post("/riunioni/{$r->id}/verbale", ['azione' => 'chiudi', 'verbale' => '<p>x</p>'])->assertSessionHasErrors();
+        $this->get("/scrutini/{$s->id}/seduta")->assertOk()->assertSee('riunione del Consiglio');
+        $this->post("/scrutini/{$s->id}/chiudi")->assertSessionHasNoErrors()->assertRedirect("/riunioni/{$r->id}");
+        $this->assertSame('Tabellone definitivo.pdf', $r->allegati()->sole()->nome);
+        $this->assertSame(0, $s->protocolli()->where('tipo', 'verbale_scrutinio')->count());
+        $this->post("/riunioni/{$r->id}/verbale", ['azione' => 'componi']);
+        $testo = $r->fresh()->verbale;
+        $this->assertStringContainsString('Esiti dello scrutinio', $testo);
+        $this->assertStringContainsString($a->nominativo, $testo);
+        $this->assertStringContainsString('Matematica', $testo);
+        $this->get("/scrutini/{$s->id}/stampa/verbale")->assertRedirect("/riunioni/{$r->id}/pdf/verbale");
     }
 }

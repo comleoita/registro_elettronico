@@ -183,6 +183,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::get('proposte/{cattedra}/{periodo}', 'proposte')->name('proposte');
             Route::post('proposte/{cattedra}/{periodo}', 'salvaProposte');
             Route::get('apri/{classe}/{periodo}', 'apri')->name('apri');
+            Route::post('apertura', 'apertura')->name('apertura');
             Route::get('{scrutinio}', 'show')->name('show');
             Route::post('{scrutinio}/importa', 'importa')->name('importa');
             Route::get('{scrutinio}/alunni/{alunno}', 'alunno')->name('alunno');

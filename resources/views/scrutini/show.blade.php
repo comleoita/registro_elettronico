@@ -7,14 +7,14 @@
 @endphp
 <x-layout :titolo="'Scrutinio '.$scrutinio->classe->nome.' - '.$scrutinio->periodo->nome" :percorso="['Scrutini' => route('scrutini.index')]">
     <x-slot:azioni>
-        <a class="btn btn-outline-primary btn-sm" href="{{ route('scrutini.seduta', $scrutinio) }}">Seduta e verbale</a>
+        <a class="btn btn-outline-primary btn-sm" href="{{ route('scrutini.seduta', $scrutinio) }}">Seduta e verbale</a> @if (($riu = $scrutinio->riunione()) && $riu->vede($u))<a class="btn btn-outline-primary btn-sm" href="{{ route('riunioni.show', $riu) }}">Riunione del Consiglio</a>@endif
         @include('competenze.collegamenti')
         <div class="dropdown"><button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Stampe <x-icona nome="expand" classe="icon-xs icon-primary" /></button><div class="dropdown-menu"><div class="link-list-wrapper"><ul class="link-list">
             @foreach (['tabellone' => 'Tabellone voti', 'verbale' => 'Verbale', 'pagelle' => 'Documenti di valutazione', 'recuperi' => 'Comunicazioni carenze'] as $k => $n)<li><a class="dropdown-item list-item" href="{{ route('scrutini.stampa', [$scrutinio, $k]) }}"><span>{{ $n }}</span></a></li>@endforeach
         </ul></div></div></div>
         @if ($gestisce && $aperto)<x-azione :url="route('scrutini.chiudi', $scrutinio)" conferma="Chiudere lo scrutinio? Voti ed esiti non saranno più modificabili." classe="btn btn-primary btn-sm">Chiudi scrutinio</x-azione>@endif
         @if ($u->dirigenza() && ! $aperto)<x-azione :url="route('scrutini.pubblica', $scrutinio)" conferma="{{ $scrutinio->pubblicato_il ? 'Nascondere i documenti alle famiglie?' : 'Rendere visibili i documenti alle famiglie?' }}" classe="btn btn-primary btn-sm">{{ $scrutinio->pubblicato_il ? 'Revoca pubblicazione' : 'Pubblica alle famiglie' }}</x-azione><x-azione :url="route('scrutini.riapri', $scrutinio)" conferma="Riaprire lo scrutinio? La pubblicazione verrà revocata." classe="btn btn-outline-danger btn-sm">Riapri</x-azione>@endif
-        @if ($finale && ! $aperto && $ordine === 'secondo_grado' && ! $scrutinio->classe->terminale())<a class="btn btn-outline-primary btn-sm" href="{{ route('scrutini.integrativo', $scrutinio) }}">Scrutinio integrativo</a>@endif
+        @if ($finale && ! $aperto && $ordine === 'secondo_grado' && ! $scrutinio->classe->terminale())<a class="btn btn-outline-primary btn-sm" href="{{ route('scrutini.integrativo', $scrutinio) }}">Scrutinio differito</a>@endif
     </x-slot:azioni>
     <p>Stato: <strong>{{ $aperto ? 'in corso' : 'chiuso il '.$scrutinio->chiuso_il->format('d/m/Y H:i') }}</strong>{{ $scrutinio->pubblicato_il ? ', pubblicato alle famiglie' : '' }}.</p>
     @if (! $aperto)<x-protocollo :di="$scrutinio" :tipi="['tabellone', 'verbale_scrutinio']" />@endif
@@ -28,13 +28,13 @@
                 @foreach ($materie as $m)
                     @php($v = $voti[$a->id][$m->id] ?? null)
                     <td title="{{ $m->nome }}" @class(['insufficiente' => $v?->definitivo !== null && $v->definitivo < 6])>@if ($aperto && ($gestisce || $u->insegnaMateria($scrutinio->classe, $m->id, null, $a)) && $scrutinio->classe->segue($a, $m))<button type="button" class="cella-voto" data-modale="#modale-{{ $gestisce ? 'definitivo' : 'proposta' }}" data-dati="{{ json_encode(['azione' => route('scrutini.voto', [$scrutinio, $a, $m]), 'titolo' => $a->nominativo.' - '.$m->nome, 'testi' => ['nota' => $v?->proposto ? 'Voto proposto dal docente: '.\App\Support\Valutazione::finale($v->proposto, $ordine, $m->tipo).'.' : 'Nessun voto proposto dal docente.'],
-                        'opzioni' => [$gestisce ? 'definitivo' : 'proposto' => \App\Support\Valutazione::scala($ordine, $m->tipo)], 'campi' => ['definitivo' => $v?->definitivo, 'proposto' => $v?->proposto, 'non_classificato' => (bool) $v?->non_classificato, 'ore_assenza' => $v?->ore_assenza, 'recupero' => $v?->recupero, 'carenze' => $v?->carenze]]) }}" aria-label="{{ $a->nominativo }}, {{ $m->nome }}: modifica il voto">@include('scrutini.cella')</button>@else @include('scrutini.cella')@endif</td>
+                        'opzioni' => [$gestisce ? 'definitivo' : 'proposto' => \App\Support\Valutazione::scala($ordine, $m->tipo)], 'campi' => ['definitivo' => $v?->definitivo, 'proposto' => $v?->proposto, 'non_classificato' => (bool) $v?->non_classificato, 'aiuto' => (bool) $v?->aiuto, 'prova' => $v?->prova, 'ore_assenza' => $v?->ore_assenza, 'recupero' => $v?->recupero, 'carenze' => $v?->carenze]]) }}" aria-label="{{ $a->nominativo }}, {{ $m->nome }}: modifica il voto">@include('scrutini.cella')</button>@else @include('scrutini.cella')@endif</td>
                 @endforeach
                 <td>@if ($gestisce && $aperto)<button type="button" class="cella-voto" data-modale="#modale-comportamento" data-dati="{{ json_encode(['azione' => route('scrutini.comportamento', [$scrutinio, $a]), 'titolo' => $a->nominativo.' - Comportamento', 'campi' => ['comportamento' => $e?->comportamento, 'giudizio_comportamento' => $e?->giudizio_comportamento]]) }}" aria-label="{{ $a->nominativo }}, comportamento: modifica">{{ $e?->comportamento ? \App\Support\Valutazione::formatta($e->comportamento, $ordine) : '' }}</button>@else{{ $e?->comportamento ? \App\Support\Valutazione::formatta($e->comportamento, $ordine) : '' }}@endif</td><td>{{ \App\Support\Valutazione::numero($medie[$a->id]) }}</td>
                 @if ($finale)@if ($scrutinio->classe->haCredito())<td>{{ $e?->credito }}</td>@endif<td>{{ $e?->esito_integrativo ? etichetta('esiti_integrativi', $e->esito_integrativo) : etichetta('esiti', $e?->esito) }}</td>@endif</tr>
         @endforeach
     </x-tabella>
     @if ($aperto && ($gestisce || $u->insegnaIn($scrutinio->classe)))@include('scrutini.modali')@endif
-    <p class="small text-secondary">@if ($aperto)Seleziona un voto per modificarlo. @endif Tra parentesi i voti proposti non ancora confermati dal Consiglio.</p>
+    <p class="small text-secondary">@if ($aperto)Seleziona un voto per modificarlo. @endif Tra parentesi i voti proposti non ancora confermati dal Consiglio. L'asterisco indica un 6 raggiunto con lieve aiuto.</p>
     @if ($problemi)<x-scheda :titolo="'Da completare prima della chiusura ('.count($problemi).')'"><ul class="mb-0">@foreach ($problemi as $p)<li>{{ $p }}</li>@endforeach</ul></x-scheda>@endif
 </x-layout>

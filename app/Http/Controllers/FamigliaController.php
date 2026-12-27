@@ -15,6 +15,7 @@ use App\Models\Nota;
 use App\Models\Osservazione;
 use App\Models\PrenotazioneColloquio;
 use App\Models\PresenzaOra;
+use App\Models\Recuperi\Prova;
 use App\Models\RegistroArchiviato;
 use App\Models\Scrutinio;
 use App\Services\Competenze;
@@ -50,6 +51,7 @@ class FamigliaController extends Controller
             'materiali' => ['materiali' => Materiale::with(['materia', 'docente', 'allegati'])->perFamiglia($alunno, $classe)->orderByDesc('id')->get()],
             'documenti' => [
                 'scrutini' => Scrutinio::with('periodo')->where('classe_id', $classe->id)->whereNotNull('pubblicato_il')->get(),
+                'prove' => Prova::with(['materia', 'aula'])->whereRelation('studenti', 'alunno_id', $alunno->id)->whereHas('sessione', fn ($q) => $q->whereNotNull('pubblicata_il')->where('anno_scolastico_id', anno_corrente()?->id))->orderBy('data')->orderBy('inizio')->get(),
                 'documenti' => $alunno->documenti()->with('allegati')->where('visibile_famiglia', true)->get(), 'formazione' => $alunno->formazioneLavoro,
                 'didattici' => DocumentoDidattico::perFamiglia($alunno, $classe),
                 'archiviati' => RegistroArchiviato::visibiliA($request->user())->with('annoScolastico')->where('alunno_id', $alunno->id)->where('anno_scolastico_id', '!=', anno_corrente()->id)->orderByDesc('anno_scolastico_id')->get(),

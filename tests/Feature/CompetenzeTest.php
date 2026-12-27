@@ -18,6 +18,8 @@ class CompetenzeTest extends TestCase
     {
         Classe::whereKey(1)->update(['ordine' => $ordine, 'anno' => $anno]);
         $this->come('docente.italiano');
+        $this->get('/competenze/1')->assertRedirect('/competenze'); // Finché lo scrutinio finale non è aperto.
+        Scrutinio::create(['classe_id' => 1, 'periodo_id' => Periodo::where('finale', true)->value('id')]);
         $this->get('/competenze/1')->assertRedirect();
 
         return Scrutinio::where('classe_id', 1)->where('periodo_id', Periodo::where('finale', true)->value('id'))->firstOrFail();

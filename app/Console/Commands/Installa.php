@@ -2,12 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\Ruolo;
-use App\Models\Impostazione;
-use App\Models\User;
-use App\Services\Credenziali;
-use App\Services\Sito;
-use Database\Seeders\DatiBaseSeeder;
+use App\Services\Installazione;
 use Illuminate\Console\Command;
 
 class Installa extends Command
@@ -16,9 +11,9 @@ class Installa extends Command
 
     protected $description = 'Prepara il registro: dati di base e utenza del dirigente scolastico';
 
-    public function handle(Credenziali $credenziali): int
+    public function handle(Installazione $installazione): int
     {
-        if (User::where('ruolo', Ruolo::Dirigente)->exists()) {
+        if ($installazione->fatta()) {
             $this->error('Il registro è già installato: esiste un dirigente scolastico.');
 
             return self::FAILURE;
@@ -31,18 +26,11 @@ class Installa extends Command
 
             return self::FAILURE;
         }
-        (new DatiBaseSeeder)->run();
-        Impostazione::scrivi('istituto_nome', $scuola);
-        Impostazione::scrivi('istituto_dirigente', "$nome $cognome");
-        $password = $credenziali->temporanea();
-        $utente = User::create(['username' => $credenziali->username($cognome, $nome), 'cognome' => $cognome, 'nome' => $nome, 'ruolo' => Ruolo::Dirigente, 'password' => $password]);
         $sito = $this->option('sito') || ($this->input->isInteractive() && ! $this->option('scuola') && $this->confirm('Vuoi attivare anche il sito pubblico della scuola? Si può fare anche dopo, dalle Impostazioni', false));
-        if ($sito) {
-            app(Sito::class)->attiva(true);
-        }
+        $utente = $installazione->esegui($scuola, $cognome, $nome, $sito);
         $this->info($sito ? 'Registro e sito pronti.' : 'Registro pronto.');
-        $this->line("Nome utente: {$utente->username}");
-        $this->line("Password temporanea: $password");
+        $this->line("Nome utente: {$utente['username']}");
+        $this->line("Password temporanea: {$utente['password']}");
 
         return self::SUCCESS;
     }

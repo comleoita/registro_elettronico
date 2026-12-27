@@ -9,6 +9,7 @@ use App\Models\Modello;
 use App\Models\Partecipante;
 use App\Models\Riunione;
 use App\Models\User;
+use App\Services\Calendario\Impegni;
 use App\Support\Segnaposto;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +69,15 @@ class Riunioni
             ->whereHas('riunione', fn ($q) => $q->where('stato', '!=', 'annullata')->where('data', $r->data->format('Y-m-d'))->where('inizio', '<', $r->fine)->where('fine', '>', $r->inizio))->orderBy('nome')->get();
     }
 
+    /** Convocati che a quell'ora hanno lezione oppure sono assenti. @return list<string> */
+    public function occupati(Riunione $r): array
+    {
+        $impegni = (new Impegni)->carica($r->data, $r->data, riunioni: false);
+        [$da, $a] = [Impegni::minuti($r->inizio), Impegni::minuti($r->fine)];
+
+        return $r->partecipanti->filter(fn ($p) => $p->user_id && $p->ruolo !== 'dirigente' && ! $impegni->libera($impegni->persona($p->user_id), $r->data->format('Y-m-d'), $da, $a))->pluck('nome')->values()->all();
+    }
+
     private function elenco(iterable $voci, string $tag = 'ul'): HtmlString
     {
         $li = collect($voci)->map(fn ($v) => '<li>'.e($v).'</li>')->join('');
@@ -95,10 +105,12 @@ class Riunioni
         ];
     }
 
-    /** Per una riunione di scrutinio la discussione è quella scritta nella seduta. */
+    /** Per una riunione di scrutinio: discussione della seduta ed esiti. */
     private function daScrutinio(Riunione $r): ?string
     {
-        return $r->scrutinio()?->verbale ?: null;
+        $s = $r->scrutinio();
+
+        return $s ? ((($r->integrativo ? null : $s->verbale) ?: app(SeduteScrutinio::class)->discussione($r)) ?? '').app(SeduteScrutinio::class)->esiti($r) ?: null : null;
     }
 
     /** Testo di una delibera da riportare nel verbale. */
@@ -145,6 +157,7 @@ class Riunioni
             $r->update(['convocazione' => $testo ?? $r->convocazione ?? $this->convocazione($r), 'stato' => 'convocata', 'convocata_il' => now()]);
             // Dopo una modifica tutti devono rileggere la convocazione.
             $r->partecipanti()->reorder()->update(['letta_il' => null]);
+            app(SeduteScrutinio::class)->apri($r);
         });
         $this->avvisa($r, 'riunione', $avviso[0] ? $this->messaggio($avviso[0], $r) : "Convocazione: {$r->titolo}", null, $avviso[1] ? $this->messaggio($avviso[1], $r) : null);
         app(Protocollo::class)->evento('convocazione', $r);

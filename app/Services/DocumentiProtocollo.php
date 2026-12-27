@@ -123,7 +123,9 @@ class DocumentiProtocollo
             'documento_maggio' => DocumentoDidattico::where('anno_scolastico_id', $anno)->where('stato', 'approvato')->where('tipo', 'documento_maggio'),
             'documento_didattico' => DocumentoDidattico::where('anno_scolastico_id', $anno)->where('stato', 'approvato')->where('tipo', '!=', 'documento_maggio'),
             'pagella' => $scrutini->whereNotNull('pubblicato_il'),
-            'tabellone', 'verbale_scrutinio' => $scrutini,
+            'tabellone' => $scrutini,
+            // Con una riunione collegata il verbale è quello della riunione.
+            'verbale_scrutinio' => $scrutini->whereNotExists(fn ($q) => $q->from('riunioni')->whereColumn('riunioni.classe_id', 'scrutini.classe_id')->whereColumn('riunioni.periodo_id', 'scrutini.periodo_id')->where('riunioni.stato', '!=', 'annullata')),
             'competenze' => CertificazioneCompetenze::where('da_rilasciare', true)->whereIn('scrutinio_id', $scrutini->select('id')),
             'nota', 'provvedimento' => Nota::whereNull('annullata_il')->whereNotNull('alunno_id')->where('tipo', 'disciplinare')->whereHas('classe', fn ($q) => $q->where('anno_scolastico_id', $anno))->where(fn ($q) => $tipo === 'provvedimento' ? $q->where('provvedimento', '!=', '') : $q->whereNull('provvedimento')->orWhere('provvedimento', '')),
             'convocazione' => Riunione::where('anno_scolastico_id', $anno)->whereNotNull('convocata_il')->whereNotNull('convocazione')->where('stato', '!=', 'annullata'),

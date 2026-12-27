@@ -8,6 +8,7 @@ use App\Models\Cattedra;
 use App\Models\Classe;
 use App\Models\Incarico;
 use App\Models\Lezione;
+use App\Models\Riunione;
 use App\Models\Scrutinio;
 use App\Models\SupplenzaOraria;
 use App\Models\Voto;
@@ -277,6 +278,9 @@ trait HaPermessi
     public function gestisceScrutinio(Scrutinio $s): bool
     {
         return $this->dirigenza() || $this->coordina($s->classe)
-            || ($this->insegnante() && $s->classe->segretario_id === $this->docente->id);
+            || ($this->insegnante() && $s->classe->segretario_id === $this->docente->id)
+            // Chi presiede o verbalizza la riunione convocata per lo scrutinio, per esempio il delegato del dirigente.
+            || ($this->insegnante() && Riunione::where(['classe_id' => $s->classe_id, 'periodo_id' => $s->periodo_id])->whereNotIn('stato', ['calendarizzata', 'annullata'])
+                ->whereHas('partecipanti', fn ($q) => $q->where('user_id', $this->id)->whereIn('ruolo', ['presidente', 'segretario']))->exists());
     }
 }

@@ -20,7 +20,7 @@ class AccessiTest extends TestCase
 
     private const DIRIGENZA = ['elezioni/nuova', 'elezioni/nuova?tipo=istituto', 'protocollo/impostazioni/dati', 'protocollo/impostazioni/persone', 'impostazioni/istituto', 'impostazioni/calendario', 'impostazioni/log', 'impostazioni/notifiche', 'impostazioni/accessi', 'voti/classe/1', 'documenti/fascicoli', 'documenti/fascicoli/1', 'sostegno', 'gestione-sito/raccolta', 'gestione-minisiti/2', 'gestione-minisiti/2/indirizzo'];
 
-    private const PERSONALE = ['protocollo', 'archivio', 'registro', 'registro/1', 'registro/1/argomenti', 'classi', 'classi/1', 'studenti/1', 'agenda', 'scrutini', 'circolari/nuova', 'circolari?vista=gestite', 'competenze'];
+    private const PERSONALE = ['protocollo', 'archivio', 'registro', 'registro/1', 'registro/1/argomenti', 'classi', 'classi/1', 'studenti/1', 'agenda', 'scrutini', 'recuperi', 'calendario-riunioni', 'circolari/nuova', 'circolari?vista=gestite', 'competenze'];
 
     private const INSEGNANTE = ['colloqui', 'materiali'];
 

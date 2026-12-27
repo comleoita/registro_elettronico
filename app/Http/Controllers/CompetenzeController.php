@@ -39,7 +39,8 @@ class CompetenzeController extends Controller
         $finale = $classe->annoScolastico->periodi->firstWhere('finale', true);
         abort_unless($finale && Competenze::modello($classe), 404, 'Per questa classe non è prevista la certificazione delle competenze.');
 
-        return redirect()->route('competenze.index', $this->gestore->apri($classe, $finale));
+        return ($s = $this->gestore->aperto($classe, $finale)) ? redirect()->route('competenze.index', $s)
+            : redirect()->route('competenze.classi')->withErrors("Le certificazioni della {$classe->nome} si compilano quando lo scrutinio finale è aperto.");
     }
 
     /** Alunni dello scrutinio, dopo aver controllato accesso e classe. */

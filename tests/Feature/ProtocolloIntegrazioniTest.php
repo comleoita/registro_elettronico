@@ -302,8 +302,8 @@ class ProtocolloIntegrazioniTest extends TestCase
     {
         Classe::whereKey(1)->update(['ordine' => 'secondo_grado', 'anno' => 2]);
         $this->come('docente.italiano');
+        $s = Scrutinio::create(['classe_id' => 1, 'periodo_id' => anno_corrente()->periodi->firstWhere('finale', true)->id]);
         $this->get('/competenze/1')->assertRedirect();
-        $s = Scrutinio::where('classe_id', 1)->latest('id')->first();
         $alunni = app(GestoreScrutinio::class)->alunni($s);
         $righe = Competenze::righe('obbligo');
         foreach ($alunni as $a) {

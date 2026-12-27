@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\Ruolo;
+use App\Models\Impostazione;
+use App\Models\User;
+use Database\Seeders\DatiBaseSeeder;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/** Dati di base e utenza del dirigente: la usano sia l'installazione grafica sia il comando registro:installa. */
+class Installazione
+{
+    public function __construct(private Credenziali $credenziali) {}
+
+    public function fatta(): bool
+    {
+        return User::where('ruolo', Ruolo::Dirigente)->exists();
+    }
+
+    /** @return array{username: string, password: string} la password è temporanea e si cambia al primo accesso */
+    public function esegui(string $scuola, string $cognome, string $nome, bool $sito): array
+    {
+        if ($this->fatta()) {
+            throw new RuntimeException('Il registro è già installato: esiste un dirigente scolastico.');
+        }
+        $password = $this->credenziali->temporanea();
+        $u = DB::transaction(function () use ($scuola, $cognome, $nome, $password) {
+            (new DatiBaseSeeder)->run();
+            Impostazione::scrivi('istituto_nome', $scuola);
+            Impostazione::scrivi('istituto_dirigente', "$nome $cognome");
+
+            return User::create(['username' => $this->credenziali->username($cognome, $nome), 'cognome' => $cognome, 'nome' => $nome, 'ruolo' => Ruolo::Dirigente, 'password' => $password]);
+        });
+        if ($sito) {
+            app(Sito::class)->attiva(true);
+        }
+
+        return ['username' => $u->username, 'password' => $password];
+    }
+}

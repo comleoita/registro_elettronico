@@ -15,6 +15,7 @@ use App\Models\VersioneTesto;
 use App\Services\CopieProtocollate;
 use App\Services\OccupazioneAule;
 use App\Services\Riunioni;
+use App\Services\SeduteScrutinio;
 use App\Support\TestoFormattato;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DocumentoPdf;
@@ -67,7 +68,7 @@ class RiunioneController extends Controller
         $gestione = $u->gestisceRiunioni();
 
         return [
-            'tipi' => TipoRiunione::where('attivo', true)->when(! $gestione, fn ($q) => $q->where('ambito', 'classe'))->orderByDesc('di_sistema')->orderBy('id')->get(),
+            'tipi' => TipoRiunione::where('attivo', true)->when(! $gestione, fn ($q) => $q->where('ambito', 'classe')->where('scrutinio', false))->orderByDesc('di_sistema')->orderBy('id')->get(),
             'classi' => ($gestione ? Classe::correnti()->get() : $u->classiCoordinate())->pluck('nome', 'id'), 'materie' => Materia::orderBy('nome')->pluck('nome', 'id'),
             'aule' => Aula::where('attiva', true)->orderBy('nome')->pluck('nome', 'id'), 'personale' => $this->personale(), 'periodi' => anno_corrente()?->periodi->pluck('nome', 'id') ?? collect(),
         ];
@@ -114,7 +115,7 @@ class RiunioneController extends Controller
                     }
                     $r = Riunione::create(['anno_scolastico_id' => anno_corrente()->id, 'tipo_id' => $tipo->id, 'titolo' => ($dati['titolo'] ?? $tipo->nome).($s ? ' - '.$s->nome : ''),
                         'classe_id' => $s instanceof Classe ? $s->id : null, 'materia_id' => $s instanceof Materia ? $s->id : null, 'data' => $quando, 'inizio' => $quando->format('H:i'), 'fine' => $fine->format('H:i'),
-                        'firma' => $tipo->firma, 'firmatari' => $tipo->firmatari, 'autore_id' => $request->user()->id, 'avvisa_dirigente' => $request->boolean('avvisa_dirigente'), 'periodo_id' => $tipo->scrutinio ? $dati['periodo_id'] : null] + array_intersect_key($dati, array_flip(['aula_id', 'luogo', 'collegamento'])));
+                        'firma' => $tipo->firma, 'firmatari' => $tipo->firmatari, 'autore_id' => $request->user()->id, 'avvisa_dirigente' => $request->boolean('avvisa_dirigente'), 'periodo_id' => $tipo->scrutinio ? $dati['periodo_id'] : null, 'integrativo' => $tipo->scrutinio && $request->boolean('integrativo')] + array_intersect_key($dati, array_flip(['aula_id', 'luogo', 'collegamento'])));
                     foreach (array_values($righe) as $i => $t) {
                         $r->punti()->create(['ordine' => $i + 1, 'titolo' => mb_substr($t, 0, 300)]);
                     }
@@ -147,6 +148,7 @@ class RiunioneController extends Controller
 
         return view('riunioni.show', [
             'r' => $riunione, 'scrutinio' => $riunione->scrutinio(), 'messaggi' => $organizza && $riunione->modificabile() ? MessaggioRiunione::orderBy('nome')->get() : collect(), 'io' => $io, 'organizza' => $organizza, 'conduce' => $riunione->conduce($u), 'vedeVerbale' => $riunione->vedeVerbale($u),
+            'occupati' => $organizza && $riunione->modificabile() ? $this->riunioni->occupati($riunione) : [],
             'sovrapposizioni' => $organizza && $riunione->modificabile() ? $this->riunioni->sovrapposizioni($riunione) : collect(),
             'proposta' => $organizza && $riunione->modificabile() ? ($riunione->convocazione ?? $this->riunioni->convocazione($riunione)) : null,
             'aule' => $organizza ? Aula::where('attiva', true)->orderBy('nome')->pluck('nome', 'id') : collect(), 'personale' => $organizza ? $this->personale() : collect(),
@@ -169,6 +171,7 @@ class RiunioneController extends Controller
             throw ValidationException::withMessages(['aula_id' => $e]);
         }
         $riunione->update($dati);
+        $this->sedute()->allinea($riunione);
 
         return $this->fatto($riunione->stato === 'convocata' ? 'Dati aggiornati. I convocati lo sapranno quando invii di nuovo la convocazione.' : 'Dati aggiornati.');
     }
@@ -204,6 +207,8 @@ class RiunioneController extends Controller
                 return back()->withErrors("C'è più di un $unico: lasciane uno solo.");
             }
         }
+
+        $this->sedute()->allinea($riunione);
 
         return $this->fatto('Partecipanti aggiornati.');
     }
@@ -281,6 +286,7 @@ class RiunioneController extends Controller
         $this->organizzabile($request, $riunione);
         $convocata = $riunione->stato === 'convocata';
         $riunione->update(['stato' => 'annullata']);
+        $this->sedute()->annulla($riunione);
         if ($convocata) {
             $this->riunioni->avvisa($riunione, 'riunione', "Riunione annullata: {$riunione->titolo}");
         }
@@ -318,6 +324,8 @@ class RiunioneController extends Controller
         }
         $riunione->update(['stato' => 'in_corso', 'aperta_alle' => $riunione->data->isToday() ? now()->format('H:i') : $riunione->inizio]);
 
+        $this->sedute()->allinea($riunione);
+
         return $this->fatto($dirige ? 'Riunione aperta: la presiedi tu. Registra le presenze; i ruoli si cambiano da "Modifica i partecipanti".' : 'Riunione aperta: registra le presenze.');
     }
 
@@ -333,6 +341,8 @@ class RiunioneController extends Controller
             }
         }
 
+        $this->sedute()->allinea($riunione);
+
         return $this->fatto('Presenze registrate.');
     }
 
@@ -345,6 +355,8 @@ class RiunioneController extends Controller
                 $p->update(['testo' => $dati['testi'][$p->id]]);
             }
         }
+
+        $this->sedute()->allinea($riunione);
 
         return $this->fatto('Discussione salvata.');
     }
@@ -360,6 +372,7 @@ class RiunioneController extends Controller
             return $this->fatto('Versione del verbale ripristinata.');
         }
         $riunione->update(['chiusa_alle' => $dati['chiusa_alle'] ?? $riunione->chiusa_alle] + ($request->boolean('opzioni') ? ['documenti_firma' => $dati['documenti_firma'] ?? [], 'stampa' => ['intestazione' => $request->boolean('intestazione'), 'numeri' => $request->boolean('numeri'), 'orientamento' => $dati['orientamento'] ?? 'portrait']] : []));
+        $this->sedute()->allinea($riunione);
         if ($dati['azione'] === 'componi') {
             $riunione->update(['verbale' => $this->riunioni->verbale($riunione)]);
 
@@ -370,6 +383,7 @@ class RiunioneController extends Controller
             return $this->fatto('Verbale salvato.');
         }
         $errori = array_filter([
+            ($s = $riunione->scrutinio()) && ! ($riunione->integrativo ? $s->integrativo_chiuso_il : $s->chiuso()) ? 'Prima chiudi lo scrutinio: il verbale deve riportare voti ed esiti definitivi.' : null,
             TestoFormattato::vuoto($riunione->verbale) ? 'Il verbale è vuoto.' : null,
             $riunione->partecipanti->contains(fn ($p) => $p->presenza === null) ? 'Completa l\'appello: manca la presenza di qualcuno.' : null,
             $riunione->votazioni->contains(fn ($v) => $v->inCorso()) ? 'C\'è una votazione ancora aperta.' : null,
@@ -485,6 +499,11 @@ class RiunioneController extends Controller
 
     // --- Scrutini
 
+    private function sedute(): SeduteScrutinio
+    {
+        return app(SeduteScrutinio::class);
+    }
+
     private function scrutinioDi(Request $request, Riunione $r): Scrutinio
     {
         $s = $r->scrutinio();
@@ -509,7 +528,7 @@ class RiunioneController extends Controller
     {
         $this->consenti($request->user()->gestisceScrutinio($scrutinio));
         $tipo = TipoRiunione::where('scrutinio', true)->firstOrFail();
-        $r = Riunione::where(['classe_id' => $scrutinio->classe_id, 'periodo_id' => $scrutinio->periodo_id])->where('stato', '!=', 'annullata')->first();
+        $r = $scrutinio->riunione();
         if ($r) {
             return redirect()->route('riunioni.show', $r);
         }
@@ -526,12 +545,7 @@ class RiunioneController extends Controller
                 $r->partecipanti()->reorder()->where('ruolo', 'segretario')->where('user_id', '!=', $s)->update(['ruolo' => 'membro']);
                 $r->partecipanti()->reorder()->where('ruolo', '!=', 'presidente')->where('user_id', $s)->update(['ruolo' => 'segretario']);
             }
-            foreach ($scrutinio->presenze()->with(['docente', 'sostitutoDa'])->get() as $p) {
-                $r->partecipanti()->reorder()->where('user_id', $p->docente->user_id)->update(['presenza' => $p->presente ? 'presente' : 'giustificato']);
-                if (! $p->presente && $p->sostitutoDa?->user) {
-                    $this->riunioni->aggiungi($r, $p->sostitutoDa->user, 'membro')->update(['presenza' => 'presente']);
-                }
-            }
+            $this->sedute()->versoRiunione($scrutinio, $r);
             $r->update(['verbale' => $this->riunioni->verbale($r)]);
 
             return $r;

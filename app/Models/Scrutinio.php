@@ -53,6 +53,18 @@ class Scrutinio extends Model
         return $this->hasMany(ScrutinioPresenza::class);
     }
 
+    /** Riunione del Consiglio collegata: convocarla apre lo scrutinio e il suo verbale è quello dello scrutinio. */
+    public function riunione(bool $integrativo = false): ?Riunione
+    {
+        return Riunione::where(['classe_id' => $this->classe_id, 'periodo_id' => $this->periodo_id, 'integrativo' => $integrativo])->where('stato', '!=', 'annullata')->latest('id')->first();
+    }
+
+    /** Scrutinio finale in cui il giudizio si può sospendere: secondo grado, tranne le quinte. */
+    public function differibile(): bool
+    {
+        return $this->periodo->finale && $this->classe->ordine === 'secondo_grado' && ! $this->classe->terminale();
+    }
+
     public function chiuso(): bool
     {
         return $this->stato === 'chiuso';

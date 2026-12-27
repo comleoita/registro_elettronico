@@ -32,6 +32,7 @@ return [
     'stati_ora' => ['presente' => 'Presente', 'assente' => 'Assente', 'fuori' => 'Presente fuori aula'],
     'giorni_modifica_voti' => 15,
     'tipi_recupero' => ['studio' => 'Studio individuale', 'corso' => 'Corso di recupero', 'itinere' => 'Recupero in itinere', 'sportello' => 'Sportello didattico'],
+    'tipi_prova' => ['scritta' => 'Scritta', 'orale' => 'Orale', 'scritta_orale' => 'Scritta e orale', 'pratica' => 'Pratica'],
     'tipi_documento' => ['PEI' => 'PEI', 'PDP' => 'PDP', 'PFI' => 'PFI', 'altro' => 'Altro documento'],
     'esiti' => [
         'ammesso' => 'Ammesso alla classe successiva',

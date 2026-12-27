@@ -9,15 +9,18 @@ use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\Materia;
 use App\Models\Periodo;
+use App\Models\Riunione;
 use App\Models\Scrutinio;
 use App\Models\ScrutinioEsito;
 use App\Models\ScrutinioVoto;
+use App\Services\Calendario\Recuperi;
 use App\Services\CopieProtocollate;
 use App\Services\DocumentiProtocollo;
 use App\Services\Frequenza;
 use App\Services\GestoreScrutinio;
 use App\Services\Pagella;
 use App\Services\Protocollo;
+use App\Services\SeduteScrutinio;
 use App\Support\CreditoScolastico;
 use App\Support\Valutazione;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -29,7 +32,7 @@ use Illuminate\Validation\Rule;
 
 class ScrutinioController extends Controller
 {
-    public function __construct(private GestoreScrutinio $gestore, private Frequenza $frequenza) {}
+    public function __construct(private GestoreScrutinio $gestore, private Frequenza $frequenza, private SeduteScrutinio $sedute) {}
 
     public function index(Request $request)
     {
@@ -40,7 +43,8 @@ class ScrutinioController extends Controller
             'periodi' => anno_corrente()?->periodi ?? collect(),
             'cattedre' => $u->cattedreAttive()->filter(fn ($c) => $c->materia->conVoto()),
             'classi' => Classe::correnti()->with('coordinatore')->get()->filter(fn ($c) => $u->gestione() || $u->coordina($c) || $u->insegnaIn($c)),
-            'scrutini' => $scrutini,
+            'scrutini' => $scrutini, 'convoca' => $u->gestisceRiunioni(),
+            'riunioni' => Riunione::where('anno_scolastico_id', anno_corrente()?->id)->whereNotNull('periodo_id')->where('integrativo', false)->whereNotIn('stato', ['calendarizzata', 'annullata'])->get()->keyBy(fn ($r) => $r->classe_id.'-'.$r->periodo_id),
         ]);
     }
 
@@ -49,7 +53,9 @@ class ScrutinioController extends Controller
     public function proposte(Request $request, Cattedra $cattedra, Periodo $periodo)
     {
         $this->consenti($request->user()->cattedreAttive()->contains('id', $cattedra->id) && $cattedra->materia->conVoto());
-        $s = $this->gestore->apri($cattedra->classe, $periodo);
+        if (! $s = $this->gestore->aperto($cattedra->classe, $periodo)) {
+            return $this->daAprire($cattedra->classe);
+        }
 
         return view('scrutini.proposte', [
             'cattedra' => $cattedra, 'scrutinio' => $s, 'alunni' => $this->alunniMateria($s, $cattedra),
@@ -66,14 +72,15 @@ class ScrutinioController extends Controller
     public function salvaProposte(Request $request, Cattedra $cattedra, Periodo $periodo)
     {
         $this->consenti($request->user()->cattedreAttive()->contains('id', $cattedra->id) && $cattedra->materia->conVoto());
-        $s = $this->gestore->apri($cattedra->classe, $periodo);
+        $s = $this->gestore->aperto($cattedra->classe, $periodo);
+        abort_unless($s, 422, 'Lo scrutinio non è ancora aperto.');
         abort_if($s->chiuso(), 422, 'Lo scrutinio è chiuso.');
         $dati = $request->validate([
             'righe' => 'required|array',
             'righe.*.proposto' => 'nullable|integer|between:1,10',
             'righe.*.ore_assenza' => 'nullable|integer|between:0,999',
             'righe.*.recupero' => ['nullable', Rule::in(array_keys(config('registro.tipi_recupero')))],
-            'righe.*.carenze' => 'nullable|string|max:2000',
+            'righe.*.carenze' => 'nullable|string|max:2000', 'righe.*.aiuto' => 'nullable|boolean', 'righe.*.prova' => ['nullable', Rule::in(array_keys(config('registro.tipi_prova')))],
         ]);
         $ammessi = $this->alunniMateria($s, $cattedra)->pluck('id')->all();
         DB::transaction(function () use ($dati, $ammessi, $s, $cattedra) {
@@ -89,10 +96,13 @@ class ScrutinioController extends Controller
 
     private function gestoreRiga(Scrutinio $s, int $alunno, int $materia, array $r): void
     {
-        $campi = array_intersect_key($r, array_flip(['proposto', 'definitivo', 'non_classificato', 'ore_assenza', 'recupero', 'carenze']));
+        $campi = array_intersect_key($r, array_flip(['proposto', 'definitivo', 'non_classificato', 'ore_assenza', 'recupero', 'carenze', 'aiuto', 'prova']));
         $voto = $campi['definitivo'] ?? $campi['proposto'] ?? null;
+        if ($voto !== null && (int) $voto !== 6) {
+            $campi['aiuto'] = false;
+        }
         if ($voto !== null && $voto >= 6) {
-            $campi['recupero'] = $campi['carenze'] = null;
+            $campi['recupero'] = $campi['carenze'] = $campi['prova'] = null;
         }
         ScrutinioVoto::updateOrCreate(['scrutinio_id' => $s->id, 'alunno_id' => $alunno, 'materia_id' => $materia], $campi);
     }
@@ -104,7 +114,23 @@ class ScrutinioController extends Controller
         $u = $request->user();
         $this->consenti($u->gestione() || $u->coordina($classe) || $u->insegnaIn($classe));
 
-        return redirect()->route('scrutini.show', $this->gestore->apri($classe, $periodo));
+        return ($s = $this->gestore->aperto($classe, $periodo)) ? redirect()->route('scrutini.show', $s) : $this->daAprire($classe);
+    }
+
+    private function daAprire(Classe $classe)
+    {
+        return redirect()->route('scrutini.index')->withErrors("Lo scrutinio della {$classe->nome} non è ancora aperto: si apre quando viene convocato il Consiglio di classe.");
+    }
+
+    /** Apertura senza convocazione, per una o più classi: la decide la dirigenza. */
+    public function apertura(Request $request)
+    {
+        $this->consenti($request->user()->dirigenza());
+        $dati = $request->validate(['periodo_id' => ['required', Rule::in(anno_corrente()?->periodi->pluck('id') ?? [])], 'classi' => 'required|array', 'classi.*' => Rule::in(Classe::correnti()->pluck('classi.id'))], ['classi.required' => 'Scegli almeno una classe.']);
+        $periodo = Periodo::find($dati['periodo_id']);
+        $nuovi = Classe::whereIn('id', $dati['classi'])->get()->filter(fn ($c) => $this->gestore->apri($c, $periodo)->wasRecentlyCreated)->count();
+
+        return $this->fatto("Scrutini aperti: $nuovi. I docenti possono proporre i voti.");
     }
 
     private function dati(Scrutinio $s): array
@@ -199,9 +225,9 @@ class ScrutinioController extends Controller
         abort_unless($this->gestore->alunni($scrutinio)->contains('id', $alunno->id) && $scrutinio->classe->materiePer($alunno)->contains('id', $materia->id), 404);
         $dati = $request->validate([
             'proposto' => 'nullable|integer|between:1,10', 'definitivo' => 'nullable|integer|between:1,10', 'non_classificato' => 'nullable|boolean',
-            'ore_assenza' => 'nullable|integer|between:0,999', 'recupero' => ['nullable', Rule::in(array_keys(config('registro.tipi_recupero')))], 'carenze' => 'nullable|string|max:2000',
+            'ore_assenza' => 'nullable|integer|between:0,999', 'recupero' => ['nullable', Rule::in(array_keys(config('registro.tipi_recupero')))], 'carenze' => 'nullable|string|max:2000', 'prova' => ['nullable', Rule::in(array_keys(config('registro.tipi_prova')))],
         ]);
-        $riga = array_intersect_key($dati, array_flip(['ore_assenza', 'recupero', 'carenze']));
+        $riga = ['aiuto' => $request->boolean('aiuto')] + array_intersect_key($dati, array_flip(['ore_assenza', 'recupero', 'carenze', 'prova']));
         $nc = $request->boolean('non_classificato');
         $riga += $gestisce ? ['definitivo' => $nc ? null : ($dati['definitivo'] ?? null), 'non_classificato' => $nc] : ['proposto' => $dati['proposto'] ?? null];
         $this->gestoreRiga($scrutinio, $alunno->id, $materia->id, $riga);
@@ -251,7 +277,7 @@ class ScrutinioController extends Controller
             'voti.*.non_classificato' => 'nullable|boolean',
             'voti.*.ore_assenza' => 'nullable|integer|between:0,999',
             'voti.*.recupero' => ['nullable', Rule::in(array_keys(config('registro.tipi_recupero')))],
-            'voti.*.carenze' => 'nullable|string|max:2000',
+            'voti.*.carenze' => 'nullable|string|max:2000', 'voti.*.aiuto' => 'nullable|boolean', 'voti.*.prova' => ['nullable', Rule::in(array_keys(config('registro.tipi_prova')))],
             'comportamento' => 'nullable|integer|between:1,10',
             'giudizio_comportamento' => 'nullable|string|max:3000',
             'giudizio' => 'nullable|string|max:5000',
@@ -306,29 +332,19 @@ class ScrutinioController extends Controller
         $scrutinio->load(['classe', 'periodo', 'presenze']);
 
         return view('scrutini.seduta', [
-            'scrutinio' => $scrutinio,
-            'consiglio' => $this->consiglio($scrutinio),
+            'scrutinio' => $scrutinio, 'riunione' => $scrutinio->riunione(),
+            'consiglio' => $this->gestore->consiglio($scrutinio),
             'docenti' => Docente::where('attivo', true)->orderBy('cognome')->orderBy('nome')->get(),
             'modifica' => $request->user()->gestisceScrutinio($scrutinio) && ! $scrutinio->chiuso(),
         ]);
     }
 
-    /** Componenti del Consiglio: i titolari, o chi li supplisce alla data della seduta. */
-    private function consiglio(Scrutinio $s)
-    {
-        $data = $s->data ?? today();
-
-        return $s->classe->cattedre()->valideIl($data)->with(['docente', 'materia', 'sostituzioni' => fn ($q) => $q->valideIl($data)->with('supplente')])->get()
-            ->map(fn ($c) => ['docente' => $c->sostituzioni->first()?->supplente ?? $c->docente, 'materia' => $c->materia_gruppo])
-            ->groupBy(fn ($r) => $r['docente']->id)
-            ->map(fn ($g) => ['docente' => $g[0]['docente'], 'materie' => $g->pluck('materia')->join(', '), 'presenza' => $s->presenze->firstWhere('docente_id', $g[0]['docente']->id)])
-            ->sortBy(fn ($r) => $r['docente']->nominativo)->values();
-    }
-
     public function salvaSeduta(Request $request, Scrutinio $scrutinio)
     {
         $this->modificabile($request, $scrutinio);
-        $dati = $request->validate([
+        // Con una riunione convocata, data, luogo e ruoli si cambiano lì: qui restano numero, presenze e sostituti.
+        $riunione = $scrutinio->riunione();
+        $dati = $request->validate($riunione ? ['numero_verbale' => 'nullable|integer|between:1,9999', 'presenze' => 'nullable|array', 'presenze.*.presente' => 'nullable|boolean', 'presenze.*.sostituito_da_id' => 'nullable|exists:docenti,id'] : [
             'numero_verbale' => 'nullable|integer|between:1,9999', 'data' => 'required|date', 'ora_inizio' => 'nullable|date_format:H:i', 'ora_fine' => 'nullable|date_format:H:i|after:ora_inizio',
             'luogo' => 'nullable|string|max:80', 'presidente' => 'required|string|max:160', 'segretario_id' => 'required|exists:docenti,id', 'verbale' => 'nullable|string|max:100000',
             'presenze' => 'nullable|array', 'presenze.*.presente' => 'nullable|boolean', 'presenze.*.sostituito_da_id' => 'nullable|exists:docenti,id',
@@ -337,10 +353,14 @@ class ScrutinioController extends Controller
         unset($dati['presenze']);
         $scrutinio->update($dati);
         $scrutinio->presenze()->delete();
-        foreach ($this->consiglio($scrutinio->load('presenze')) as $r) {
+        foreach ($this->gestore->consiglio($scrutinio->load('presenze')) as $r) {
             $p = $presenze[$r['docente']->id] ?? [];
             $presente = (bool) ($p['presente'] ?? false);
             $scrutinio->presenze()->create(['docente_id' => $r['docente']->id, 'presente' => $presente, 'sostituito_da_id' => $presente ? null : ($p['sostituito_da_id'] ?? null)]);
+        }
+
+        if ($riunione?->stato === 'in_corso') {
+            $this->sedute->versoRiunione($scrutinio, $riunione);
         }
 
         return $this->fatto('Dati della seduta salvati.');
@@ -353,13 +373,27 @@ class ScrutinioController extends Controller
             return back()->withErrors('Non si può chiudere lo scrutinio: '.count($problemi).' elementi da completare, elencati nel tabellone.');
         }
         $scrutinio->update(['stato' => 'chiuso', 'chiuso_il' => now()]);
-        $this->protocolla($scrutinio, ['tabellone', 'verbale_scrutinio']);
+        $riunione = $this->conRiunione($scrutinio);
+        $this->protocolla($scrutinio, $riunione ? ['tabellone'] : ['tabellone', 'verbale_scrutinio']);
         // Le certificazioni già spuntate per il rilascio diventano definitive adesso.
         foreach (CertificazioneCompetenze::where(['scrutinio_id' => $scrutinio->id, 'da_rilasciare' => true])->get() as $c) {
             app(Protocollo::class)->evento('competenze', $c, '', inCoda: true);
         }
 
-        return $this->fatto('Scrutinio chiuso: voti ed esiti non sono più modificabili.');
+        return $riunione?->stato === 'in_corso'
+            ? $this->fatto('Scrutinio chiuso e tabellone allegato: ora componi il verbale della riunione, che riporta gli esiti.', 'riunioni.show', $riunione)
+            : $this->fatto('Scrutinio chiuso: voti ed esiti non sono più modificabili.');
+    }
+
+    /** Riunione che raccoglie il verbale: riceve il tabellone definitivo. */
+    private function conRiunione(Scrutinio $s, bool $integrativo = false): ?Riunione
+    {
+        $r = $s->riunione($integrativo);
+        if ($r?->stato === 'in_corso') {
+            $this->sedute->allega($r, $this->tabellone($s->fresh()), $integrativo ? 'Tabellone dopo lo scrutinio differito.pdf' : 'Tabellone definitivo.pdf');
+        }
+
+        return $r;
     }
 
     public function riapri(Request $request, Scrutinio $scrutinio)
@@ -408,9 +442,11 @@ class ScrutinioController extends Controller
         $this->consenti($request->user()->vedeScrutinio($scrutinio));
         abort_unless($scrutinio->periodo->finale && $scrutinio->chiuso(), 422, 'Lo scrutinio integrativo si apre dopo la chiusura dello scrutinio finale.');
 
+        $voti = $scrutinio->voti()->with('materia')->where('definitivo', '<', 6)->get()->filter->insufficiente();
+
         return view('scrutini.integrativo', [
             'scrutinio' => $scrutinio, 'esiti' => $this->sospesi($scrutinio),
-            'voti' => $scrutinio->voti()->with('materia')->where('definitivo', '<', 6)->get()->filter->insufficiente()->groupBy('alunno_id'),
+            'voti' => $voti->groupBy('alunno_id'), 'proposte' => app(Recuperi::class)->proposte($voti), 'riunione' => $scrutinio->riunione(true),
             'gestisce' => $request->user()->gestisceScrutinio($scrutinio) && ! $scrutinio->integrativo_chiuso_il,
         ]);
     }
@@ -470,7 +506,7 @@ class ScrutinioController extends Controller
                 $errori[] = 'Dati salvati, ma non tutti gli studenti hanno un esito: lo scrutinio integrativo resta aperto.';
             } else {
                 $scrutinio->update(['integrativo_chiuso_il' => now()]);
-                $this->protocolla($scrutinio, ['tabellone', 'verbale_scrutinio', 'pagella']);
+                $this->protocolla($scrutinio, $this->conRiunione($scrutinio, true) ? ['tabellone', 'pagella'] : ['tabellone', 'verbale_scrutinio', 'pagella']);
             }
         }
 
@@ -484,12 +520,16 @@ class ScrutinioController extends Controller
     public function stampa(Request $request, Scrutinio $scrutinio, string $documento)
     {
         $this->consenti($request->user()->vedeScrutinio($scrutinio));
+        // Il verbale della riunione è quello dello scrutinio: non ce ne sono due.
+        if ($documento === 'verbale' && ($r = $scrutinio->riunione()) && $r->vedeVerbale($request->user())) {
+            return redirect()->route('riunioni.pdf', [$r, 'verbale']);
+        }
         $dati = $this->dati($scrutinio);
         $nome = "$documento-{$scrutinio->classe->anno}{$scrutinio->classe->sezione}.pdf";
 
         return match ($documento) {
             'tabellone' => $this->definitivo('tabellone', $scrutinio, $nome, fn () => Pdf::loadView('pdf.tabellone', $dati)->setPaper('a4', 'landscape')->download($nome)),
-            'verbale' => $this->definitivo('verbale_scrutinio', $scrutinio, $nome, fn () => Pdf::loadView('pdf.verbale', $dati + ['consiglio' => $this->consiglio($scrutinio->load('presenze.sostitutoDa'))])->download($nome)),
+            'verbale' => $this->definitivo('verbale_scrutinio', $scrutinio, $nome, fn () => Pdf::loadView('pdf.verbale', $dati + ['consiglio' => $this->gestore->consiglio($scrutinio->load('presenze.sostitutoDa'))])->download($nome)),
             'pagelle' => $this->pagelle($scrutinio, $dati['alunni'], $nome),
             'recuperi' => Pdf::loadView('pdf.recuperi', $dati)->download($nome),
             default => abort(404),
@@ -523,7 +563,7 @@ class ScrutinioController extends Controller
     /** Verbale in PDF per l'archivio e il protocollo; i permessi li controlla chi lo chiede. */
     public function verbale(Scrutinio $scrutinio): string
     {
-        return Pdf::loadView('pdf.verbale', $this->dati($scrutinio) + ['consiglio' => $this->consiglio($scrutinio->load('presenze.sostitutoDa'))])->output();
+        return Pdf::loadView('pdf.verbale', $this->dati($scrutinio) + ['consiglio' => $this->gestore->consiglio($scrutinio->load('presenze.sostitutoDa'))])->output();
     }
 
     public function pagella(Request $request, Scrutinio $scrutinio, Alunno $alunno)

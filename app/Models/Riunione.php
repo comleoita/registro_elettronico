@@ -37,11 +37,11 @@ class Riunione extends Model
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['stato' => 'calendarizzata', 'avvisa_dirigente' => false];
+    protected $attributes = ['stato' => 'calendarizzata', 'avvisa_dirigente' => false, 'integrativo' => false];
 
     protected function casts(): array
     {
-        return ['data' => Giorno::class, 'convocazione' => Formattato::class, 'verbale' => Formattato::class, 'convocata_il' => 'datetime', 'terminata_il' => 'datetime', 'live_il' => 'datetime', 'live_fine' => 'datetime', 'documenti_firma' => 'array', 'stampa' => 'array', 'avvisa_dirigente' => 'boolean'];
+        return ['data' => Giorno::class, 'convocazione' => Formattato::class, 'verbale' => Formattato::class, 'convocata_il' => 'datetime', 'terminata_il' => 'datetime', 'live_il' => 'datetime', 'live_fine' => 'datetime', 'documenti_firma' => 'array', 'stampa' => 'array', 'avvisa_dirigente' => 'boolean', 'integrativo' => 'boolean'];
     }
 
     public function tipo(): BelongsTo

@@ -17,6 +17,12 @@ class GestoreScrutinio
 {
     public function __construct(private Frequenza $frequenza) {}
 
+    public function aperto(Classe $classe, Periodo $periodo): ?Scrutinio
+    {
+        return Scrutinio::firstWhere(['classe_id' => $classe->id, 'periodo_id' => $periodo->id])?->setRelation('classe', $classe)->setRelation('periodo', $periodo);
+    }
+
+    /** Lo aprono la convocazione del Consiglio o la dirigenza: prima non si propongono voti. */
     public function apri(Classe $classe, Periodo $periodo): Scrutinio
     {
         abort_unless($classe->anno_scolastico_id === $periodo->anno_scolastico_id, 404);
@@ -31,6 +37,18 @@ class GestoreScrutinio
         $data = $s->periodo->fine->isFuture() ? today()->max($s->periodo->inizio) : $s->periodo->fine;
 
         return $s->classe->alunniIl($data);
+    }
+
+    /** Componenti del Consiglio: i titolari, o chi li supplisce alla data della seduta. */
+    public function consiglio(Scrutinio $s): Collection
+    {
+        $data = $s->data ?? today();
+
+        return $s->classe->cattedre()->valideIl($data)->with(['docente', 'materia', 'sostituzioni' => fn ($q) => $q->valideIl($data)->with('supplente')])->get()
+            ->map(fn ($c) => ['docente' => $c->sostituzioni->first()?->supplente ?? $c->docente, 'materia' => $c->materia_gruppo])
+            ->groupBy(fn ($r) => $r['docente']->id)
+            ->map(fn ($g) => ['docente' => $g[0]['docente'], 'materie' => $g->pluck('materia')->join(', '), 'presenza' => $s->presenze->firstWhere('docente_id', $g[0]['docente']->id)])
+            ->sortBy(fn ($r) => $r['docente']->nominativo)->values();
     }
 
     /** Medie dei voti del periodo: [alunno_id => media]. Nel periodo finale la proposta usa solo i voti di quel periodo. */
@@ -143,6 +161,9 @@ class GestoreScrutinio
                     } elseif ($v->insufficiente() && ! $v->recupero && ! in_array($e?->esito, ['non_ammesso', 'non_ammesso_esame'], true)) {
                         $manca[] = "recupero {$m->sigla}";
                     }
+                    if ($v?->insufficiente() && $e?->esito === 'sospeso' && ! $v->prova) {
+                        $manca[] = "prova di recupero {$m->sigla}";
+                    }
                 }
                 if ($e?->comportamento === null) {
                     $manca[] = 'comportamento';
@@ -157,6 +178,9 @@ class GestoreScrutinio
             if ($manca) {
                 $errori[] = $a->nominativo.': '.implode(', ', $manca);
             }
+        }
+        if (in_array($s->riunione()?->stato, ['calendarizzata', 'convocata'], true)) {
+            $errori[] = 'Riunione del Consiglio: va aperta, con le presenze registrate';
         }
         if (! $s->data || ! $s->presidente || ! $s->segretario_id) {
             $errori[] = 'Dati della seduta: indicare data, presidente e segretario';
