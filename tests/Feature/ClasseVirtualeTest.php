@@ -288,7 +288,7 @@ class ClasseVirtualeTest extends TestCase
         $this->assertSame([1, 3, 2], Elemento::where('argomento_id', $primo->id)->orderBy('ordine')->pluck('id')->all());
         $this->delete("/corsi/argomenti/$primo->id");
         $this->assertNull(Elemento::find(1)->argomento_id);
-        $this->get("/corsi/$id/lezioni")->assertOk()->assertSee('Senza argomento');
+        $this->get("/corsi/$id/lezioni")->assertOk()->assertSee('Senza argomento')->assertSee('<span class="corso-sposta">', false);
     }
 
     public function test_consegna_ritiro_e_ritardo(): void

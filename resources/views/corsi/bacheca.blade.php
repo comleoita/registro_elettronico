@@ -17,14 +17,14 @@
                         @if ($gestisce)<span class="annuncio-comandi"><a href="{{ route('corsi.annunci.modifica', $a) }}">Modifica</a> <x-azione :url="route('corsi.annunci.elimina', $a)" metodo="delete" conferma="Eliminare l'annuncio con i suoi commenti?" classe="btn btn-link btn-xs">Elimina</x-azione></span>@endif</header>
                     <div class="testo-formattato">{!! $a->testo !!}</div>
                     @include('corsi.file', ['file' => $a->allegati])
-                    @if ($messaggi->isNotEmpty() || $a->commentabile($u))
+                    @if ($messaggi->isNotEmpty() || ($a->commenti && $commenta))
                         <div class="commenti">
                             @foreach ($messaggi as $m)
                                 <div @class(['commento', 'nascosto' => $m->nascosto_il])><strong>{{ $m->autore?->nominativo ?? 'Utente' }}</strong> <small>{{ $m->created_at->translatedFormat('j M, H:i') }}{{ $m->nascosto_il ? ' · nascosto agli studenti' : '' }}</small><div class="testo-libero">{{ $m->testo }}</div>
                                     @if ($gestisce)<x-azione :url="route('corsi.commenti.nascondi', $m)" metodo="put" classe="btn btn-link btn-xs">{{ $m->nascosto_il ? 'Mostra' : 'Nascondi' }}</x-azione> @endif
-                                    @if ($gestisce || ($m->autore_id === $u->id && $corso->commenta($u)))<x-azione :url="route('corsi.commenti.elimina', $m)" metodo="delete" conferma="Eliminare il commento?" classe="btn btn-link btn-xs">Elimina</x-azione>@endif</div>
+                                    @if ($gestisce || ($m->autore_id === $u->id && $commenta))<x-azione :url="route('corsi.commenti.elimina', $m)" metodo="delete" conferma="Eliminare il commento?" classe="btn btn-link btn-xs">Elimina</x-azione>@endif</div>
                             @endforeach
-                            @if ($a->commentabile($u))
+                            @if ($a->commenti && $commenta)
                                 <form method="post" action="{{ route('corsi.annunci.commenta', $a) }}" class="scrivi-commento">@csrf<input type="hidden" name="_commento" value="1"><label class="visually-hidden" for="commento-{{ $a->id }}">Scrivi un commento</label><textarea class="form-control" id="commento-{{ $a->id }}" name="testo" rows="1" maxlength="2000" placeholder="Scrivi un commento" required></textarea><button class="btn btn-outline-primary btn-sm">Invia</button></form>
                             @endif
                         </div>

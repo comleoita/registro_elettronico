@@ -17,7 +17,7 @@
             <ul class="corso-righe">
                 @foreach ($voci as $e)
                     @if ($gestisce && $voci->count() > 1)
-                        @include('corsi.riga', ['e' => $e, 'coda' => view('corsi.sposta', ['url' => route('corsi.elementi.sposta', $e), 'nome' => $e->titolo])])
+                        @include('corsi.riga', ['e' => $e, 'coda' => new \Illuminate\Support\HtmlString(view('corsi.sposta', ['url' => route('corsi.elementi.sposta', $e), 'nome' => $e->titolo])->render())])
                     @else
                         @include('corsi.riga', ['e' => $e])
                     @endif

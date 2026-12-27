@@ -83,8 +83,8 @@ class CorsoController extends Controller
         $this->consenti($corso->vede($u));
 
         return view('corsi.bacheca', [
-            'corso' => $corso, 'gestisce' => $corso->gestisce($u),
-            'annunci' => $corso->annunci()->with(['autore', 'allegati'] + ($u->genitore ? [] : ['messaggi.autore']))->orderByDesc('in_alto')->orderByDesc('id')->paginate(15),
+            'corso' => $corso, 'gestisce' => $corso->gestisce($u), 'commenta' => $corso->commenta($u),
+            'annunci' => $corso->annunci()->with(['autore', 'allegati', ...($u->genitore ? [] : ['messaggi.autore'])])->orderByDesc('in_alto')->orderByDesc('id')->paginate(15),
             'prossimi' => $corso->elementi()->reorder('scadenza')->whereIn('tipo', ['compito', 'quiz'])->where('scadenza', '>=', now())
                 ->when(! $corso->insegna($u), fn ($q) => $q->pubblicati())->with('destinatari')->limit(20)->get()->filter(fn ($e) => $e->setRelation('corso', $corso)->vede($u))->take(5),
         ]);

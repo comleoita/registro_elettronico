@@ -12,5 +12,5 @@
     </x-scheda>
 @endif
 @if ($elemento->griglia)
-    <x-pannello titolo="Come sarà valutato"><ul class="mb-0">@foreach ($elemento->griglia['criteri'] as $c)<li><strong>{{ $c['nome'] }}</strong>{{ $c['descrizione'] ? ': '.$c['descrizione'] : '' }}</li>@endforeach</ul><p class="mt-2 mb-0 small">Livelli: {{ implode(', ', array_column($elemento->griglia['livelli'], 'nome')) }}.</p></x-pannello>
+    <details class="scheda corso-nuovo"><summary>Come sarà valutato</summary><ul class="mb-0">@foreach ($elemento->griglia['criteri'] as $c)<li><strong>{{ $c['nome'] }}</strong>{{ $c['descrizione'] ? ': '.$c['descrizione'] : '' }}</li>@endforeach</ul><p class="mt-2 mb-0 small">Livelli: {{ implode(', ', array_column($elemento->griglia['livelli'], 'nome')) }}.</p></details>
 @endif
