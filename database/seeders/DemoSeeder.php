@@ -452,7 +452,7 @@ class DemoSeeder extends Seeder
         {
             public function __construct() {}
 
-            public function evento(string $tipo, Model $origine, string $fase = '', bool $inCoda = false): ?Registrazione
+            public function evento(string $tipo, Model $origine, string $fase = '', bool $inCoda = false, ?string $modo = null): ?Registrazione
             {
                 return null;
             }

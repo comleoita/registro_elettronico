@@ -25,7 +25,7 @@ class Icone
         'Moduli' => 'moduli', 'Richieste' => 'richieste', 'Gite e autorizzazioni' => 'gite', 'Consultazioni' => 'consultazioni', 'Prove di evacuazione' => 'evacuazione', 'Tipi di modulo' => 'moduli',
         'Protocollo' => 'protocollo', 'Elezioni' => 'elezioni',
         'Nuovo anno scolastico' => 'nuovo-anno', 'Archivio dei registri' => 'archivio-registri',
-        'Impostazioni' => 'impostazioni', 'Servizi collegati' => 'accessi', 'Sito web' => 'sito', 'Panoramica del sito' => 'sito', 'Immagini' => 'immagini', 'Minisiti' => 'minisiti', 'Pagine e notizie' => 'circolari', 'Pagina iniziale' => 'istituto', 'Menu del sito' => 'suddivisione', 'File' => 'documenti', 'Avvisi del sito' => 'notifiche', 'Dal registro al sito' => 'archivio-registri', 'Permessi del sito' => 'accessi', 'Indirizzi di studio' => 'indirizzi', 'Materie' => 'materie', 'Classi di concorso' => 'concorso', 'Istituto' => 'istituto', 'Gestione orario' => 'calendario', 'Modelli dei documenti' => 'modelli', 'Tema grafico' => 'tema', 'Registro delle attività' => 'cronologia', 'Avvisi e Telegram' => 'notifiche', 'Posta elettronica' => 'protocollo', 'Accessi e sicurezza' => 'accessi',
+        'Impostazioni' => 'impostazioni', 'Servizi collegati' => 'accessi', 'Google Workspace' => 'accessi', 'Sito web' => 'sito', 'Panoramica del sito' => 'sito', 'Immagini' => 'immagini', 'Minisiti' => 'minisiti', 'Pagine e notizie' => 'circolari', 'Pagina iniziale' => 'istituto', 'Menu del sito' => 'suddivisione', 'File' => 'documenti', 'Avvisi del sito' => 'notifiche', 'Dal registro al sito' => 'archivio-registri', 'Permessi del sito' => 'accessi', 'Indirizzi di studio' => 'indirizzi', 'Materie' => 'materie', 'Classi di concorso' => 'concorso', 'Istituto' => 'istituto', 'Gestione orario' => 'calendario', 'Modelli dei documenti' => 'modelli', 'Tema grafico' => 'tema', 'Registro delle attività' => 'cronologia', 'Avvisi e Telegram' => 'notifiche', 'Posta elettronica' => 'protocollo', 'Accessi e sicurezza' => 'accessi',
     ];
 
     /** Nome della rotta => icona del titolo di pagina; vale la prima riga che corrisponde. */
@@ -41,7 +41,7 @@ class Icone
         'documenti.quadro' => 'quadro', 'documenti.*' => 'documenti', 'osservazioni.appunti' => 'appunti', 'osservazioni.*' => 'osservazioni', 'competenze.*' => 'competenze', 'fascicoli.*' => 'fascicolo',
         'moduli.richieste.*' => 'richieste', 'moduli.autorizzazioni.*' => 'gite', 'moduli.consultazioni.*' => 'consultazioni', 'moduli.evacuazione' => 'evacuazione', 'moduli.tipi.*' => 'moduli',
         'indirizzi.*' => 'indirizzi', 'modelli.*' => 'modelli',
-        'impostazioni.materie' => 'materie', 'impostazioni.concorso' => 'concorso', 'impostazioni.istituto' => 'istituto', 'impostazioni.calendario' => 'calendario', 'impostazioni.temi' => 'tema', 'impostazioni.log' => 'cronologia', 'impostazioni.notifiche' => 'notifiche', 'impostazioni.accessi' => 'accessi', 'impostazioni.servizi.*' => 'accessi',
+        'impostazioni.materie' => 'materie', 'impostazioni.concorso' => 'concorso', 'impostazioni.istituto' => 'istituto', 'impostazioni.calendario' => 'calendario', 'impostazioni.temi' => 'tema', 'impostazioni.log' => 'cronologia', 'impostazioni.notifiche' => 'notifiche', 'impostazioni.google' => 'accessi', 'impostazioni.accessi' => 'accessi', 'impostazioni.servizi.*' => 'accessi',
         'avvisi.*' => 'notifiche', 'profilo.*' => 'persona',
     ];
 

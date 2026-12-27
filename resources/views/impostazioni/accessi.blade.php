@@ -12,19 +12,7 @@
         <button class="btn btn-primary btn-sm">Salva</button>
     </form></x-scheda>
 
-    @can('dirigente')<x-scheda titolo="Usare il registro per entrare altrove"><p>Con le credenziali del registro si può entrare anche in Google Workspace, in WordPress e in altri siti della scuola.</p><a class="btn btn-outline-primary btn-sm" href="{{ route('impostazioni.servizi.index') }}">Servizi collegati</a></x-scheda> @endcan
-
-    <x-scheda titolo="Entrare con Google Workspace">
-        <p>Entra solo chi ha un account dei domini indicati e la stessa email nella propria utenza. Non si creano mai nuove utenze.</p>
-        <form method="post" action="{{ route('impostazioni.accessi.fornitore', 'google') }}" autocomplete="off">@csrf @method('put')<div class="row">
-            <x-campo nome="google_client" etichetta="ID client" :valore="impostazione('google_client')" />
-            <x-campo nome="google_segreto" etichetta="Client secret" tipo="password" autocomplete="new-password" :aiuto="Segreti::leggi('google_segreto') ? 'Già salvato: scrivi solo per sostituirlo.' : null" />
-            <x-campo nome="google_domini" etichetta="Domini della scuola" :valore="impostazione('google_domini')" aiuto="Dominio principale di Google Workspace, per esempio scuola.edu.it. Più domini si separano con una virgola." />
-            <div class="col-md-6"><p class="mb-1">Indirizzo di ritorno da indicare a Google:</p><code class="chiave">{{ OpenId::ritorno('google') }}</code></div>
-            <x-spunta nome="google_attivo" etichetta="Mostra questo accesso nella pagina di ingresso" :valore="$google" col="col-12 mt-3" />
-        </div><button class="btn btn-primary btn-sm">Salva</button></form>
-        <div class="mt-3"><x-azione :url="route('impostazioni.accessi.prova', 'google')">Controlla il servizio</x-azione></div>
-    </x-scheda>
+    @can('dirigente')<x-scheda titolo="Google e altri servizi"><p>Accesso con Google: {{ ['no' => 'non attivo', 'google' => 'nel registro si entra anche con l\'account Google', 'registro' => 'in Google si entra con le credenziali del registro'][$modoGoogle] }}.</p><a class="btn btn-outline-primary btn-sm" href="{{ route('impostazioni.google') }}">Google Workspace</a> <a class="btn btn-outline-primary btn-sm" href="{{ route('impostazioni.servizi.index') }}">WordPress e altri siti</a></x-scheda> @endcan
 
     <x-scheda titolo="SPID e CIE con il gateway del Ministero">
         <p>È la strada più semplice. Passa dal Gateway delle Identità del Ministero, riservato alle scuole statali sede di direttivo. Il dirigente aderisce dal SIDI, in Gestione Aggregazione Scuola, poi in Gestione Client crea un client e ne riporta qui i dati. Si confronta solo il codice fiscale: entra chi ha lo stesso codice nella propria utenza o scheda. Chi ha più utenze, per esempio docente e genitore, sceglie quale usare.</p>

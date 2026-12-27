@@ -196,3 +196,4 @@ main .scheda.prossimo-passo, main .scheda.da-votare { border-left: 4px solid var
 
 /* Casella 6*: sufficienza con lieve aiuto */
 .aiuto-voto { display: inline-flex; align-items: center; gap: .25rem; margin: .25rem 0 0 .25rem; font-size: .8125rem; white-space: nowrap; }
+.presenze .nome-studente { font-weight: 600; }

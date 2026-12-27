@@ -147,6 +147,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
 
     Route::middleware('can:personale')->group(function () {
         Route::controller(C\RegistroController::class)->prefix('registro')->name('registro.')->group(function () {
+            Route::get('{classe}/studenti/{alunno}', 'studente')->name('studente');
             Route::get('/', 'index')->name('index');
             Route::get('{classe}', 'show')->name('show');
             Route::get('{classe}/argomenti', 'argomenti')->name('argomenti');

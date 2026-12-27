@@ -107,7 +107,7 @@ class DocumentiProtocollo
     public function esistenti(string $tipo): Builder
     {
         $anno = anno_corrente()?->id;
-        $richieste = fn (array $si, bool $esito) => Richiesta::where('anno_scolastico_id', $anno)->where('stato', '!=', 'annullata')->when($esito, fn ($q) => $q->whereHas('passaggi', fn ($p) => $p->whereIn('stato', ['accolta', 'respinta'])))->where($si[0]);
+        $richieste = fn (array $si, bool $esito) => Richiesta::where('anno_scolastico_id', $anno)->where(fn ($q) => $q->whereNull('regole')->orWhere('regole->protocolla', true))->where('stato', '!=', 'annullata')->when($esito, fn ($q) => $q->whereHas('passaggi', fn ($p) => $p->whereIn('stato', ['accolta', 'respinta'])))->where($si[0]);
         $gita = [fn ($q) => $q->where('codice', 'gita')];
         $docente = [fn ($q) => $q->where(fn ($w) => $w->whereNull('codice')->orWhereNotIn('codice', ['gita', Modulo::EVACUAZIONE]))->whereNull('alunno_id')];
         $famiglia = [fn ($q) => $q->whereNotNull('alunno_id')->where(fn ($w) => $w->whereNull('codice')->orWhereNotIn('codice', ['gita', Modulo::EVACUAZIONE]))];

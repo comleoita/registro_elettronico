@@ -175,10 +175,10 @@ class Protocollo
      *
      * @param  bool  $inCoda  per molti documenti insieme: il numero arriva dopo la risposta all'utente
      */
-    public function evento(string $tipo, Model $origine, string $fase = '', bool $inCoda = false): ?Registrazione
+    public function evento(string $tipo, Model $origine, string $fase = '', bool $inCoda = false, ?string $modo = null): ?Registrazione
     {
         try {
-            $modo = Regola::per($tipo)->modo;
+            $modo ??= Regola::per($tipo)->modo;
             if ($modo === 'no') {
                 return null;
             }

@@ -123,7 +123,7 @@ class ServiziController extends Controller
     {
         return view('impostazioni.accessi', [
             'ruoli' => collect(Ruolo::cases())->mapWithKeys(fn ($r) => [$r->value => $r->etichetta()]), 'obbligatori' => DueFattori::ruoli(),
-            'google' => $openId->attivo('google'), 'spid' => impostazione('spid_modo') !== 'propria' && $openId->attivo('spid'), 'emittente' => $openId->emittente('spid'),
+            'modoGoogle' => GoogleController::modo(), 'spid' => impostazione('spid_modo') !== 'propria' && $openId->attivo('spid'), 'emittente' => $openId->emittente('spid'),
             'propria' => $propria->attiva(), 'installata' => $propria->installata(), 'versione' => $propria->versione(), 'ultima' => Cache::get('identita.ultima'),
             'cns' => $cns->attiva(), 'autorita' => Storage::exists(Cns::AUTORITA) ? Carbon::createFromTimestamp(Storage::lastModified(Cns::AUTORITA), config('app.timezone')) : null,
             'stessoIndirizzo' => rtrim((string) config('app.url'), '/') === url('/'),

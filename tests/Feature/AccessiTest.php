@@ -32,8 +32,8 @@ class AccessiTest extends TestCase
         $comuni = ['', 'elezioni', 'circolari', 'password', 'orari', 'attivita', 'riunioni', 'riunioni/firma', 'riunioni/delibere', 'avvisi', 'avvisi?vista=tutti', 'profilo', 'profilo/codice', 'moduli/richieste', 'moduli/autorizzazioni', 'moduli/consultazioni'];
 
         return [
-            'dirigente' => ['dirigente', [...$comuni, ...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::DIDATTICA, 'documenti/quadro', 'impostazioni/temi', 'voti'], self::INSEGNANTE],
-            'vicedirigente' => ['vicedirigente', [...$comuni, ...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti', 'documenti/quadro'], ['impostazioni/temi']],
+            'dirigente' => ['dirigente', [...$comuni, ...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::DIDATTICA, 'documenti/quadro', 'impostazioni/temi', 'impostazioni/google', 'voti'], self::INSEGNANTE],
+            'vicedirigente' => ['vicedirigente', [...$comuni, ...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti', 'documenti/quadro'], ['impostazioni/temi', 'impostazioni/google']],
             'segreteria' => ['segreteria', [...$comuni, ...self::GESTIONE, ...self::PERSONALE], [...self::DIRIGENZA, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti/quadro', 'impostazioni/temi']],
             'coordinatore' => ['docente.italiano', [...$comuni, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti', 'documenti/quadro', 'voti/classe/1'], [...self::GESTIONE, 'documenti/fascicoli', 'impostazioni/istituto', 'impostazioni/temi', 'voti/classe/2']],
             'docente' => ['docente.scienze', [...$comuni, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti'], [...self::GESTIONE, ...self::DIRIGENZA, 'documenti/quadro', 'impostazioni/temi']],

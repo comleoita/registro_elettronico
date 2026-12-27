@@ -36,7 +36,7 @@
                 <tr @class(['con-nota' => $sueNote->isNotEmpty()])>
                     @if ($puo)<td><input type="checkbox" value="{{ $a->id }}" data-studente="{{ $a->nominativo }}" aria-label="Scegli {{ $a->nominativo }}"></td>@endif
                     <td>{{ $loop->iteration }}</td>
-                    <td><strong>{{ $a->nominativo }}</strong>@if ($a->data_nascita)<small class="d-block text-secondary">{{ $a->data_nascita->format('d/m/Y') }}</small>@endif
+                    <td><a class="nome-studente" href="{{ route('registro.studente', [$classe, $a, 'data' => $g]) }}" data-scheda="#scheda-studente">{{ $a->nominativo }}</a>@if ($a->data_nascita)<small class="d-block text-secondary">{{ $a->data_nascita->format('d/m/Y') }}</small>@endif
                         @if ($dettaglio->isNotEmpty())<small class="d-block">{{ ucfirst($dettaglio->join(', ')) }}</small>@endif
                         @if ($suoi->isNotEmpty() && ! $e->has('gita'))<small @class(['d-block', 'text-secondary' => $suoi->every->giustificata(), 'insufficiente' => ! $suoi->every->giustificata()])>{{ $suoi->every->giustificata() ? 'Giustificato' : 'Da giustificare' }}</small>@endif
                         @if ($esterne->isNotEmpty())<small class="d-block text-secondary">Non a scuola alla {{ $esterne->sort()->map(fn ($o) => $o.'ª')->join(' e ') }} ora, per scelta</small>@endif</td>
@@ -89,3 +89,8 @@
         </div>
     </x-modale>
 @endif
+<div class="modal fade" id="scheda-studente" tabindex="-1" aria-labelledby="scheda-studente-titolo" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5" id="scheda-studente-titolo" data-titolo>Studente</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"><x-icona nome="close" classe="icon" /></button></div>
+    <div class="modal-body" aria-live="polite"></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-primary btn-sm" data-bs-dismiss="modal">Chiudi</button></div>
+</div></div></div>

@@ -19,5 +19,6 @@ Schedule::command('queue:work --stop-when-empty --max-time=50')->everyMinute()->
 Schedule::command('registro:notifiche --pulizia')->dailyAt('03:30');
 Schedule::command('registro:protocollo')->dailyAt('00:20')->withoutOverlapping(60);
 Schedule::command('registro:protocollo --posta')->everyTenMinutes()->withoutOverlapping(20);
+Schedule::command('registro:google')->dailyAt('02:30')->withoutOverlapping(60);
 Schedule::command('registro:identita controlla')->weeklyOn(1, '04:10')->withoutOverlapping(60);
 Schedule::call(fn () => app(ImmaginiTesto::class)->pulisci())->dailyAt('03:40');

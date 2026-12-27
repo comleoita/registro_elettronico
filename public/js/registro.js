@@ -576,13 +576,13 @@ document.querySelectorAll('form[data-archivia]').forEach((modulo) => {
         while (restano > 0) {
             const r = await fetch(modulo.action, { method: 'POST', headers: { 'X-CSRF-TOKEN': modulo.elements._token.value, Accept: 'application/json' } }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
             if (!r) {
-                stato.textContent = 'La creazione si è interrotta. Premi di nuovo il pulsante: riprende da dove era arrivata.';
+                stato.textContent = 'Il lavoro si è interrotto. Premi di nuovo il pulsante: riprende da dove era arrivato.';
                 pulsante.disabled = false;
                 return;
             }
             restano = r.restano;
             barra.value = barra.max - restano;
-            stato.textContent = restano ? `Ne restano ${restano}. Lascia aperta questa pagina.` : 'Archivio completo.';
+            stato.textContent = restano ? `Ne restano ${restano}. Lascia aperta questa pagina.` : 'Finito.';
         }
         location.reload();
     });
@@ -775,4 +775,23 @@ document.querySelectorAll('form[data-voto]').forEach((modulo) => {
     const filtro = modulo.querySelector('[data-filtra-voto]');
     filtro?.addEventListener('input', () => preferenze.forEach((x) => { x.closest('label').hidden = !x.checked && !x.closest('label').textContent.toLowerCase().includes(filtro.value.trim().toLowerCase()); }));
     filtro?.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+});
+
+// Scheda dello studente nel registro di classe: i dati si chiedono solo quando servono.
+document.addEventListener('click', async (e) => {
+    const nome = e.target.closest('[data-scheda]');
+    const modale = nome && document.querySelector(nome.dataset.scheda);
+    if (!modale || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const corpo = modale.querySelector('.modal-body');
+    modale.querySelector('[data-titolo]').textContent = nome.textContent;
+    corpo.textContent = 'Un momento...';
+    modale.dataset.url = nome.href;
+    apri(modale);
+    try {
+        const r = await fetch(nome.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!r.ok || r.redirected) throw new Error();
+        const html = await r.text();
+        if (modale.dataset.url === nome.href) corpo.innerHTML = html;
+    } catch { corpo.textContent = 'Non è stato possibile leggere i dati. Riprova.'; }
 });

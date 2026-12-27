@@ -26,5 +26,13 @@ Route::middleware(['auth', 'utente', 'can:dirigente'])->controller(C\Applicazion
         Route::post('{applicazione}/segreto', 'segreto')->name('segreto');
         Route::delete('{applicazione}', 'destroy')->name('destroy');
     });
+    Route::controller(C\GoogleController::class)->prefix('impostazioni/google')->name('impostazioni.google')->group(function () {
+        Route::get('/', 'index');
+        Route::put('modo', 'modalita')->name('.modo');
+        Route::put('collegamento', 'collega')->name('.collega');
+        Route::post('calcola', 'calcola')->middleware('throttle:10,1')->name('.calcola');
+        Route::post('applica', 'applica')->name('.applica');
+        Route::post('password', 'password')->name('.password');
+    });
     Route::put('utenti/{utente}/account', 'account')->name('utenti.account');
 });

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\Formattato;
 use App\Models\Concerns\Tracciabile;
+use App\Models\Protocollo\Regola;
 use App\Support\Campi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -33,7 +34,7 @@ class Modulo extends Model
 
     protected function casts(): array
     {
-        return ['istruzioni' => Formattato::class, 'invia' => 'array', 'gestisce' => 'array', 'campi' => 'array', 'allegati_obbligatori' => 'boolean', 'unica' => 'boolean', 'pratica' => 'boolean', 'attivo' => 'boolean'];
+        return ['istruzioni' => Formattato::class, 'invia' => 'array', 'gestisce' => 'array', 'campi' => 'array', 'regole' => 'array', 'allegati_obbligatori' => 'boolean', 'unica' => 'boolean', 'pratica' => 'boolean', 'attivo' => 'boolean'];
     }
 
     /** Aggiunge i tipi pronti mancanti, senza toccare quelli già presenti. */
@@ -80,6 +81,30 @@ class Modulo extends Model
     public function orario(): bool
     {
         return in_array($this->codice, self::ORARIO, true);
+    }
+
+    public const DOCENTI = ['nessuno' => 'Nessun docente', 'coordinatore' => 'Solo il coordinatore', 'ore' => 'I docenti delle ore perse, compreso chi fa supplenza', 'consiglio' => 'Tutti i docenti del consiglio di classe'];
+
+    /**
+     * Regole di entrate e uscite, decise dal dirigente. Quelle permanenti passano sempre da protocollo e ufficio dirigenza.
+     *
+     * @return array{protocolla: bool, ufficio: bool, docenti: string, preavviso: int, unita: string}
+     */
+    public function regoleOrario(): array
+    {
+        $sempre = $this->codice === 'deroga' ? ['protocolla' => true, 'ufficio' => true] : [];
+
+        return $sempre + ($this->regole ?? []) + ['protocolla' => Regola::per('richiesta_famiglia')->modo === 'automatico', 'ufficio' => false, 'docenti' => 'nessuno', 'preavviso' => 0, 'unita' => 'giorni'];
+    }
+
+    /** Regole in parole, per chi compila il modulo. */
+    public function regoleTesto(): string
+    {
+        $r = $this->regoleOrario();
+        $chi = array_filter([$r['ufficio'] ? 'l\'ufficio dirigenza' : null, ['coordinatore' => 'il coordinatore della classe', 'ore' => 'i docenti delle ore perse', 'consiglio' => 'tutti i docenti della classe'][$r['docenti']] ?? null]);
+        $n = $r['preavviso'];
+
+        return trim(($n ? 'Va inviata almeno '.($r['unita'] === 'ore' ? ($n === 1 ? 'un\'ora' : "$n ore").' prima' : ($n === 1 ? 'il giorno prima' : "$n giorni prima")).'. ' : '').($chi ? 'La devono approvare '.implode(' e ', $chi).'.' : ''));
     }
 
     public function personale(): bool

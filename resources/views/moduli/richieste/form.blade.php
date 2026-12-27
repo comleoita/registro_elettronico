@@ -5,6 +5,7 @@
 <x-layout :titolo="$modulo->nome" :percorso="['Richieste' => route('moduli.richieste.index', ['vista' => 'mie'])]">
     <form method="post" action="{{ route('moduli.richieste.store', $modulo) }}" enctype="multipart/form-data">@csrf<x-scheda>
         @if ($modulo->istruzioni)<div class="testo-formattato mb-4">{!! $modulo->istruzioni !!}</div>@endif
+        @if ($modulo->orario() && $modulo->regoleTesto())<p><strong>{{ $modulo->regoleTesto() }}</strong></p>@endif
         <div class="row">
             @if ($studenti->isNotEmpty())<x-scelta nome="alunno_id" etichetta="Studente" :opzioni="$studenti->mapWithKeys(fn ($a) => [$a->id => $a->nominativo.' ('.$a->classe->nome.')'])" required />
             @elseif ($classi->isNotEmpty())<x-scelta nome="classe_id" etichetta="Classe" :opzioni="$classi" :vuoto="$modulo->classeObbligatoria() ? ($classi->count() > 1 ? 'Scegli' : null) : ($modulo->codice === 'gita' ? 'Più classi o nessuna' : 'Nessuna, riguarda solo me')" :required="$modulo->classeObbligatoria()" />@endif

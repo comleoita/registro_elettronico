@@ -549,7 +549,8 @@ class SicurezzaAccessiTest extends TestCase
         $this->put('/impostazioni/accessi/google', $dati)->assertSessionHasNoErrors();
         $this->assertStringNotContainsString('segretissimo', DB::table('impostazioni')->where('chiave', 'google_segreto')->value('valore'));
         $this->assertSame(['scuola.edu.it', 'studenti.scuola.edu.it'], OpenId::domini());
-        $this->get('/impostazioni/accessi')->assertOk()->assertDontSee('segretissimo')->assertSee('Già salvato');
+        $this->get('/impostazioni/accessi')->assertOk()->assertDontSee('segretissimo');
+        $this->get('/impostazioni/google')->assertOk()->assertDontSee('segretissimo')->assertSee('Già salvato');
         $this->assertStringNotContainsString('segretissimo', LogAttivita::all()->toJson());
         $this->post('/logout');
         $this->get('/login')->assertSee('Google');

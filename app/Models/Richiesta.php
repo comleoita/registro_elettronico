@@ -30,7 +30,12 @@ class Richiesta extends Model
 
     protected function casts(): array
     {
-        return ['campi' => 'array', 'risposte' => 'encrypted:array', 'giorni' => 'array', 'dal' => Giorno::class, 'al' => Giorno::class, 'decisa_il' => 'datetime', 'ora' => 'integer', 'ora_fine' => 'integer', 'rende_il' => Giorno::class, 'rende_ora' => 'integer'];
+        return ['campi' => 'array', 'regole' => 'array', 'risposte' => 'encrypted:array', 'giorni' => 'array', 'dal' => Giorno::class, 'al' => Giorno::class, 'decisa_il' => 'datetime', 'ora' => 'integer', 'ora_fine' => 'integer', 'rende_il' => Giorno::class, 'rende_ora' => 'integer'];
+    }
+
+    public function approvazioni(): HasMany
+    {
+        return $this->hasMany(ApprovazioneRichiesta::class);
     }
 
     public function modulo(): BelongsTo
@@ -102,13 +107,17 @@ class Richiesta extends Model
     /** Nessuno decide su una propria richiesta, tranne il dirigente. */
     public function decidibileDa(User $u): bool
     {
+        if ($this->approvazioni->isNotEmpty()) {
+            return $u->dirigenza() || ($this->stato === 'inviata' && $this->approvazioni->contains(fn ($a) => $a->spettaA($u)));
+        }
+
         return $this->modulo->pratica && $this->gestibileDa($u) && ($u->dirigente() || $this->autore_id !== $u->id);
     }
 
     /** Risposte, allegati, storico e stampa: solo chi l'ha scritta e chi la gestisce. */
     public function riservataA(User $u): bool
     {
-        return $this->autore_id === $u->id || $this->gestibileDa($u);
+        return $this->autore_id === $u->id || $this->gestibileDa($u) || $this->approvazioni->contains(fn ($a) => $a->user_id ? $a->user_id === $u->id : $u->dirigenza());
     }
 
     /** Senza le risposte: i permessi d'orario li vedono anche l'altro genitore e lo studente, lo scambio il collega. */
@@ -126,7 +135,7 @@ class Richiesta extends Model
         $moduli = Modulo::get(['id', 'gestisce']);
         $di = fn (string $chi) => $moduli->filter(fn ($m) => in_array($chi, $m->gestisce, true))->pluck('id');
         $q->where(function ($w) use ($u, $di) {
-            $w->whereRaw('1 = 0');
+            $w->whereHas('approvazioni', fn ($x) => $x->where('user_id', $u->id)->when($u->dirigenza(), fn ($y) => $y->orWhereNull('user_id')));
             if ($u->dirigenza()) {
                 $w->orWhereIn('modulo_id', $di('dirigenza'));
             }
@@ -144,7 +153,8 @@ class Richiesta extends Model
     public function scopeDaDecidere(Builder $q, User $u): void
     {
         $q->where('stato', 'inviata')->whereIn('modulo_id', Modulo::where('pratica', true)->select('id'))->gestibiliDa($u)
-            ->when(! $u->dirigente(), fn ($w) => $w->where('autore_id', '!=', $u->id));
+            ->when(! $u->dirigente(), fn ($w) => $w->where('autore_id', '!=', $u->id))
+            ->where(fn ($w) => $w->whereDoesntHave('approvazioni')->orWhereHas('approvazioni', fn ($x) => $x->whereNull('esito')->where(fn ($y) => $y->where('user_id', $u->id)->when($u->dirigenza(), fn ($z) => $z->orWhereNull('user_id')))));
     }
 
     /** Permessi accolti e validi nel giorno indicato. */
@@ -244,6 +254,6 @@ class Richiesta extends Model
 
     public function datiPerLog(array $dati): array
     {
-        return array_diff_key($dati, array_flip(['campi', 'risposte', 'created_at', 'updated_at']));
+        return array_diff_key($dati, array_flip(['campi', 'regole', 'risposte', 'created_at', 'updated_at']));
     }
 }

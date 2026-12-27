@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Alunno;
 use App\Models\AttivitaSostegno;
 use App\Models\Chiusura;
 use App\Models\Classe;
@@ -16,6 +17,7 @@ use App\Models\PresenzaOra;
 use App\Models\User;
 use App\Models\VariazioneOrario;
 use App\Services\Frequenza;
+use App\Services\ModuliFamiglie;
 use App\Services\Protocollo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -33,6 +35,16 @@ class RegistroController extends Controller
         $libera = $u->insegnante() && impostazione('firma_sostituzione_libera', '1') === '1';
 
         return view('registro.index', ['mie' => $mie, 'altre' => $u->gestione() || $libera ? $classi->diff($mie) : collect()]);
+    }
+
+    /** Dati utili in classe: nascita, telefoni, entrate e uscite permanenti approvate. */
+    public function studente(Request $request, Classe $classe, Alunno $alunno, ModuliFamiglie $moduli)
+    {
+        $u = $request->user();
+        $data = ($request->date('data') ?? today())->startOfDay();
+        $this->consenti($u->vedeRegistro($classe, $data) && $u->alunniVisibili($classe, $data)->contains('id', $alunno->id));
+
+        return view($request->ajax() ? 'registro.parti.studente' : 'registro.studente', ['classe' => $classe, 'a' => $alunno->load('genitori'), 'g' => $data->format('Y-m-d'), 'deroghe' => $moduli->deroghe($alunno)]);
     }
 
     public function show(Request $request, Classe $classe, Frequenza $frequenza)

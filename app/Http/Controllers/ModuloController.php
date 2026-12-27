@@ -44,6 +44,7 @@ class ModuloController extends Controller
             'nome' => 'required|string|max:120', 'istruzioni' => 'nullable|string|max:50000',
             'invia' => 'required|array', 'invia.*' => Rule::in(array_keys(Modulo::INVIA)), 'gestisce' => 'required|array', 'gestisce.*' => Rule::in(array_keys(Modulo::GESTISCE)),
             'allegati_richiesti' => 'nullable|string|max:300',
+            'docenti' => ['nullable', Rule::in(array_keys(Modulo::DOCENTI))], 'preavviso' => 'nullable|integer|between:0,60', 'unita' => 'nullable|in:ore,giorni',
         ] + Campi::regole('campi', Campi::MODULO), ['invia.required' => 'Indica chi può inviare il modulo.', 'gestisce.required' => 'Indica chi gestisce il modulo.']);
         [$campi, $errore] = Campi::componi($dati['campi'] ?? [], $m->campi ?? []);
         $personale = array_intersect($dati['invia'], ['docenti', 'coordinatori']);
@@ -58,6 +59,11 @@ class ModuloController extends Controller
         if ($errore) {
             throw ValidationException::withMessages(['campi' => $errore]);
         }
+        // Le regole di entrate e uscite le decide solo il dirigente.
+        if ($m->orario() && $request->user()->dirigente() && isset($dati['docenti'])) {
+            $m->regole = ['protocolla' => $request->boolean('protocolla'), 'ufficio' => $request->boolean('ufficio'), 'docenti' => $dati['docenti'], 'preavviso' => (int) ($dati['preavviso'] ?? 0), 'unita' => $dati['unita'] ?? 'giorni'];
+        }
+        unset($dati['docenti'], $dati['preavviso'], $dati['unita']);
         $m->fill(['campi' => $campi, 'invia' => array_values($dati['invia']), 'gestisce' => array_values($dati['gestisce']),
             'unica' => $request->boolean('unica'), 'attivo' => $request->boolean('attivo'), 'allegati_obbligatori' => $request->boolean('allegati_obbligatori') && ! empty($dati['allegati_richiesti']),
             // Nei tipi pronti la presenza della pratica dipende dal collegamento con il registro.

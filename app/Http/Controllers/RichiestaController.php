@@ -13,9 +13,9 @@ use App\Services\AssenzeDocenti;
 use App\Services\CopieProtocollate;
 use App\Services\DocumentiProtocollo;
 use App\Services\EsportaTabella;
+use App\Services\IterRichieste;
 use App\Services\ModuliFamiglie;
 use App\Services\Notifiche;
-use App\Services\Protocollo;
 use App\Support\Campi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -29,7 +29,7 @@ use Illuminate\Validation\ValidationException;
 /** Richieste online: invio, decisione, storico e registrazione nel registro di classe. */
 class RichiestaController extends Controller
 {
-    public function __construct(private ModuliFamiglie $moduli, private Notifiche $notifiche, private AssenzeDocenti $assenze) {}
+    public function __construct(private ModuliFamiglie $moduli, private Notifiche $notifiche, private AssenzeDocenti $assenze, private IterRichieste $iter) {}
 
     public function index(Request $request)
     {
@@ -153,19 +153,22 @@ class RichiestaController extends Controller
             'dal' => $dati['dal'] ?? null, 'al' => $dati['al'] ?? $dati['dal'] ?? null, 'ora' => $dati['ora'] ?? null,
             'verso' => $modulo->orario() ? ($dati['verso'] ?? $modulo->codice) : null, 'giorni' => empty($dati['giorni']) ? null : collect($dati['giorni'])->map(fn ($g) => (int) $g)->unique()->sort()->values()->all(),
             'ora_fine' => isset($dati['ora']) && $modulo->personale() ? ($dati['ora_fine'] ?? $dati['ora']) : null,
+            'regole' => $modulo->orario() ? $modulo->regoleOrario() : null,
             'collega_id' => $dati['collega_id'] ?? null, 'rende_il' => $dati['rende_il'] ?? null, 'rende_ora' => $dati['rende_ora'] ?? null,
         ]);
-        if ($errore = $this->impedimento($r, $modulo, $ore)) {
+        if ($errore = $this->impedimento($r, $modulo, $ore) ?? $this->iter->tardi($r, $modulo)) {
             throw ValidationException::withMessages(['dal' => $errore]);
         }
         DB::transaction(function () use ($r, $request, $u) {
             $r->save();
             $r->passaggi()->create(['stato' => 'inviata', 'user_id' => $u->id]);
             $this->allega($request, $r);
+            $this->iter->avvia($r);
         });
-        $this->notifiche->invia($this->moduli->gestori($modulo, $classe)->where('id', '!=', $u->id), 'richiesta', $modulo->nome, trim(($alunno?->nominativo ?? $u->nominativo).' '.$classe?->nome), route('moduli.richieste.show', $r));
-        $this->avvisaCollega($r, 'ti propone uno scambio orario');
-        app(Protocollo::class)->evento(DocumentiProtocollo::tipoRichiesta($r), $r->fresh());
+        $approvatori = $this->iter->approvatori($r);
+        $this->notifiche->invia(($approvatori->isNotEmpty() ? $approvatori : $this->moduli->gestori($modulo, $classe))->where('id', '!=', $u->id), 'richiesta', $modulo->nome, trim(($alunno?->nominativo ?? $u->nominativo).' '.$classe?->nome), route('moduli.richieste.show', $r));
+        $this->iter->avvisaCollega($r, 'ti propone uno scambio orario');
+        $this->iter->protocolla($r);
 
         return $this->fatto($modulo->pratica ? 'Richiesta inviata: qui vedrai la risposta.' : 'Modulo inviato.', 'moduli.richieste.show', $r);
     }
@@ -184,13 +187,6 @@ class RichiestaController extends Controller
         }
 
         return $regole;
-    }
-
-    private function avvisaCollega(Richiesta $r, string $testo): void
-    {
-        if ($utente = $r->collega?->user) {
-            $this->notifiche->invia([$utente], 'richiesta', $r->titolo, "{$r->autore->nominativo} $testo, {$r->periodo}", route('moduli.richieste.show', $r));
-        }
     }
 
     private function impedimentoDocente(Richiesta $r): ?string
@@ -237,7 +233,7 @@ class RichiestaController extends Controller
         $u = $request->user();
         $this->consenti($richiesta->visibileA($u));
 
-        return view('moduli.richieste.show', ['r' => $richiesta->load(['modulo', 'alunno', 'classe', 'autore', 'passaggi.user', 'allegati']), 'riservata' => $richiesta->riservataA($u), 'gestisce' => $richiesta->gestibileDa($u), 'decide' => $richiesta->decidibileDa($u), 'registrata' => $richiesta->registrata()]);
+        return view('moduli.richieste.show', ['r' => $richiesta->load(['modulo', 'alunno', 'classe', 'autore', 'passaggi.user', 'allegati', 'approvazioni.user', 'approvazioni.decisore']), 'riservata' => $richiesta->riservataA($u), 'gestisce' => $richiesta->gestibileDa($u), 'decide' => $richiesta->decidibileDa($u), 'registrata' => $richiesta->registrata()]);
     }
 
     public function pdf(Request $request, Richiesta $richiesta)
@@ -247,7 +243,7 @@ class RichiestaController extends Controller
         $nome = "richiesta-{$richiesta->id}.pdf";
         $r = $richiesta->load(['alunno', 'classe', 'autore', 'passaggi.user', 'allegati', 'annoScolastico']);
 
-        return app(CopieProtocollate::class)->scarica(DocumentiProtocollo::tipoRichiesta($r, in_array($r->stato, ['accolta', 'respinta'], true)), $r, $nome, fn () => Pdf::loadView('pdf.richiesta', ['r' => $r])->download($nome), assegna: $r->stato !== 'annullata');
+        return app(CopieProtocollate::class)->scarica(DocumentiProtocollo::tipoRichiesta($r, in_array($r->stato, ['accolta', 'respinta'], true)), $r, $nome, fn () => Pdf::loadView('pdf.richiesta', ['r' => $r])->download($nome), assegna: $r->stato !== 'annullata' && ($r->regole['protocolla'] ?? true));
     }
 
     public function decidi(Request $request, Richiesta $richiesta)
@@ -262,19 +258,14 @@ class RichiestaController extends Controller
         if ($dati['esito'] === 'accolta' && $richiesta->personale() && ($errore = $this->assenze->impedimento($richiesta))) {
             return back()->withErrors("Non si può accogliere: $errore");
         }
-        $this->applica($richiesta, $dati['esito'], $dati['nota'] ?? null, $u);
+        if ($richiesta->stato === 'inviata' && $richiesta->approvazioni->isNotEmpty()) {
+            return $this->fatto(match ($this->iter->decidi($richiesta, $dati['esito'], $dati['nota'] ?? null, $u, $request->boolean('per_tutti'))) {
+                'accolta' => 'Richiesta accolta.', 'respinta' => 'Richiesta respinta.', default => 'Approvazione registrata. Mancano ancora altre approvazioni.'
+            });
+        }
+        $this->iter->applica($richiesta, $dati['esito'], $dati['nota'] ?? null, $u);
 
         return $this->fatto($dati['esito'] === 'accolta' ? 'Richiesta accolta.'.(! $richiesta->personale() ? '' : ($richiesta->codice === 'scambio' ? ' Lo scambio è già in Assenze e supplenze.' : ' Il docente risulta assente: le ore da coprire sono in Assenze e supplenze.')) : 'Richiesta respinta.');
-    }
-
-    private function applica(Richiesta $r, string $stato, ?string $nota, User $u): void
-    {
-        DB::transaction(fn () => $r->segna($stato, $nota, $u));
-        $this->notifiche->invia([$r->autore], 'richiesta', "{$r->titolo}: ".mb_strtolower(Richiesta::STATI[$stato]), $r->alunno?->nominativo ?? '', route('moduli.richieste.show', $r));
-        $this->avvisaCollega($r, $stato === 'accolta' ? 'scambia l\'ora con te: richiesta accolta' : 'non scambia più l\'ora con te: richiesta respinta');
-        if ($r->codice !== Modulo::EVACUAZIONE) {
-            app(Protocollo::class)->evento(DocumentiProtocollo::tipoRichiesta($r, true), $r->fresh());
-        }
     }
 
     public function annulla(Request $request, Richiesta $richiesta)
@@ -284,7 +275,7 @@ class RichiestaController extends Controller
         abort_unless($richiesta->annullabile(), 422, 'La richiesta non si può più annullare.');
         DB::transaction(fn () => $richiesta->segna('annullata', null, $u));
         $this->notifiche->invia($this->moduli->gestori($richiesta->modulo, $richiesta->classe)->where('id', '!=', $u->id), 'richiesta', "{$richiesta->titolo}: annullata", $richiesta->alunno?->nominativo ?? '', route('moduli.richieste.show', $richiesta));
-        $this->avvisaCollega($richiesta, 'ha annullato lo scambio orario');
+        $this->iter->avvisaCollega($richiesta, 'ha annullato lo scambio orario');
 
         return $this->fatto('Richiesta annullata.');
     }
@@ -310,14 +301,23 @@ class RichiestaController extends Controller
         $dati = $request->validate(['azione' => 'required|in:accolta,archiviata', 'richieste' => 'required|array|max:100', 'richieste.*' => 'integer'], ['richieste.required' => 'Scegli almeno una richiesta.']);
         $n = 0;
         $saltate = [];
-        foreach (Richiesta::with(['modulo', 'classe', 'autore', 'alunno'])->whereIn('id', $dati['richieste'])->get() as $r) {
+        foreach (Richiesta::with(['modulo', 'classe', 'autore', 'alunno', 'approvazioni'])->whereIn('id', $dati['richieste'])->get() as $r) {
+            if ($dati['azione'] === 'accolta' && $r->stato === 'inviata' && $r->approvazioni->isNotEmpty()) {
+                // Vale solo come propria approvazione: gli altri decidono per conto loro.
+                if ($r->approvazioni->contains(fn ($a) => $a->spettaA($u))) {
+                    $this->iter->decidi($r, 'accolta', null, $u);
+                    $n++;
+                }
+
+                continue;
+            }
             if ($dati['azione'] === 'accolta' ? $r->stato === 'inviata' && $r->decidibileDa($u) : $r->gestibileDa($u) && $this->archiviabile($r)) {
                 if ($dati['azione'] === 'accolta' && $r->personale() && ($errore = $this->assenze->impedimento($r))) {
                     $saltate[] = "Richiesta n. {$r->id} non accolta: $errore";
 
                     continue;
                 }
-                $dati['azione'] === 'accolta' ? $this->applica($r, 'accolta', null, $u) : DB::transaction(fn () => $r->segna('archiviata', null, $u));
+                $dati['azione'] === 'accolta' ? $this->iter->applica($r, 'accolta', null, $u) : DB::transaction(fn () => $r->segna('archiviata', null, $u));
                 $n++;
             }
         }

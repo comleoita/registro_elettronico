@@ -9,6 +9,20 @@
             @endforeach
             <p class="small text-secondary mb-0">Il dirigente vede e gestisce sempre tutte le richieste. Coordinatore e docenti vedono solo quelle della propria classe.</p>
         </div></x-scheda>
+        @if ($modulo->orario())
+            @php($regole = $modulo->regoleOrario())
+            <x-scheda titolo="Approvazione e preavviso">
+            @if (auth()->user()->dirigente())
+                @if ($modulo->codice === 'deroga')<p>Entrate e uscite permanenti si protocollano sempre e le approva sempre l'ufficio dirigenza. Puoi aggiungere i docenti.</p>@endif
+                <div class="row">
+                @if ($modulo->codice !== 'deroga')<x-spunta nome="protocolla" etichetta="Protocolla richiesta e risposta" :valore="old('nome') !== null ? old('protocolla') : $regole['protocolla']" />
+                <x-spunta nome="ufficio" etichetta="Serve l'approvazione dell'ufficio dirigenza" :valore="old('nome') !== null ? old('ufficio') : $regole['ufficio']" />@endif
+                <x-scelta nome="docenti" etichetta="Docenti che devono approvare" :opzioni="Modulo::DOCENTI" :valore="$regole['docenti']" col="col-12" />
+                <x-campo nome="preavviso" etichetta="Preavviso minimo" tipo="number" min="0" max="60" :valore="$regole['preavviso']" col="col-6 col-md-3" aiuto="0: nessuno." /><x-scelta nome="unita" etichetta="Conta in" :opzioni="['giorni' => 'Giorni', 'ore' => 'Ore']" :valore="$regole['unita']" col="col-6 col-md-3" />
+                </div><p class="small text-secondary mb-0">La richiesta è accolta quando hanno approvato tutti; basta un rifiuto per respingerla. La dirigenza può sempre decidere senza attendere. {{ $modulo->codice === 'deroga' ? '' : 'Se non scegli né ufficio né docenti, decide una qualsiasi delle persone che gestiscono il modulo.' }}</p>
+            @else<p class="mb-0">{{ $modulo->regoleTesto() ?: 'Decide una qualsiasi delle persone che gestiscono il modulo.' }} {{ $regole['protocolla'] ? 'Richiesta e risposta si protocollano.' : 'Non si protocolla.' }} Queste regole le cambia il dirigente.</p>@endif
+            </x-scheda>
+        @endif
         <x-scheda titolo="Domande">
             @if ($modulo->orario())<p>Studente, {{ $modulo->codice === 'deroga' ? 'periodo, giorni' : 'giorno' }} e ora sono già previsti. Qui aggiungi le altre domande.</p>@elseif ($modulo->personale())<p>Giorni e ore sono già previsti. Se la richiesta è accolta, il docente risulta assente e le sue ore vanno coperte.</p>@elseif ($modulo->evacuazione())<p>Classe e giorno sono già previsti.</p>@endif
             @include('moduli.costruttore', ['nome' => 'campi', 'campi' => $modulo->campi, 'tipi' => \App\Support\Campi::MODULO, 'registro' => $modulo->orario()])
