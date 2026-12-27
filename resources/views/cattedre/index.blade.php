@@ -16,7 +16,7 @@
     <x-tabella :colonne="['Docente', 'Classe', 'Materia', 'Cl. conc.', 'Tipo', 'Ore', 'Supplente', '']" vuoto="Nessuna cattedra.">
         @foreach ($cattedre as $c)
             <tr><td>@if ($loop->first || $cattedre[$loop->index - 1]->docente_id !== $c->docente_id)<a href="{{ route('docenti.show', $c->docente) }}">{{ $c->docente->nominativo }}</a> <small class="text-secondary">{{ $ore[$c->docente_id] }} h</small>@endif</td><td>{{ $c->classe->nome }}</td><td>{{ $c->materia_gruppo }}@if ($c->sostegno())<br><a class="small" href="{{ route('sostegno.alunni', $c) }}">{{ $c->alunniSeguiti->isEmpty() ? 'Indica gli studenti seguiti' : 'Studenti seguiti: '.$c->alunniSeguiti->count() }}</a>@endif</td><td>{{ $c->classeConcorso?->codice }}</td><td>{{ etichetta('tipi_cattedra', $c->tipo) }}</td><td>{{ $c->ore_settimanali }}</td>
-                <td>@foreach ($c->sostituzioni as $s){{ $s->supplente->nominativo }}<br>@endforeach</td><td><x-azione :url="route('cattedre.destroy', $c)" metodo="delete" conferma="Rimuovere la cattedra? Si perdono anche le ore in orario." classe="btn btn-link btn-xs">Rimuovi</x-azione></td></tr>
+                <td>@foreach ($c->sostituzioni as $s){{ $s->supplente->nominativo }}<br>@endforeach</td><td>@if ($c->civica() && ! $c->ore_settimanali)<small class="text-secondary">Aperta a tutti i docenti della classe</small>@else<x-azione :url="route('cattedre.destroy', $c)" metodo="delete" conferma="Rimuovere la cattedra? Si perdono anche le ore in orario." classe="btn btn-link btn-xs">Rimuovi</x-azione>@endif</td></tr>
         @endforeach
     </x-tabella>
 </x-layout>

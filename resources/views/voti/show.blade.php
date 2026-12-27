@@ -8,6 +8,7 @@
 @endphp
 <x-layout :titolo="$cattedra->materia_gruppo.' - '.$cattedra->classe->nome" :percorso="['Voti' => route('voti.index')]">
     <x-slot:azioni><x-esporta rotta="voti.esporta" :parametri="['cattedra' => $cattedra->id]" /></x-slot:azioni>
+    @if ($cattedra->civica())<p>Tutti i docenti della classe mettono voti di educazione civica e correggono i propri. Passa sopra un voto per vedere chi l'ha messo.</p>@endif
     @if ($alunni->isEmpty())<p>Nessuno studente iscritto.</p>@else
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
         <div class="griglia-cerca"><label for="filtra-studente">Filtra per studente</label><input type="search" class="form-control" id="filtra-studente" data-filtra="#griglia-voti" autocomplete="off"></div>
@@ -31,7 +32,7 @@
                     @php($v = $gr->voto($a->id, $t, $c))
                     <td @class(['prima' => $c === 1, 'pari' => $c % 2 === 0])>@if ($v)
                         @php($puo = $modifica && $io->modificaVoto($v) && ($aperto || $io->dirigente()))
-                        <x-voto :voto="$v" :link="$puo ? route('voti.edit', $v) : null" :dati="$puo ? $v->perModale() : null" />
+                        <x-voto :voto="$v" :link="$puo ? route('voti.edit', $v) : null" :dati="$puo ? $v->perModale() : null" :autore="$cattedra->civica() ? $v->docente?->nominativo : null" />
                     @elseif ($aperto)<button type="button" class="vuota" data-cella="{{ $a->id }}|{{ $t }}|{{ $c }}|{{ $giorno }}" aria-label="Aggiungi: {{ $a->nominativo }}, {{ $n }} {{ $c }}">+</button>@endif</td>
                 @endfor @endforeach
                 @php($m = $gr->media($a->id))

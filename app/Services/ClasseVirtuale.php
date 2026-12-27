@@ -67,6 +67,10 @@ class ClasseVirtuale
             if ($classi->isNotEmpty()) {
                 $cattedre = $cattedre->concat(Cattedra::with('materia')->whereIn('classe_id', $classi)->valideIl($g)->get());
             }
+            // Negli anni passati l'educazione civica va aggiunta qui; in quello corrente è già fra le cattedre.
+            if (! $corrente && $cattedre->isNotEmpty()) {
+                $cattedre = $cattedre->concat(Cattedra::with('materia')->whereIn('classe_id', $cattedre->pluck('classe_id')->unique())->whereRelation('materia', 'tipo', 'civica')->get());
+            }
             $chiavi = $corrente ? $this->allinea($cattedre) : $cattedre->map(fn ($c) => Corso::chiaveDi($c))->unique()->all();
         }
 

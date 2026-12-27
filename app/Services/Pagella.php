@@ -31,7 +31,7 @@ class Pagella
         return [
             'scrutinio' => $s, 'classe' => $classe, 'finale' => $s->periodo->finale, 'scrutini' => $scrutini,
             'intermedi' => $scrutini->reject(fn ($x) => $x->periodo->finale)->values(),
-            'discipline' => $classe->materie(),
+            'discipline' => $classe->materie()->reject(fn ($m) => $m->tipo === 'civica' && $scrutini->every(fn ($x) => $x->chiuso() && ! $x->voti->contains('materia_id', $m->id)))->values(),
             'frequenza' => $this->frequenza->riepilogo($classe, $alunni),
             'alunni' => $alunni, 'pagella' => $this,
             'comune' => trim(preg_replace('/^\s*\d{5}\s*/', '', (string) impostazione('istituto_comune'))),

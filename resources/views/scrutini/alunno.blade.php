@@ -9,7 +9,7 @@
         @if ($successivo)<a class="btn btn-outline-primary btn-sm" href="{{ route('scrutini.alunno', [$scrutinio, $successivo]) }}">Successivo</a>@endif
         <a class="btn btn-outline-primary btn-sm" href="{{ route('scrutini.pagella', [$scrutinio, $alunno]) }}">Documento PDF</a>
     </x-slot:azioni>
-    <div class="numeri"><div><strong>{{ \App\Support\Valutazione::numero($media) }}</strong>Media con comportamento</div><div><strong @class(['insufficiente' => $frequenza['percentuale'] > 25])>{{ \App\Support\Valutazione::numero($frequenza['percentuale'], 1) }}%</strong>Assenze ({{ $frequenza['ore_conteggiate'] }} ore su un limite di {{ $frequenza['limite'] }})</div>@if ($banda)<div><strong>{{ $banda[0] }}-{{ $banda[1] }}</strong>Banda del credito</div>@endif</div>
+    <div class="numeri"><div><strong>{{ \App\Support\Valutazione::numero($media) }}</strong>Media con comportamento</div><div><strong @class(['insufficiente' => $frequenza['percentuale'] > 25])>{{ \App\Support\Valutazione::numero($frequenza['percentuale'], 1) }}%</strong>Assenze ({{ $frequenza['ore_conteggiate'] }} ore su un limite di {{ $frequenza['limite'] }})</div>@if ($banda)<div><strong>{{ $banda[0] }}-{{ $banda[1] }}</strong>Fascia del credito</div>@endif</div>
     @if ($gr = $classe->gruppoDi($alunno))<p>Gruppo <strong>{{ $gr->nome }}</strong>, {{ $gr->denominazione }}.</p>@endif
     @if ($sostegno->isNotEmpty())<p>Docente di sostegno: {{ $sostegno->join(', ') }}. Dato riservato.</p>@endif
     @if ($suggerimento)<div class="alert alert-info"><strong>Indicazione: {{ etichetta('esiti', $suggerimento[0]) }}.</strong> {{ $suggerimento[1] }} La decisione spetta al Consiglio di classe.</div>@endif
@@ -31,7 +31,7 @@
         </div></fieldset></x-scheda>
         @if ($finale)<x-scheda titolo="Esito"><fieldset @disabled($nd)><div class="row">
             <x-scelta nome="esito" etichetta="Esito" :opzioni="$classe->terminale() ? \Illuminate\Support\Arr::except(config('registro.esiti'), ['ammesso', 'non_ammesso', 'sospeso']) : \Illuminate\Support\Arr::except(config('registro.esiti'), array_merge(['ammesso_esame', 'non_ammesso_esame'], $classe->ordine === 'secondo_grado' ? [] : ['sospeso']))" :valore="$esito?->esito" vuoto="Da deliberare" /><x-scelta nome="votazione" etichetta="Delibera" :opzioni="['unanimita' => 'All\'unanimità', 'maggioranza' => 'A maggioranza']" :valore="$esito?->votazione" vuoto="Non indicata" />
-            @if ($classe->haCredito())<x-campo nome="credito" etichetta="Credito scolastico" tipo="number" min="0" max="15" :valore="$esito?->credito ?? (in_array($esito?->esito, ['ammesso', 'ammesso_esame', null]) ? $creditoProposto : null)" col="col-md-3" aiuto="Massimo della banda solo con comportamento da 9." /><x-campo nome="motivazione_credito" etichetta="Motivazione del credito" :valore="$esito?->motivazione_credito" col="col-md-9" />@endif
+            @includeWhen($conCredito, 'scrutini.credito')
             <x-spunta nome="deroga_frequenza" etichetta="Deroga motivata al limite di assenze" :valore="$esito?->deroga_frequenza" col="col-12" />
         </div></fieldset></x-scheda>@endif
         @if ($modifica)<button class="btn btn-primary">Salva</button>@endif

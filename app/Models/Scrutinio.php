@@ -9,6 +9,7 @@ use App\Models\Concerns\Tracciabile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Scrutinio extends Model
 {
@@ -20,7 +21,7 @@ class Scrutinio extends Model
 
     protected function casts(): array
     {
-        return ['verbale' => Formattato::class, 'data' => Giorno::class, 'data_integrativo' => Giorno::class, 'chiuso_il' => 'datetime', 'pubblicato_il' => 'datetime', 'integrativo_chiuso_il' => 'datetime'];
+        return ['civica_discussa' => 'boolean', 'verbale' => Formattato::class, 'data' => Giorno::class, 'data_integrativo' => Giorno::class, 'chiuso_il' => 'datetime', 'pubblicato_il' => 'datetime', 'integrativo_chiuso_il' => 'datetime'];
     }
 
     public function classe(): BelongsTo
@@ -63,6 +64,12 @@ class Scrutinio extends Model
     public function differibile(): bool
     {
         return $this->periodo->finale && $this->classe->ordine === 'secondo_grado' && ! $this->classe->terminale();
+    }
+
+    /** Discipline dello scrutinio. Uno scrutinio chiuso prima che l'educazione civica avesse un voto resta senza quella colonna. */
+    public function materie(): Collection
+    {
+        return $this->classe->materie()->reject(fn ($m) => $m->tipo === 'civica' && $this->chiuso() && ! $this->voti()->where('materia_id', $m->id)->exists())->values();
     }
 
     public function chiuso(): bool

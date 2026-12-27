@@ -15,6 +15,7 @@ use App\Models\ScrutinioEsito;
 use App\Models\ScrutinioVoto;
 use App\Services\Calendario\Recuperi;
 use App\Services\CopieProtocollate;
+use App\Services\CriteriCredito;
 use App\Services\DocumentiProtocollo;
 use App\Services\Frequenza;
 use App\Services\GestoreScrutinio;
@@ -22,7 +23,6 @@ use App\Services\Pagella;
 use App\Services\Protocollo;
 use App\Services\SeduteScrutinio;
 use App\Support\CreditoScolastico;
-use App\Support\Valutazione;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -32,7 +32,7 @@ use Illuminate\Validation\Rule;
 
 class ScrutinioController extends Controller
 {
-    public function __construct(private GestoreScrutinio $gestore, private Frequenza $frequenza, private SeduteScrutinio $sedute) {}
+    public function __construct(private GestoreScrutinio $gestore, private Frequenza $frequenza, private SeduteScrutinio $sedute, private CriteriCredito $criteri) {}
 
     public function index(Request $request)
     {
@@ -41,7 +41,7 @@ class ScrutinioController extends Controller
 
         return view('scrutini.index', [
             'periodi' => anno_corrente()?->periodi ?? collect(),
-            'cattedre' => $u->cattedreAttive()->filter(fn ($c) => $c->materia->conVoto()),
+            'cattedre' => $u->cattedreAttive()->filter(fn ($c) => $u->propone($c)),
             'classi' => Classe::correnti()->with('coordinatore')->get()->filter(fn ($c) => $u->gestione() || $u->coordina($c) || $u->insegnaIn($c)),
             'scrutini' => $scrutini, 'convoca' => $u->gestisceRiunioni(),
             'riunioni' => Riunione::where('anno_scolastico_id', anno_corrente()?->id)->whereNotNull('periodo_id')->where('integrativo', false)->whereNotIn('stato', ['calendarizzata', 'annullata'])->get()->keyBy(fn ($r) => $r->classe_id.'-'.$r->periodo_id),
@@ -52,7 +52,7 @@ class ScrutinioController extends Controller
 
     public function proposte(Request $request, Cattedra $cattedra, Periodo $periodo)
     {
-        $this->consenti($request->user()->cattedreAttive()->contains('id', $cattedra->id) && $cattedra->materia->conVoto());
+        $this->consenti($request->user()->propone($cattedra));
         if (! $s = $this->gestore->aperto($cattedra->classe, $periodo)) {
             return $this->daAprire($cattedra->classe);
         }
@@ -61,6 +61,7 @@ class ScrutinioController extends Controller
             'cattedra' => $cattedra, 'scrutinio' => $s, 'alunni' => $this->alunniMateria($s, $cattedra),
             'medie' => $this->gestore->medie($s, $cattedra->materia_id), 'ore' => $this->gestore->oreAssenza($s, $cattedra->materia_id),
             'voti' => $s->voti()->where('materia_id', $cattedra->materia_id)->get()->keyBy('alunno_id'),
+            'elementi' => $cattedra->civica() ? $this->gestore->elementi($s, $cattedra->materia_id) : null,
         ]);
     }
 
@@ -71,7 +72,7 @@ class ScrutinioController extends Controller
 
     public function salvaProposte(Request $request, Cattedra $cattedra, Periodo $periodo)
     {
-        $this->consenti($request->user()->cattedreAttive()->contains('id', $cattedra->id) && $cattedra->materia->conVoto());
+        $this->consenti($request->user()->propone($cattedra));
         $s = $this->gestore->aperto($cattedra->classe, $periodo);
         abort_unless($s, 422, 'Lo scrutinio non è ancora aperto.');
         abort_if($s->chiuso(), 422, 'Lo scrutinio è chiuso.');
@@ -141,7 +142,7 @@ class ScrutinioController extends Controller
         $esiti = $s->esiti()->get()->keyBy('alunno_id');
 
         return [
-            'scrutinio' => $s, 'alunni' => $alunni, 'materie' => $s->classe->materie(),
+            'scrutinio' => $s, 'alunni' => $alunni, 'materie' => $s->materie(),
             'voti' => $voti->map(fn ($v) => $v->keyBy('materia_id')), 'esiti' => $esiti,
             'medie' => $alunni->mapWithKeys(fn ($a) => [$a->id => $this->gestore->media($voti[$a->id] ?? collect(), $esiti[$a->id] ?? null)]),
             'frequenza' => $this->frequenza->riepilogo($s->classe, $alunni),
@@ -181,6 +182,8 @@ class ScrutinioController extends Controller
         $voti = $dati['voti'][$alunno->id] ?? collect();
         $esito = $dati['esiti'][$alunno->id] ?? null;
         $media = $dati['medie'][$alunno->id];
+        $credito = $this->gestore->conCredito($scrutinio);
+        $risultano = $credito ? $this->criteri->risultano($scrutinio, $alunno, $media, $dati['frequenza'][$alunno->id]['percentuale']) : [];
 
         return view('scrutini.alunno', [
             'scrutinio' => $scrutinio, 'alunno' => $alunno, 'voti' => $voti, 'esito' => $esito, 'media' => $media,
@@ -188,8 +191,9 @@ class ScrutinioController extends Controller
             'sostegno' => $request->user()->vedeSostegno($alunno) ? $alunno->cattedreSostegno()->with('docente')->where('classe_id', $scrutinio->classe_id)->get()->pluck('docente.nominativo')->unique() : collect(),
             'frequenza' => $dati['frequenza'][$alunno->id],
             'suggerimento' => $scrutinio->periodo->finale ? $this->gestore->suggerisci($scrutinio, $alunno, $voti, $esito, $dati['frequenza'][$alunno->id]) : null,
-            'banda' => $scrutinio->classe->haCredito() ? CreditoScolastico::banda($scrutinio->classe->anno, $media) : null,
-            'creditoProposto' => $this->gestore->credito($scrutinio, $media, $esito?->comportamento),
+            'conCredito' => $credito, 'banda' => $credito ? CreditoScolastico::banda($scrutinio->classe->anno, $media) : null,
+            'criteri' => $this->criteri->elenco(), 'risultano' => $risultano, 'minimoCriteri' => $this->criteri->regole()['minimo'],
+            'creditoProposto' => $credito ? CreditoScolastico::proposta($scrutinio->classe->anno, $media, $esito?->comportamento, $this->criteri->bastano($risultano)) : null,
             'precedente' => $elenco[$pos - 1] ?? null, 'successivo' => $elenco[$pos + 1] ?? null,
             'modifica' => $request->user()->gestisceScrutinio($scrutinio) && ! $scrutinio->chiuso(),
         ]);
@@ -220,7 +224,7 @@ class ScrutinioController extends Controller
     {
         $u = $request->user();
         $gestisce = $u->gestisceScrutinio($scrutinio);
-        $this->consenti($gestisce || $u->insegnaMateria($scrutinio->classe, $materia->id, null, $alunno));
+        $this->consenti($gestisce || $u->proponeMateria($scrutinio->classe, $materia->id, $alunno));
         abort_if($scrutinio->chiuso(), 422, 'Lo scrutinio è chiuso: solo la dirigenza può riaprirlo.');
         abort_unless($this->gestore->alunni($scrutinio)->contains('id', $alunno->id) && $scrutinio->classe->materiePer($alunno)->contains('id', $materia->id), 404);
         $dati = $request->validate([
@@ -256,9 +260,10 @@ class ScrutinioController extends Controller
         $e = $s->esiti()->where('alunno_id', $alunno->id)->first();
         if ($e?->credito !== null) {
             $media = $this->gestore->media($s->voti()->with('materia')->where('alunno_id', $alunno->id)->get(), $e);
-            $banda = CreditoScolastico::banda($s->classe->anno, $media);
-            if (! $banda || $e->credito < $banda[0] || $e->credito > CreditoScolastico::massimo($s->classe->anno, $media, $e->comportamento)) {
-                $e->update(['credito' => null]);
+            // Il criterio sulla parte decimale cade da solo se la media scende.
+            $criteri = array_values(array_filter($e->criteri_credito ?? [], fn ($c) => $c !== CriteriCredito::AUTOMATICI['decimale'] || CreditoScolastico::decimale($media)));
+            if ($this->criteri->errore($s->classe->anno, $media, $e->comportamento, $e->credito, $criteri)) {
+                $e->update(['credito' => null, 'criteri_credito' => null]);
                 $messaggio .= ' La media è cambiata: il credito scolastico va assegnato di nuovo.';
             }
         }
@@ -284,7 +289,7 @@ class ScrutinioController extends Controller
             'esito' => ['nullable', Rule::in(array_keys(config('registro.esiti')))],
             'votazione' => 'nullable|in:unanimita,maggioranza',
             'credito' => 'nullable|integer|between:0,15',
-            'motivazione_credito' => 'nullable|string|max:255',
+            'motivazione_credito' => 'nullable|string|max:255', 'criteri' => 'nullable|array', 'criteri.*' => Rule::in($this->criteri->elenco()),
         ]);
         $materie = $scrutinio->classe->materiePer($alunno)->pluck('id')->all();
         $comp = isset($dati['comportamento']) ? (int) $dati['comportamento'] : null;
@@ -295,7 +300,7 @@ class ScrutinioController extends Controller
             return back()->withInput()->withErrors($errori);
         }
 
-        return DB::transaction(function () use ($request, $dati, $scrutinio, $alunno, $materie, $comp, $esito, $classe, $finale) {
+        return DB::transaction(function () use ($request, $dati, $scrutinio, $alunno, $materie, $comp, $esito, $classe) {
             foreach ($dati['voti'] ?? [] as $materia => $r) {
                 if (in_array((int) $materia, $materie, true)) {
                     $nc = (bool) ($r['non_classificato'] ?? false);
@@ -305,23 +310,30 @@ class ScrutinioController extends Controller
             $riga = ScrutinioEsito::updateOrCreate(['scrutinio_id' => $scrutinio->id, 'alunno_id' => $alunno->id], [
                 'comportamento' => $comp, 'giudizio_comportamento' => $dati['giudizio_comportamento'] ?? null, 'giudizio' => $dati['giudizio'] ?? null,
                 'esito' => $esito, 'votazione' => $dati['votazione'] ?? null, 'deroga_frequenza' => $request->boolean('deroga_frequenza'),
-                'credito' => null, 'motivazione_credito' => $dati['motivazione_credito'] ?? null,
+                'credito' => null, 'criteri_credito' => null, 'motivazione_credito' => $dati['motivazione_credito'] ?? null,
             ]);
-            // Il credito si attribuisce solo agli ammessi e deve stare nella banda di oscillazione.
-            if ($finale && $classe->haCredito() && in_array($esito, ['ammesso', 'ammesso_esame'], true) && isset($dati['credito'])) {
+            // Il credito si attribuisce solo agli ammessi: minimo o massimo della fascia, secondo i criteri della scuola.
+            if ($this->gestore->conCredito($scrutinio) && in_array($esito, ['ammesso', 'ammesso_esame'], true) && isset($dati['credito'])) {
                 $media = $this->gestore->media($scrutinio->voti()->with('materia')->where('alunno_id', $alunno->id)->get(), $riga);
-                $banda = CreditoScolastico::banda($classe->anno, $media);
-                $max = CreditoScolastico::massimo($classe->anno, $media, $comp);
-                if (! $banda || $dati['credito'] < $banda[0] || $dati['credito'] > $max) {
-                    return $this->fatto('Voti ed esito salvati.')->withErrors($banda
-                        ? 'Credito non salvato: con media '.Valutazione::numero($media)." e comportamento $comp sono ammessi valori da {$banda[0]} a $max."
-                        : 'Credito non salvato: la media non rientra in alcuna banda.');
+                $criteri = array_values($dati['criteri'] ?? []);
+                if ($errore = $this->criteri->errore($classe->anno, $media, $comp, (int) $dati['credito'], $criteri)) {
+                    return $this->fatto('Voti ed esito salvati.')->withErrors("Credito non salvato: $errore.");
                 }
-                $riga->update(['credito' => $dati['credito']]);
+                $massimo = (int) $dati['credito'] === CreditoScolastico::banda($classe->anno, $media)[1];
+                $riga->update(['credito' => $dati['credito'], 'criteri_credito' => $massimo ? $criteri : null]);
             }
 
             return $this->fatto('Scrutinio dello studente salvato.');
         });
+    }
+
+    /** Il Consiglio conferma di aver discusso insieme il voto di educazione civica. */
+    public function civica(Request $request, Scrutinio $scrutinio)
+    {
+        $this->modificabile($request, $scrutinio);
+        $scrutinio->update(['civica_discussa' => $request->boolean('discussa')]);
+
+        return $this->fatto($scrutinio->civica_discussa ? 'Discussione del voto di educazione civica registrata: sarà nel verbale.' : 'Conferma annullata.');
     }
 
     /* ---------- Seduta, verbale e chiusura ---------- */
@@ -446,6 +458,7 @@ class ScrutinioController extends Controller
 
         return view('scrutini.integrativo', [
             'scrutinio' => $scrutinio, 'esiti' => $this->sospesi($scrutinio),
+            'criteri' => $scrutinio->classe->haCredito() && ! $this->criteri->regole()['sospesi_minimo'] ? $this->criteri->elenco() : [],
             'voti' => $voti->groupBy('alunno_id'), 'proposte' => app(Recuperi::class)->proposte($voti), 'riunione' => $scrutinio->riunione(true),
             'gestisce' => $request->user()->gestisceScrutinio($scrutinio) && ! $scrutinio->integrativo_chiuso_il,
         ]);
@@ -460,7 +473,8 @@ class ScrutinioController extends Controller
             'voti.*' => 'nullable|integer|between:1,10',
             'esiti.*.esito_integrativo' => ['nullable', Rule::in(array_keys(config('registro.esiti_integrativi')))],
             'esiti.*.elaborato_superato' => 'nullable|boolean',
-            'esiti.*.credito' => 'nullable|integer|between:0,15',
+            'esiti.*.credito' => 'nullable|in:minimo,massimo',
+            'esiti.*.criteri' => 'nullable|array', 'esiti.*.criteri.*' => Rule::in($this->criteri->elenco()),
         ]);
         $sospesi = $this->sospesi($scrutinio);
         $errori = [];
@@ -488,17 +502,22 @@ class ScrutinioController extends Controller
                     $esito = null;
                 }
                 $credito = null;
+                $criteri = [];
                 if ($esito === 'ammesso' && $scrutinio->classe->haCredito()) {
                     $media = $this->gestore->media($voti, $e);
                     $banda = CreditoScolastico::banda($scrutinio->classe->anno, $media);
-                    $max = CreditoScolastico::massimo($scrutinio->classe->anno, $media, $e->comportamento);
-                    $credito = $r['credito'] ?? $banda[0] ?? null;
-                    if ($banda && ($credito < $banda[0] || $credito > $max)) {
-                        $errori[] = "$nome: credito fuori banda ({$banda[0]}-$max), impostato al minimo.";
-                        $credito = $banda[0];
+                    $credito = $banda[0] ?? null;
+                    if ($banda && ($r['credito'] ?? null) === 'massimo' && ! $this->criteri->regole()['sospesi_minimo']) {
+                        $criteri = array_values($r['criteri'] ?? []);
+                        if ($errore = $this->criteri->errore($scrutinio->classe->anno, $media, $e->comportamento, $banda[1], $criteri)) {
+                            $errori[] = "$nome: credito impostato al minimo, $errore.";
+                            $criteri = [];
+                        } else {
+                            $credito = $banda[1];
+                        }
                     }
                 }
-                $e->update(['esito_integrativo' => $esito, 'elaborato_superato' => $superato, 'credito' => $credito]);
+                $e->update(['esito_integrativo' => $esito, 'elaborato_superato' => $superato, 'credito' => $credito, 'criteri_credito' => $criteri ?: null]);
             }
         });
         if ($request->input('azione') === 'chiudi' && ! $errori) {

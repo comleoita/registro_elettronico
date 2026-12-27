@@ -17,6 +17,7 @@ use App\Models\Materia;
 use App\Models\Sostituzione;
 use App\Models\User;
 use App\Services\Credenziali;
+use App\Services\EducazioneCivica;
 use App\Services\Orario\Generatore;
 use App\Services\Orario\Problema;
 use Illuminate\Database\Seeder;
@@ -80,6 +81,7 @@ class ScuolaGrandeSeeder extends Seeder
         DB::transaction(fn () => $this->attivita($anno, $strutture['classi'], $strutture['alunni']));
         app(Credenziali::class)->uniforma([Ruolo::Studente, Ruolo::Genitore, Ruolo::Docente, Ruolo::Vicedirigente]);
         $this->command?->info('Scuola ampliata: '.count($strutture['alunni']).' nuovi studenti, '.count($strutture['classi']).' classi nuove.');
+        EducazioneCivica::allineaTutte();
     }
 
     /** Classi del piano: [codice indirizzo, anno, sezione]. Le prime tre LI-SCI 1ª, 3ª e 5ª A esistono già. */

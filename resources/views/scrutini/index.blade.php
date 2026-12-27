@@ -1,5 +1,5 @@
 <x-layout titolo="Scrutini">
-    <x-slot:azioni><a class="btn btn-outline-primary btn-sm" href="{{ route('recuperi.index') }}">Prove di recupero</a> @if ($convoca)<a class="btn btn-primary btn-sm" href="{{ route('riunioni.create', ['scrutinio' => 1]) }}">Convoca i Consigli</a> @if (auth()->user()->dirigenza())<button type="button" class="btn btn-outline-primary btn-sm" data-modale="#modale-apertura">Apri senza convocazione</button>@endif @endif </x-slot:azioni>
+    <x-slot:azioni><a class="btn btn-outline-primary btn-sm" href="{{ route('recuperi.index') }}">Prove di recupero</a> @if (auth()->user()->dirigenza())<a class="btn btn-outline-primary btn-sm" href="{{ route('scrutini.credito') }}">Criteri del credito</a>@endif  @if ($convoca)<a class="btn btn-primary btn-sm" href="{{ route('riunioni.create', ['scrutinio' => 1]) }}">Convoca i Consigli</a> @if (auth()->user()->dirigenza())<button type="button" class="btn btn-outline-primary btn-sm" data-modale="#modale-apertura">Apri senza convocazione</button>@endif @endif </x-slot:azioni>
     <p>Lo scrutinio di una classe si apre quando viene convocato il Consiglio. Da quel momento i docenti propongono i voti.</p>
     @if ($cattedre->isNotEmpty())
         <x-scheda titolo="Proposte di voto"><x-tabella :colonne="array_merge(['Classe', 'Materia'], $periodi->pluck('nome')->all())">

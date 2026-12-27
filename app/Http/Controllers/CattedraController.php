@@ -113,6 +113,9 @@ class CattedraController extends Controller
 
     public function destroy(Cattedra $cattedra)
     {
+        if ($cattedra->civica() && ! $cattedra->ore_settimanali) {
+            return back()->withErrors('L\'educazione civica è di tutti i docenti della classe e segue il coordinatore: non si rimuove da qui.');
+        }
         $cattedra->delete();
 
         return $this->fatto('Cattedra rimossa: i voti e le lezioni già registrati restano.');

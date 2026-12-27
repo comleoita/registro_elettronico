@@ -16,7 +16,7 @@ class ScrutinioEsito extends Model
 
     protected function casts(): array
     {
-        return ['comportamento' => 'integer', 'credito' => 'integer', 'deroga_frequenza' => 'boolean', 'elaborato_superato' => 'boolean'];
+        return ['comportamento' => 'integer', 'credito' => 'integer', 'criteri_credito' => 'array', 'deroga_frequenza' => 'boolean', 'elaborato_superato' => 'boolean'];
     }
 
     public function scrutinio(): BelongsTo

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\EducazioneCivica;
 use App\Services\GestoreTemi;
 use App\Services\ImmaginiTesto;
 use Illuminate\Support\Facades\Blade;
@@ -25,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('sito', fn ($u) => $u->gestisceSito());
         Gate::define('protocollo', fn ($u) => $u->gestisceProtocollo());
         ImmaginiTesto::osserva();
+        EducazioneCivica::osserva();
         $this->app->make(GestoreTemi::class)->registra(GestoreTemi::PREDEFINITO);
         View::share('temi', $this->app->make(GestoreTemi::class));
         Blade::directive('giorno', fn ($e) => "<?php echo e(($e)?->format('d/m/Y')); ?>");

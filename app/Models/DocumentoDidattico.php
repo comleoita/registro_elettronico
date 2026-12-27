@@ -51,7 +51,7 @@ class DocumentoDidattico extends Model
     /** I documenti sono dovuti dai titolari; compresenza, sostegno e potenziamento possono aggiungerli. */
     public static function dovutoDa(Cattedra $c): bool
     {
-        return $c->tipo === 'titolare' && $c->materia->conVoto();
+        return $c->tipo === 'titolare' && $c->materia->conVoto() && ! $c->civica();
     }
 
     public static function chiave(string $tipo, int $id): string

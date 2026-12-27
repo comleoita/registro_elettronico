@@ -132,6 +132,7 @@ class Registro extends Azione
         $this->giornoValido($data);
         $gruppo = isset($dati['gruppo_id']) ? (int) $dati['gruppo_id'] : null;
         $seguiti = collect();
+        $civica = false;
         if ($dati['tipo'] !== 'sostituzione') {
             $proprie = $u->cattedreAttive($data)->where('classe_id', $classe->id)->where('materia_id', (int) ($dati['materia_id'] ?? 0));
             if ($proprie->isEmpty()) {
@@ -144,7 +145,8 @@ class Registro extends Azione
                 $this->rifiuta(['gruppo_id' => $proprie->isEmpty() ? 'Non insegni questa materia al gruppo scelto.' : 'Scegli a quale gruppo hai fatto lezione.']);
             }
             // La cattedra dice a chi si fa lezione: solo la firma di sostegno affianca il docente della materia.
-            $gruppo = $proprie->first()->gruppo_id;
+            $civica = $proprie->first()->civica();
+            $gruppo = $civica ? ($u->gruppoCivica($classe) ?? $gruppo) : $proprie->first()->gruppo_id;
             $sostegno = $proprie->first()->sostegno();
             if ($dati['tipo'] === 'sostegno' && ! $sostegno) {
                 $this->rifiuta(['tipo' => 'La firma di sostegno richiede una cattedra di sostegno.']);
@@ -169,7 +171,7 @@ class Registro extends Azione
         foreach ($ore as $ora) {
             Lezione::updateOrCreate(['classe_id' => $classe->id, 'data' => $data->format('Y-m-d'), 'ora' => $ora, 'docente_id' => $u->docente->id], [
                 'materia_id' => $dati['materia_id'] ?? null, 'gruppo_id' => $gruppo, 'tipo' => $dati['tipo'], 'argomento' => $dati['argomento'] ?? null,
-                'educazione_civica' => $request->boolean('educazione_civica'), 'orientamento' => $request->boolean('orientamento'),
+                'educazione_civica' => $civica || $request->boolean('educazione_civica'), 'orientamento' => $request->boolean('orientamento'),
             ]);
         }
 

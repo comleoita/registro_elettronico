@@ -59,12 +59,18 @@ class Voti extends Azione
         abort_if($periodi->isEmpty(), 422, 'Definire i periodi dell\'anno scolastico.');
 
         return [
-            'cattedra' => $cattedra, 'alunni' => $cattedra->alunniIl(),
+            'cattedra' => $cattedra, 'alunni' => $this->alunni($request->user(), $cattedra),
             'griglie' => $periodi->map(fn ($p) => [
                 'griglia' => new GrigliaVoti($p, $this->voti($cattedra, $p)->flatten(1)), 'chiuso' => $chiuso = $this->bloccato($cattedra->classe_id, $p),
                 'scrive' => $scrive && ! $chiuso && $p->inizio <= today(), 'data' => min(today(), $p->fine)->format('Y-m-d'),
             ])->all(),
         ];
+    }
+
+    /** Studenti a cui il docente può dare voti: in educazione civica quelli a cui insegna. */
+    private function alunni(User $u, Cattedra $c, mixed $data = null): Collection
+    {
+        return $c->civica() ? $u->alunniVisibili($c->classe, $data) : $c->alunniIl($data);
     }
 
     private function bloccato(int $classeId, ?Periodo $p): bool
@@ -139,7 +145,7 @@ class Voti extends Azione
             'nota_interna' => 'nullable|string|max:1000',
         ])->validate();
         $this->controllaData($cattedra->classe_id, $dati['data']);
-        $iscritti = $cattedra->alunniIl($dati['data'])->pluck('id')->all();
+        $iscritti = $this->alunni($u, $cattedra, $dati['data'])->pluck('id')->all();
         $righe = [];
         foreach (array_filter($dati['voti'], fn ($v) => trim((string) $v) !== '') as $id => $testo) {
             abort_unless(in_array((int) $id, $iscritti, true), 422);
@@ -166,7 +172,7 @@ class Voti extends Azione
     public function modificabile(Request $request, Voto $voto): void
     {
         $u = $request->user();
-        $this->consenti($u->dirigente() || $u->insegnaMateria($voto->classe, $voto->materia_id, null, $voto->alunno));
+        $this->consenti($u->dirigente() || $u->mioVoto($voto));
         if ($u->dirigente()) {
             return;
         }

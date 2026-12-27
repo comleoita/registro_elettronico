@@ -10,6 +10,7 @@ use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\GruppoClasse;
 use App\Models\Incarico;
+use App\Models\Materia;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -56,7 +57,7 @@ class DestinatariCircolare
             'rappresentanti_genitori' => $this->rappresentanti(['rappresentante_genitori']),
             'rappresentanti_studenti' => $this->rappresentanti(['rappresentante_studenti']),
             'rappresentanti_istituto', 'consulta', 'consiglio_istituto', 'rsu' => Incarico::attivi()->where('tipo', $gruppo === 'rappresentanti_istituto' ? 'rappresentante_istituto' : $gruppo)->pluck('user_id'),
-            'materia_docenti' => $this->docentiDi(Cattedra::where('materia_id', $id)->whereIn('classe_id', Classe::correnti()->reorder()->select('id'))),
+            'materia_docenti' => $this->docentiDi(Cattedra::when(Materia::tipoDi((int) $id) !== 'civica', fn ($q) => $q->where('materia_id', $id))->whereIn('classe_id', Classe::correnti()->reorder()->select('id'))),
             'docente' => $this->docenti(Docente::where('id', $id)),
             'alunno' => Alunno::where('id', $id)->pluck('user_id'),
             'alunno_genitori' => $this->genitori(Alunno::where('id', $id)),

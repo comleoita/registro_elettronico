@@ -8,7 +8,9 @@
             <div class="row mt-3">
                 @if ($e->comportamento === 6)<x-scelta :nome="'esiti['.$e->id.'][elaborato_superato]'" etichetta="Elaborato di cittadinanza" :opzioni="['1' => 'Superato', '0' => 'Non superato o non consegnato']" :valore="$e->elaborato_superato === null ? null : (int) $e->elaborato_superato" vuoto="Da valutare" col="col-md-4" />@endif
                 <x-scelta :nome="'esiti['.$e->id.'][esito_integrativo]'" etichetta="Esito" :opzioni="config('registro.esiti_integrativi')" :valore="$e->esito_integrativo" vuoto="Da deliberare" col="col-md-5" />
-                @if ($scrutinio->classe->haCredito())<x-campo :nome="'esiti['.$e->id.'][credito]'" etichetta="Credito" tipo="number" min="0" max="15" :valore="$e->credito" col="col-md-3" aiuto="Vuoto: minimo della banda." />@endif
+                @if ($criteri)<x-scelta :nome="'esiti['.$e->id.'][credito]'" etichetta="Credito" :opzioni="['minimo' => 'Minimo della fascia', 'massimo' => 'Massimo della fascia']" :valore="$e->criteri_credito ? 'massimo' : 'minimo'" col="col-md-3" />
+                    <details class="col-12 mb-3"><summary>Criteri per il massimo del credito</summary>@foreach ($criteri as $i => $c)<div class="form-check"><input type="checkbox" id="cr-{{ $e->id }}-{{ $i }}" name="esiti[{{ $e->id }}][criteri][]" value="{{ $c }}" @checked(in_array($c, $e->criteri_credito ?? [], true))><label for="cr-{{ $e->id }}-{{ $i }}">{{ $c }}</label></div>@endforeach</details>@endif
+                @if ($e->credito)<p class="col-12">Credito attribuito: <strong>{{ $e->credito }}</strong>.</p>@endif
             </div></x-scheda>@endforeach
         @if ($gestisce)<div class="d-flex gap-2"><button class="btn btn-primary" name="azione" value="salva">Salva</button><button class="btn btn-outline-primary" name="azione" value="chiudi">Salva e chiudi lo scrutinio integrativo</button></div>@else<p>Scrutinio integrativo chiuso o in sola lettura.</p>@endif
     </fieldset></form>@endif

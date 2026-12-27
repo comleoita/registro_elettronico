@@ -43,15 +43,17 @@ class CreditoScolastico
         return $banda === null ? null : (($comportamento ?? 0) >= 9 ? $banda[1] : $banda[0]);
     }
 
-    /** Proposta: massimo della banda con media decimale da 0,5 e comportamento da 9. */
-    public static function proposta(int $anno, ?float $media, ?int $comportamento): ?int
+    /** Criterio più diffuso: media nella metà alta della fascia. */
+    public static function decimale(?float $media): bool
+    {
+        return $media !== null && ($media - floor($media) >= 0.5 || $media === 10.0);
+    }
+
+    /** Proposta: massimo della banda se bastano i criteri della scuola e il comportamento è da 9. */
+    public static function proposta(int $anno, ?float $media, ?int $comportamento, bool $criteri): ?int
     {
         $banda = self::banda($anno, $media);
-        if ($banda === null) {
-            return null;
-        }
-        $decimale = $media - floor($media);
 
-        return $decimale >= 0.5 || $media == 10.0 ? self::massimo($anno, $media, $comportamento) : $banda[0];
+        return $criteri ? self::massimo($anno, $media, $comportamento) : ($banda[0] ?? null);
     }
 }

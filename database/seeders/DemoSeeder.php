@@ -57,6 +57,7 @@ use App\Services\DestinatariCircolare;
 use App\Services\Disposizioni;
 use App\Services\Documenti;
 use App\Services\DocumentiProtocollo;
+use App\Services\EducazioneCivica;
 use App\Services\Elezioni;
 use App\Services\Notifiche;
 use App\Services\Protocollo;
@@ -88,6 +89,7 @@ class DemoSeeder extends Seeder
             return;
         }
         mt_srand(2026);
+        EducazioneCivica::$sospesa = true;
         $this->call(DatiBaseSeeder::class);
         foreach (['istituto_nome' => 'Istituto di Istruzione Superiore "Esempio"', 'istituto_codice' => 'XXIS000000', 'istituto_indirizzo' => 'Via della Scuola 1', 'istituto_comune' => '00100 Città di Esempio', 'istituto_email' => 'segreteria@example.org', 'istituto_dirigente' => 'Prof.ssa Livia Dirigente'] as $k => $v) {
             Impostazione::scrivi($k, $v);
@@ -197,6 +199,8 @@ class DemoSeeder extends Seeder
             app(Disposizioni::class)->colloca();
             $this->appEsempio();
         }
+        EducazioneCivica::$sospesa = false;
+        EducazioneCivica::allineaTutte();
     }
 
     /**

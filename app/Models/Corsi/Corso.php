@@ -194,7 +194,7 @@ class Corso extends Model
         $g = $this->giorno();
 
         return $this->libero() ? collect() : Cattedra::with(['docente.user', 'materia', 'sostituzioni' => fn ($q) => $q->valideIl($g), 'sostituzioni.supplente.user'])->where('classe_id', $this->classe_id)->valideIl($g)->get()
-            ->filter(fn ($c) => $c->sostegno() || ($c->materia_id === $this->materia_id && $c->gruppo_id === $this->gruppo_id))->values()->toBase();
+            ->filter(fn ($c) => $c->sostegno() || $this->materia?->tipo === 'civica' || ($c->materia_id === $this->materia_id && $c->gruppo_id === $this->gruppo_id))->values()->toBase();
     }
 
     /**

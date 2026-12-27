@@ -9,7 +9,6 @@ use App\Models\Scrutinio;
 use App\Models\ScrutinioEsito;
 use App\Models\ScrutinioVoto;
 use App\Models\Voto;
-use App\Support\CreditoScolastico;
 use App\Support\Valutazione;
 use Illuminate\Support\Collection;
 
@@ -138,16 +137,46 @@ class GestoreScrutinio
         return [$si, 'Requisiti di ammissione soddisfatti.'];
     }
 
-    public function credito(Scrutinio $s, ?float $media, ?int $comportamento): ?int
+    /** Il credito si decide solo nello scrutinio finale del triennio. */
+    public function conCredito(Scrutinio $s): bool
     {
-        return $s->classe->haCredito() ? CreditoScolastico::proposta($s->classe->anno, $media, $comportamento) : null;
+        return $s->periodo->finale && $s->classe->haCredito();
+    }
+
+    /** Voti di educazione civica dei singoli docenti nel periodo: sono gli elementi da cui parte la proposta del coordinatore. */
+    public function elementi(Scrutinio $s, int $materiaId): Collection
+    {
+        return Voto::with(['docente', 'classe'])->where('classe_id', $s->classe_id)->where('materia_id', $materiaId)
+            ->whereBetween('data', [$s->periodo->inizio->format('Y-m-d'), $s->periodo->fine->format('Y-m-d')])->orderBy('data')->get()
+            ->groupBy('alunno_id')->map(fn ($v) => $v->groupBy('docente_id')->map(fn ($d) => $d[0]->docente->cognome.' '.$d->pluck('testo')->join(', '))->values());
+    }
+
+    /** Frase per il verbale sul voto di educazione civica (L. 92/2019, art. 2, comma 6). */
+    public function dichiarazioneCivica(Scrutinio $s): ?string
+    {
+        if (! $s->civica_discussa) {
+            return null;
+        }
+        $chi = $s->classe->coordinatore?->nominativo;
+
+        return 'Il voto di educazione civica è proposto dal coordinatore di classe'.($chi ? ", $chi," : '').' sulla base degli elementi raccolti dai docenti; il Consiglio lo discute e lo delibera collegialmente.';
+    }
+
+    /** Crediti attribuiti, con i criteri, per il verbale. @return Collection<int, string> */
+    public function crediti(Scrutinio $s): Collection
+    {
+        return ! $this->conCredito($s) ? collect() : $s->esiti()->with('alunno')->whereNotNull('credito')->get()->sortBy('alunno.nominativo')->map(function ($e) {
+            $perche = collect($e->criteri_credito)->push($e->motivazione_credito)->filter()->join('; ');
+
+            return "{$e->alunno->nominativo}: {$e->credito}".($perche !== '' ? " ($perche)" : '');
+        })->values();
     }
 
     /** Controlli che impediscono la chiusura dello scrutinio. */
     public function problemi(Scrutinio $s): array
     {
         $errori = [];
-        $materie = $s->classe->materie();
+        $materie = $s->materie();
         $voti = $s->voti()->with('materia')->get()->groupBy('alunno_id');
         $esiti = $s->esiti()->get()->keyBy('alunno_id');
         foreach ($this->alunni($s) as $a) {
@@ -172,12 +201,15 @@ class GestoreScrutinio
             if ($s->periodo->finale && ! $e?->esito) {
                 $manca[] = 'esito';
             }
-            if ($s->periodo->finale && $s->classe->haCredito() && $e && $e->credito === null && in_array($e->esito, ['ammesso', 'ammesso_esame'], true)) {
+            if ($this->conCredito($s) && $e && $e->credito === null && in_array($e->esito, ['ammesso', 'ammesso_esame'], true)) {
                 $manca[] = 'credito';
             }
             if ($manca) {
                 $errori[] = $a->nominativo.': '.implode(', ', $manca);
             }
+        }
+        if (! $s->civica_discussa && $materie->contains('tipo', 'civica')) {
+            $errori[] = 'Educazione civica: conferma che il Consiglio ha discusso il voto proposto dal coordinatore';
         }
         if (in_array($s->riunione()?->stato, ['calendarizzata', 'convocata'], true)) {
             $errori[] = 'Riunione del Consiglio: va aperta, con le presenze registrate';

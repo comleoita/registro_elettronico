@@ -8,6 +8,7 @@ use App\Models\Cattedra;
 use App\Models\Classe;
 use App\Models\Incarico;
 use App\Models\Lezione;
+use App\Models\Materia;
 use App\Models\Riunione;
 use App\Models\Scrutinio;
 use App\Models\SupplenzaOraria;
@@ -63,7 +64,7 @@ trait HaPermessi
         return in_array($this->ruolo, [Ruolo::Studente, Ruolo::Genitore], true);
     }
 
-    /** Cattedre proprie o ereditate per supplenza, valide nella data indicata. */
+    /** Cattedre proprie o ereditate per supplenza, valide nella data indicata, più l'educazione civica delle classi in cui si insegna. */
     public function cattedreAttive(mixed $data = null): Collection
     {
         $g = Carbon::parse($data ?? today())->format('Y-m-d');
@@ -73,13 +74,18 @@ trait HaPermessi
                 return collect();
             }
 
-            return Cattedra::with(['classe', 'materia'])
+            $proprie = Cattedra::with(['classe', 'materia'])
                 ->whereHas('classe', fn ($q) => $q->where('anno_scolastico_id', anno_corrente()?->id))
                 ->where(fn ($q) => $q
                     ->where(fn ($w) => $w->where('docente_id', $this->docente->id)->valideIl($g))
                     ->orWhereHas('sostituzioni', fn ($s) => $s->where('supplente_id', $this->docente->id)->valideIl($g)))
-                ->get()
-                ->sortBy(fn ($c) => $c->classe->ordine.$c->classe->anno.$c->classe->sezione.$c->materia->nome)->values();
+                ->get();
+            $senza = $proprie->pluck('classe_id')->unique()->diff($proprie->filter->civica()->pluck('classe_id'));
+            $civiche = $senza->isEmpty() ? collect() : Cattedra::with(['classe', 'materia'])->whereIn('classe_id', $senza)->whereRelation('materia', 'tipo', 'civica')->orderBy('ore_settimanali')->orderBy('id')->get()->unique('classe_id');
+
+            // L'educazione civica sta in fondo alla classe: la materia propria resta la prima scelta.
+            return $proprie->concat($civiche)
+                ->sortBy(fn ($c) => $c->classe->ordine.$c->classe->anno.$c->classe->sezione.($c->civica() ? '1' : '0').$c->materia->nome)->values();
         });
     }
 
@@ -91,7 +97,32 @@ trait HaPermessi
     public function insegnaMateria(Classe $classe, int|string|null $materiaId, mixed $data = null, ?Alunno $alunno = null): bool
     {
         return $materiaId !== null && $this->cattedreAttive($data)
-            ->contains(fn ($c) => $c->classe_id === $classe->id && $c->materia_id === (int) $materiaId && (! $alunno || $c->riguarda($alunno, $classe)));
+            ->contains(fn ($c) => $c->classe_id === $classe->id && $c->materia_id === (int) $materiaId && (! $alunno || ($c->civica() ? $this->alunniVisibili($classe)->contains('id', $alunno->id) : $c->riguarda($alunno, $classe))));
+    }
+
+    /** Vero se il docente propone il voto di scrutinio: per l'educazione civica solo il coordinatore di classe, o chi lo supplisce. */
+    public function propone(Cattedra $c): bool
+    {
+        if (! $c->materia->conVoto() || ! $this->cattedreAttive()->contains('id', $c->id)) {
+            return false;
+        }
+
+        return ! $c->civica() || (in_array($c->classe->coordinatore_id, [null, $c->docente_id], true)
+            && ($c->docente_id === $this->docente->id || $c->sostituzioni()->valideIl()->where('supplente_id', $this->docente->id)->exists()));
+    }
+
+    public function proponeMateria(Classe $classe, int $materiaId, ?Alunno $alunno = null): bool
+    {
+        return $this->insegnaMateria($classe, $materiaId, null, $alunno)
+            && $this->cattedreAttive()->contains(fn ($c) => $c->classe_id === $classe->id && $c->materia_id === $materiaId && $this->propone($c));
+    }
+
+    /** Gruppo a cui il docente fa educazione civica: il suo, se in quella classe insegna a uno solo; altrimenti tutta la classe. */
+    public function gruppoCivica(Classe $classe): ?int
+    {
+        $gruppi = $this->cattedreAttive()->where('classe_id', $classe->id)->reject->civica()->pluck('gruppo_id')->unique();
+
+        return $gruppi->count() === 1 ? $gruppi->first() : null;
     }
 
     /** Alunni della classe che servono all'utente: chi insegna solo a un gruppo, o solo religione, vede i suoi. */
@@ -100,7 +131,7 @@ trait HaPermessi
         $alunni = $classe->alunniIl($data);
         $coperte = $this->coperte($classe, $data ?? today());
         // Chi copre l'ora di un solo gruppo vede quegli alunni, oltre a quelli a cui insegna.
-        $cattedre = $this->cattedreAttive()->where('classe_id', $classe->id)->concat($coperte->filter());
+        $cattedre = $this->cattedreAttive()->where('classe_id', $classe->id)->reject->civica()->concat($coperte->filter());
         if ($this->gestione() || $this->coordina($classe) || $cattedre->isEmpty() || $coperte->contains(null) || $cattedre->contains(fn ($c) => $c->interaClasse())) {
             return $alunni;
         }
@@ -183,7 +214,14 @@ trait HaPermessi
     /** Il docente corregge i voti della sua materia entro il termine; il dirigente sempre. */
     public function modificaVoto(Voto $voto): bool
     {
-        return $this->dirigente() || ($this->insegnaMateria($voto->classe, $voto->materia_id, null, $voto->alunno) && $voto->neiTermini());
+        return $this->dirigente() || ($this->mioVoto($voto) && $voto->neiTermini());
+    }
+
+    /** Voto della propria materia. In educazione civica, dove insegnano tutti, ognuno corregge solo i voti che ha messo. */
+    public function mioVoto(Voto $voto): bool
+    {
+        return $this->insegnaMateria($voto->classe, $voto->materia_id, null, $voto->alunno)
+            && (Materia::tipoDi($voto->materia_id) !== 'civica' || $voto->docente_id === $this->docente->id);
     }
 
     public function vedeAlunno(Alunno $alunno): bool
@@ -198,7 +236,7 @@ trait HaPermessi
         $classe = $alunno->classe;
 
         return $classe !== null && ($this->coordina($classe)
-            || $this->cattedreAttive()->contains(fn ($c) => $c->classe_id === $classe->id && $c->riguarda($alunno, $classe)));
+            || $this->cattedreAttive()->contains(fn ($c) => $c->classe_id === $classe->id && ! $c->civica() && $c->riguarda($alunno, $classe)));
     }
 
     /** Per lo studente sé stesso, per il genitore i figli associati. */

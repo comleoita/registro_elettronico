@@ -62,7 +62,7 @@ class Agenda extends Azione
         } else {
             $cattedra = $u->cattedreAttive()->firstWhere('id', (int) $dati['cattedra_id']);
             $this->consenti($cattedra !== null);
-            EventoAgenda::create($base + ['classe_id' => $cattedra->classe_id, 'gruppo_id' => $cattedra->gruppo_id, 'materia_id' => $cattedra->sostegno() ? null : $cattedra->materia_id]);
+            EventoAgenda::create($base + ['classe_id' => $cattedra->classe_id, 'gruppo_id' => $cattedra->civica() ? $u->gruppoCivica($cattedra->classe) : $cattedra->gruppo_id, 'materia_id' => $cattedra->sostegno() ? null : $cattedra->materia_id]);
         }
 
         return $this->fatto('Evento inserito in agenda.');

@@ -80,7 +80,7 @@ class ClasseController extends Controller
 
     public function destroy(Classe $classe)
     {
-        if ($classe->iscrizioni()->exists() || $classe->cattedre()->exists()) {
+        if ($classe->iscrizioni()->exists() || $classe->cattedre()->whereRelation('materia', 'tipo', '!=', 'civica')->exists()) {
             return back()->withErrors('La classe ha studenti o cattedre: non può essere eliminata.');
         }
         $classe->delete();

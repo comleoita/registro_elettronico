@@ -133,6 +133,8 @@ class SeduteScrutinio
         });
         $testata = $r->integrativo ? ['Studente', 'Voti dopo il recupero', 'Esito'] : ['Studente', 'Comportamento', 'Insufficienze', 'Sufficienze con lieve aiuto', ...($s->periodo->finale ? ['Esito'] : [])];
 
-        return $righe->isEmpty() ? '' : '<p><strong>Esiti dello scrutinio</strong></p><table border="1" style="width: 100%"><tbody><tr>'.implode('', array_map(fn ($t) => "<td><strong>$t</strong></td>", $testata)).'</tr>'.$righe->join('').'</tbody></table>';
+        return $righe->isEmpty() ? '' : '<p><strong>Esiti dello scrutinio</strong></p><table border="1" style="width: 100%"><tbody><tr>'.implode('', array_map(fn ($t) => "<td><strong>$t</strong></td>", $testata)).'</tr>'.$righe->join('').'</tbody></table>'
+            .(! $r->integrativo && ($civica = $this->gestore->dichiarazioneCivica($s)) ? '<p>'.e($civica).'</p>' : '')
+            .(($crediti = $this->gestore->crediti($s))->isNotEmpty() ? '<p><strong>Credito scolastico</strong></p><ul>'.$crediti->map(fn ($c) => '<li>'.e($c).'</li>')->join('').'</ul>' : '');
     }
 }

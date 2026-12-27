@@ -42,7 +42,9 @@ Guide con le schermate:
 - **[Elezioni](elezioni.md)** (Comunicazioni > Elezioni): voto elettronico segreto per consigli di classe, consiglio di istituto, consulta provinciale e organo di garanzia; liste, manifesti, scrutinio, verbale, decreti di nomina e surroghe, protocollati da soli. Per ogni elezione si sceglie fra voto online, a scuola o entrambi. A scuola la commissione prepara un codice monouso, anche da dire a voce (`BRESCIA-5003`), e lo stampa su carta termica o lo scrive su tagliandi vuoti da ritagliare, in A4 o A3; trova chi vota per nome o leggendo la tessera sanitaria con un lettore di codici a barre. Se la dirigenza lo chiede, prima del codice si registra il documento di identità. Richiede l'estensione PHP `sodium` e il comando pianificato. Il voto online va previsto nel regolamento di istituto.
 - **Riunioni**: convocazioni anche multiple con messaggi pronti, ordine del giorno, presenze, seduta a distanza, votazioni online o registrate dal presidente, delibere, verbali, firme per singolo documento, riunioni di scrutinio e archivio dei documenti.
 - **Modelli** di attestati, convocazioni, verbali e delibere modificabili, con copia di ogni versione precedente.
-- **Scrutini**: si aprono da soli quando viene convocato il Consiglio di classe; proposte, tabellone, asterisco per la sufficienza con lieve aiuto, credito, verbale, pagelle, comunicazione delle carenze, scrutinio differito.
+- **Scrutini**: si aprono da soli quando viene convocato il Consiglio di classe; proposte, tabellone, asterisco per la sufficienza con lieve aiuto, verbale, pagelle, comunicazione delle carenze, scrutinio differito.
+- **Credito scolastico**: solo nello scrutinio finale, scegliendo fra minimo e massimo della fascia data dalla media, con i criteri del Collegio dei docenti riportati dalla dirigenza.
+- **Educazione civica**: tutti i docenti della classe firmano, assegnano compiti e danno voti; il coordinatore propone il voto di scrutinio e il Consiglio lo discute insieme.
 - **Prove di recupero**: dopo gli scrutini finali il registro conta i giudizi sospesi e propone giorni, aule con capienza e docenti (almeno due); i sostituti d'ufficio li conferma la dirigenza.
 - **Calendario di scrutini e consigli**: trova giorni e orari in cui docenti e aule sono liberi, tenendo conto dell'orario, e lo pubblica.
 - **Moduli**: richieste online con moduli personalizzabili; verbali delle prove di evacuazione con le classi mancanti. Per entrate e uscite il dirigente decide protocollo, preavviso e chi approva (ufficio dirigenza, coordinatore, docenti delle ore perse o tutto il consiglio); quelle permanenti passano sempre da protocollo e ufficio dirigenza.
@@ -53,7 +55,7 @@ Guide con le schermate:
 - **Ora di religione**: attività alternativa, studio assistito o libero, uscita o ingresso posticipato, con giudizio in pagella.
 - **Registro di sostegno**: alunni seguiti, firma insieme al docente di materia e diario cifrato e riservato.
 - **Documenti**: piani di lavoro, programmi, relazioni e documento del 15 maggio con consegna e approvazione; osservazioni e appunti personali; certificazione delle competenze (D.M. 14/2024); incarichi, anche con nome libero, con decreto di nomina da inviare e protocollare a scelta.
-- **Classe virtuale**: un corso per ogni cattedra, creato da solo, con bacheca, lezioni, compiti con consegna e griglie, quiz con correzione automatica; compiti in agenda e voti riportati nel registro.
+- **Classe virtuale**: un corso per ogni cattedra, creato da solo, con bacheca, risposte e persone nominate con @, lezioni, compiti con consegna e griglie, quiz con correzione automatica e domande importabili da un file JSON; compiti in agenda e voti riportati nel registro.
 - **Avvisi** nel registro e, a scelta di ogni utente, per email o Telegram, con riepilogo giornaliero delle circolari.
 - **Accessi**: password dimenticata, codice temporaneo con codici di recupero, Google Workspace, SPID, CIE ed eIDAS con il Gateway del Ministero oppure installati a scuola, CNS, controllo delle sessioni aperte.
 - **Accesso unico**: con le credenziali del registro si entra in Google Workspace, WordPress e altri siti (OpenID Connect).
@@ -157,7 +159,7 @@ L'impostazione sulla firma in sostituzione, attiva all'inizio, permette a ogni d
 La prima riga contiene i nomi delle colonne; sono obbligatorie `Cognome` e `Nome`. La pagina di importazione elenca le altre colonne riconosciute. Un codice fiscale già presente aggiorna la scheda esistente.
 
 ## Moduli del registro
-Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti accendono o spengono, uno per uno: protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), sito web, elezioni. All'inizio sono tutti accesi.
+Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti accendono o spengono, uno per uno: protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni. All'inizio sono tutti accesi.
 
 - Prima di spegnere, una finestra elenca che cosa cambia. I dati restano e si ritrovano riaccendendo.
 - Senza il protocollo i documenti nuovi non prendono numero né timbro. Per i pulsanti *Albo online* e *Amministrazione trasparente* si scrivono gli indirizzi del servizio esterno in **Sito web > Dal registro al sito**.

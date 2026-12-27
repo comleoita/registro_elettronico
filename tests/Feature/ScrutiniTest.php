@@ -24,6 +24,7 @@ class ScrutiniTest extends TestCase
         EventoPresenza::query()->delete();
         $classe = Classe::firstWhere('anno', $anno);
         $s = app(GestoreScrutinio::class)->apri($classe, anno_corrente()->periodi->firstWhere('finale', true));
+        $s->update(['civica_discussa' => true]);
         foreach (app(GestoreScrutinio::class)->alunni($s) as $a) {
             foreach ($classe->materie() as $m) {
                 if ($m->tipo !== 'irc' || $a->irc) {
@@ -77,7 +78,13 @@ class ScrutiniTest extends TestCase
         // Media 7,2 circa: banda 9-10, il 10 richiede almeno 9 in comportamento.
         $this->put($url, ['comportamento' => 8, 'esito' => 'ammesso', 'credito' => 10])->assertSessionHasErrors();
         $this->assertNull(ScrutinioEsito::firstWhere('alunno_id', 13)->credito);
-        $this->put($url, ['comportamento' => 9, 'esito' => 'ammesso', 'credito' => 10])->assertSessionHasNoErrors();
+        // Il massimo della fascia va motivato con uno dei criteri della scuola; fuori dalla fascia non si va mai.
+        $this->put($url, ['comportamento' => 9, 'esito' => 'ammesso', 'credito' => 10])->assertSessionHasErrors();
+        $criteri = ['Rappresentante di classe, di istituto o in altri organi della scuola'];
+        $this->put($url, ['comportamento' => 9, 'esito' => 'ammesso', 'credito' => 11, 'criteri' => $criteri])->assertSessionHasErrors();
+        $this->put($url, ['comportamento' => 9, 'esito' => 'ammesso', 'credito' => 10, 'criteri' => ['Inventato']])->assertSessionHasErrors();
+        $this->put($url, ['comportamento' => 9, 'esito' => 'ammesso', 'credito' => 10, 'criteri' => $criteri])->assertSessionHasNoErrors();
+        $this->assertSame($criteri, ScrutinioEsito::firstWhere('alunno_id', 13)->criteri_credito);
         $this->assertSame(10, ScrutinioEsito::firstWhere('alunno_id', 13)->credito);
         $this->put($url, ['comportamento' => 6, 'esito' => 'sospeso', 'credito' => 9])->assertSessionHasNoErrors();
         $this->assertNull(ScrutinioEsito::firstWhere('alunno_id', 13)->credito);
@@ -205,12 +212,15 @@ class ScrutiniTest extends TestCase
         $this->assertStringContainsString('Si approva il quadro', $s->fresh()->verbale);
         $this->post("/riunioni/{$r->id}/verbale", ['azione' => 'chiudi', 'verbale' => '<p>x</p>'])->assertSessionHasErrors();
         $this->get("/scrutini/{$s->id}/seduta")->assertOk()->assertSee('riunione del Consiglio');
+        $this->post("/scrutini/{$s->id}/chiudi")->assertSessionHasErrors();
+        $this->put("/scrutini/{$s->id}/civica", ['discussa' => 1])->assertSessionHasNoErrors();
         $this->post("/scrutini/{$s->id}/chiudi")->assertSessionHasNoErrors()->assertRedirect("/riunioni/{$r->id}");
         $this->assertSame('Tabellone definitivo.pdf', $r->allegati()->sole()->nome);
         $this->assertSame(0, $s->protocolli()->where('tipo', 'verbale_scrutinio')->count());
         $this->post("/riunioni/{$r->id}/verbale", ['azione' => 'componi']);
         $testo = $r->fresh()->verbale;
         $this->assertStringContainsString('Esiti dello scrutinio', $testo);
+        $this->assertStringContainsString('Il voto di educazione civica è proposto dal coordinatore', $testo);
         $this->assertStringContainsString($a->nominativo, $testo);
         $this->assertStringContainsString('Matematica', $testo);
         $this->get("/scrutini/{$s->id}/stampa/verbale")->assertRedirect("/riunioni/{$r->id}/pdf/verbale");

@@ -32,6 +32,12 @@ trait PerGruppo
         return $this->getAttribute('tipo') === 'sostegno' || $this->materia?->tipo === 'sostegno';
     }
 
+    /** Educazione civica: la insegnano tutti i docenti della classe. */
+    public function civica(): bool
+    {
+        return $this->materia?->tipo === 'civica';
+    }
+
     public function interaClasse(): bool
     {
         return $this->sostegno() || ($this->gruppo_id === null && ! $this->materia?->oraDiReligione());

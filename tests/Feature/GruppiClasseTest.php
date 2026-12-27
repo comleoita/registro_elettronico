@@ -142,7 +142,7 @@ class GruppiClasseTest extends TestCase
         $filosofia = $this->classe()->cattedre()->whereRelation('materia', 'sigla', 'FIL')->first()->docente;
         $this->post($url, ['posti' => ["{$m['ITA']}-0" => '']])->assertSessionHasErrors();
         $this->post($url, ['posti' => ["{$m['ITA']}-0" => $lettere->id, "{$m['LAT']}-{$sci->id}" => $lettere->id, "{$m['FIL']}-{$sci->id}" => $filosofia->id, "{$m['FIL']}-{$sca->id}" => $filosofia->id]])->assertSessionHasNoErrors();
-        $fatte = $classe->cattedre()->with('materia')->get()->map(fn ($c) => [$c->materia->sigla, $c->gruppo_id, $c->ore_settimanali])->all();
+        $fatte = $classe->cattedre()->with('materia')->get()->reject->civica()->map(fn ($c) => [$c->materia->sigla, $c->gruppo_id, $c->ore_settimanali])->all();
         $this->assertEqualsCanonicalizing([['ITA', null, 4], ['LAT', $sci->id, 3], ['FIL', $sci->id, 3], ['FIL', $sca->id, 2]], $fatte);
         $posti = app(Articolazione::class)->posti($classe->fresh());
         $this->assertSame(39 - 12, $posti->sum('scoperte'));

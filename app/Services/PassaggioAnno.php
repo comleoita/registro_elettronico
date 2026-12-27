@@ -115,8 +115,8 @@ class PassaggioAnno
         $gruppi = $nuova->gruppi()->pluck('id', 'nome');
         $fine = $posto->annoScolastico->fine;
         foreach ($posto->cattedre as $k) {
-            // Le ore dei supplenti e del sostegno non si ereditano: le prime restano scoperte, le seconde seguono lo studente.
-            if ($k->sostegno() || ! $stabile($k->docente) || ($k->al && $k->al < $fine) || ($k->gruppo && ! isset($gruppi[$k->gruppo->nome]))) {
+            // L'educazione civica nasce da sola con il coordinatore. Le ore dei supplenti e del sostegno non si ereditano: le prime restano scoperte, le seconde seguono lo studente.
+            if ($k->sostegno() || ($k->civica() && ! $k->ore_settimanali) || ! $stabile($k->docente) || ($k->al && $k->al < $fine) || ($k->gruppo && ! isset($gruppi[$k->gruppo->nome]))) {
                 continue;
             }
             Cattedra::create(['classe_id' => $nuova->id, 'gruppo_id' => $k->gruppo ? $gruppi[$k->gruppo->nome] : null]

@@ -47,8 +47,11 @@ class CalcoliTest extends TestCase
     {
         $this->assertSame(9, CreditoScolastico::massimo(3, 6.6, 9));
         $this->assertSame(8, CreditoScolastico::massimo(3, 6.6, 8));
-        $this->assertSame(9, CreditoScolastico::proposta(3, 6.6, 9));
-        $this->assertSame(8, CreditoScolastico::proposta(3, 6.4, 10));
+        $this->assertSame(9, CreditoScolastico::proposta(3, 6.6, 9, true));
+        $this->assertSame(8, CreditoScolastico::proposta(3, 6.6, 9, false));
+        $this->assertSame(8, CreditoScolastico::proposta(3, 6.4, 8, true));
+        $this->assertTrue(CreditoScolastico::decimale(6.5));
+        $this->assertFalse(CreditoScolastico::decimale(6.49));
     }
 
     public function test_codice_fiscale(): void
