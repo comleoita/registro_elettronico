@@ -87,6 +87,17 @@ Route::middleware(['auth', 'utente', 'modulo:sito', 'can:personale'])->prefix('g
             Route::post('/', 'carica')->name('raccolta.carica');
             Route::put('{file}', 'aggiorna')->name('raccolta.aggiorna');
         });
+        Route::controller(S\TrasferimentoController::class)->prefix('trasferimento')->group(function () {
+            Route::get('/', 'index')->name('trasferimento');
+            Route::post('/', 'crea')->middleware('throttle:10,1')->name('trasferimento.crea');
+            Route::get('{importazione}', 'mostra')->name('trasferimento.mostra');
+            Route::post('{importazione}/avanza', 'avanza')->name('trasferimento.avanza');
+            Route::post('{importazione}/avvia', 'avvia')->name('trasferimento.avvia');
+            Route::post('{importazione}/cerca', 'cerca')->name('trasferimento.cerca');
+            Route::post('{importazione}/ferma', 'ferma')->name('trasferimento.ferma');
+            Route::post('{importazione}/pubblica', 'pubblica')->name('trasferimento.pubblica');
+            Route::delete('{importazione}', 'elimina')->name('trasferimento.elimina');
+        });
         Route::get('avvisi', 'avvisi')->name('avvisi');
         Route::post('avvisi', 'creaAvviso')->name('avvisi.crea');
         Route::put('avvisi/{avviso}', 'aggiornaAvviso')->name('avvisi.aggiorna');

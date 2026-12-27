@@ -7,10 +7,12 @@ use App\Http\Middleware\DominioMinisito;
 use App\Http\Middleware\IntestazioniSicurezza;
 use App\Http\Middleware\ModuloAcceso;
 use App\Http\Middleware\SitoAttivo;
+use App\Models\Sito\Reindirizzamento;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -33,6 +35,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontFlash(['attuale', 'password_email', 'password_codice', 'posta_password', 'telegram_token', 'google_segreto', 'spid_segreto', 'peo.in_password', 'peo.out_password', 'pec.in_password', 'pec.out_password']);
         // Le API rispondono sempre nella stessa forma, anche per indirizzi che non esistono.
         $exceptions->render(fn (Throwable $e, Request $request) => $request->is('api/*') ? Errori::da($e) : null);
+        // Gli indirizzi del vecchio sito della scuola portano alla pagina copiata.
+        $exceptions->render(fn (NotFoundHttpException $e, Request $request) => $request->isMethod('GET') && ! $request->expectsJson() && ($u = Reindirizzamento::per($request)) ? redirect()->away($u, 301) : null);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

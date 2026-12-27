@@ -588,6 +588,36 @@ document.querySelectorAll('form[data-archivia]').forEach((modulo) => {
     });
 });
 
+// Copia del vecchio sito: la pagina aperta chiede un passo dopo l'altro.
+document.querySelectorAll('[data-importazione]').forEach(async (box) => {
+    const stato = box.querySelector('[data-stato]');
+    const barra = box.querySelector('progress');
+    const titolo = box.closest('section')?.querySelector('h2');
+    let errori = 0;
+    for (;;) {
+        const r = await fetch(box.dataset.importazione, { method: 'POST', headers: { 'X-CSRF-TOKEN': box.dataset.token, Accept: 'application/json' } }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+        if (!r) {
+            errori += 1;
+            if (errori > 3) {
+                stato.textContent = 'Il lavoro si è interrotto. Ricarica la pagina: riprende da dove era arrivato.';
+                return;
+            }
+        } else {
+            errori = 0;
+            if (!r.inCorso) break;
+            if (titolo) titolo.textContent = r.stato;
+            if (r.totale) {
+                barra.max = r.totale;
+                barra.value = r.fatte;
+                stato.textContent = `${r.fatte} di ${r.totale}${r.ultima ? `: ${r.ultima}` : ''}`;
+            } else stato.textContent = `${r.trovate} contenuti trovati finora`;
+        }
+        // Una pausa breve: se sta già lavorando il comando automatico, qui si aspetta soltanto.
+        await new Promise((ok) => setTimeout(ok, r ? 1000 : 5000));
+    }
+    location.reload();
+});
+
 // Protocollo: ricerca dei fascicoli e scelta di tutte le righe.
 document.querySelectorAll('[data-fascicoli]').forEach((box) => {
     const campo = box.querySelector('input[type=search]');
