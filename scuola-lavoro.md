@@ -2,6 +2,8 @@
 
 Il registro tiene insieme ore, percorsi in azienda, convenzioni e documenti firmati. Si trova in **Didattica > Scuola-lavoro (ex PCTO)**.
 
+Le immagini vengono dalla scuola dimostrativa: persone, aziende e documenti sono inventati.
+
 [Quante ore servono](#quante-ore-servono) · [Chi se ne occupa](#chi-se-ne-occupa) · [Seguire una classe](#seguire-una-classe) · [Attività della scuola](#attività-della-scuola) · [Convenzioni](#convenzioni) · [Percorsi in azienda](#percorsi-in-azienda) · [Studenti e famiglie](#studenti-e-famiglie) · [Limiti](#limiti)
 
 Dal 2025/26 la legge chiama «formazione scuola-lavoro» (FSL) quello che prima era il PCTO e, prima ancora, l'alternanza scuola-lavoro.
@@ -18,6 +20,8 @@ Le ore minime si contano negli ultimi tre anni (art. 1, comma 784, L. 145/2018):
 
 Il registro sceglie il numero in base all'indirizzo della classe. La dirigenza può chiedere più ore da **Ore minime**. Per un solo studente, per esempio dopo un trasferimento o un anno all'estero, il numero si cambia dalla sua pagina scrivendo il motivo.
 
+![Ore minime di ogni indirizzo](.github/schermate/lavoro-minime.jpg)
+
 ## Chi se ne occupa
 
 Le nomine si fanno in **Persone > Incarichi**, con decreto e protocollo. Per ciascuna si possono nominare più persone.
@@ -31,15 +35,23 @@ Le nomine si fanno in **Persone > Incarichi**, con decreto e protocollo. Per cia
 | Segreteria | Strutture, convenzioni, documenti firmati |
 | Dirigenza | Tutto, comprese le ore minime |
 
+Dirigenza e referenti di istituto vedono insieme tutte le classi.
+
+![Riepilogo di tutte le classi con studenti completi e indietro](.github/schermate/lavoro-istituto.jpg)
+
 ## Seguire una classe
 
 La pagina della classe mostra per ogni studente le ore di ogni anno, il totale e la percentuale. Accanto alla barra c'è sempre una parola: **Completo**, **In linea** o **Indietro**. È indietro chi non ha un terzo delle ore per ogni anno già concluso: 33% in quarta, 66% in quinta.
+
+![Ore e percentuale di ogni studente della classe](.github/schermate/lavoro-classe.jpg)
 
 - **Aggiungi ore** registra la stessa attività per più studenti. Chi ce l'ha già viene saltato.
 - Il nome dello studente apre il dettaglio per anno e attività.
 - **Esporta** crea PDF, Excel o CSV.
 
 Valgono solo le ore degli ultimi tre anni. Quelle fatte prima restano visibili, ma non entrano nel totale.
+
+![Finestra per aggiungere le stesse ore a più studenti](.github/schermate/lavoro-ore.jpg)
 
 ## Attività della scuola
 
@@ -50,9 +62,13 @@ Un'attività extrascolastica può dare ore da sola. Si sceglie quando la si crea
 
 Sono ore interne: non servono certificati.
 
+![Ore riconosciute agli studenti di un'attività in base alle presenze](.github/schermate/lavoro-attivita.jpg)
+
 ## Convenzioni
 
 In **Strutture e convenzioni** c'è l'elenco di aziende, enti e studi, con referente e posti liberi.
+
+![Elenco delle strutture con stato della convenzione e posti liberi](.github/schermate/lavoro-strutture.jpg)
 
 1. **Prepara**: il registro scrive la convenzione da un modello. Il testo si può correggere.
 2. **Stampa**: ogni pagina riporta il codice della convenzione e la versione del testo.
@@ -62,8 +78,12 @@ In **Strutture e convenzioni** c'è l'elenco di aziende, enti e studi, con refer
 
 Si può anche caricare un file già firmato digitalmente fuori dal registro (PDF o .p7m). Resta intatto.
 
+![Convenzione attiva con copia firmata, protocollo e luogo dell'originale](.github/schermate/lavoro-convenzione.jpg)
+
 > [!IMPORTANT]
 > Con un'altra pubblica amministrazione, come un Comune o un'università statale, la firma digitale è obbligatoria (art. 15, comma 2-bis, L. 241/1990). In questo caso il registro non accetta la scansione della carta.
+
+![Convenzione con un ente pubblico in attesa della firma digitale](.github/schermate/lavoro-firma.jpg)
 
 | Stato | Significato |
 |---|---|
@@ -85,11 +105,15 @@ I file sono cifrati. A ogni apertura il registro controlla che non siano cambiat
 3. Lo studente segna i giorni; il tutor interno li convalida. Contano solo le ore convalidate. In alternativa si stampa il **foglio presenze**.
 4. Alla fine il tutor scrive la valutazione e lo studente dà il suo parere.
 
+![Percorso di uno studente con ore svolte, tutor e presenze](.github/schermate/lavoro-percorso.jpg)
+
 Il percorso è valido con almeno tre quarti delle ore previste. Il registro avvisa se mancano il patto firmato, la formazione sulla sicurezza o la valutazione dei rischi, e se un tutor esterno segue troppi studenti.
 
 ## Studenti e famiglie
 
 Studenti e genitori vedono solo i propri dati: ore, percentuale, attività, percorsi e patto formativo.
+
+<img src=".github/schermate/lavoro-studente.jpg" alt="Ore di uno studente viste dal telefono" width="300">
 
 Le attività della classe entrano anche nel documento del 15 maggio, senza nomi. Se il documento era già iniziato, va preparato di nuovo dal modello.
 
@@ -99,3 +123,5 @@ Le attività della classe entrano anche nel documento del 15 maggio, senza nomi.
 - Non invia dati alla piattaforma del Ministero: **Tutte le attività (Excel)** prepara un file da cui copiarli.
 - Non decide sull'ammissione all'esame: mostra le ore, la decisione è del consiglio di classe.
 - I modelli di convenzione e patto vanno letti e approvati dalla scuola prima dell'uso.
+
+Hai trovato un errore? [Segnalalo](https://github.com/comleoita/registro_elettronico/issues). Per i problemi di sicurezza segui [SECURITY.md](SECURITY.md).

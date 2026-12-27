@@ -21,6 +21,7 @@ Guide con le schermate:
 
 - **[Orario](orario.md)**: da aule e disponibilità alla generazione automatica, fino alle stampe.
 - **[Sito della scuola](sito-web.md)**: contenuti, dati presi dal registro, albo online e minisiti.
+- **[Scuola-lavoro, ex PCTO](scuola-lavoro.md)**: ore e percentuali per classe, convenzioni, percorsi in azienda e ore automatiche dalle attività.
 - **[Elezioni](elezioni.md)**: dalla preparazione al seggio, fino ai decreti di nomina.
 
 ## Funzioni

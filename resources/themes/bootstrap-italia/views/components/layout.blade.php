@@ -89,7 +89,7 @@
         </div>
     </div>
 </footer>
-<script>window.__PUBLIC_PATH__ = @json(rtrim($temi->asset('fonts'), '/'));</script>
+<script>window.__PUBLIC_PATH__ = @json(rtrim(strtok($temi->asset('fonts'), '?'), '/'));</script>
 @foreach ($temi->dati()['js'] as $js)
     <script src="{{ $temi->asset($js) }}"></script>
 @endforeach
