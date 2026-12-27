@@ -13,7 +13,6 @@ use App\Services\DueFattori;
 use App\Services\OpenId;
 use App\Services\Posta;
 use App\Services\Telegram;
-use App\Support\Collegamento;
 use App\Support\Segreti;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -22,7 +21,6 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
-use Throwable;
 
 /** Impostazioni di avvisi e accessi, riservate alla dirigenza. I segreti si possono sostituire ma non rileggere. */
 class ServiziController extends Controller
@@ -56,43 +54,6 @@ class ServiziController extends Controller
         if (! $request->input($campo) && $cambiato && Segreti::leggi($chiave)) {
             throw ValidationException::withMessages([$campo => 'Hai cambiato destinazione: inserisci di nuovo la chiave o la password.']);
         }
-    }
-
-    public function salvaPosta(Request $request)
-    {
-        if ($request->boolean('spegni')) {
-            foreach (['posta_host', 'posta_porta', 'posta_protezione', 'posta_utente', 'posta_mittente', 'posta_password'] as $c) {
-                Impostazione::scrivi($c, null);
-            }
-
-            return $this->salvate('email rimossa');
-        }
-        $dati = $request->validate([
-            'posta_host' => ['required', 'string', 'max:200', 'regex:/^[A-Za-z0-9.-]+$/'], 'posta_porta' => 'required|integer|between:1,65535', 'posta_protezione' => ['required', Rule::in(array_keys(Posta::PROTEZIONI))],
-            'posta_utente' => 'nullable|string|max:200', 'posta_mittente' => 'required|email|max:200', 'posta_password' => 'nullable|string|max:500',
-        ], ['posta_host.regex' => 'Indica solo il nome del server, per esempio smtp.scuola.it.']);
-        $this->segretoRichiesto($request, 'posta_password', 'posta_password', $dati['posta_host'] !== impostazione('posta_host') || $dati['posta_protezione'] !== impostazione('posta_protezione') || (string) $dati['posta_porta'] !== impostazione('posta_porta'));
-        foreach (['posta_host', 'posta_porta', 'posta_protezione', 'posta_utente', 'posta_mittente'] as $c) {
-            Impostazione::scrivi($c, isset($dati[$c]) ? (string) $dati[$c] : null);
-        }
-        if ($dati['posta_password'] ?? null) {
-            Segreti::scrivi('posta_password', $dati['posta_password']);
-        }
-
-        return $this->salvate('email');
-    }
-
-    public function provaPosta(Request $request, Posta $posta)
-    {
-        $a = $request->validate(['destinatario' => 'required|email|max:200'])['destinatario'];
-        abort_unless($posta->attiva(), 422, 'Prima configura l\'invio delle email.');
-        try {
-            $posta->invia($a, new Messaggio('Messaggio di prova', ['L\'invio delle email dal registro elettronico funziona.'], Collegamento::verso('home'), motivo: 'Messaggio di prova chiesto dalla dirigenza.'));
-        } catch (Throwable $e) {
-            return back()->withErrors(['destinatario' => 'Invio non riuscito: '.Str::limit(strip_tags($e->getMessage()), 250)]);
-        }
-
-        return $this->fatto("Messaggio di prova inviato a $a.");
     }
 
     public function salvaTelegram(Request $request, Telegram $telegram)

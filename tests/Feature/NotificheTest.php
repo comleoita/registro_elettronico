@@ -362,16 +362,17 @@ class NotificheTest extends TestCase
     public function test_configurazione_di_email_e_telegram(): void
     {
         $this->come('segreteria');
-        $this->put('/impostazioni/notifiche/posta', [])->assertForbidden();
+        $this->put('/impostazioni/posta/peo', [])->assertForbidden();
+        $this->get('/impostazioni/posta')->assertForbidden();
         $this->come('dirigente');
-        $dati = ['posta_host' => 'smtp.scuola.it', 'posta_porta' => 587, 'posta_protezione' => 'starttls', 'posta_utente' => 'registro', 'posta_password' => 'segretissima', 'posta_mittente' => 'registro@scuola.it'];
-        $this->put('/impostazioni/notifiche/posta', $dati)->assertSessionHasNoErrors();
+        $dati = ['in_tipo' => 'imap', 'out_host' => 'smtp.scuola.it', 'out_porta' => 587, 'out_protezione' => 'starttls', 'out_utente' => 'registro', 'out_password' => 'segretissima', 'out_mittente' => 'registro@scuola.it'];
+        $this->put('/impostazioni/posta/peo', ['peo' => $dati])->assertSessionHasNoErrors();
         $this->assertStringNotContainsString('segretissima', DB::table('impostazioni')->where('chiave', 'posta_password')->value('valore'));
-        $this->get('/impostazioni/notifiche')->assertOk()->assertDontSee('segretissima')->assertSee('Già salvata');
+        $this->get('/impostazioni/posta')->assertOk()->assertDontSee('segretissima')->assertSee('Già salvata');
         // Cambiando server la password va riscritta.
-        $this->put('/impostazioni/notifiche/posta', ['posta_host' => 'smtp.altro.it', 'posta_password' => ''] + $dati)->assertSessionHasErrors('posta_password');
+        $this->put('/impostazioni/posta/peo', ['peo' => ['out_host' => 'smtp.altro.it', 'out_password' => ''] + $dati])->assertSessionHasErrors('peo.out_password');
         $this->assertSame('smtp.scuola.it', impostazione('posta_host'));
-        $this->post('/impostazioni/notifiche/posta/prova', ['destinatario' => 'prova@example.org'])->assertSessionHas('ok');
+        $this->post('/impostazioni/posta/peo/prova-invio', ['destinatario' => 'prova@example.org'])->assertSessionHas('ok');
         Mail::assertSent(Messaggio::class, fn ($m) => $m->hasTo('prova@example.org') && $m->hasFrom('registro@scuola.it'));
         $this->put('/impostazioni/notifiche/orari', ['ora' => '25:00', 'ritardo' => 10])->assertSessionHasErrors('ora');
         $this->put('/impostazioni/notifiche/orari', ['ora' => '16:30', 'ritardo' => 10])->assertSessionHasNoErrors();

@@ -57,17 +57,21 @@ Route::middleware(['auth', 'utente'])->group(function () {
     });
 
     Route::middleware('can:dirigenza')->group(function () {
+        Route::controller(C\PostaController::class)->prefix('impostazioni/posta')->name('impostazioni.posta')->whereIn('casella', ['peo', 'pec'])->group(function () {
+            Route::get('/', 'index');
+            Route::put('{casella}', 'update')->name('.salva');
+            Route::post('{casella}/prova-arrivo', 'provaArrivo')->middleware('throttle:10,1')->name('.arrivo');
+            Route::post('{casella}/prova-invio', 'provaInvio')->middleware('throttle:10,1')->name('.invio');
+        });
         Route::post('utenti/{utente}/azzera-codice', [C\ProfiloController::class, 'azzera'])->name('utenti.azzeraCodice');
         Route::controller(C\ServiziController::class)->prefix('impostazioni')->name('impostazioni.')->group(function () {
             Route::get('notifiche', 'notifiche')->name('notifiche');
             Route::put('notifiche/orari', 'salvaOrari')->name('notifiche.orari');
-            Route::put('notifiche/posta', 'salvaPosta')->name('notifiche.posta');
             Route::put('notifiche/telegram', 'salvaTelegram')->name('notifiche.telegram');
             Route::get('accessi', 'accessi')->name('accessi');
             Route::put('accessi/codice', 'salvaCodice')->name('accessi.codice');
             Route::put('accessi/{fornitore}', 'salvaFornitore')->whereIn('fornitore', ['google', 'spid'])->name('accessi.fornitore');
             Route::middleware('throttle:10,1')->group(function () {
-                Route::post('notifiche/posta/prova', 'provaPosta')->name('notifiche.provaPosta');
                 Route::post('notifiche/telegram/prova', 'provaTelegram')->name('notifiche.provaTelegram');
                 Route::post('accessi/{fornitore}/prova', 'provaFornitore')->whereIn('fornitore', ['google', 'spid'])->name('accessi.prova');
             });

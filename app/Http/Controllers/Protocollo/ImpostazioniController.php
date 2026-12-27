@@ -16,7 +16,6 @@ use App\Models\Protocollo\Regola;
 use App\Models\Protocollo\Versamento;
 use App\Models\Protocollo\Voce;
 use App\Models\User;
-use App\Services\CasellaProtocollo;
 use App\Services\Contrassegno;
 use App\Services\CopieProtocollate;
 use App\Services\DocumentiProtocollo;
@@ -26,7 +25,6 @@ use App\Services\RegistroProtocollo;
 use App\Services\Segnatura;
 use App\Support\PdfTimbrato;
 use App\Support\Segnaposto;
-use App\Support\Segreti;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -34,7 +32,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
-/** Impostazioni del protocollo: regole, titolario, rubrica, conservazione, casella e persone. */
+/** Impostazioni del protocollo: regole, titolario, rubrica, conservazione, timbro e persone. */
 class ImpostazioniController extends Controller
 {
     public function index()
@@ -251,46 +249,21 @@ class ImpostazioniController extends Controller
         return CopieProtocollate::risposta(PdfTimbrato::crea($pdf, Segnatura::latino($segnatura->riga($this->esempio())), $t, $glifo), 'prova-timbro.pdf');
     }
 
-    // --- Scuola e casella
+    // --- Codici e uffici
 
-    public function dati(CasellaProtocollo $casella)
+    public function dati()
     {
-        return view('protocollo.impostazioni.dati', ['attiva' => $casella->attiva(), 'password' => Segreti::leggi('protocollo_imap_password') !== null]);
+        return view('protocollo.impostazioni.dati');
     }
 
     public function salvaDati(Request $request)
     {
-        $d = $request->validate([
-            'aoo' => ['nullable', 'regex:/^A[A-Z0-9]{6}$/'], 'uffici' => 'nullable|string|max:500',
-            'imap_host' => ['nullable', 'required_if:imap_attiva,1', 'string', 'max:190', 'regex:/^[A-Za-z0-9.\-]+$/'], 'imap_porta' => 'nullable|integer|between:1,65535', 'imap_utente' => 'nullable|required_if:imap_attiva,1|string|max:190', 'imap_password' => 'nullable|string|max:190', 'imap_cartella' => 'nullable|string|max:100',
-        ], ['aoo.regex' => 'Il codice AOO è di 7 caratteri e inizia con A: si trova sull\'Indice delle pubbliche amministrazioni.', 'imap_host.required_if' => 'Per accendere la casella serve il server.', 'imap_utente.required_if' => 'Per accendere la casella serve il nome utente.']);
-        foreach (['aoo', 'uffici', 'imap_host', 'imap_porta', 'imap_utente', 'imap_cartella'] as $k) {
-            Impostazione::scrivi("protocollo_$k", isset($d[$k]) ? (string) $d[$k] : null);
+        $d = $request->validate(['aoo' => ['nullable', 'regex:/^A[A-Z0-9]{6}$/'], 'uffici' => 'nullable|string|max:500'], ['aoo.regex' => 'Il codice AOO è di 7 caratteri e inizia con A: si trova sull\'Indice delle pubbliche amministrazioni.']);
+        foreach (['aoo', 'uffici'] as $k) {
+            Impostazione::scrivi("protocollo_$k", $d[$k] ?? null);
         }
-        if (! empty($d['imap_password'])) {
-            Segreti::scrivi('protocollo_imap_password', $d['imap_password']);
-        }
-        if ($request->boolean('imap_attiva') && ! Segreti::leggi('protocollo_imap_password')) {
-            Impostazione::scrivi('protocollo_imap_attiva', '0');
-            throw ValidationException::withMessages(['imap_password' => 'Per accendere la casella serve la password.']);
-        }
-        Impostazione::scrivi('protocollo_imap_attiva', $request->boolean('imap_attiva') ? '1' : '0');
 
         return $this->fatto('Dati salvati.');
-    }
-
-    public function provaCasella(CasellaProtocollo $casella)
-    {
-        if (! $casella->attiva()) {
-            return back()->withErrors('Prima inserisci i dati della casella e accendila.');
-        }
-        try {
-            $casella->prova();
-        } catch (RuntimeException $e) {
-            return back()->withErrors($e->getMessage());
-        }
-
-        return $this->fatto('La casella risponde. I nuovi messaggi arrivano ogni dieci minuti fra quelli da protocollare.');
     }
 
     // --- Permesso Protocollo

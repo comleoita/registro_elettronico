@@ -4,21 +4,21 @@ namespace App\Console\Commands;
 
 use App\Models\Protocollo\Attesa;
 use App\Models\Protocollo\Registrazione;
-use App\Services\CasellaProtocollo;
+use App\Services\CaselleInArrivo;
 use App\Services\Notifiche;
 use App\Services\RegistroProtocollo;
 use Illuminate\Console\Command;
 
 class Protocollo extends Command
 {
-    protected $signature = 'registro:protocollo {--posta : Legge solo la casella dei documenti da protocollare}';
+    protected $signature = 'registro:protocollo {--posta : Legge solo le caselle dei documenti da protocollare}';
 
-    protected $description = 'Genera i registri giornalieri di protocollo, avvisa delle scadenze e legge la casella collegata';
+    protected $description = 'Genera i registri giornalieri di protocollo, avvisa delle scadenze e legge le caselle collegate';
 
-    public function handle(RegistroProtocollo $registro, CasellaProtocollo $casella, Notifiche $notifiche): int
+    public function handle(RegistroProtocollo $registro, CaselleInArrivo $caselle, Notifiche $notifiche): int
     {
         if ($this->option('posta')) {
-            $this->line('Messaggi da protocollare: '.$casella->leggi().'.');
+            $this->line('Messaggi da protocollare: '.$caselle->leggi().'.');
 
             return self::SUCCESS;
         }

@@ -9,6 +9,6 @@ class Accessi implements VociModulo
 {
     public static function voci(User $u): array
     {
-        return $u->dirigenza() ? ['Impostazioni' => ['Email, Telegram e avvisi' => route('impostazioni.notifiche'), 'Accessi e sicurezza' => route('impostazioni.accessi')] + ($u->dirigente() ? ['Servizi collegati' => route('impostazioni.servizi.index')] : [])] : [];
+        return $u->dirigenza() ? ['Impostazioni' => ['Posta elettronica' => route('impostazioni.posta'), 'Avvisi e Telegram' => route('impostazioni.notifiche'), 'Accessi e sicurezza' => route('impostazioni.accessi')] + ($u->dirigente() ? ['Servizi collegati' => route('impostazioni.servizi.index')] : [])] : [];
     }
 }

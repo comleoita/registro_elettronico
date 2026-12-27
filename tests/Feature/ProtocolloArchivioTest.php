@@ -16,7 +16,7 @@ use App\Models\Protocollo\Voce;
 use App\Models\Scrutinio;
 use App\Models\ScrutinioEsito;
 use App\Models\User;
-use App\Services\CasellaProtocollo;
+use App\Services\CaselleInArrivo;
 use App\Services\Fascicoli;
 use App\Services\PassaggioAnno;
 use App\Services\Protocollo;
@@ -126,8 +126,8 @@ class ProtocolloArchivioTest extends TestCase
 
     public function test_casella_spenta_finche_mancano_i_dati_poi_legge_solo_i_messaggi_nuovi(): void
     {
-        $casella = app(CasellaProtocollo::class);
-        $this->assertFalse($casella->attiva());
+        $casella = app(CaselleInArrivo::class);
+        $this->assertFalse($casella->attiva('peo') || $casella->attiva('pec'));
         $this->assertSame(0, $casella->leggi());
         $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'imap-'.uniqid();
         mkdir($dir);
@@ -160,13 +160,13 @@ class ProtocolloArchivioTest extends TestCase
                 usleep(50000);
             }
             foreach (['attiva' => '1', 'host' => '127.0.0.1', 'porta' => trim(file_get_contents("$dir/porta")), 'utente' => 'casella', 'protezione' => 'nessuna'] as $k => $v) {
-                Impostazione::scrivi("protocollo_imap_$k", $v);
+                Impostazione::scrivi("casella_peo_$k", $v);
             }
-            Segreti::scrivi('protocollo_imap_password', 'sbagliata');
+            Segreti::scrivi('casella_peo_password', 'sbagliata');
             Once::flush();
             $this->assertSame(0, $casella->leggi());
-            $this->assertStringContainsString('non accettati', impostazione('protocollo_imap_errore'));
-            Segreti::scrivi('protocollo_imap_password', 'pa"rola');
+            $this->assertStringContainsString('non accettati', impostazione('casella_peo_errore'));
+            Segreti::scrivi('casella_peo_password', 'pa"rola');
             $prima = Attesa::count();
             $this->assertSame(0, $casella->leggi(), 'La posta vecchia non si importa');
             file_put_contents("$dir/2.eml", self::EML);
@@ -176,7 +176,7 @@ class ProtocolloArchivioTest extends TestCase
             $comandi = file_get_contents("$dir/comandi");
             $this->assertStringNotContainsString('SELECT', $comandi);
             $this->assertStringNotContainsString('STORE', $comandi, 'La casella si legge soltanto');
-            $this->assertStringNotContainsString('rola', (string) Impostazione::where('chiave', 'protocollo_imap_password')->value('valore'));
+            $this->assertStringNotContainsString('rola', (string) Impostazione::where('chiave', 'casella_peo_password')->value('valore'));
         } finally {
             $server->stop(1);
             (new Filesystem)->deleteDirectory($dir);

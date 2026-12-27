@@ -1,12 +1,8 @@
-<x-layout titolo="Scuola e casella di posta" :percorso="['Protocollo' => route('protocollo.index'), 'Impostazioni' => route('protocollo.impostazioni.index')]">
+<x-layout titolo="Codici e uffici" :percorso="['Protocollo' => route('protocollo.index'), 'Impostazioni' => route('protocollo.impostazioni.index')]">
     <form method="post" action="{{ route('protocollo.impostazioni.dati') }}">@csrf @method('put')
-        <x-scheda titolo="Scuola"><div class="row"><x-campo nome="aoo" etichetta="Codice AOO" :valore="impostazione('protocollo_aoo')" maxlength="7" col="col-md-4" aiuto="Serve per la segnatura XML, insieme al codice IPA che si scrive in Impostazioni, Istituto." />
-            <x-campo nome="uffici" etichetta="Uffici a cui si assegnano i documenti" :valore="impostazione('protocollo_uffici') ?: config('protocollo.uffici')" maxlength="500" col="col-12" aiuto="Separati da virgola." /></div></x-scheda>
-        <x-scheda titolo="Casella da cui leggere i documenti"><p>I nuovi messaggi arrivano ogni dieci minuti fra quelli da protocollare. Il registro li legge soltanto: non li cancella e non li sposta.</p>
-            <div class="row"><x-campo nome="imap_host" etichetta="Server IMAP" :valore="impostazione('protocollo_imap_host')" maxlength="190" placeholder="imap.esempio.it" /><x-campo nome="imap_porta" etichetta="Porta" tipo="number" :valore="impostazione('protocollo_imap_porta', '993')" min="1" max="65535" col="col-md-2" /><x-campo nome="imap_cartella" etichetta="Cartella" :valore="impostazione('protocollo_imap_cartella') ?: 'INBOX'" maxlength="100" col="col-md-4" />
-                <x-campo nome="imap_utente" etichetta="Nome utente" :valore="impostazione('protocollo_imap_utente')" maxlength="190" autocomplete="off" /><x-campo nome="imap_password" etichetta="Password" tipo="password" maxlength="190" autocomplete="new-password" :aiuto="$password ? 'Già salvata: lascia vuoto per non cambiarla.' : 'Si conserva cifrata.'" /><x-spunta nome="imap_attiva" etichetta="Leggi la casella" :valore="impostazione('protocollo_imap_attiva') === '1'" col="col-12" /></div>
-            @if ($e = impostazione('protocollo_imap_errore'))<p class="text-danger mb-0">Ultima lettura non riuscita: {{ $e }}</p>@elseif ($q = impostazione('protocollo_imap_letta'))<p class="small text-secondary mb-0">Ultima lettura: {{ \Illuminate\Support\Carbon::parse($q)->format('d/m/Y H:i') }}.</p>@endif</x-scheda>
-        <button class="btn btn-primary">Salva</button>
+        <x-scheda><div class="row"><x-campo nome="aoo" etichetta="Codice AOO" :valore="impostazione('protocollo_aoo')" maxlength="7" col="col-md-4" aiuto="Serve per la segnatura XML, insieme al codice IPA che si scrive in Impostazioni, Istituto." />
+            <x-campo nome="uffici" etichetta="Uffici a cui si assegnano i documenti" :valore="impostazione('protocollo_uffici') ?: config('protocollo.uffici')" maxlength="500" col="col-12" aiuto="Separati da virgola." /></div>
+            <button class="btn btn-primary btn-sm">Salva</button></x-scheda>
     </form>
-    @if ($attiva)<div class="mt-3"><x-azione :url="route('protocollo.impostazioni.casella.prova')" classe="btn btn-outline-primary btn-sm">Prova la casella</x-azione></div>@endif
+    <p>Le caselle da cui arrivano i documenti, ordinaria e PEC, si collegano in <a href="{{ route('impostazioni.posta') }}">Posta elettronica</a>.</p>
 </x-layout>

@@ -89,7 +89,6 @@ Route::middleware(['auth', 'utente'])->prefix('protocollo')->name('protocollo.')
                 Route::post('timbro/prova', 'provaTimbro')->name('timbro.prova');
                 Route::get('dati', 'dati')->name('dati');
                 Route::put('dati', 'salvaDati');
-                Route::post('dati/prova', 'provaCasella')->name('casella.prova');
                 Route::get('persone', 'persone')->name('persone');
                 Route::post('persone', 'daiPermesso')->name('persone.dai');
                 Route::delete('persone/{incarico}', 'togliPermesso')->name('persone.togli');

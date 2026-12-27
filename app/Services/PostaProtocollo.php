@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\ConfermaPosta;
 use App\Models\Protocollo\Attesa;
 use App\Models\Protocollo\Registrazione;
 use Illuminate\Http\UploadedFile;
@@ -29,22 +30,49 @@ class PostaProtocollo
         return $this->crea(hash('sha256', 'file|'.$nome.'|'.$f->getContent()), pathinfo($nome, PATHINFO_FILENAME), [$f], ['mezzo' => 'consegna']);
     }
 
-    /** @param string $eml messaggio completo, anche PEC */
-    public function messaggio(string $eml): Attesa
+    /**
+     * @param  string  $eml  messaggio completo, anche PEC
+     * @param  string|null  $casella  peo o pec se il messaggio arriva da una casella collegata: solo allora si può rispondere
+     */
+    public function messaggio(string $eml, ?string $casella = null): Attesa
     {
         try {
             $m = self::leggi($eml);
         } catch (Throwable $e) {
             // Un messaggio malformato non blocca gli altri: si conserva intero e i dati li scrive la segreteria.
             report($e);
-            $m = ['id' => null, 'mittente' => '', 'email' => null, 'oggetto' => 'Messaggio da leggere', 'data' => null, 'testo' => '', 'pec' => false, 'allegati' => []];
+            $m = ['id' => null, 'mittente' => '', 'email' => null, 'oggetto' => 'Messaggio da leggere', 'data' => null, 'testo' => '', 'pec' => false, 'rispondi' => false, 'allegati' => []];
         }
         $documenti = [['nome' => 'messaggio.eml', 'mime' => 'message/rfc822', 'contenuto' => $eml], ...$m['allegati']];
 
-        return $this->crea(hash('sha256', 'posta|'.($m['id'] ?: $eml)), $m['oggetto'] ?: 'Messaggio senza oggetto', $documenti, array_filter([
+        $posta = $casella && $m['rispondi'] && ! $this->nostro((string) $m['email']) ? ['casella' => $casella, 'a' => $m['email'], 'oggetto' => Str::limit($m['oggetto'] ?: 'senza oggetto', 150), 'id' => $m['id_originale']] : null;
+
+        $a = $this->crea(hash('sha256', 'posta|'.($m['id'] ?: $eml)), $m['oggetto'] ?: 'Messaggio senza oggetto', $documenti, array_filter([
             'corrispondenti' => [['ruolo' => 'mittente', 'tipo' => $m['email'] ? 'ente' : 'anonimo', 'nome' => $m['mittente'] ?: 'Mittente sconosciuto', 'recapito' => $m['email']]],
-            'mezzo' => $m['pec'] ? 'pec' : 'email', 'arrivata_il' => $m['data'], 'testo' => Str::limit($m['testo'], 2000), 'tipo_documento' => $m['pec'] ? 'PEC' : 'Email',
+            'mezzo' => $m['pec'] ? 'pec' : 'email', 'arrivata_il' => $m['data'], 'testo' => Str::limit($m['testo'], 2000), 'tipo_documento' => $m['pec'] ? 'PEC' : 'Email', 'posta' => $posta,
         ]));
+        if ($a->wasRecentlyCreated) {
+            ConfermaPosta::manda($posta, 'ricezione');
+        }
+
+        return $a;
+    }
+
+    private function nostro(string $email): bool
+    {
+        return in_array(strtolower($email), array_map(fn ($c) => strtolower((string) impostazione($c)), ['posta_mittente', 'pec_mittente', 'casella_peo_utente', 'casella_pec_utente']), true);
+    }
+
+    /** Mai a ricevute, liste, risponditori automatici e messaggi non recapitati. */
+    private static function rispondibile(Message $busta, Message $m, ?string $email): bool
+    {
+        $auto = strtolower((string) $m->getHeaderValue('Auto-Submitted'));
+
+        return $email && filter_var($email, FILTER_VALIDATE_EMAIL) && ($auto === '' || $auto === 'no')
+            && ! $busta->getHeaderValue('X-Ricevuta') && strtolower((string) $busta->getHeaderValue('X-Trasporto')) !== 'errore'
+            && ! $m->getHeaderValue('List-Id') && ! $m->getHeaderValue('List-Unsubscribe') && ! in_array(strtolower((string) $m->getHeaderValue('Precedence')), ['bulk', 'junk', 'list'], true)
+            && trim((string) $busta->getHeader('Return-Path')?->getRawValue()) !== '<>'
+            && ! preg_match('/^(no-?reply|non-?rispondere|mailer-daemon|postmaster|bounce)/i', $email);
     }
 
     private function crea(string $chiave, string $oggetto, array $documenti, array $dati): Attesa
@@ -65,10 +93,10 @@ class PostaProtocollo
         app(ArchivioProtocollo::class)->scarta(array_column($a->dati['documenti'] ?? [], 'percorso'));
     }
 
-    /** @return array{id: ?string, mittente: string, email: ?string, oggetto: string, data: ?string, testo: string, pec: bool, allegati: list<array{nome: string, mime: string, contenuto: string}>} */
+    /** @return array{id: ?string, id_originale: ?string, rispondi: bool, mittente: string, email: ?string, oggetto: string, data: ?string, testo: string, pec: bool, allegati: list<array{nome: string, mime: string, contenuto: string}>} */
     public static function leggi(string $eml): array
     {
-        $m = Message::from($eml, false);
+        $m = $busta = Message::from($eml, false);
         $id = $m->getHeaderValue(HeaderConsts::MESSAGE_ID);
         $data = $m->getHeader(HeaderConsts::DATE)?->getDateTime();
         // La PEC chiude il messaggio originale in una busta firmata dal gestore: mittente e oggetto veri sono dentro.
@@ -93,7 +121,7 @@ class PostaProtocollo
         $testo = trim((string) ($m->getTextContent() ?: html_entity_decode(strip_tags((string) $m->getHtmlContent()), ENT_QUOTES | ENT_HTML5)));
         $email = $da && method_exists($da, 'getEmail') ? $da->getEmail() : null;
 
-        return ['id' => $id, 'mittente' => trim((string) ($da && method_exists($da, 'getPersonName') ? $da->getPersonName() : '')) ?: (string) $email, 'email' => $email, 'oggetto' => trim((string) $m->getHeaderValue(HeaderConsts::SUBJECT)), 'data' => $data ? Carbon::instance($data)->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s') : null, 'testo' => $testo, 'pec' => $pec, 'allegati' => $allegati];
+        return ['id' => $id, 'id_originale' => $m->getHeaderValue(HeaderConsts::MESSAGE_ID), 'rispondi' => self::rispondibile($busta, $m, $email), 'mittente' => trim((string) ($da && method_exists($da, 'getPersonName') ? $da->getPersonName() : '')) ?: (string) $email, 'email' => $email, 'oggetto' => trim((string) $m->getHeaderValue(HeaderConsts::SUBJECT)), 'data' => $data ? Carbon::instance($data)->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s') : null, 'testo' => $testo, 'pec' => $pec, 'allegati' => $allegati];
     }
 
     private static function nome(string $n): string

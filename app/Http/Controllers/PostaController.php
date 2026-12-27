@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Mail\Messaggio;
+use App\Models\Impostazione;
+use App\Models\LogAttivita;
+use App\Services\CaselleInArrivo;
+use App\Services\Posta;
+use App\Support\Collegamento;
+use App\Support\Segreti;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
+
+/** Le due caselle della scuola, ordinaria e PEC: arrivo, uscita e conferme automatiche. Le password si sostituiscono ma non si rileggono. */
+class PostaController extends Controller
+{
+    public function index(Posta $posta, CaselleInArrivo $arrivo)
+    {
+        return view('impostazioni.posta', ['caselle' => collect(Posta::CASELLE)->map(fn ($n, $c) => ['nome' => $n, 'arrivo' => $arrivo->attiva($c), 'uscita' => $posta->attiva($c), 'configurata' => (bool) impostazione(Posta::chiave($c, 'host'))])]);
+    }
+
+    public function update(Request $request, string $casella)
+    {
+        $host = ['nullable', 'string', 'max:190', 'regex:/^[A-Za-z0-9.-]+$/'];
+        $d = $request->validate([
+            "$casella.in_tipo" => ['required', Rule::in(array_keys(CaselleInArrivo::PROTOCOLLI))], "$casella.in_host" => ["required_if:$casella.in_attiva,1", ...$host], "$casella.in_porta" => 'nullable|integer|between:1,65535',
+            "$casella.in_utente" => "nullable|required_if:$casella.in_attiva,1|string|max:190", "$casella.in_password" => 'nullable|string|max:500', "$casella.in_cartella" => 'nullable|string|max:100',
+            "$casella.out_host" => $host, "$casella.out_porta" => 'nullable|integer|between:1,65535', "$casella.out_protezione" => ['required', Rule::in(array_keys(Posta::PROTEZIONI))],
+            "$casella.out_utente" => 'nullable|string|max:200', "$casella.out_password" => 'nullable|string|max:500', "$casella.out_mittente" => "nullable|required_with:$casella.out_host|email|max:200",
+        ], ["$casella.in_host.regex" => 'Indica solo il nome del server, per esempio imap.scuola.it.', "$casella.out_host.regex" => 'Indica solo il nome del server, per esempio smtp.scuola.it.', "$casella.in_host.required_if" => 'Per leggere la casella serve il server.', "$casella.in_utente.required_if" => 'Per leggere la casella serve il nome utente.', "$casella.out_mittente.required_with" => 'Per inviare serve l\'indirizzo del mittente.'])[$casella];
+        $si = fn (string $c) => $request->boolean("$casella.$c");
+        $d['in_porta'] ??= CaselleInArrivo::PORTE[$d['in_tipo']];
+        $d['out_porta'] ??= $d['out_protezione'] === 'ssl' ? 465 : 587;
+        $in = fn (string $c) => "casella_{$casella}_$c";
+        $out = fn (string $c) => Posta::chiave($casella, $c);
+
+        // Se cambia il server serve di nuovo la password: altrimenti quella salvata finirebbe a un server scelto da altri.
+        $altro = fn (string $nuovo, string $chiave) => (string) impostazione($chiave) !== '' && $nuovo !== (string) impostazione($chiave);
+        if (($d['in_host'] ?? null) && empty($d['in_password']) && Segreti::leggi($in('password')) && ($altro($d['in_host'], $in('host')) || $altro((string) $d['in_porta'], $in('porta')))) {
+            throw ValidationException::withMessages(["$casella.in_password" => 'Hai cambiato server in arrivo: inserisci di nuovo la password.']);
+        }
+        if (($d['out_host'] ?? null) && empty($d['out_password']) && Segreti::leggi($out('password')) && ($altro($d['out_host'], $out('host')) || $altro((string) $d['out_porta'], $out('porta')) || $altro($d['out_protezione'], $out('protezione')))) {
+            throw ValidationException::withMessages(["$casella.out_password" => 'Hai cambiato server in uscita: inserisci di nuovo la password.']);
+        }
+        if ($si('in_attiva') && empty($d['in_password']) && ! Segreti::leggi($in('password'))) {
+            throw ValidationException::withMessages(["$casella.in_password" => 'Per leggere la casella serve la password.']);
+        }
+        if ((($casella === 'peo' && $si('conferma_ricezione')) || $si('conferma_protocollo')) && empty($d['out_host']) && ! ($casella === 'peo' && config('mail.default') !== 'log')) {
+            throw ValidationException::withMessages(["$casella.out_host" => 'Per inviare le conferme serve il server in uscita di questa casella.']);
+        }
+
+        // Una casella diversa si legge da capo: i segni di quella di prima non valgono.
+        if (($d['in_host'] ?? '') !== (string) impostazione($in('host')) || ($d['in_utente'] ?? '') !== (string) impostazione($in('utente')) || $d['in_tipo'] !== impostazione($in('tipo'), 'imap') || ($d['in_cartella'] ?? '') !== (string) impostazione($in('cartella'))) {
+            Impostazione::scrivi($in('ultimo'), null);
+            Impostazione::scrivi($in('errore'), null);
+        }
+        foreach (['tipo', 'host', 'porta', 'utente', 'cartella'] as $c) {
+            Impostazione::scrivi($in($c), isset($d["in_$c"]) ? (string) $d["in_$c"] : null);
+        }
+        foreach (['host', 'porta', 'protezione', 'utente', 'mittente'] as $c) {
+            Impostazione::scrivi($out($c), isset($d["out_$c"]) ? (string) $d["out_$c"] : null);
+        }
+        foreach (['in' => $in, 'out' => $out] as $verso => $chiave) {
+            if (! empty($d["{$verso}_password"])) {
+                Segreti::scrivi($chiave('password'), $d["{$verso}_password"]);
+            } elseif (empty($d["{$verso}_host"])) {
+                Segreti::scrivi($chiave('password'), null); // Tolto il server, non si conserva la password.
+            }
+        }
+        Impostazione::scrivi($in('attiva'), $si('in_attiva') ? '1' : '0');
+        Impostazione::scrivi($in('conferma_ricezione'), $casella === 'peo' && $si('conferma_ricezione') ? '1' : '0');
+        Impostazione::scrivi($in('conferma_protocollo'), $si('conferma_protocollo') ? '1' : '0');
+        LogAttivita::scrivi('impostazioni', null, ['sezione' => Posta::CASELLE[$casella]]);
+
+        return $this->fatto(Posta::CASELLE[$casella].': impostazioni salvate.');
+    }
+
+    public function provaArrivo(string $casella, CaselleInArrivo $arrivo)
+    {
+        if (! $arrivo->attiva($casella)) {
+            return back()->withErrors('Prima inserisci i dati della posta in arrivo e accendi la lettura.');
+        }
+        try {
+            $arrivo->prova($casella);
+        } catch (RuntimeException $e) {
+            return back()->withErrors($e->getMessage());
+        }
+
+        return $this->fatto('La casella risponde. I nuovi messaggi arrivano ogni dieci minuti fra quelli da protocollare.');
+    }
+
+    public function provaInvio(Request $request, string $casella, Posta $posta)
+    {
+        $a = $request->validate(['destinatario' => 'required|email|max:200'])['destinatario'];
+        abort_unless($posta->attiva($casella), 422, 'Prima configura la posta in uscita.');
+        try {
+            $posta->invia($a, new Messaggio('Messaggio di prova', ['L\'invio dal registro elettronico funziona.'], Collegamento::verso('home'), motivo: 'Messaggio di prova chiesto dalla dirigenza.'), $casella);
+        } catch (Throwable $e) {
+            return back()->withErrors('Invio non riuscito: '.Str::limit(strip_tags($e->getMessage()), 250));
+        }
+
+        return $this->fatto("Messaggio di prova inviato a $a.");
+    }
+}
