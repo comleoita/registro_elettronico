@@ -101,10 +101,10 @@ class Modulo extends Model
     public function regoleTesto(): string
     {
         $r = $this->regoleOrario();
-        $chi = array_filter([$r['ufficio'] ? 'l\'ufficio dirigenza' : null, ['coordinatore' => 'il coordinatore della classe', 'ore' => 'i docenti delle ore perse', 'consiglio' => 'tutti i docenti della classe'][$r['docenti']] ?? null]);
+        $chi = array_filter([$r['ufficio'] ? 'ufficio dirigenza' : null, ['coordinatore' => 'coordinatore della classe', 'ore' => 'docenti delle ore perse', 'consiglio' => 'tutti i docenti della classe'][$r['docenti']] ?? null]);
         $n = $r['preavviso'];
 
-        return trim(($n ? 'Va inviata almeno '.($r['unita'] === 'ore' ? ($n === 1 ? 'un\'ora' : "$n ore").' prima' : ($n === 1 ? 'il giorno prima' : "$n giorni prima")).'. ' : '').($chi ? 'La devono approvare '.implode(' e ', $chi).'.' : ''));
+        return trim(($n ? 'Va inviata almeno '.($r['unita'] === 'ore' ? ($n === 1 ? 'un\'ora' : "$n ore").' prima' : ($n === 1 ? 'il giorno prima' : "$n giorni prima")).'. ' : '').($chi ? 'Approvazione necessaria: '.implode(' e ', $chi).'.' : ''));
     }
 
     public function personale(): bool
