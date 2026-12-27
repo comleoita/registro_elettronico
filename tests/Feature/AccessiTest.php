@@ -22,9 +22,9 @@ class AccessiTest extends TestCase
 
     private const PERSONALE = ['protocollo', 'archivio', 'registro', 'registro/1', 'registro/1/argomenti', 'classi', 'classi/1', 'studenti/1', 'agenda', 'scrutini', 'circolari/nuova', 'circolari?vista=gestite', 'competenze'];
 
-    private const INSEGNANTE = ['colloqui', 'materiali'];
+    private const INSEGNANTE = ['colloqui', 'materiali', 'corsi/da-correggere', 'corsi/griglie', 'corsi/griglie/nuova', 'corsi/domande', 'corsi/domande/nuova'];
 
-    private const DIDATTICA = ['osservazioni', 'osservazioni/appunti', 'osservazioni/riepilogo/1'];
+    private const DIDATTICA = ['corsi/nuovo', 'osservazioni', 'osservazioni/appunti', 'osservazioni/riepilogo/1'];
 
     /** @return array<string, array{string, string[], string[]}> utente, pagine consentite, pagine vietate */
     public static function ruoli(): array
@@ -32,13 +32,13 @@ class AccessiTest extends TestCase
         $comuni = ['', 'elezioni', 'circolari', 'password', 'orari', 'attivita', 'riunioni', 'riunioni/firma', 'riunioni/delibere', 'avvisi', 'avvisi?vista=tutti', 'profilo', 'profilo/codice', 'moduli/richieste', 'moduli/autorizzazioni', 'moduli/consultazioni'];
 
         return [
-            'dirigente' => ['dirigente', [...$comuni, ...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::DIDATTICA, 'documenti/quadro', 'impostazioni/temi', 'voti'], self::INSEGNANTE],
+            'dirigente' => ['dirigente', [...$comuni, 'corsi', 'corsi?classe=1', 'corsi/1', 'corsi/elementi/2', ...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::DIDATTICA, 'documenti/quadro', 'impostazioni/temi', 'voti'], self::INSEGNANTE],
             'vicedirigente' => ['vicedirigente', [...$comuni, ...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti', 'documenti/quadro'], ['impostazioni/temi']],
-            'segreteria' => ['segreteria', [...$comuni, ...self::GESTIONE, ...self::PERSONALE], [...self::DIRIGENZA, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti/quadro', 'impostazioni/temi']],
+            'segreteria' => ['segreteria', [...$comuni, ...self::GESTIONE, ...self::PERSONALE], ['corsi', 'corsi/1', 'corsi/1/lezioni', 'corsi/1/valutazioni', 'corsi/elementi/2', 'corsi/da-fare', ...self::DIRIGENZA, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti/quadro', 'impostazioni/temi']],
             'coordinatore' => ['docente.italiano', [...$comuni, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti', 'documenti/quadro', 'voti/classe/1'], [...self::GESTIONE, 'documenti/fascicoli', 'impostazioni/istituto', 'impostazioni/temi', 'voti/classe/2']],
-            'docente' => ['docente.scienze', [...$comuni, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti'], [...self::GESTIONE, ...self::DIRIGENZA, 'documenti/quadro', 'impostazioni/temi']],
-            'studente' => ['studente1', $comuni, [...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti', 'documenti/quadro']],
-            'genitore' => ['genitore1', $comuni, [...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti', 'documenti/quadro']],
+            'docente' => ['docente.scienze', [...$comuni, 'corsi', ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti'], [...self::GESTIONE, ...self::DIRIGENZA, 'documenti/quadro', 'impostazioni/temi']],
+            'studente' => ['studente1', [...$comuni, 'corsi', 'corsi/1', 'corsi/da-fare'], [...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti', 'documenti/quadro']],
+            'genitore' => ['genitore1', [...$comuni, 'corsi', 'corsi/1', 'corsi/da-fare'], [...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti', 'documenti/quadro']],
         ];
     }
 

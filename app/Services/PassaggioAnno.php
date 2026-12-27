@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AnnoScolastico;
 use App\Models\Cattedra;
 use App\Models\Classe;
+use App\Models\Corsi\Corso;
 use App\Models\Disposizione;
 use App\Models\EventoPresenza;
 use App\Models\GruppoClasse;
@@ -303,13 +304,13 @@ class PassaggioAnno
             }
         }
 
-        return true;
+        return ! Corso::where('anno_scolastico_id', $c->id)->conContenuti()->exists();
     }
 
     public function annulla(): AnnoScolastico
     {
         if (! $this->annullabile()) {
-            throw ValidationException::withMessages(['anno' => 'Nel nuovo anno ci sono già firme, presenze, note o voti: il passaggio non si può più annullare.']);
+            throw ValidationException::withMessages(['anno' => 'Nel nuovo anno ci sono già firme, presenze, note, voti o contenuti nella classe virtuale: il passaggio non si può più annullare.']);
         }
         $vecchio = DB::transaction(function () {
             $nuovo = anno_corrente();

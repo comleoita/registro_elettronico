@@ -1,0 +1,2 @@
+@php($figli = auth()->user()->alunniSeguiti()->filter(fn ($x) => $x->classe))
+@if ($alunno && $figli->count() > 1)<nav class="scelta-figlio" aria-label="Figli">@foreach ($figli as $f)<a @class(['btn btn-sm', 'btn-primary' => $f->is($alunno), 'btn-outline-primary' => ! $f->is($alunno)]) @if ($f->is($alunno)) aria-current="true" @endif href="{{ request()->fullUrlWithQuery(['alunno' => $f->id]) }}">{{ $f->nome }} <small>{{ $f->classe->nome }}</small></a>@endforeach</nav>@endif

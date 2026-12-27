@@ -14,7 +14,7 @@ class Icone
 {
     /** Nome della voce o sottovoce di menu (o della scorciatoia) => icona. */
     public const VOCI = [
-        'Registro' => 'registro', 'Registro di sostegno' => 'sostegno', 'Argomenti' => 'lezioni', 'Voti' => 'voti', 'Agenda' => 'agenda', 'Note' => 'note', 'Materiali' => 'materiali',
+        'Classe virtuale' => 'aula-virtuale', 'Registro' => 'registro', 'Registro di sostegno' => 'sostegno', 'Argomenti' => 'lezioni', 'Voti' => 'voti', 'Agenda' => 'agenda', 'Note' => 'note', 'Materiali' => 'materiali',
         'Orario' => 'orario', 'Consulta' => 'orario', 'Genera e pubblica' => 'generatore', 'Aule e laboratori' => 'laboratori', 'Disponibilità' => 'disponibilita', 'Suddivisione delle ore' => 'suddivisione', 'Modifica manuale' => 'modifica',
         'Circolari' => 'circolari', 'Scrutini' => 'scrutini', 'Pagelle e documenti' => 'pagelle', 'Colloqui' => 'colloqui', 'Attività' => 'extra',
         'Riunioni' => 'riunioni', 'Le tue riunioni' => 'riunioni', 'Documenti da firmare' => 'firma', 'Delibere' => 'delibere', 'Calendario delle riunioni' => 'calendario', 'Tipi di riunione' => 'modelli',
@@ -30,7 +30,7 @@ class Icone
 
     /** Nome della rotta => icona del titolo di pagina; vale la prima riga che corrisponde. */
     private const PAGINE = [
-        'protocollo.*' => 'protocollo', 'elezioni.*' => 'elezioni',
+        'corsi.*' => 'aula-virtuale', 'protocollo.*' => 'protocollo', 'elezioni.*' => 'elezioni',
         'gestione-sito.raccolta' => 'immagini', 'gestione-minisiti.*' => 'minisiti', 'gestione-sito.*' => 'sito', 'passaggio.*' => 'nuovo-anno', 'archivio.*' => 'archivio-registri',
         'registro.*' => 'registro', 'sostegno.*' => 'sostegno', 'voti.*' => 'voti', 'agenda.*' => 'agenda', 'colloqui.*' => 'colloqui', 'materiali.*' => 'materiali',
         'orari' => 'orario', 'orario.aule.*' => 'laboratori', 'orario.generatore' => 'generatore', 'orario.vincoli' => 'disponibilita', 'orario.attivita' => 'suddivisione', 'orario.index' => 'modifica', 'orario.disposizioni' => 'disposizione', 'orario.*' => 'orario',

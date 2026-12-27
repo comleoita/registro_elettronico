@@ -6,6 +6,7 @@ use App\Casts\Formattato;
 use App\Casts\Giorno;
 use App\Models\Concerns\PerGruppo;
 use App\Models\Concerns\Tracciabile;
+use App\Models\Corsi\Elemento;
 use App\Observers\OsservaAgenda;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +39,12 @@ class EventoAgenda extends Model
     public function autore(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Compito o quiz della classe virtuale da cui nasce l'impegno. */
+    public function elemento(): BelongsTo
+    {
+        return $this->belongsTo(Elemento::class);
     }
 
     public function getColoreAttribute(): string

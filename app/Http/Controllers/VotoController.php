@@ -7,11 +7,13 @@ use App\Models\Classe;
 use App\Models\Materia;
 use App\Models\Periodo;
 use App\Models\Scrutinio;
+use App\Models\User;
 use App\Models\Voto;
 use App\Services\EsportaTabella;
 use App\Support\GrigliaVoti;
 use App\Support\Valutazione;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -123,7 +125,23 @@ class VotoController extends Controller
                 throw ValidationException::withMessages(['voto' => 'Scegli il voto, oppure segna "Senza voto".']);
             }
         }
-        $dati = $request->validate([
+        $n = $this->registra($request->user(), $cattedra, $request->all())->count();
+        if (! $n) {
+            return back()->withInput()->withErrors('Inserisci almeno un voto.');
+        }
+
+        return $this->fatto($n === 1 ? 'Voto registrato.' : "$n voti registrati.");
+    }
+
+    /**
+     * Registra i voti di una cattedra, con tutti i controlli: vale per la griglia e per la classe virtuale.
+     *
+     * @return Collection<int, Voto>
+     */
+    public function registra(User $u, Cattedra $cattedra, array $dati): Collection
+    {
+        $this->consenti($u->cattedreAttive()->contains('id', $cattedra->id) && $cattedra->materia->conVoto());
+        $dati = validator($dati, [
             'data' => 'required|date|before_or_equal:today',
             'tipo' => ['required', Rule::in(array_keys(config('registro.tipi_voto')))],
             'peso' => 'required|integer|between:0,100',
@@ -133,24 +151,20 @@ class VotoController extends Controller
             'commenti.*' => 'nullable|string|max:1000',
             'colonna' => 'nullable|integer|between:1,60',
             'nota_interna' => 'nullable|string|max:1000',
-        ]);
+        ])->validate();
         $this->controllaData($cattedra->classe_id, $dati['data']);
         $iscritti = $cattedra->alunniIl($dati['data'])->pluck('id')->all();
         $righe = [];
         foreach (array_filter($dati['voti'], fn ($v) => trim((string) $v) !== '') as $id => $testo) {
             abort_unless(in_array((int) $id, $iscritti, true), 422);
             $righe[] = $this->interpreta($testo, $cattedra->classe->ordine, $cattedra->materia_id) + [
-                'alunno_id' => $id, 'classe_id' => $cattedra->classe_id, 'materia_id' => $cattedra->materia_id, 'docente_id' => $request->user()->docente->id,
+                'alunno_id' => $id, 'classe_id' => $cattedra->classe_id, 'materia_id' => $cattedra->materia_id, 'docente_id' => $u->docente->id,
                 'data' => $dati['data'], 'tipo' => $dati['tipo'], 'peso' => $dati['peso'], 'descrizione' => $dati['descrizione'] ?? null, 'commento' => $dati['commenti'][$id] ?? null,
                 'colonna' => $this->casella($cattedra, (int) $id, $dati), 'nota_interna' => $dati['nota_interna'] ?? null,
             ];
         }
-        if (! $righe) {
-            return back()->withInput()->withErrors('Inserisci almeno un voto.');
-        }
-        DB::transaction(fn () => array_map(fn ($r) => Voto::create($r), $righe));
 
-        return $this->fatto(count($righe) === 1 ? 'Voto registrato.' : count($righe).' voti registrati.');
+        return DB::transaction(fn () => collect($righe)->map(fn ($r) => Voto::create($r)));
     }
 
     /** La colonna scelta, se nel frattempo non è stata occupata: altrimenti la decide il modello. */
@@ -185,12 +199,20 @@ class VotoController extends Controller
 
     public function update(Request $request, Voto $voto)
     {
+        $this->correggi($request, $voto, $request->all());
+
+        return $this->fatto('Voto modificato.', 'voti.show', $this->paginaVoti($request, $voto));
+    }
+
+    /** Corregge un voto entro i termini, anche dalla classe virtuale. */
+    public function correggi(Request $request, Voto $voto, array $dati): void
+    {
         $this->modificabile($request, $voto);
-        $dati = $request->validate([
+        $dati = validator($dati, [
             'voto' => 'required|string|max:5', 'data' => 'required|date|before_or_equal:today',
             'tipo' => ['required', Rule::in(array_keys(config('registro.tipi_voto')))], 'peso' => 'required|integer|between:0,100',
             'descrizione' => 'nullable|string|max:255', 'commento' => 'nullable|string|max:1000', 'nota_interna' => 'nullable|string|max:1000',
-        ]) + ['recuperato' => $request->boolean('recuperato')];
+        ])->validate() + ['recuperato' => filter_var($dati['recuperato'] ?? false, FILTER_VALIDATE_BOOLEAN)];
         if ($request->user()->dirigente()) {
             abort_unless(Periodo::per($dati['data']), 422, 'La data non rientra in un periodo dell\'anno scolastico.');
         } else {
@@ -199,8 +221,6 @@ class VotoController extends Controller
         $valori = $this->interpreta($dati['voto'], $voto->classe->ordine, $voto->materia_id);
         unset($dati['voto']);
         $voto->update($dati + $valori);
-
-        return $this->fatto('Voto modificato.', 'voti.show', $this->paginaVoti($request, $voto));
     }
 
     public function destroy(Request $request, Voto $voto)

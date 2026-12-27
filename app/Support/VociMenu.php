@@ -26,7 +26,7 @@ class VociMenu
     private const DIRETTE = ['insegnante' => ['Registro', 'Voti', 'Agenda', 'Orario'], 'gestione' => ['Orario'], 'famiglia' => ['Voti', 'Assenze', 'Agenda', 'Orario']];
 
     private const GRUPPI = [
-        'Didattica' => ['Registro', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Pagelle e documenti', 'Le mie classi', 'Materiali', 'Attività', 'Documenti'],
+        'Didattica' => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Pagelle e documenti', 'Le mie classi', 'Materiali', 'Attività', 'Documenti'],
         'Comunicazioni' => ['Circolari', 'Colloqui', 'Moduli', 'Riunioni', 'Elezioni', 'Protocollo'],
         'Persone' => ['Anagrafiche', 'Personale'],
         'Sito web' => ['Sito web', 'Minisiti'],
@@ -70,9 +70,9 @@ class VociMenu
     public static function scorciatoie(User $u): array
     {
         $scelte = match (true) {
-            $u->famiglia() => ['Voti', 'Assenze', 'Agenda', 'Argomenti', 'Pagelle e documenti', 'Colloqui', 'Circolari', 'Richieste', 'Orario', 'Attività'],
+            $u->famiglia() => ['Classe virtuale', 'Voti', 'Assenze', 'Agenda', 'Argomenti', 'Pagelle e documenti', 'Colloqui', 'Circolari', 'Richieste', 'Orario', 'Attività'],
             $u->gestione() => ['Studenti', 'Docenti', $u->dirigenza() ? 'Sostituzioni' : 'Assenze e supplenze', 'Registro', 'Circolari', 'Scrutini', 'Orario', 'Riunioni'],
-            default => ['Registro', 'Voti', 'Agenda', 'Circolari', 'Scrutini', 'Orario', 'Richieste', 'Riunioni'],
+            default => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Circolari', 'Scrutini', 'Orario', 'Richieste', 'Riunioni'],
         };
         $altre = ['Studenti' => ['classi', 'Cerca, iscrivi e modifica'], 'Docenti' => ['persona', 'Schede, contratti e cattedre'], 'Sostituzioni' => ['assenze', 'Chi manca oggi e chi sostituisce'], 'Assenze e supplenze' => ['assenze', 'Assenze dei docenti e supplenze'], 'Richieste' => ['moduli', $u->famiglia() ? 'Entrate, uscite e altri moduli' : 'Ferie, permessi, gite e scambi']];
         $tutte = [];

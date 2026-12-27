@@ -722,3 +722,85 @@ document.querySelectorAll('form[data-voto]').forEach((modulo) => {
     filtro?.addEventListener('input', () => preferenze.forEach((x) => { x.closest('label').hidden = !x.checked && !x.closest('label').textContent.toLowerCase().includes(filtro.value.trim().toLowerCase()); }));
     filtro?.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
 });
+
+// Classe virtuale: parti del modulo che servono solo con una certa scelta.
+document.querySelectorAll('[data-svela]').forEach((box) => {
+    const aggiorna = () => {
+        const scelto = box.querySelector(':scope > label input:checked')?.value;
+        box.querySelectorAll('[data-se]').forEach((p) => { p.hidden = p.dataset.se !== scelto; });
+    };
+    box.addEventListener('change', aggiorna);
+    aggiorna();
+});
+// "Aggiungi annuncio" apre il riquadro anche se la pagina è già aperta.
+const apriAnnuncio = () => {
+    const nuovo = window.location.hash === '#nuovo-annuncio' && document.querySelector('#nuovo-annuncio');
+    if (nuovo) { nuovo.open = true; nuovo.scrollIntoView({ block: 'start' }); }
+};
+window.addEventListener('hashchange', apriAnnuncio);
+document.addEventListener('click', (e) => { if (e.target.closest('a[href$="#nuovo-annuncio"]')) setTimeout(apriAnnuncio, 0); });
+apriAnnuncio();
+// Scelta singola: una sola risposta giusta.
+document.addEventListener('change', (e) => {
+    if (e.target.matches('[data-unica]') && e.target.checked) e.target.closest('[data-righe]').querySelectorAll('[data-unica]').forEach((c) => { c.checked = c === e.target; });
+});
+// Correzione: il voto proposto dalla griglia, da accettare con un clic.
+document.querySelectorAll('[data-proposta]').forEach((proposta) => {
+    const voto = document.querySelector('select[name=voto]');
+    const griglia = document.querySelector('[data-griglia]');
+    proposta.addEventListener('click', () => { voto.value = proposta.dataset.proposta; });
+    griglia?.addEventListener('change', () => {
+        const { livelli, giudizio } = JSON.parse(griglia.dataset.griglia);
+        const criteri = [...griglia.querySelectorAll('fieldset')].map((f) => f.querySelector('input:checked'));
+        if (criteri.includes(null)) return;
+        const v = Math.max(1, Math.min(10, Math.round(40 * criteri.reduce((s, c) => s + livelli[c.value], 0) / (Math.max(...livelli) * criteri.length)) / 4));
+        const intero = Math.floor(v);
+        const valore = giudizio ? String(Math.max(5, Math.floor(v + .5))) : { 0: `${intero}`, .25: `${intero}+`, .5: `${intero}½`, .75: `${intero + 1}-` }[v - intero];
+        proposta.dataset.proposta = valore;
+        proposta.textContent = [...voto.options].find((o) => o.value === valore)?.textContent ?? valore;
+        proposta.closest('p').hidden = false;
+    });
+});
+// Quiz: le risposte si salvano da sole; il tempo vero lo tiene il server, qui si mostra soltanto.
+document.querySelectorAll('form[data-quiz]').forEach((modulo) => {
+    const stato = modulo.querySelector('[data-salvataggio]');
+    const tempo = modulo.querySelector('[data-tempo]');
+    let attesa = null, inviato = false, inCorso = false, daRifare = false, fine = modulo.dataset.secondi === undefined ? null : performance.now() + modulo.dataset.secondi * 1000;
+    const conta = () => {
+        modulo.querySelector('[data-fatte]').textContent = [...modulo.querySelectorAll('[data-domanda]')].filter((d) => [...d.querySelectorAll('input,textarea,select')].some((c) => (/radio|checkbox/.test(c.type) ? c.checked : c.value.trim() !== ''))).length;
+    };
+    const consegna = () => { if (inviato) return; modulo.dataset.confermato = '1'; modulo.requestSubmit(); };
+    const salva = async () => {
+        clearTimeout(attesa);
+        if (inviato) return;
+        // Un salvataggio alla volta: una risposta vecchia non deve arrivare dopo quella nuova.
+        if (inCorso) { daRifare = true; return; }
+        inCorso = true;
+        stato.textContent = 'Salvataggio…';
+        const dati = new FormData(modulo);
+        dati.append('_method', 'PUT');
+        const r = await fetch(modulo.dataset.quiz, { method: 'POST', body: dati, headers: { Accept: 'application/json' } }).catch(() => null);
+        inCorso = false;
+        const esito = await r?.json().catch(() => null);
+        if (r?.ok && esito) {
+            stato.textContent = 'Risposte salvate';
+            if (esito.secondi !== null) fine = performance.now() + esito.secondi * 1000;
+        } else if (r?.status === 409) { consegna(); return; } else {
+            stato.textContent = r?.status === 419 || r?.status === 401 ? 'Sessione scaduta: ricarica la pagina' : 'Non salvato: riprovo';
+            attesa = setTimeout(salva, 5000);
+        }
+        if (daRifare) { daRifare = false; salva(); }
+    };
+    modulo.addEventListener('input', () => { conta(); clearTimeout(attesa); attesa = setTimeout(salva, 900); });
+    modulo.addEventListener('submit', (e) => { if (!e.defaultPrevented) { inviato = true; clearTimeout(attesa); } });
+    window.addEventListener('beforeunload', (e) => { if (!inviato && (inCorso || /Non salvato|Salvataggio/.test(stato.textContent))) e.preventDefault(); });
+    if (fine !== null) {
+        const orologio = setInterval(() => {
+            const s = Math.max(0, Math.ceil((fine - performance.now()) / 1000));
+            tempo.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+            tempo.closest('.quiz-barra').classList.toggle('quasi', s <= 60);
+            if (s === 0) { clearInterval(orologio); consegna(); }
+        }, 500);
+    }
+    conta();
+});

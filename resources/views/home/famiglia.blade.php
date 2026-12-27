@@ -1,5 +1,6 @@
 <x-layout :titolo="'Buongiorno, '.auth()->user()->nome">
     @include('moduli.home')
+    @include('corsi.home')
     <div class="row">
         <div class="col-lg-8">
             @forelse ($alunni as $r)

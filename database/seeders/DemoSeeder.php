@@ -17,6 +17,7 @@ use App\Models\Circolare;
 use App\Models\Classe;
 use App\Models\ClasseConcorso;
 use App\Models\Consultazione;
+use App\Models\Corsi\Griglia;
 use App\Models\DisponibilitaColloquio;
 use App\Models\Docente;
 use App\Models\Elezioni\Nomina;
@@ -45,6 +46,8 @@ use App\Models\Sostituzione;
 use App\Models\TipoRiunione;
 use App\Models\User;
 use App\Models\Voto;
+use App\Services\ClasseVirtuale;
+use App\Services\CorrezioneQuiz;
 use App\Services\Credenziali;
 use App\Services\DestinatariCircolare;
 use App\Services\Disposizioni;
@@ -178,6 +181,7 @@ class DemoSeeder extends Seeder
         $this->avvisi();
         $this->protocollo();
         $this->minisiti();
+        $this->classeVirtuale($docenti);
         $this->command?->info('Demo pronta. Password di tutti gli utenti: '.self::PASSWORD);
         if (! app()->runningUnitTests()) {
             // I test usano nomi fissi (docente.italiano, studente1...); fuori dai test valgono quelli reali.
@@ -527,6 +531,42 @@ class DemoSeeder extends Seeder
         $b = Minisito::create($autore + ['nome' => 'Biblioteca (esempio)', 'slug' => 'biblioteca', 'descrizione' => 'Minisito dimostrativo, ancora in bozza.', 'colori' => ['principale' => '#00703c', 'testata' => '#0b4f36', 'piede' => '#17324d']]);
         $b->contenuti()->create($autore + ['tipo' => 'pagina', 'titolo' => 'Orari e prestito', 'testo' => '<p>Orari dimostrativi: da sostituire con quelli veri.</p>', 'stato' => 'pubblicato']);
         $b->persone()->create($autore + ['user_id' => $chi('docente.italiano')->id, 'ruolo' => 'amministratore']);
+    }
+
+    /** Un corso con annuncio, lezione, compito da correggere e quiz. Senza avvisi: li manderebbe a tutta la classe. */
+    private function classeVirtuale(array $docenti): void
+    {
+        $servizio = app(ClasseVirtuale::class);
+        $corso = $servizio->perCattedra(Cattedra::where('docente_id', $docenti['italiano']->id)->whereRelation('classe', 'anno', 1)->whereNull('gruppo_id')->orderBy('id')->first());
+        $autore = $docenti['italiano']->user_id;
+        $alunni = $corso->alunni();
+        $annuncio = $corso->annunci()->create(['autore_id' => $autore, 'testo' => '<p>Benvenuti! Qui trovate lezioni, compiti e quiz del nostro corso.</p>']);
+        $annuncio->messaggi()->create(['autore_id' => $alunni[0]->user_id, 'testo' => 'Grazie professoressa!']);
+        $argomento = $corso->argomenti()->create(['titolo' => 'Il testo narrativo', 'ordine' => 1]);
+        $livelli = Griglia::LIVELLI;
+        $criteri = [['nome' => 'Contenuto', 'descrizione' => 'Il testo rispetta la traccia ed è completo'], ['nome' => 'Lingua', 'descrizione' => 'Ortografia, sintassi e lessico']];
+        Griglia::create(['user_id' => $autore, 'nome' => 'Testo scritto', 'dati' => ['livelli' => $livelli, 'criteri' => $criteri]]);
+        $comuni = ['autore_id' => $autore, 'argomento_id' => $argomento->id, 'pubblicato_il' => now()->subDays(2), 'annunciato_il' => now()->subDays(2)];
+        $corso->elementi()->create($comuni + ['tipo' => 'materiale', 'titolo' => 'Gli elementi del racconto', 'ordine' => 1, 'testo' => '<p>Narratore, personaggi, tempo e luogo: leggete la scheda prima della prossima lezione.</p>']);
+        $compito = $corso->elementi()->create($comuni + ['tipo' => 'compito', 'titolo' => 'Scrivi un breve racconto', 'ordine' => 2, 'testo' => '<p>Una pagina, con un inizio, uno sviluppo e una conclusione.</p>', 'scadenza' => now()->addDays(5)->setTime(20, 0), 'agenda' => 'compito', 'griglia' => ['nome' => 'Testo scritto', 'livelli' => $livelli, 'criteri' => $criteri]]);
+        $servizio->pubblica($compito);
+        foreach ([1, 2] as $i) {
+            $compito->consegne()->create(['alunno_id' => $alunni[$i]->id, 'stato' => 'consegnata', 'invii' => 1, 'consegnata_il' => now()->subHours(20 - $i), 'testo' => '<p>Era una mattina di nebbia quando la nave lasciò il porto...</p>']);
+        }
+        $quiz = $corso->elementi()->create($comuni + ['tipo' => 'quiz', 'titolo' => 'Verifica veloce: il narratore', 'ordine' => 3, 'scadenza' => now()->addDays(8)->setTime(23, 59), 'quiz' => ['durata' => 15, 'tentativi' => 2, 'casuale' => true, 'risultati' => 'subito', 'corrette' => true]]);
+        foreach ([
+            ['scelta', '<p>Chi racconta i fatti in un testo narrativo?</p>', ['opzioni' => [['id' => 'a1', 'testo' => 'Il narratore'], ['id' => 'b2', 'testo' => 'L\'editore'], ['id' => 'c3', 'testo' => 'Il lettore']], 'giuste' => ['a1']]],
+            ['vf', '<p>Il narratore è sempre uno dei personaggi.</p>', ['giusta' => 'f']],
+            ['aperta', '<p>Che differenza c\'è fra autore e narratore?</p>', []],
+        ] as $n => [$tipo, $testo, $dati]) {
+            $domanda = ['tipo' => $tipo, 'testo' => $testo, 'dati' => $dati, 'punti' => $tipo === 'aperta' ? 2 : 1, 'user_id' => $autore, 'materia_id' => $corso->materia_id];
+            $quiz->domande()->create($domanda + ['ordine' => $n + 1]);
+        }
+        $correzione = app(CorrezioneQuiz::class);
+        $t = $correzione->inizia($quiz, $alunni[1]);
+        $r = $quiz->domande()->pluck('id');
+        $correzione->salva($t, [$r[0] => 'a1', $r[1] => 'v', $r[2] => 'L\'autore scrive il testo, il narratore è la voce che racconta.']);
+        $correzione->chiudi($t);
     }
 
     private function utente(string $username, string $cognome, string $nome, Ruolo $ruolo): User

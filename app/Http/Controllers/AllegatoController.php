@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Allegato;
 use App\Models\Autorizzazione;
 use App\Models\Circolare;
+use App\Models\Corsi\Annuncio;
+use App\Models\Corsi\Consegna;
+use App\Models\Corsi\Elemento;
 use App\Models\DocumentoAlunno;
 use App\Models\DocumentoDidattico;
 use App\Models\LogAttivita;
@@ -31,6 +34,7 @@ class AllegatoController extends Controller
             $o instanceof Riunione => $o->vede($u),
             $o instanceof Richiesta => $o->riservataA($u),
             $o instanceof Autorizzazione => $o->vede($u) || $o->riguarda($u),
+            $o instanceof Annuncio, $o instanceof Elemento, $o instanceof Consegna => $o->vede($u),
             default => false,
         });
 

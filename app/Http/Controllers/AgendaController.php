@@ -24,7 +24,7 @@ class AgendaController extends Controller
 
         return view('agenda.index', [
             'classi' => $classi, 'classe' => $classe, 'mese' => $mese, 'da' => $da, 'a' => $a,
-            'eventi' => EventoAgenda::with(['classe', 'materia', 'autore'])->whereIn('classe_id', $filtro)->whereBetween('data', [$da->format('Y-m-d'), $a->format('Y-m-d')])
+            'eventi' => EventoAgenda::with(['classe', 'materia', 'autore', 'elemento.corso.persone'])->whereIn('classe_id', $filtro)->whereBetween('data', [$da->format('Y-m-d'), $a->format('Y-m-d')])
                 ->when($request->query('tipo'), fn ($q, $t) => $q->where('tipo', $t))->orderBy('data')->orderBy('ora')->get()->groupBy(fn ($e) => $e->data->format('Y-m-d')),
             'chiusure' => Chiusura::where('al', '>=', $da->format('Y-m-d'))->where('dal', '<=', $a->format('Y-m-d'))->get(),
             'cattedre' => $u->cattedreAttive(),
@@ -69,6 +69,7 @@ class AgendaController extends Controller
 
     private function proprio(Request $request, EventoAgenda $evento): void
     {
+        abort_if($evento->elemento_id !== null, 422, 'Questo impegno nasce da un compito della classe virtuale: si modifica da lì.');
         $this->consenti($evento->autore_id === $request->user()->id || $request->user()->dirigenza());
     }
 
