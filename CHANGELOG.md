@@ -19,6 +19,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 - Seggio elettorale: documento di identità prima del codice, se richiesto per quell'elezione.
 - Seggio elettorale: ricerca in tutte le classi per nome o con la tessera sanitaria, codici da dire a voce, stampa su carta termica, elettori che hanno già votato in evidenza.
 - Guide con schermate per orario, sito ed elezioni.
+- Elenchi di aule, materie e tipi di riunione più leggibili; orario pubblico a tutta larghezza.
 - Codice fiscale sotto ai nomi nel protocollo e nei fascicoli personali.
 - Immagini nelle circolari, anche incollate; eliminazione di una circolare con recupero del numero.
 - Nuova pagina di accesso; SPID e CIE installabili a scuola, CNS.

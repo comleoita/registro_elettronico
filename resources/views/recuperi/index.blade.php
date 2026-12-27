@@ -25,7 +25,7 @@
     @forelse ($prove as $elenco)
         <x-scheda :titolo="\Illuminate\Support\Str::ucfirst($elenco[0]->data->translatedFormat('l j F'))"><x-tabella :colonne="['Ore', 'Materia', 'Classi', 'Aula', 'Docenti', '']">
             @foreach ($elenco as $p)<tr><td>{{ $p->inizio }}-{{ $p->fine }}</td><td>{{ $p->materia->nome }}<br><small class="text-secondary">{{ etichetta('tipi_prova', $p->tipo) }}</small></td><td>{{ $p->classi }}<br><small class="text-secondary">{{ $p->studenti->count() }} {{ $p->studenti->count() === 1 ? 'studente' : 'studenti' }}</small></td><td>{{ $p->aula?->nome ?? 'da assegnare' }}</td>
-                <td>@foreach ($p->docenti as $d){{ $d->docente->nominativo }}@if ($d->ruolo !== 'titolare') <small class="text-secondary">({{ mb_strtolower(\App\Models\Recuperi\Incaricato::RUOLI[$d->ruolo]) }})</small>@endif @unless ($d->confermato)<span class="badge bg-warning text-dark">da confermare</span>@endunless<br>@endforeach</td><td><a href="{{ route('recuperi.prova', $p) }}">Apri</a></td></tr>@endforeach
+                <td>@foreach ($p->docenti as $d){{ $d->docente->nominativo }}@if ($d->ruolo !== 'titolare') <small class="text-secondary">({{ mb_strtolower(\App\Models\Recuperi\Incaricato::RUOLI[$d->ruolo]) }})</small>@endif @unless ($d->confermato)<span class="badge bg-warning">da confermare</span>@endunless<br>@endforeach</td><td><a href="{{ route('recuperi.prova', $p) }}">Apri</a></td></tr>@endforeach
         </x-tabella></x-scheda>
     @empty<p>{{ $u->gestione() ? 'Il calendario non è ancora stato calcolato.' : 'Non hai prove di recupero in calendario.' }}</p>@endforelse
 </x-layout>

@@ -5,7 +5,7 @@
         @foreach ($minisiti as $m)<tr>
             <td><a href="{{ route('gestione-minisiti.show', $m) }}"><strong>{{ $m->nome }}</strong></a>@if ($web)<br><span class="small text-secondary">{{ $m->persone_count === 1 ? '1 persona' : $m->persone_count.' persone' }}</span>@endif</td>
             <td>/minisiti/{{ $m->slug }}@if ($m->dominio)<br>{{ $m->dominio }}@endif</td>
-            <td>{{ $m->sospeso ? 'Sospeso' : ($m->stato === 'pubblicato' ? 'In linea' : 'Bozza') }}@if ($m->attesa)<br><span class="badge bg-warning text-dark">{{ $m->attesa }} da approvare</span>@endif</td>
+            <td>{{ $m->sospeso ? 'Sospeso' : ($m->stato === 'pubblicato' ? 'In linea' : 'Bozza') }}@if ($m->attesa)<br><span class="badge bg-warning">{{ $m->attesa }} da approvare</span>@endif</td>
             <td class="text-end"><a class="btn btn-outline-primary btn-xs" href="{{ route('minisito', $m->slug) }}">Apri</a></td>
         </tr>@endforeach
     </x-tabella>

@@ -60,7 +60,7 @@
 .istituzionale [data-appello] .form-check input:checked + label::before { content: "Assente"; color: #fff; background: #b3253b; } .istituzionale [data-appello] .form-check input:focus-visible + label::before { outline: 3px solid #f90; outline-offset: 2px; }
 
 /* Accesso */
-.ospite main { max-width: 34rem; } .ospite main h1 { font-size: 2rem; } .ospite main .row > [class*="col-"] { width: 100%; } .ospite main .btn-primary { font-size: 1.1rem; padding: .85rem; }
+.ospite main { max-width: 34rem; } .ospite main:has(.orario, .scelta-orario) { max-width: none; } .ospite main h1 { font-size: 2rem; } .ospite main .row > [class*="col-"] { width: 100%; } .ospite main .btn-primary { font-size: 1.1rem; padding: .85rem; }
 
 @media (max-width: 1199px) {
     .testa-riga { flex-wrap: wrap; } .testa-apri { display: inline-flex; order: 3; } .testa-strumenti { order: 2; } .testa-scuola { flex: 1; }
@@ -77,3 +77,9 @@
 
 /* Il pulsante per salvare l'appello resta sempre a portata di mano. */
 .istituzionale [data-appello] > .btn { display: block; margin-left: auto; position: sticky; bottom: 1rem; z-index: 5; box-shadow: 0 4px 14px rgba(0, 32, 77, .3); }
+
+/* Elenchi lunghi: ogni riga si apre per modificarla */
+.istituzionale main details.riga-apribile { padding: 0; margin-bottom: .5rem; }
+.istituzionale main details.riga-apribile:not(.evento) > summary { display: flex; flex-wrap: wrap; padding: .7rem 1rem; box-shadow: none; }
+.istituzionale main details.riga-apribile > summary > small { font-weight: 400; color: #455b71 !important; }
+.istituzionale main details.riga-apribile[open] { padding: 0 1rem 1rem; } .istituzionale main details.riga-apribile[open] > summary { margin: 0 -1rem; }

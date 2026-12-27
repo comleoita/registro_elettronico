@@ -67,10 +67,16 @@ class ArchivioSito
         return ['percorso' => $percorso, 'mime' => $i['mime']];
     }
 
+    /** Segue il nome del file, che è unico: il solo numero non basta se si ripristina una copia del database. */
+    private static function percorsoMiniatura(File $f): string
+    {
+        return "sito/miniature/{$f->id}-".basename($f->percorso);
+    }
+
     /** Copia ridotta, creata la prima volta che serve. Se non è possibile vale l'immagine intera. */
     private function miniatura(File $f): string
     {
-        $mini = "sito/miniature/{$f->id}.".pathinfo($f->percorso, PATHINFO_EXTENSION);
+        $mini = self::percorsoMiniatura($f);
         if (! Storage::exists($mini)) {
             rescue(fn () => Storage::put($mini, ImmagineSicura::rifai((string) Storage::get($f->percorso), self::LATO_MINIATURA)['dati']), report: false);
         }
@@ -104,7 +110,7 @@ class ArchivioSito
 
     public function elimina(File $f): void
     {
-        Storage::delete("sito/miniature/{$f->id}.".pathinfo($f->percorso, PATHINFO_EXTENSION));
+        Storage::delete(self::percorsoMiniatura($f));
         Storage::delete($f->percorso);
         $f->forceDelete();
     }

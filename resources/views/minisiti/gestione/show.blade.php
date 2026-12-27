@@ -11,7 +11,7 @@
         @foreach ($contenuti as $c)<tr>
             <td><a href="{{ route('gestione-minisiti.contenuti.modifica', [$m, $c]) }}">{{ $c->titolo }}</a></td>
             <td>{{ $c->tipo('nome') }}</td>
-            <td>@if ($c->proposta)<span class="badge bg-warning text-dark">Modifiche da approvare</span>@elseif ($c->stato === 'da_approvare')<span class="badge bg-warning text-dark">Da approvare</span>@else{{ $c->inLinea() ? 'In linea' : 'Bozza' }}@endif</td>
+            <td>@if ($c->proposta)<span class="badge bg-warning">Modifiche da approvare</span>@elseif ($c->stato === 'da_approvare')<span class="badge bg-warning">Da approvare</span>@else{{ $c->inLinea() ? 'In linea' : 'Bozza' }}@endif</td>
             <td>{{ $c->updated_at->format('d/m/Y H:i') }}<br><span class="small text-secondary">{{ ($c->proponente ?? $c->redattore)?->nominativo }}</span></td>
         </tr>@endforeach
     </x-tabella>
