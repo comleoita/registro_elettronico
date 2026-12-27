@@ -362,8 +362,11 @@ class Elezioni
         });
     }
 
-    /** Codice per votare a scuola senza credenziali: si vede una volta sola, nel database resta solo l'impronta. */
-    /** @param array{documento_tipo: string, documento_altro: ?string, documento_numero: string}|null $documento */
+    /**
+     * Codice per votare a scuola senza credenziali: si vede una volta sola, nel database resta solo l'impronta.
+     *
+     * @param  array{documento_tipo: string, documento_altro: ?string, documento_numero: string}|null  $documento
+     */
     public function codice(Elettore $x, ?array $documento = null): string
     {
         if (! $x->collegio->elezione->conSeggio()) {

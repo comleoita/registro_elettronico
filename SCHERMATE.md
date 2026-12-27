@@ -54,6 +54,8 @@ Dal telefono, con un solo accesso per tutti i figli.
 ### Elezioni
 ![Risultato delle elezioni dei consigli di classe](.github/schermate/elezioni.jpg)
 
+Tutti i passaggi, dal manifesto al seggio: [Elezioni](elezioni.md).
+
 ## Sito della scuola
 
 ![Pagina iniziale del sito della scuola](.github/schermate/sito.jpg)
