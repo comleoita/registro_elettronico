@@ -31,6 +31,21 @@ return [
         'scuola' => ['nome' => 'Solo a scuola', 'descrizione' => 'Tutti votano al seggio, con un codice dato dalla commissione. Dal registro di casa non si vota.', 'verbale' => 'al seggio allestito a scuola', 'luogo' => 'Solo a scuola, al seggio', 'manifesto' => 'Si vota solo a scuola: al seggio la commissione elettorale controlla il documento e consegna un codice per votare.'],
     ],
 
+    /* Tagliandi vuoti da ritagliare: misure del foglio in millimetri e quanti ce ne stanno. */
+    'fogli' => [
+        'a4' => ['largo' => 210, 'alto' => 297, 'colonne' => 2, 'righe' => 5],
+        'a3' => ['largo' => 297, 'alto' => 420, 'colonne' => 3, 'righe' => 7],
+    ],
+
+    /* Documenti accettati al seggio, se l'elezione li richiede. */
+    'documenti' => [
+        'carta' => "Carta d'identità",
+        'cie' => "Carta d'identità elettronica",
+        'patente' => 'Patente',
+        'soggiorno' => 'Permesso di soggiorno',
+        'altro' => 'Altro documento (art. 35 D.P.R. 445/2000)',
+    ],
+
     /* Seggio a scuola. I codici a voce sono pochi rispetto a quelli casuali: per questo scadono. */
     'seggio' => ['codice' => 'voce', 'carta' => 58, 'stampa' => false],
     'codici' => ['voce' => 'Da dire a voce, per esempio BRESCIA-5003', 'casuale' => 'Lettere e numeri, per esempio K7MPQ-4XR9T'],

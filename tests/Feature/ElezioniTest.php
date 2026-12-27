@@ -691,6 +691,54 @@ class ElezioniTest extends TestCase
         $this->da('docente.italiano')->post(route('elezioni.elettori.trova', $e), ['cognome' => 'De'])->assertForbidden();
     }
 
+    public function test_documento_di_identita_prima_del_codice(): void
+    {
+        $dati = ['tipo' => 'classe', 'titolo' => 'Prova', 'apre' => '2026-12-20T08:00', 'chiude' => '2026-12-20T18:00', 'posti' => ['studenti' => 1], 'classi' => [1], 'chiede_documento' => 1];
+        $this->da('dirigente')->get(route('elezioni.create', ['tipo' => 'classe']))->assertSee('Richiedere, per il voto in presenza, il numero di un documento di identità?');
+        // Solo online non c'è nessuno a cui chiederlo.
+        $this->post(route('elezioni.store'), $dati + ['modo_voto' => 'online'])->assertSessionHasNoErrors();
+        $this->assertFalse(Elezione::latest('id')->first()->chiede_documento);
+        $this->post(route('elezioni.store'), $dati + ['modo_voto' => 'entrambi'])->assertSessionHasNoErrors();
+        $e = Elezione::latest('id')->first();
+        $this->assertTrue($e->chiede_documento);
+        $this->servizio()->indici($e, $this->utente('dirigente'));
+        $e = $this->apri($e->fresh());
+        $x = $this->elettore($e->collegi->first(), 'studente1');
+        $elenco = route('elezioni.elettori', $e);
+        $codice = route('elezioni.elettori.codice', $x);
+        $this->get($elenco)->assertSee('modale-documento')->assertSee('Permesso di soggiorno')->assertSee('art. 35 D.P.R. 445/2000');
+
+        // Senza un documento completo il codice non esce.
+        foreach ([[], ['documento_tipo' => 'patente'], ['documento_tipo' => 'tessera', 'documento_numero' => 'AB123'], ['documento_tipo' => 'altro', 'documento_numero' => 'AB123'], ['documento_tipo' => 'cie', 'documento_numero' => '<b>']] as $errati) {
+            $this->from($elenco)->post($codice, $errati)->assertSessionHasErrors()->assertSessionMissing('codice_voto');
+        }
+        $this->assertNull($x->fresh()->codice);
+        try {
+            $this->servizio()->codice($x);
+            $this->fail('Il codice è uscito senza documento.');
+        } catch (LogicException) {
+        }
+        $this->post($codice, ['documento_tipo' => 'altro', 'documento_altro' => 'Passaporto', 'documento_numero' => 'ya1234567'])->assertSessionHasNoErrors();
+        $this->assertNotEmpty(session('codice_voto')[1]);
+        $this->assertSame('Passaporto YA1234567', $x->fresh()->documento());
+        // Il numero è cifrato e non finisce nel registro delle attività.
+        $this->assertStringNotContainsString('YA1234567', (string) $x->fresh()->getRawOriginal('documento_numero'));
+        $this->assertStringNotContainsString('YA1234567', json_encode(\DB::table('log_attivita')->get()));
+        $this->get($elenco)->assertSee('Passaporto YA1234567');
+        $this->post($codice, ['documento_tipo' => 'cie', 'documento_altro' => 'Passaporto', 'documento_numero' => 'CA12345AB'])->assertSessionHasNoErrors();
+        $this->assertSame('Carta d\'identità elettronica CA12345AB', $x->fresh()->documento());
+        // Tagliandi vuoti da ritagliare, in A4 e A3.
+        $this->get($elenco)->assertSee('Stampa schede monouso vuote')->assertSee('Foglio A4, 10 schede')->assertSee('Foglio A3, 21 schede');
+        foreach (['a4', 'a3'] as $formato) {
+            $pdf = $this->get(route('elezioni.tagliandi', [$e, $formato]))->assertOk()->assertHeader('content-type', 'application/pdf')->getContent();
+            $this->assertSame(1, preg_match_all('#/Type /Page\b#', $pdf));
+        }
+        $this->da('studente1')->get(route('elezioni.tagliandi', [$e, 'a4']))->assertForbidden();
+        // I documenti si cancellano insieme alle schede.
+        $this->servizio()->annulla($e->fresh(), 'Prova');
+        $this->assertNull($x->fresh()->documento_numero);
+    }
+
     // --- Permessi e scelte
 
     public function test_permessi(): void

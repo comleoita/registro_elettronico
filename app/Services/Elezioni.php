@@ -363,7 +363,8 @@ class Elezioni
     }
 
     /** Codice per votare a scuola senza credenziali: si vede una volta sola, nel database resta solo l'impronta. */
-    public function codice(Elettore $x): string
+    /** @param array{documento_tipo: string, documento_altro: ?string, documento_numero: string}|null $documento */
+    public function codice(Elettore $x, ?array $documento = null): string
     {
         if (! $x->collegio->elezione->conSeggio()) {
             throw new LogicException('In questa elezione si vota solo online: non c\'è il seggio.');
@@ -373,6 +374,9 @@ class Elezioni
         }
         if (! $this->siVota($x->collegio)) {
             throw new LogicException("{$x->collegio->nome}: non si vota, perché non ci sono candidati tra cui scegliere.");
+        }
+        if ($x->collegio->elezione->chiede_documento && ! $documento) {
+            throw new LogicException('Per questa elezione serve il documento di identità.');
         }
         $aVoce = $x->collegio->elezione->opzioniSeggio()['codice'] === 'voce';
         $scade = $aVoce ? now()->addMinutes(config('elezioni.minuti_codice_a_voce')) : null;
@@ -386,6 +390,9 @@ class Elezioni
         } while ($fatto === null);
         if (! $fatto) {
             throw new LogicException('Questo elettore ha già votato.');
+        }
+        if ($documento) {
+            $x->update($documento);
         }
         LogAttivita::scrivi('codice per votare', $x->collegio->elezione, ['elettore' => $x->nome, 'elenco' => $x->collegio->nome]);
 
@@ -632,6 +639,7 @@ class Elezioni
     {
         DB::transaction(function () use ($e) {
             DB::table('elezioni_schede')->whereIn('collegio_id', $e->collegi()->reorder()->select('id'))->delete();
+            Elettore::whereIn('collegio_id', $e->collegi()->reorder()->select('id'))->toBase()->update(['documento_tipo' => null, 'documento_altro' => null, 'documento_numero' => null]);
             $e->update(['chiave_segreta' => null, 'schede_eliminate_il' => now()]);
         });
     }

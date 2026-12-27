@@ -190,6 +190,7 @@ main .scheda.prossimo-passo, main .scheda.da-votare { border-left: 4px solid var
 .tagliando-esempio .foglio { fill: #fff; stroke: #c5c7c9; } .tagliando-esempio .segno { fill: #d9dadb; }
 .tagliando-esempio .evidenza { fill: #e6f0fa; stroke: #06c; stroke-width: 2; } .tagliando-esempio text { font: 700 17px Helvetica, Arial, sans-serif; fill: #17324d; }
 .persona-elettore { font-weight: 600; vertical-align: top; } .persona-elettore small { font-weight: 400; }
+.documento-seggio { margin-top: 1rem; } .come-si-vota:has(input[value="online"]:checked) .documento-seggio { display: none; }
 .codice-voto { font-size: 1.75rem; font-weight: 700; letter-spacing: .12em; margin: .25rem 0 .5rem; }
 .scelta-persone select { width: auto; } .scelta-persone .lista-destinatari li { gap: .5rem; } .scelta-persone .lista-destinatari li > span { flex: 1 1 auto; }
 .griglia-voti .chi > .btn { display: block; margin-left: 1.8rem; padding: 0; } .griglia-cerca .form-control { border: 1px solid #5d7083; border-radius: 4px; }

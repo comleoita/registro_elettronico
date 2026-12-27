@@ -113,6 +113,7 @@ class ElezioneController extends Controller
             throw ValidationException::withMessages($errori);
         }
         $campi = ['tipo' => $tipo, 'titolo' => $dati['titolo'], 'apre' => $apre, 'chiude' => $chiude, 'regolamento' => $dati['regolamento'] ?? null, 'suppletiva' => $request->boolean('suppletiva'), 'modo_voto' => $dati['modo_voto'] ?? 'entrambi'];
+        $campi['chiede_documento'] = $campi['modo_voto'] !== 'online' && $request->boolean('chiede_documento');
         // Dalle 9 del ventesimo alle 12 del quindicesimo giorno prima del voto (art. 32 O.M. 215/1991).
         $campi += $classe ? ['liste_dal' => null, 'liste_fino' => null] : ['liste_dal' => $dati['liste_dal'] ?? $apre->copy()->subDays(20)->setTime(9, 0), 'liste_fino' => $dati['liste_fino'] ?? $apre->copy()->subDays(15)->setTime(12, 0)];
 
@@ -511,8 +512,18 @@ class ElezioneController extends Controller
     {
         $c = $elettore->collegio;
         $this->cambiaElettori($request, $c, ['voto']);
+        $documento = null;
+        if ($c->elezione->chiede_documento && $c->elezione->conSeggio()) {
+            $request->merge(['documento_numero' => mb_strtoupper(trim((string) $request->input('documento_numero')))]);
+            $documento = $request->validate([
+                'documento_tipo' => ['required', Rule::in(array_keys(config('elezioni.documenti')))],
+                'documento_altro' => 'nullable|required_if:documento_tipo,altro|string|max:100',
+                'documento_numero' => ['required', 'string', 'max:30', 'regex:/^[A-Z0-9][A-Z0-9 \/.\-]{2,}$/'],
+            ], ['documento_tipo.required' => 'Scegli il tipo di documento.', 'documento_altro.required_if' => 'Scrivi quale documento è.', 'documento_numero.required' => 'Scrivi il numero del documento.', 'documento_numero.regex' => 'Il numero del documento può contenere solo lettere e cifre.']);
+            $documento['documento_altro'] = $documento['documento_tipo'] === 'altro' ? $documento['documento_altro'] : null;
+        }
         try {
-            $codice = $this->elezioni->codice($elettore);
+            $codice = $this->elezioni->codice($elettore, $documento);
         } catch (LogicException $e) {
             return back()->withErrors($e->getMessage());
         }
@@ -536,6 +547,13 @@ class ElezioneController extends Controller
         $elezione->update(['seggio' => ['codice' => $dati['codice'], 'carta' => (int) $dati['carta'], 'stampa' => $request->boolean('stampa')]]);
 
         return $this->fatto('Impostazioni del seggio salvate.');
+    }
+
+    public function tagliandi(Request $request, Elezione $elezione, string $formato)
+    {
+        $this->consenti($elezione->conduce($request->user()) && $elezione->conSeggio() && in_array($elezione->fase(), ['candidature', 'voto'], true));
+
+        return app(StampeElezioni::class)->tagliandi($elezione, $formato)->download("schede-monouso-$formato.pdf");
     }
 
     // --- Scrutinio e nomine

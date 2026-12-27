@@ -15,6 +15,8 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 - Certificati della segreteria per studenti e personale, con registro numerato, protocollo e risultati degli esami di Stato.
 - Libri di testo: adozioni, spesa e tetti, verbali, delibere, copertine, importazione dai dati del Ministero, pagina sul sito.
 - Elezioni solo online, solo a scuola o in entrambi i modi.
+- Seggio elettorale: foglio A4 o A3 di schede monouso vuote da ritagliare e compilare a mano.
+- Seggio elettorale: documento di identità prima del codice, se richiesto per quell'elezione.
 - Seggio elettorale: ricerca in tutte le classi per nome o con la tessera sanitaria, codici da dire a voce, stampa su carta termica, elettori che hanno già votato in evidenza.
 - Codice fiscale sotto ai nomi nel protocollo e nei fascicoli personali.
 - Immagini nelle circolari, anche incollate; eliminazione di una circolare con recupero del numero.

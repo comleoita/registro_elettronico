@@ -43,6 +43,12 @@ class StampeElezioni
         return $e->regolamento ? 'Il voto con strumenti elettronici è disciplinato da: '.rtrim($e->regolamento, '. ').'.' : '';
     }
 
+    /** Foglio di tagliandi vuoti, per chi non ha una stampante termica. */
+    public function tagliandi(Elezione $e, string $formato): DocumentoPdf
+    {
+        return Pdf::loadView('pdf.elezioni.tagliandi', config("elezioni.fogli.$formato") + ['e' => $e, 'aVoce' => $e->opzioniSeggio()['codice'] === 'voce'])->setPaper($formato);
+    }
+
     public function manifesto(Elezione $e): string
     {
         return $this->testo('manifesto_elezione', $e, $this->valoriManifesto($e));

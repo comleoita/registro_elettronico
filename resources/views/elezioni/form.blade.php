@@ -14,9 +14,10 @@
         </div>
         @if ($classe)<p class="small mb-0">Entro il 31 ottobre. Le famiglie vanno avvisate almeno 8 giorni prima, con l'assemblea che precede il voto.</p>
         @elseif ($e->tipo === 'istituto')<p class="small mb-0">Il giorno lo fissa l'Ufficio scolastico regionale: di norma una domenica dalle 8 alle 12 e il lunedì dalle 8 alle 13:30.</p>@endif</x-scheda>
-        <x-scheda titolo="Come si vota"><fieldset class="domanda mb-0"><legend class="visually-hidden">Come si vota</legend>
+        <x-scheda titolo="Come si vota"><div class="come-si-vota"><fieldset class="domanda mb-0"><legend class="visually-hidden">Come si vota</legend>
             @foreach (config('elezioni.modi') as $k => $m)<label><input type="radio" name="modo_voto" value="{{ $k }}" @checked(old('modo_voto', $e->modo_voto) === $k)> <span><strong>{{ $m['nome'] }}.</strong> {{ $m['descrizione'] }}</span></label>@endforeach
-        </fieldset></x-scheda>
+        </fieldset>
+        <div class="row documento-seggio"><x-spunta nome="chiede_documento" etichetta="Richiedere, per il voto in presenza, il numero di un documento di identità?" :valore="$e->chiede_documento" col="col-12" /></div></div></x-scheda>
         <x-scheda titolo="Chi vota"><div class="row">
             @foreach ($componenti as $c)
                 @if ($classe)<x-spunta :nome="'posti['.$c.']'" :etichetta="config('elezioni.componenti')[$c]" :valore="(bool) old('posti.'.$c, $posti[$c] ?? 0)" col="col-md-4" />

@@ -31,7 +31,7 @@ class Elezione extends Model
 
     protected function casts(): array
     {
-        return ['apre' => 'datetime', 'chiude' => 'datetime', 'liste_dal' => 'datetime', 'liste_fino' => 'datetime', 'indetta_il' => 'datetime', 'manifesto_il' => 'datetime', 'aperta_il' => 'datetime', 'scrutinata_il' => 'datetime', 'proclamata_il' => 'datetime', 'schede_eliminate_il' => 'datetime', 'suppletiva' => 'boolean', 'chiave_segreta' => 'encrypted', 'seggio' => 'array'];
+        return ['apre' => 'datetime', 'chiude' => 'datetime', 'liste_dal' => 'datetime', 'liste_fino' => 'datetime', 'indetta_il' => 'datetime', 'manifesto_il' => 'datetime', 'aperta_il' => 'datetime', 'scrutinata_il' => 'datetime', 'proclamata_il' => 'datetime', 'schede_eliminate_il' => 'datetime', 'suppletiva' => 'boolean', 'chiede_documento' => 'boolean', 'chiave_segreta' => 'encrypted', 'seggio' => 'array'];
     }
 
     public function datiPerLog(array $dati): array

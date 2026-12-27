@@ -979,3 +979,16 @@ if (seggio) {
         if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && document.activeElement === document.body) casella.focus();
     });
 }
+
+// Seggio: con "Altro documento" va scritto anche quale.
+const documento = document.querySelector('select[data-documento]');
+if (documento) {
+    const altro = documento.form.querySelector('[data-altro-documento]');
+    const aggiorna = () => {
+        altro.hidden = documento.value !== 'altro';
+        altro.querySelector('input').required = !altro.hidden;
+    };
+    documento.addEventListener('change', aggiorna);
+    documento.addEventListener('riempito', aggiorna);
+    aggiorna();
+}

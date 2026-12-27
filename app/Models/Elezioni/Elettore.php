@@ -16,11 +16,11 @@ class Elettore extends Model
 
     protected $guarded = ['id'];
 
-    protected $hidden = ['codice', 'codice_scade'];
+    protected $hidden = ['codice', 'codice_scade', 'documento_numero'];
 
     protected function casts(): array
     {
-        return ['ha_votato' => 'boolean', 'aggiunto' => 'boolean', 'codice_scade' => 'datetime'];
+        return ['ha_votato' => 'boolean', 'aggiunto' => 'boolean', 'codice_scade' => 'datetime', 'documento_numero' => 'encrypted'];
     }
 
     public function collegio(): BelongsTo
@@ -31,6 +31,12 @@ class Elettore extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Documento mostrato al seggio, per esempio "Patente AB1234567". */
+    public function documento(): ?string
+    {
+        return $this->documento_tipo ? ($this->documento_altro ?: config("elezioni.documenti.{$this->documento_tipo}")).' '.$this->documento_numero : null;
     }
 
     /** Chi può votare con questo codice, se non è scaduto. */
