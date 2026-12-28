@@ -67,7 +67,7 @@ class SostegnoController extends Controller
     private function voti(Alunno $alunno, $classe): Collection
     {
         return (anno_corrente()?->periodi ?? collect())->map(fn ($p) => ['periodo' => $p,
-            'materie' => $alunno->voti()->with(['materia', 'classe', 'docente'])->where('classe_id', $classe->id)->whereBetween('data', [$p->inizio->format('Y-m-d'), $p->fine->format('Y-m-d')])->orderBy('data')->get()
+            'materie' => $alunno->voti()->with(['materia', 'classe', 'docente'])->whereIn('classe_id', $classe->dellAnno())->whereBetween('data', [$p->inizio->format('Y-m-d'), $p->fine->format('Y-m-d')])->orderBy('data')->get()
                 ->groupBy('materia_id')->map(fn ($v) => ['materia' => $v[0]->materia, 'voti' => $v, 'media' => Valutazione::media($v)])->sortBy('materia.ordine')]);
     }
 

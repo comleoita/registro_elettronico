@@ -24,7 +24,7 @@ class GiornoClasse extends Risorsa
         return [
             'classe' => self::classe($classe), 'data' => self::giorno($d['data']), 'chiusura' => $d['chiusura']?->descrizione, 'variazioni' => $d['variazioni']->map->testo->values()->all(),
             'gruppi' => self::tutte($classe->gruppi, fn ($g) => ['id' => $g->id, 'nome' => $g->nome]),
-            'puo_firmare' => $d['firma'] && ! $d['data']->isFuture() && ! $d['chiusura'], 'puo_scrivere' => $d['scrive'] && ! $d['data']->isFuture() && ! $d['chiusura'], 'vede_studenti' => $vede,
+            'puo_firmare' => $d['firma'] && ! $d['data']->isFuture() && ! $d['chiusura'] && ! $d['bloccato'], 'puo_scrivere' => $d['scrive'] && ! $d['data']->isFuture() && ! $d['chiusura'] && ! $d['bloccato'], 'vede_studenti' => $vede,
             'cattedre' => self::tutte($d['cattedre'], fn ($c) => ['id' => $c->id, 'materia' => self::materia($c->materia), 'gruppo_id' => $c->gruppo_id, 'sostegno' => $c->sostegno(), 'studenti_seguiti' => $c->sostegno() ? self::tutte($c->alunniSeguiti, self::alunno(...)) : []]),
             'lezioni' => self::tutte($d['lezioni']->flatten(1), fn ($l) => self::lezione($l, $d, $u)),
             'da_firmare' => self::tutte($d['previste']->sortKeys()->flatMap(fn ($attese, $ora) => $attese->map(fn ($c) => ['ora' => (int) $ora, 'materia' => $c->materia_gruppo, 'docente' => $c->docente->nominativo, 'materia_id' => $c->materia_id, 'gruppo_id' => $c->gruppo_id, 'mia' => $d['cattedre']->contains($c)])), fn ($x) => $x),
@@ -60,7 +60,7 @@ class GiornoClasse extends Risorsa
         foreach ($d['lezioni'] as $n => $lezioni) {
             $sue = $lezioni->filter(fn ($x) => $x->riguarda($a, $d['classe']));
             if ($sue->isNotEmpty() && ! $esterne->contains($n)) {
-                $ore[] = ['ora' => (int) $n, 'stato' => Frequenza::stato($suoi, $n, $d['oreSingole'][$a->id][$n] ?? null), 'modificabile' => ! $d['chiusura'] && $u->cambiaPresenzaOra($d['classe'], $sue)];
+                $ore[] = ['ora' => (int) $n, 'stato' => Frequenza::stato($suoi, $n, $d['oreSingole'][$a->id][$n] ?? null), 'modificabile' => ! $d['chiusura'] && ! $d['bloccato'] && $u->cambiaPresenzaOra($d['classe'], $sue)];
             }
         }
 

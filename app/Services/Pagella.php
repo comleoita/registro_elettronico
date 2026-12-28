@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Alunno;
 use App\Models\Classe;
+use App\Models\Iscrizione;
 use App\Models\Materia;
 use App\Models\Scrutinio;
 use App\Models\ScrutinioEsito;
@@ -15,7 +16,7 @@ class Pagella
 {
     private const LETTERE = [1 => 'UNO', 2 => 'DUE', 3 => 'TRE', 4 => 'QUATTRO', 5 => 'CINQUE', 6 => 'SEI', 7 => 'SETTE', 8 => 'OTTO', 9 => 'NOVE', 10 => 'DIECI'];
 
-    public function __construct(private Frequenza $frequenza, private GestoreScrutinio $gestore) {}
+    public function __construct(private Frequenza $frequenza, private GestoreScrutinio $gestore, private CreditiTriennio $triennio) {}
 
     /** @return array dati per la vista pdf.pagella */
     public function dati(Scrutinio $s, Collection $alunni): array
@@ -28,15 +29,41 @@ class Pagella
             : collect();
         $scrutini = $precedenti->push($s)->each(fn ($x) => $x->loadMissing(['voti.materia', 'esiti']))->sortBy(fn ($x) => $x->periodo->inizio)->values();
 
+        $this->altrove = $s->periodo->finale ? $this->altrove($classe, $alunni) : [];
+
         return [
             'scrutinio' => $s, 'classe' => $classe, 'finale' => $s->periodo->finale, 'scrutini' => $scrutini,
             'intermedi' => $scrutini->reject(fn ($x) => $x->periodo->finale)->values(),
             'discipline' => $classe->materie()->reject(fn ($m) => $m->tipo === 'civica' && $scrutini->every(fn ($x) => $x->chiuso() && ! $x->voti->contains('materia_id', $m->id)))->values(),
             'frequenza' => $this->frequenza->riepilogo($classe, $alunni),
-            'alunni' => $alunni, 'pagella' => $this,
+            'alunni' => $alunni, 'pagella' => $this, 'triennio' => $s->periodo->finale ? $this->triennio->riepilogo($classe, $alunni, $s->esiti->keyBy('alunno_id')) : collect(),
             'comune' => trim(preg_replace('/^\s*\d{5}\s*/', '', (string) impostazione('istituto_comune'))),
             'data' => ($s->data_integrativo ?? $s->data ?? today())->format('d/m/Y'),
         ];
+    }
+
+    /** @var array<int, array<int, Scrutinio>> scrutini già chiusi in un'altra classe, per alunno e periodo */
+    private array $altrove = [];
+
+    /** Chi ha cambiato classe riporta i voti del periodo già scrutinato nella classe di prima. */
+    private function altrove(Classe $classe, Collection $alunni): array
+    {
+        $prima = Iscrizione::whereIn('alunno_id', $alunni->pluck('id'))->where('classe_id', '!=', $classe->id)->whereIn('classe_id', $classe->dellAnno())->get();
+        $scrutini = $prima->isEmpty() ? collect() : Scrutinio::with(['classe', 'periodo', 'voti.materia', 'esiti'])->whereIn('classe_id', $prima->pluck('classe_id'))->where('stato', 'chiuso')->get()->reject(fn ($x) => $x->periodo->finale);
+        $trovati = [];
+        foreach ($scrutini as $x) {
+            foreach ($this->gestore->alunni($x)->whereIn('id', $alunni->pluck('id')) as $a) {
+                $trovati[$a->id][$x->periodo_id] = $x;
+            }
+        }
+
+        return $trovati;
+    }
+
+    /** Lo scrutinio che vale per l'alunno in quel periodo. */
+    private function suo(Scrutinio $s, Alunno $a): Scrutinio
+    {
+        return $this->altrove[$a->id][$s->periodo_id] ?? $s;
     }
 
     /** Discipline dell'alunno: quelle che segue ora e quelle già valutate in uno scrutinio, se ha cambiato gruppo. */
@@ -53,12 +80,12 @@ class Pagella
 
     public function voto(Scrutinio $s, Alunno $a, int $materia): ?object
     {
-        return $s->voti->first(fn ($v) => $v->alunno_id === $a->id && $v->materia_id === $materia);
+        return $this->suo($s, $a)->voti->first(fn ($v) => $v->alunno_id === $a->id && $v->materia_id === $materia);
     }
 
     public function esito(Scrutinio $s, Alunno $a): ?ScrutinioEsito
     {
-        return $s->esiti->firstWhere('alunno_id', $a->id);
+        return $this->suo($s, $a)->esiti->firstWhere('alunno_id', $a->id);
     }
 
     /** @return array{0:string,1:string} voto in cifre e in lettere; per i giudizi solo il secondo */
@@ -82,7 +109,7 @@ class Pagella
 
     public function media(Scrutinio $s, Alunno $a): ?float
     {
-        return $this->gestore->media($s->voti->where('alunno_id', $a->id), $this->esito($s, $a));
+        return $this->gestore->media($this->suo($s, $a)->voti->where('alunno_id', $a->id), $this->esito($s, $a));
     }
 
     /** Casella da barrare: 0 frequenza regolare, 1 insufficiente, 2 insufficiente con deroga. */
@@ -106,6 +133,7 @@ class Pagella
             'non_ammesso_esame' => "NON AMMESS$O ALL'ESAME DI STATO",
             'non_validato' => "NON AMMESS$O PER MANCATA VALIDITÀ DELL'ANNO SCOLASTICO",
             'sospeso' => null,
+            'estero' => 'IN MOBILITÀ ALL\'ESTERO E SARÀ VALUTAT'.$O.' AL RIENTRO',
             default => "NON AMMESS$O ALLA CLASSE SUCCESSIVA",
         };
 

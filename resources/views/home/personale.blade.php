@@ -1,6 +1,6 @@
 <x-layout :titolo="'Buongiorno, '.auth()->user()->nome">
     @include('moduli.home')
-    @includeWhen(modulo('corsi'), 'corsi.home')
+    @includeWhen(modulo('corsi') && ! auth()->user()->ata(), 'corsi.home')
     @isset($numeri)
         <div class="numeri">@foreach ($numeri as $n => $v)<div><strong>{{ $v }}</strong>{{ $n }}</div>@endforeach</div>
     @endisset

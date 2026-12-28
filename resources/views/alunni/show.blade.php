@@ -46,6 +46,8 @@
         </div>
         <div class="col-lg-6">
             @include('moduli.deroghe')
+            @include('alunni.triennio')
+            @include('alunni.estero')
             <x-scheda titolo="Genitori e tutori">
                 <x-tabella :colonne="['Nominativo', 'Recapiti', '']" vuoto="Nessun genitore collegato.">
                     @foreach ($alunno->genitori as $g)

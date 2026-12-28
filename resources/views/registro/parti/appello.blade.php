@@ -1,5 +1,5 @@
 @php
-    $puo = $scrive && ! $data->isFuture() && ! $chiusura;
+    $puo = $scrive && ! $data->isFuture() && ! $chiusura && ! $bloccato;
     $adesso = now()->format('H:i');
     $oraAttuale = $data->isToday() ? $ore->first(fn ($o) => substr($o->inizio, 0, 5) <= $adesso && $adesso <= substr($o->fine, 0, 5))?->numero : null;
     $base = ['campi' => ['stato' => 'assente', 'ora' => $oraAttuale ?? 1, 'orario' => $data->isToday() ? $adesso : '', 'motivazione' => '', 'giustifica' => false]];
@@ -30,20 +30,23 @@
                     $dettaglio = collect([$e->has('ritardo') ? 'entra alla '.$e['ritardo']->ora.'ª'.($e['ritardo']->orario ? ' ('.$e['ritardo']->orario.')' : '') : null, $e->has('uscita') ? 'esce dopo la '.$e['uscita']->ora.'ª'.($e['uscita']->orario ? ' ('.$e['uscita']->orario.')' : '') : null])->filter();
                     $finestra = ['titolo' => $a->nominativo, 'alunni' => [$a->id], 'campi' => ['stato' => $suoi->isEmpty() ? 'assente' : end($stati), 'ora' => $ultimo?->ora ?? $base['campi']['ora'], 'orario' => $ultimo?->ora ? (string) $ultimo->orario : $base['campi']['orario'], 'motivazione' => (string) $ultimo?->motivazione, 'giustifica' => (bool) $ultimo?->giustificata()]];
                     $etichetta = collect($stati)->map(fn ($s) => $tipi[$s][1])->join(' e ');
+                    $via = $estero->get($a->id);
                     $esterne = collect($fuori[$a->id] ?? []);
                     $sueNote = $note->where('alunno_id', $a->id)->where('tipo', 'disciplinare')->whereNull('annullata_il');
                 @endphp
                 <tr @class(['con-nota' => $sueNote->isNotEmpty()])>
-                    @if ($puo)<td><input type="checkbox" value="{{ $a->id }}" data-studente="{{ $a->nominativo }}" aria-label="Scegli {{ $a->nominativo }}"></td>@endif
+                    @if ($puo)<td><input type="checkbox" @disabled($via) value="{{ $a->id }}" data-studente="{{ $a->nominativo }}" aria-label="Scegli {{ $a->nominativo }}"></td>@endif
                     <td>{{ $loop->iteration }}</td>
                     <td><a class="nome-studente" href="{{ route('registro.studente', [$classe, $a, 'data' => $g]) }}" data-scheda="#scheda-studente">{{ $a->nominativo }}</a>@if ($a->data_nascita)<small class="d-block text-secondary">{{ $a->data_nascita->format('d/m/Y') }}</small>@endif
+                        @if ($via)<small class="d-block">Studia all'estero ({{ $via->destinazione }}) fino al @giorno($via->al)</small>@endif
                         @if ($dettaglio->isNotEmpty())<small class="d-block">{{ ucfirst($dettaglio->join(', ')) }}</small>@endif
                         @if ($suoi->isNotEmpty() && ! $e->has('gita'))<small @class(['d-block', 'text-secondary' => $suoi->every->giustificata(), 'insufficiente' => ! $suoi->every->giustificata()])>{{ $suoi->every->giustificata() ? 'Giustificato' : 'Da giustificare' }}</small>@endif
                         @if ($esterne->isNotEmpty())<small class="d-block text-secondary">Non a scuola alla {{ $esterne->sort()->map(fn ($o) => $o.'ª')->join(' e ') }} ora, per scelta</small>@endif</td>
                     <td class="text-center">
+                        @if ($via)<span class="text-secondary">Estero</span>@else
                         @if ($puo)<button type="button" class="stato-giorno" data-modale="#cambia-presenza" data-dati="{{ json_encode($finestra) }}" aria-label="{{ $a->nominativo }}: {{ $etichetta }}. Cambia">@else<span class="stato-giorno" aria-label="{{ $etichetta }}">@endif
                         @foreach ($stati as $s)<span class="lettera p-{{ $s }}"><b>{{ $tipi[$s][0] }}</b>{{ $tipi[$s][1] }}</span>@endforeach
-                        @if ($puo)</button>@else</span>@endif
+                        @if ($puo)</button>@else</span>@endif @endif
                     </td>
                     @foreach ($lezioni as $n => $l)
                         @php
@@ -51,14 +54,14 @@
                             $singola = $oreSingole[$a->id][$n] ?? null;
                             $s = \App\Services\Frequenza::stato($suoi, $n, $singola);
                         @endphp
-                        <td class="text-center">@if ($sue->isEmpty() || $esterne->contains($n))<span class="text-secondary" aria-label="Non ha lezione">-</span>
-                            @elseif (! $chiusura && $u->cambiaPresenzaOra($classe, $sue))<button type="button" class="stato-ora p-{{ $s }}" title="{{ $nomiOra[$s] }}" data-modale="#cambia-ora" data-dati="{{ json_encode(['titolo' => $a->nominativo.', '.$n.'ª ora', 'campi' => ['alunno_id' => $a->id, 'ora' => $n, 'stato_ora' => $s === 'gita' ? 'giornata' : $s]]) }}" aria-label="{{ $a->nominativo }}, {{ $n }}ª ora: {{ $nomiOra[$s] }}. Cambia">{{ $lettere[$s] }}</button>
+                        <td class="text-center">@if ($sue->isEmpty() || $via || $esterne->contains($n))<span class="text-secondary" aria-label="Non ha lezione">-</span>
+                            @elseif (! $chiusura && ! $bloccato && $u->cambiaPresenzaOra($classe, $sue))<button type="button" class="stato-ora p-{{ $s }}" title="{{ $nomiOra[$s] }}" data-modale="#cambia-ora" data-dati="{{ json_encode(['titolo' => $a->nominativo.', '.$n.'ª ora', 'campi' => ['alunno_id' => $a->id, 'ora' => $n, 'stato_ora' => $s === 'gita' ? 'giornata' : $s]]) }}" aria-label="{{ $a->nominativo }}, {{ $n }}ª ora: {{ $nomiOra[$s] }}. Cambia">{{ $lettere[$s] }}</button>
                             @else<span class="stato-ora p-{{ $s }}" title="{{ $nomiOra[$s] }}">{{ $lettere[$s] }}<span class="visually-hidden">: {{ $nomiOra[$s] }}</span></span>@endif</td>
                     @endforeach
                 </tr>
                 @foreach ($sueNote as $nota)
                     <tr class="riga-nota"><td colspan="{{ 3 + ($puo ? 1 : 0) + $lezioni->count() }}"><div class="nota-studente">
-                        @if ($u->dirigenza() || $nota->autore_id === $u->id)<x-azione :url="route('registro.annullaNota', $nota)" conferma="Eliminare la nota disciplinare di {{ $a->nominativo }}? Non la vedranno più né i docenti né la famiglia. Resta traccia nel registro delle attività." classe="togli-nota" title="Elimina la nota"><span aria-hidden="true">X</span><span class="visually-hidden">Elimina la nota</span></x-azione>@endif
+                        @if (! $bloccato && ($u->dirigenza() || $nota->autore_id === $u->id))<x-azione :url="route('registro.annullaNota', $nota)" conferma="Eliminare la nota disciplinare di {{ $a->nominativo }}? Non la vedranno più né i docenti né la famiglia. Resta traccia nel registro delle attività." classe="togli-nota" title="Elimina la nota"><span aria-hidden="true">X</span><span class="visually-hidden">Elimina la nota</span></x-azione>@endif
                         <p><strong>Nota disciplinare</strong> <small class="text-secondary">{{ $nota->autore->nominativo }}</small><br><span class="testo-libero">{{ $nota->testo }}</span>@if ($nota->provvedimento)<br><small>Provvedimento: {{ $nota->provvedimento }}</small>@endif</p></div></td></tr>
                 @endforeach
             @endforeach
@@ -80,7 +83,7 @@
         </div>
     </x-modale>
 @endif
-@if ($lezioni->isNotEmpty() && ! $chiusura)
+@if ($lezioni->isNotEmpty() && ! $chiusura && ! $bloccato)
     <x-modale id="cambia-ora" titolo="Stato nell'ora" :azione="route('registro.presenzaOra', $classe)" salva="Conferma">
         <div class="col-12">
             <input type="hidden" name="data" value="{{ $g }}"><input type="hidden" name="alunno_id" value="{{ old('alunno_id') }}"><input type="hidden" name="ora" value="{{ old('ora') }}">

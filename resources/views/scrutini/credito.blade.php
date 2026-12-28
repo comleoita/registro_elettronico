@@ -3,6 +3,7 @@
     $credito = (int) old('credito', $esito?->credito ?? $creditoProposto);
 @endphp
 <div class="col-12"><h3 class="h6">Credito scolastico</h3>
+    @if ($triennio)<p>Triennio: {{ \App\Services\CreditiTriennio::testo($triennio) }}. @if ($triennio['mancano'])<a href="{{ route('alunni.show', $alunno) }}#credito">Inserisci i crediti mancanti</a>@endif</p>@endif
     @if (! $banda)<p class="text-secondary">Con la media attuale non c'è una fascia di credito.</p>
     @else
         <p>La media di {{ \App\Support\Valutazione::numero($media) }} dà una fascia da {{ $banda[0] }} a {{ $banda[1] }}. Il massimo richiede almeno 9 in comportamento e {{ $minimoCriteri === 1 ? 'un criterio' : $minimoCriteri.' criteri' }} fra quelli della scuola. Se cambi voti o comportamento, salva prima di scegliere.</p>

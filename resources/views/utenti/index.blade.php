@@ -1,13 +1,12 @@
 @php($u = auth()->user())
 <x-layout titolo="Utenze e credenziali">
     <x-slot:azioni><a class="btn btn-primary btn-sm" href="{{ route('utenti.lettere') }}">Lettere con le credenziali</a></x-slot:azioni>
-    @if ($u->dirigenza())
-        <x-pannello titolo="Nuova utenza per dirigenza o segreteria"><form method="post" action="{{ route('utenti.store') }}">@csrf<div class="row">
+    @php($nuove = ['ata' => \App\Enums\Ruolo::Ata->etichetta()] + ($u->dirigenza() ? ['segreteria' => 'Personale amministrativo'] : []) + ($u->dirigente() ? ['vicedirigente' => 'Vicedirigente', 'dirigente' => 'Dirigente scolastico'] : []))
+        <x-pannello titolo="Nuova utenza per il personale"><form method="post" action="{{ route('utenti.store') }}">@csrf<div class="row">
             <x-campo nome="cognome" etichetta="Cognome" required /><x-campo nome="nome" etichetta="Nome" required /><x-campo nome="email" etichetta="Email" tipo="email" />
-            <x-scelta nome="ruolo" etichetta="Ruolo" :opzioni="$u->dirigente() ? ['segreteria' => 'Personale amministrativo', 'vicedirigente' => 'Vicedirigente', 'dirigente' => 'Dirigente scolastico'] : ['segreteria' => 'Personale amministrativo']" />
+            <x-scelta nome="ruolo" etichetta="Ruolo" :opzioni="$nuove" />
             @if ($u->dirigente())<x-scelta nome="docente_id" etichetta="Scheda docente (solo vicedirigente)" :opzioni="$senzaScheda->pluck('nominativo', 'id')" vuoto="Nessuna" aiuto="Se il docente ha già un'utenza, nominalo vicedirigente dalla sua scheda." />@endif
         </div><button class="btn btn-primary btn-sm">Crea utenza</button></form></x-pannello>
-    @endif
     <form class="row align-items-end">
         <x-campo nome="q" etichetta="Nome, cognome o nome utente" :valore="request('q')" col="col-md-5" />
         <x-scelta nome="ruolo" etichetta="Ruolo" :opzioni="collect(\App\Enums\Ruolo::cases())->mapWithKeys(fn ($r) => [$r->value => $r->etichetta()])" :valore="request('ruolo')" vuoto="Tutti" col="col-md-4" data-invia /><div class="col-md-3 mb-5"><button class="btn btn-primary btn-sm">Cerca</button></div>

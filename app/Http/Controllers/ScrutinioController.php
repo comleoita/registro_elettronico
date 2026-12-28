@@ -16,6 +16,7 @@ use App\Models\ScrutinioEsito;
 use App\Models\ScrutinioVoto;
 use App\Services\Calendario\Recuperi;
 use App\Services\CopieProtocollate;
+use App\Services\CreditiTriennio;
 use App\Services\CriteriCredito;
 use App\Services\DocumentiProtocollo;
 use App\Services\Frequenza;
@@ -33,7 +34,7 @@ use Illuminate\Validation\Rule;
 
 class ScrutinioController extends Controller
 {
-    public function __construct(private GestoreScrutinio $gestore, private Frequenza $frequenza, private SeduteScrutinio $sedute, private CriteriCredito $criteri) {}
+    public function __construct(private GestoreScrutinio $gestore, private Frequenza $frequenza, private SeduteScrutinio $sedute, private CriteriCredito $criteri, private CreditiTriennio $triennio) {}
 
     public function index(Request $request)
     {
@@ -148,6 +149,7 @@ class ScrutinioController extends Controller
             'voti' => $voti->map(fn ($v) => $v->keyBy('materia_id')), 'esiti' => $esiti,
             'medie' => $alunni->mapWithKeys(fn ($a) => [$a->id => $this->gestore->media($voti[$a->id] ?? collect(), $esiti[$a->id] ?? null)]),
             'frequenza' => $this->frequenza->riepilogo($s->classe, $alunni),
+            'triennio' => $s->periodo->finale ? $this->triennio->riepilogo($s->classe, $alunni, $esiti) : collect(), 'estero' => $this->gestore->estero($s),
         ];
     }
 
@@ -193,6 +195,7 @@ class ScrutinioController extends Controller
             'sostegno' => $request->user()->vedeSostegno($alunno) ? $alunno->cattedreSostegno()->with('docente')->where('classe_id', $scrutinio->classe_id)->get()->pluck('docente.nominativo')->unique() : collect(),
             'frequenza' => $dati['frequenza'][$alunno->id],
             'suggerimento' => $scrutinio->periodo->finale ? $this->gestore->suggerisci($scrutinio, $alunno, $voti, $esito, $dati['frequenza'][$alunno->id]) : null,
+            'triennio' => $dati['triennio'][$alunno->id] ?? null, 'estero' => $dati['estero'][$alunno->id] ?? null,
             'conCredito' => $credito, 'banda' => $credito ? CreditoScolastico::banda($scrutinio->classe->anno, $media) : null,
             'criteri' => $this->criteri->elenco(), 'risultano' => $risultano, 'minimoCriteri' => $this->criteri->regole()['minimo'],
             'creditoProposto' => $credito ? CreditoScolastico::proposta($scrutinio->classe->anno, $media, $esito?->comportamento, $this->criteri->bastano($risultano)) : null,
@@ -213,6 +216,9 @@ class ScrutinioController extends Controller
         }
         if ($esito === 'sospeso' && ($classe->ordine !== 'secondo_grado' || $classe->terminale())) {
             $errori[] = 'La sospensione del giudizio è prevista solo nelle classi non terminali della secondaria di II grado.';
+        }
+        if ($esito === 'estero' && ($classe->ordine !== 'secondo_grado' || $classe->terminale())) {
+            $errori[] = 'L\'anno di studio all\'estero riguarda solo le classi non terminali della secondaria di II grado.';
         }
         if ($esito && $classe->terminale() !== str_ends_with($esito, '_esame') && in_array($esito, ['ammesso', 'non_ammesso', 'ammesso_esame', 'non_ammesso_esame'], true)) {
             $errori[] = $classe->terminale() ? 'Per una classe terminale scegli un esito relativo all\'esame di Stato.' : 'L\'ammissione all\'esame riguarda solo le classi terminali.';

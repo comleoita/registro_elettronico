@@ -151,7 +151,7 @@ class OsservazioneController extends Controller
         return [
             'classe' => $classe, 'periodi' => $periodi, 'periodo' => $periodo, 'alunni' => $classe->alunniIl(),
             'osservazioni' => $fra(Osservazione::with('autore')->dellaClasse($classe))->orderBy('data')->get()->groupBy(fn ($o) => $o->alunno_id ?? 0),
-            'note' => $fra(Nota::where('classe_id', $classe->id)->whereNull('annullata_il')->whereNotNull('alunno_id'))->get()->groupBy('alunno_id'),
+            'note' => $fra(Nota::whereIn('classe_id', $classe->dellAnno())->whereIn('alunno_id', $classe->alunniIl()->modelKeys())->whereNull('annullata_il'))->get()->groupBy('alunno_id'),
         ];
     }
 

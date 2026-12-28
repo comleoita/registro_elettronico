@@ -120,8 +120,16 @@ class Certificati
         return [
             'voti' => new HtmlString('<table><tbody><tr><th>Disciplina</th><th>Valutazione</th></tr>'.$righe->implode('').'</tbody></table>'),
             'esito' => $e->esito_integrativo ? etichetta('esiti_integrativi', $e->esito_integrativo) : ($e->esito ? etichetta('esiti', $e->esito) : $m),
-            'credito' => $e->credito ? "Credito scolastico dell'anno: {$e->credito}." : '',
+            'credito' => $e->credito ? "Credito scolastico dell'anno: {$e->credito}.".$this->triennio($s, $a) : '',
         ];
+    }
+
+    /** Totale del triennio, se si conoscono tutti gli anni. */
+    private function triennio(Scrutinio $s, Alunno $a): string
+    {
+        $r = app(CreditiTriennio::class)->riepilogo($s->classe, collect([$a]), $s->esiti->keyBy('alunno_id'))->get($a->id);
+
+        return ($r['totale'] ?? null) === null ? '' : " Totale del triennio: {$r['totale']} su ".CreditiTriennio::TOTALE.'.';
     }
 
     /** Motivo dell'esenzione dal bollo per i certificati di studio. */

@@ -3,7 +3,7 @@
     $finale = $scrutinio->periodo->finale;
     $aperto = ! $scrutinio->chiuso();
     $ordine = $scrutinio->classe->ordine;
-    $colonne = array_merge(['Studente'], $materie->pluck('sigla')->all(), ['Comp.', 'Media'], $finale ? array_filter([$scrutinio->classe->haCredito() ? 'Credito' : null, 'Esito']) : []);
+    $colonne = array_merge(['Studente'], $materie->pluck('sigla')->all(), ['Comp.', 'Media'], $finale ? array_filter([$scrutinio->classe->haCredito() ? 'Credito' : null, $triennio->isNotEmpty() ? 'Totale' : null, 'Esito']) : []);
 @endphp
 <x-layout :titolo="'Scrutinio '.$scrutinio->classe->nome.' - '.$scrutinio->periodo->nome" :percorso="['Scrutini' => route('scrutini.index')]">
     <x-slot:azioni>
@@ -31,17 +31,19 @@
     <x-tabella :colonne="$colonne" class="tabellone" vuoto="Nessuno studente da scrutinare.">
         @foreach ($alunni as $a)
             @php($e = $esiti[$a->id] ?? null)
-            <tr><td><a href="{{ route('scrutini.alunno', [$scrutinio, $a]) }}">{{ $a->nominativo }}</a>@if ($gr = $scrutinio->classe->gruppoDi($a))<br><small class="text-secondary">{{ $gr->nome }}</small>@endif</td>
+            <tr><td><a href="{{ route('scrutini.alunno', [$scrutinio, $a]) }}">{{ $a->nominativo }}</a>@if ($gr = $scrutinio->classe->gruppoDi($a))<br><small class="text-secondary">{{ $gr->nome }}</small>@endif @if ($estero->has($a->id))<br><small class="text-secondary">All'estero</small>@endif</td>
                 @foreach ($materie as $m)
                     @php($v = $voti[$a->id][$m->id] ?? null)
                     <td title="{{ $m->nome }}" @class(['insufficiente' => $v?->definitivo !== null && $v->definitivo < 6])>@if ($aperto && ($gestisce || $u->proponeInScrutinio($scrutinio, $m->id, $a)) && $scrutinio->classe->segue($a, $m))<button type="button" class="cella-voto" data-modale="#modale-{{ $gestisce ? 'definitivo' : 'proposta' }}" data-dati="{{ json_encode(['azione' => route('scrutini.voto', [$scrutinio, $a, $m]), 'titolo' => $a->nominativo.' - '.$m->nome, 'testi' => ['nota' => $v?->proposto ? 'Voto proposto dal docente: '.\App\Support\Valutazione::finale($v->proposto, $ordine, $m->tipo).'.' : 'Nessun voto proposto dal docente.'],
                         'opzioni' => [$gestisce ? 'definitivo' : 'proposto' => \App\Support\Valutazione::scala($ordine, $m->tipo)], 'campi' => ['definitivo' => $v?->definitivo, 'proposto' => $v?->proposto, 'non_classificato' => (bool) $v?->non_classificato, 'aiuto' => (bool) $v?->aiuto, 'prova' => $v?->prova, 'ore_assenza' => $v?->ore_assenza, 'recupero' => $v?->recupero, 'carenze' => $v?->carenze]]) }}" aria-label="{{ $a->nominativo }}, {{ $m->nome }}: modifica il voto">@include('scrutini.cella')</button>@else @include('scrutini.cella')@endif</td>
                 @endforeach
                 <td>@if ($gestisce && $aperto)<button type="button" class="cella-voto" data-modale="#modale-comportamento" data-dati="{{ json_encode(['azione' => route('scrutini.comportamento', [$scrutinio, $a]), 'titolo' => $a->nominativo.' - Comportamento', 'campi' => ['comportamento' => $e?->comportamento, 'giudizio_comportamento' => $e?->giudizio_comportamento]]) }}" aria-label="{{ $a->nominativo }}, comportamento: modifica">{{ $e?->comportamento ? \App\Support\Valutazione::formatta($e->comportamento, $ordine) : '' }}</button>@else{{ $e?->comportamento ? \App\Support\Valutazione::formatta($e->comportamento, $ordine) : '' }}@endif</td><td>{{ \App\Support\Valutazione::numero($medie[$a->id]) }}</td>
-                @if ($finale)@if ($scrutinio->classe->haCredito())<td>{{ $e?->credito }}</td>@endif<td>{{ $e?->esito_integrativo ? etichetta('esiti_integrativi', $e->esito_integrativo) : etichetta('esiti', $e?->esito) }}</td>@endif</tr>
+                @if ($finale)@if ($scrutinio->classe->haCredito())<td>{{ $e?->credito }}</td>@endif @if ($triennio->isNotEmpty())<td title="{{ ucfirst(\App\Services\CreditiTriennio::testo($triennio[$a->id])) }}">{{ $triennio[$a->id]['totale'] ?? '' }}</td>@endif<td>{{ $e?->esito_integrativo ? etichetta('esiti_integrativi', $e->esito_integrativo) : etichetta('esiti', $e?->esito) }}</td>@endif</tr>
         @endforeach
     </x-tabella>
     @if ($aperto && ($gestisce || $u->insegnaIn($scrutinio->classe) || $rapp->isNotEmpty()))@include('scrutini.modali')@endif
     <p class="small text-secondary">@if ($aperto)Seleziona un voto per modificarlo. @endif Tra parentesi i voti proposti non ancora confermati dal Consiglio. L'asterisco indica un 6 raggiunto con lieve aiuto.</p>
+    @php($senzaCrediti = $alunni->filter(fn ($a) => $triennio[$a->id]['mancano'] ?? false))
+    @if ($senzaCrediti->isNotEmpty())<x-scheda titolo="Crediti degli anni passati da inserire"><p>Non risultano da uno scrutinio di questa scuola. Si scrivono nella scheda dello studente e non impediscono la chiusura.</p><ul class="mb-0">@foreach ($senzaCrediti as $a)<li><a href="{{ route('alunni.show', $a) }}#credito">{{ $a->nominativo }}</a></li>@endforeach</ul></x-scheda>@endif
     @if ($problemi)<x-scheda :titolo="'Da completare prima della chiusura ('.count($problemi).')'"><ul class="mb-0">@foreach ($problemi as $p)<li>{{ $p }}</li>@endforeach</ul></x-scheda>@endif
 </x-layout>

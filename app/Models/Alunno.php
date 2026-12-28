@@ -76,6 +76,11 @@ class Alunno extends Model
         return $this->hasMany(EventoPresenza::class);
     }
 
+    public function periodiEstero(): HasMany
+    {
+        return $this->hasMany(PeriodoEstero::class)->orderBy('dal');
+    }
+
     public function documenti(): HasMany
     {
         return $this->hasMany(DocumentoAlunno::class);

@@ -183,7 +183,7 @@ class Contenuto extends Model
         return array_keys(array_filter([
             'tutti' => true,
             'accesso' => (bool) $u,
-            'personale' => (bool) $u?->personale(),
+            'personale' => $u && ($u->personale() || $u->ata()),
             'docenti' => (bool) ($u?->dirigenza() || $u?->insegnante()),
             'segreteria' => (bool) $u?->gestione(),
             'studenti' => $u && ($u->dirigenza() || $u->ruolo === Ruolo::Studente),

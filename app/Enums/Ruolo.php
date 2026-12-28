@@ -7,6 +7,7 @@ enum Ruolo: string
     case Dirigente = 'dirigente';
     case Vicedirigente = 'vicedirigente';
     case Segreteria = 'segreteria';
+    case Ata = 'ata';
     case Docente = 'docente';
     case Studente = 'studente';
     case Genitore = 'genitore';
@@ -17,6 +18,7 @@ enum Ruolo: string
             self::Dirigente => 'Dirigente scolastico',
             self::Vicedirigente => 'Vicedirigente',
             self::Segreteria => 'Personale amministrativo',
+            self::Ata => 'Collaboratore scolastico o tecnico',
             self::Docente => 'Docente',
             self::Studente => 'Studente',
             self::Genitore => 'Genitore',

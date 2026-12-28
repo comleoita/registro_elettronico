@@ -51,6 +51,9 @@ class AccessoApi
         if (ControllaUtente::daCompletare($d->user, $d->metodo)) {
             return Errori::risposta('accesso_da_completare', null, [], [], ['indirizzo' => route('home')]);
         }
+        if (ControllaUtente::apiChiusa($d->user, $request)) {
+            return Errori::risposta('non_consentito');
+        }
         if ($d->ultimo_uso < now()->subMinutes(5)) {
             $d->update(['ultimo_uso' => now(), 'ip' => $request->ip()]);
         }

@@ -15,20 +15,32 @@ class GrigliaVoti
     /** @var array<string, array{celle: array<int, array<int, Voto>>, numero: int, prove: array<int, Voto>}> */
     private array $tipi = [];
 
-    /** @param Collection<int, Voto> $voti voti del solo periodo, in ordine di data */
-    public function __construct(public readonly Periodo $periodo, private Collection $voti)
+    /** @param Collection<int, Voto> $voti voti del solo periodo, in ordine di data; quelli di un'altra classe vanno in fondo, senza prova della classe */
+    public function __construct(public readonly Periodo $periodo, private Collection $voti, private int $classe)
     {
         foreach (array_keys(config('registro.tipi_voto')) as $tipo) {
             $celle = $prove = [];
             // Prima i voti con una colonna; quelli che non ci stanno, o non ce l'hanno, nella prima libera dello studente.
-            foreach ($voti->where('tipo', $tipo)->sortBy(fn ($v) => [$v->colonna === null, $v->data, $v->id]) as $v) {
+            [$propri, $altrove] = $voti->where('tipo', $tipo)->partition(fn ($v) => $v->classe_id === $classe);
+            foreach ($propri->sortBy(fn ($v) => [$v->colonna === null, $v->data, $v->id]) as $v) {
                 for ($n = $v->colonna ?: 1; isset($celle[$v->alunno_id][$n]); $n++);
                 $celle[$v->alunno_id][$n] = $v;
                 $prove[$n] ??= $v;
             }
+            $ultima = $prove ? max(array_keys($prove)) : 0;
+            foreach ($altrove as $v) {
+                for ($n = $ultima + 1; isset($celle[$v->alunno_id][$n]); $n++);
+                $celle[$v->alunno_id][$n] = $v;
+            }
+            $ultima = $celle ? max(array_map(fn ($c) => max(array_keys($c)), $celle)) : 0;
             // C'è sempre almeno una colonna libera in fondo.
-            $this->tipi[$tipo] = ['celle' => $celle, 'prove' => $prove, 'numero' => max(self::MINIMO, $prove ? max(array_keys($prove)) + 1 : 0)];
+            $this->tipi[$tipo] = ['celle' => $celle, 'prove' => $prove, 'numero' => max(self::MINIMO, $ultima ? $ultima + 1 : 0)];
         }
+    }
+
+    public function daAltreClassi(): bool
+    {
+        return $this->voti->contains(fn ($v) => $v->classe_id !== $this->classe);
     }
 
     public function colonne(string $tipo): int

@@ -67,7 +67,7 @@ class Circolare extends Model
     public function getPubblicoAttribute(): string
     {
         $g = $this->regole->pluck('gruppo');
-        $personale = $g->contains(fn ($x) => $x === 'tutti' || str_contains($x, 'docent') || in_array($x, ['ata', 'dirigenza', 'coordinatori', 'rsu'], true));
+        $personale = $g->contains(fn ($x) => $x === 'tutti' || str_contains($x, 'docent') || in_array($x, ['ata', 'segreteria', 'collaboratori', 'dirigenza', 'coordinatori', 'rsu'], true));
         $famiglie = $g->contains(fn ($x) => $x === 'tutti' || str_contains($x, 'student') || str_contains($x, 'genitor') || str_contains($x, 'rappresentanti'));
 
         return $personale && ! $famiglie ? 'Personale scolastico' : ($famiglie && ! $personale ? 'Famiglie e studenti' : 'Tutti');

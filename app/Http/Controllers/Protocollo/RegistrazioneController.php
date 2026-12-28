@@ -117,7 +117,7 @@ class RegistrazioneController extends Controller
 
     public static function persone(): array
     {
-        return User::where('attivo', true)->whereNotIn('ruolo', ['studente', 'genitore'])->orderBy('cognome')->orderBy('nome')->get()->mapWithKeys(fn ($u) => [$u->id => $u->nominativo.' ('.mb_strtolower($u->ruolo->etichetta()).')'])->all();
+        return User::where('attivo', true)->whereNotIn('ruolo', ['studente', 'genitore', 'ata'])->orderBy('cognome')->orderBy('nome')->get()->mapWithKeys(fn ($u) => [$u->id => $u->nominativo.' ('.mb_strtolower($u->ruolo->etichetta()).')'])->all();
     }
 
     public function store(Request $request)

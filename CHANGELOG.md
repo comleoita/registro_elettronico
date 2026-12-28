@@ -4,6 +4,11 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Chi cambia classe durante l'anno porta con sé voti, assenze e note; lo scrutinio e la famiglia li vedono tutti insieme.
+- Dopo la chiusura dello scrutinio lezioni, presenze e note di quel periodo non si modificano più, se non dal dirigente.
+- Credito scolastico: gli anni precedenti e il totale del triennio in scrutinio, tabellone, verbale e pagella. Quelli di altre scuole si scrivono nella scheda dello studente.
+- Studio all'estero: in quei giorni niente appello né assenze, e lo scrutinio finale può rinviare la valutazione al rientro.
+- Nuovo ruolo per collaboratori scolastici e tecnici, che ricevono circolari e convocazioni e votano come personale ATA.
 - Assemblee di classe e di istituto: le chiedono i rappresentanti degli studenti, le approva la dirigenza e vanno in agenda.
 - Orario delle classi articolate: il gruppo più numeroso resta nell'aula della classe, l'altro va in un'aula libera o in quella scelta.
 - Plessi nello stesso edificio: docenti, aule e sostituti in comune, e nessuna sovrapposizione se le ore hanno orari diversi.

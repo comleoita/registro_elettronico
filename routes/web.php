@@ -212,6 +212,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
         Route::get('classi/{classe}', [C\ClasseController::class, 'show'])->whereNumber('classe')->name('classi.show');
         Route::get('studenti/{alunno}', [C\AlunnoController::class, 'show'])->whereNumber('alunno')->name('alunni.show');
         Route::post('studenti/{alunno}/documenti', [C\AlunnoController::class, 'documento'])->name('alunni.documento');
+        Route::put('studenti/{alunno}/crediti', [C\AlunnoController::class, 'crediti'])->name('alunni.crediti');
         Route::delete('studenti/{alunno}/documenti/{documento}', [C\AlunnoController::class, 'eliminaDocumento'])->name('alunni.eliminaDocumento');
     });
 
@@ -229,6 +230,8 @@ Route::middleware(['auth', 'utente'])->group(function () {
         Route::resource('studenti', C\AlunnoController::class)->except('show')->parameters(['studenti' => 'alunno'])->names('alunni');
         Route::post('studenti/{alunno}/iscrizione', [C\AlunnoController::class, 'iscrivi'])->name('alunni.iscrivi');
         Route::post('studenti/{alunno}/ritiro', [C\AlunnoController::class, 'ritira'])->name('alunni.ritira');
+        Route::post('studenti/{alunno}/estero', [C\AlunnoController::class, 'estero'])->name('alunni.estero');
+        Route::delete('studenti/{alunno}/estero/{periodo}', [C\AlunnoController::class, 'eliminaEstero'])->name('alunni.eliminaEstero');
         Route::post('studenti/{alunno}/genitori', [C\AlunnoController::class, 'genitore'])->name('alunni.genitore');
         Route::delete('studenti/{alunno}/genitori/{genitore}', [C\AlunnoController::class, 'scollega'])->name('alunni.scollega');
 

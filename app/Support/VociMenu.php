@@ -19,6 +19,10 @@ class VociMenu
     /** @return list<array{nome: string, icona: string, descrizione: string, url: ?string, voci: array<string, string>}> */
     public static function per(User $u): array
     {
+        if ($u->ata()) {
+            return self::ata($u);
+        }
+
         return self::conModuli($u->famiglia() ? self::famiglia($u) : self::personale($u), $u);
     }
 
@@ -141,6 +145,24 @@ class VociMenu
             $voci[] = self::voce('Riunioni', 'riunioni', 'Convocazioni, votazioni e verbali', route('riunioni.index'));
         }
         $voci[] = self::voce('Circolari', 'circolari', 'Circolari e comunicazioni della scuola', route('circolari.index'));
+
+        return $voci;
+    }
+
+    private static function ata(User $u): array
+    {
+        $voci = [self::voce('Circolari', 'circolari', 'Circolari e comunicazioni della scuola', route('circolari.index'))];
+        if (modulo('orario')) {
+            $voci[] = self::voce('Orario', 'orario', 'Orario di classi, docenti e aule', route('orari'));
+        }
+        if (Partecipante::where('user_id', $u->id)->exists()) {
+            $voci[] = self::voce('Riunioni', 'riunioni', 'Convocazioni, votazioni e verbali', route('riunioni.index'));
+        }
+        foreach ([Menu\Aule::class, Menu\Elezioni::class, Menu\Minisiti::class] as $m) {
+            foreach ($m::voci($u) as $nome => $v) {
+                $voci[] = self::voce($nome, $v['icona'], $v['descrizione'], $v['url']);
+            }
+        }
 
         return $voci;
     }

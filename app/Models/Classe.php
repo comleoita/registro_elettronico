@@ -201,6 +201,12 @@ class Classe extends Model
         return $this->belongsToMany(Alunno::class, 'iscrizioni')->withPivot('dal', 'al', 'gruppo_id');
     }
 
+    /** Tutte le classi dello stesso anno scolastico, per seguire chi cambia classe durante l'anno. */
+    public function dellAnno(): Builder
+    {
+        return self::query()->where('anno_scolastico_id', $this->anno_scolastico_id)->select('id');
+    }
+
     /** Alunni frequentanti in una data, in ordine alfabetico. */
     public function alunniIl(mixed $data = null): \Illuminate\Database\Eloquent\Collection
     {

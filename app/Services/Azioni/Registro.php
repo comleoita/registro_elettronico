@@ -13,7 +13,9 @@ use App\Models\Materia;
 use App\Models\Nota;
 use App\Models\OraLezione;
 use App\Models\OrarioLezione;
+use App\Models\PeriodoEstero;
 use App\Models\PresenzaOra;
+use App\Models\Scrutinio;
 use App\Models\User;
 use App\Models\VariazioneOrario;
 use App\Services\Frequenza;
@@ -82,15 +84,17 @@ class Registro extends Azione
             'fuori' => array_filter(array_map(fn ($p) => $p['fuori'][$data->dayOfWeekIso] ?? [], $personale)),
             'sostegno' => AttivitaSostegno::with('alunno')->where('classe_id', $classe->id)->where('data', $g)->get()->filter(fn ($s) => $u->vedeSostegno($s->alunno))->groupBy(fn ($s) => $s->docente_id.'-'.$s->ora),
             'alunni' => $alunni,
+            'estero' => PeriodoEstero::nelGiorno($alunni->modelKeys(), $data),
             'eventi' => $eventi,
             'oreSingole' => PresenzaOra::where('classe_id', $classe->id)->where('data', $g)->get()->groupBy('alunno_id')->map->pluck('stato', 'ora'),
             // Chi copre una sola ora vede l'elenco solo dopo la firma o l'assegnazione della supplenza.
             'dettagli' => $u->vedeRegistro($classe, $data),
-            'daGiustificare' => EventoPresenza::with('alunno')->where('classe_id', $classe->id)->whereNull('giustificata_il')->where('data', '<=', $g)->whereIn('alunno_id', $alunni->pluck('id'))->orderBy('data')->get(),
+            'daGiustificare' => EventoPresenza::with('alunno')->whereIn('classe_id', $classe->dellAnno())->whereNull('giustificata_il')->where('data', '<=', $g)->whereIn('alunno_id', $alunni->pluck('id'))->orderBy('data')->get(),
             'agenda' => EventoAgenda::with(['materia', 'autore'])->where('classe_id', $classe->id)->where('data', $g)->orderBy('ora')->get(),
             'note' => Nota::with(['alunno', 'autore', 'gruppo', 'protocolli'])->where('classe_id', $classe->id)->where('data', $g)->where(fn ($q) => $q->whereNull('alunno_id')->orWhereIn('alunno_id', $u->alunniVisibili($classe, $data)->pluck('id'))->orWhere('autore_id', $u->id))->get(),
             'cattedre' => $cattedre,
             'scrive' => $u->scriveRegistro($classe, $data),
+            'bloccato' => ! $u->dirigente() && Scrutinio::chiusoPer($classe->id, $data),
             'firma' => $u->puoFirmare($classe, $data),
             'materie' => Materia::orderBy('nome')->get(),
             'chiusura' => Chiusura::where('dal', '<=', $g)->where('al', '>=', $g)->first(),
@@ -130,6 +134,7 @@ class Registro extends Azione
         $u = $request->user();
         $this->consenti($u->puoFirmare($classe, $data));
         $this->giornoValido($data);
+        $this->primaDelloScrutinio($u, $classe->id, $data);
         $gruppo = isset($dati['gruppo_id']) ? (int) $dati['gruppo_id'] : null;
         $seguiti = collect();
         $civica = false;
@@ -189,6 +194,7 @@ class Registro extends Azione
     public function eliminaLezione(Request $request, Lezione $lezione): Esito
     {
         $this->consenti($request->user()->dirigenza() || ($request->user()->insegnante() && $lezione->docente_id === $request->user()->docente->id));
+        $this->primaDelloScrutinio($request->user(), $lezione->classe_id, $lezione->data);
         $lezione->delete();
         // Senza più firme in quell'ora, gli stati della singola ora non hanno valore.
         $ora = ['classe_id' => $lezione->classe_id, 'data' => $lezione->data->format('Y-m-d'), 'ora' => $lezione->ora];
@@ -215,9 +221,13 @@ class Registro extends Azione
         $data = Carbon::parse($dati['data'])->startOfDay();
         $this->consenti($u->scriveRegistro($classe, $data));
         $this->giornoValido($data);
+        $this->primaDelloScrutinio($u, $classe->id, $data);
         $g = $data->format('Y-m-d');
         $alunni = $u->alunniVisibili($classe, $data)->whereIn('id', $dati['alunni']);
         $this->consenti($alunni->count() === count(array_unique($dati['alunni'])));
+        if ($via = PeriodoEstero::nelGiorno($alunni->pluck('id'), $data)->keys()->first()) {
+            $this->rifiuta($alunni->firstWhere('id', $via)->nominativo.' in questo giorno studia all\'estero: vale come frequenza, non serve l\'appello.');
+        }
         $personale = app(Frequenza::class)->orarioPersonale($classe, $alunni);
         $giorno = $data->dayOfWeekIso;
         $stato = $dati['stato'];
@@ -278,6 +288,7 @@ class Registro extends Azione
         $alunno = $u->alunniVisibili($classe, $data)->firstWhere('id', $dati['alunno_id']);
         $this->consenti($alunno && $u->cambiaPresenzaOra($classe, $lezioni->filter(fn ($l) => $l->riguarda($alunno, $classe))));
         $this->giornoValido($data);
+        $this->primaDelloScrutinio($u, $classe->id, $data);
         $attuale = PresenzaOra::where(['alunno_id' => $alunno->id, 'data' => $g, 'ora' => $ora])->first();
         $giornata = Frequenza::stato(EventoPresenza::where('alunno_id', $alunno->id)->where('data', $g)->get(), $ora);
         if (in_array($dati['stato_ora'], ['giornata', $giornata], true)) {
@@ -303,9 +314,15 @@ class Registro extends Azione
     public function giustifica(Request $request, EventoPresenza $evento): Esito
     {
         $u = $request->user();
-        $this->consenti($u->segreteria() || ($u->scriveRegistro($evento->classe, today()) && $this->puoSu($u, $evento->classe, [$evento->alunno_id], today())));
+        // Dopo un cambio di classe giustificano i docenti della classe attuale.
+        $classe = $evento->alunno->classe ?? $evento->classe;
+        $this->consenti($u->segreteria() || ($u->scriveRegistro($classe, today()) && $this->puoSu($u, $classe, [$evento->alunno_id], today())));
         $dati = $request->validate(['motivazione' => 'required|string|max:255']);
-        $deroga = $request->boolean('deroga') && ($request->user()->gestione() || $request->user()->coordina($evento->classe));
+        $deroga = $request->boolean('deroga') && ($request->user()->gestione() || $request->user()->coordina($classe));
+        // Giustificare si può sempre; la deroga cambia le ore contate, quindi dopo lo scrutinio resta com'era.
+        if (! $u->dirigente() && Scrutinio::chiusoPer($evento->classe_id, $evento->data)) {
+            $deroga = $evento->deroga;
+        }
         $evento->update($dati + ['deroga' => $deroga, 'giustificata_da' => $request->user()->id, 'giustificata_il' => now()]);
 
         return $this->fatto('Giustificazione registrata.');
@@ -324,6 +341,7 @@ class Registro extends Azione
         ]);
         $u = $request->user();
         $this->consenti($u->scriveRegistro($classe, $dati['data']) && $this->puoSu($u, $classe, $dati['alunni'] ?? [], $dati['data']));
+        $this->primaDelloScrutinio($u, $classe->id, $dati['data']);
         if (! $u->dirigenza()) {
             unset($dati['provvedimento']);
         }
@@ -354,6 +372,7 @@ class Registro extends Azione
     public function annullaNota(Request $request, Nota $nota): Esito
     {
         $this->consenti($request->user()->dirigenza() || $nota->autore_id === $request->user()->id);
+        $this->primaDelloScrutinio($request->user(), $nota->classe_id, $nota->data);
         $nota->update(['annullata_il' => now()]);
 
         return $this->fatto('Nota annullata.');
