@@ -24,6 +24,7 @@ Guide con le schermate:
 - **[Scuola-lavoro, ex PCTO](scuola-lavoro.md)**: ore e percentuali per classe, convenzioni, percorsi in azienda e ore automatiche dalle attività.
 - **[API per un'app](api.md)**: funzioni per famiglie, docenti e dirigenza con gli stessi permessi delle pagine, accesso dal browser e dispositivi scollegabili. Spente finché il dirigente non le accende.
 - **[Elezioni](elezioni.md)**: dalla preparazione al seggio, fino ai decreti di nomina.
+- **[Firma digitale](firma.md)**, *in sviluppo*: firma dei documenti con la tessera. Potrebbe avere seri problemi di sicurezza e si trova solo nel ramo [`firma-digitale`](https://github.com/comleoita/registro_elettronico/tree/firma-digitale).
 
 ## Funzioni
 
@@ -318,7 +319,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 - Le elezioni non gestiscono schede cartacee, riserve di posti per scuole aggregate e ricorsi.
 - La scansione oraria è unica: due indirizzi non possono avere ore di durata diversa.
 - Protocollo: mancano la segnatura XML nei messaggi PEC, il sigillo elettronico sulla segnatura, l'invio automatico al conservatore e la procedura di scarto.
-- Nessun collegamento con SIDI o PagoPA e nessuna firma digitale qualificata.
+- Nessun collegamento con SIDI o PagoPA e nessuna firma digitale qualificata: è [in sviluppo in un ramo separato](firma.md).
 - SPID, CIE ed eIDAS richiedono l'adesione al Gateway del Ministero oppure l'accreditamento come fornitore di servizi.
 - CNS: la revoca della carta non viene controllata.
 - Classe virtuale: nei quiz non si può dare più tempo a un singolo studente.

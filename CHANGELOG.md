@@ -4,6 +4,8 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Firma digitale con la tessera: in sviluppo nel ramo `firma-digitale`, non compresa in questa versione. [Guida e rischi](firma.md).
+- Aggiornata `league/commonmark`, che chiude una vulnerabilità segnalata.
 - Su MySQL e MariaDB corretti il registro delle attività e la numerazione con più uffici insieme.
 - Istituti comprensivi e omnicomprensivi: ordini di scuola e plessi, con codice, orario e responsabile propri.
 - L'installazione chiede il tipo di scuola e prepara indirizzi e materie adatti.
