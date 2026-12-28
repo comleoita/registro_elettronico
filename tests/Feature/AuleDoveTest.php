@@ -39,7 +39,7 @@ class AuleDoveTest extends TestCase
         $classe = Classe::correnti()->first()->nome;
         foreach ([[], ['q' => 'mimosa'], ['aula' => $this->magna->id], ['piano' => $this->piano->id], ['q' => 'segreta'], ['q' => 'allarme']] as $dati) {
             $r = $this->get(route('sito.dove', $dati))->assertOk();
-            foreach (['Aula Segreta', 'Nome riservato', 'allarme', 'Centrale', 'Ufficio paghe', 'archivio', $classe] as $no) {
+            foreach (['Aula Segreta', 'Nome riservato', 'allarme', 'Centrale', 'paghe', 'archivio', $classe] as $no) {
                 if (mb_strtolower($no) !== ($dati['q'] ?? '')) {
                     $r->assertDontSee($no);
                 }

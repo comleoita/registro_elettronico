@@ -22,6 +22,19 @@ Route::middleware(['auth', 'utente', 'modulo:aule'])->prefix('aule')->name('aule
             Route::get('planimetrie', 'piante')->middleware('throttle:20,1')->name('.piante');
             Route::get('elenco', 'elenco')->middleware('throttle:20,1')->name('.elenco');
         });
+        Route::controller(A\DisposizioneController::class)->prefix('disposizione')->name('disposizione')->group(function () {
+            Route::get('/', 'index');
+            Route::post('regole', 'creaRegola')->name('.regola.crea');
+            Route::put('regole/{regola}', 'aggiornaRegola')->name('.regola.aggiorna');
+            Route::delete('regole/{regola}', 'eliminaRegola')->name('.regola.elimina');
+            Route::post('proposte', 'proponi')->middleware('throttle:20,1')->name('.proponi');
+            Route::get('proposte/{proposta}', 'proposta')->name('.proposta');
+            Route::put('proposte/{proposta}', 'sposta')->name('.sposta');
+            Route::post('proposte/{proposta}/ricalcola', 'ricalcola')->middleware('throttle:20,1')->name('.ricalcola');
+            Route::post('proposte/{proposta}/conferma', 'conferma')->name('.conferma');
+            Route::post('proposte/{proposta}/ripristina', 'ripristina')->name('.ripristina');
+            Route::delete('proposte/{proposta}', 'elimina')->name('.elimina');
+        });
         Route::controller(A\DisegnoController::class)->prefix('disegno')->name('disegno')->group(function () {
             Route::get('/', 'index');
             Route::post('edifici', 'creaEdificio')->name('.edificio.crea');

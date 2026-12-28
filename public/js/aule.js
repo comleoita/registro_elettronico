@@ -627,6 +627,52 @@
     // --- Capienza: riporta le proposte nelle caselle, senza salvare.
     document.querySelector('[data-usa-proposte]')?.addEventListener('click', () => document.querySelectorAll('[data-proposta]').forEach((p) => { if (Number(p.dataset.proposta)) p.closest('tr').querySelector('input[name^="posti"]').value = p.dataset.proposta; }));
 
+    // --- Regole di disposizione: si vedono solo le scelte che servono al tipo di regola.
+    const tipo = document.querySelector('[data-regola] [name="tipo"]');
+    if (tipo) {
+        const serve = JSON.parse(tipo.form.dataset.regola);
+        const mostra = () => ['altri', 'dove'].forEach((c, i) => { const s = tipo.form.querySelector(`[name="${c}[]"]`); s.closest('.form-group').parentElement.hidden = !serve[tipo.value]?.[i + 2]; });
+        tipo.addEventListener('change', mostra);
+        mostra();
+    }
+
+    // --- Disposizione: le classi si trascinano, oppure si tocca la classe e poi l'aula.
+    const tavola = document.querySelector('[data-tavola]');
+    if (tavola) {
+        let presa = null;
+        const di = (t, male = false) => { const p = document.querySelector('[data-esito-mossa]'); p.textContent = t; p.classList.toggle('text-danger', male); };
+        const scegli = (classe) => {
+            presa = classe;
+            tavola.querySelectorAll('[data-classe]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.classe === classe)));
+            tavola.classList.toggle('in-mano', !!classe);
+            const m = tavola.querySelector('[name="classe"]');
+            if (m && classe) m.value = classe;
+        };
+        const invia = async (dati) => {
+            const chi = tavola.querySelector(`[data-classe="${dati.classe}"]`)?.dataset.nome ?? 'Classe';
+            tavola.setAttribute('aria-busy', 'true');
+            const r = await fetch(tavola.dataset.tavola, { method: 'POST', headers: { 'X-CSRF-TOKEN': tavola.dataset.token, 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' }, body: new URLSearchParams({ _method: 'put', ...dati }) }).catch(() => null);
+            tavola.removeAttribute('aria-busy');
+            scegli(null);
+            if (!r?.ok) return di(r?.status === 419 ? 'La pagina è scaduta: ricaricala.' : 'Modifica non salvata. Ricarica la pagina e riprova.', true);
+            tavola.innerHTML = await r.text();
+            tavola.querySelector(`[data-classe="${dati.classe}"]`)?.focus({ preventScroll: true });
+            di('blocca' in dati ? `${chi}: ${dati.blocca === '1' ? 'bloccata' : 'sbloccata'}.` : `${chi} spostata.`);
+        };
+        tavola.addEventListener('dragstart', (e) => { const b = e.target.closest('[data-classe]'); if (b) { scegli(b.dataset.classe); e.dataTransfer.setData('text/plain', b.dataset.nome); e.dataTransfer.effectAllowed = 'move'; } });
+        tavola.addEventListener('dragover', (e) => { const a = e.target.closest('[data-aula]'); tavola.querySelectorAll('.sopra').forEach((x) => x !== a && x.classList.remove('sopra')); if (a && presa) { e.preventDefault(); a.classList.add('sopra'); } });
+        tavola.addEventListener('dragend', () => { tavola.querySelectorAll('.sopra').forEach((x) => x.classList.remove('sopra')); scegli(null); });
+        tavola.addEventListener('drop', (e) => { const a = e.target.closest('[data-aula]'); if (a && presa) { e.preventDefault(); invia({ classe: presa, aula: a.dataset.aula }); } });
+        tavola.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-classe]');
+            const a = e.target.closest('[data-aula]');
+            if (b && (!presa || presa === b.dataset.classe)) scegli(presa === b.dataset.classe ? null : b.dataset.classe);
+            else if (presa && a) invia({ classe: presa, aula: a.dataset.aula });
+        });
+        tavola.addEventListener('keydown', (e) => { if (e.key === 'Escape') scegli(null); });
+        tavola.addEventListener('submit', (e) => { e.preventDefault(); const f = new FormData(e.target, e.submitter); f.delete('_token'); f.delete('_method'); if (f.has('blocca')) f.delete('aula'); invia(Object.fromEntries(f)); });
+    }
+
     // --- Scelta della zona sulla mappa catastale: si sposta e si ingrandisce, il server chiede l'immagine.
     const cerca = document.querySelector('[data-catasto]');
     if (cerca) {
