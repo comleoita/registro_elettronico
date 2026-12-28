@@ -8,12 +8,15 @@ class Aule implements VociModulo
 {
     public static function voci(User $u): array
     {
-        if (! modulo('aule') || ! $u->gestione()) {
+        if (! modulo('aule')) {
             return [];
+        }
+        if (! $u->gestione()) {
+            return ['Dove si trova' => ['icona' => 'aule', 'descrizione' => 'Cerca un\'aula e guarda come arrivarci', 'url' => route('aule.dove')]];
         }
 
         return ['Aule e spazi' => ['icona' => 'aule', 'descrizione' => 'Disegno della scuola e disposizione delle classi', 'voci' => [
-            'Panoramica delle aule' => route('aule.index'), 'Disegno della scuola' => route('aule.disegno'), 'Aule e capienza' => route('aule.capienza'),
+            'Panoramica delle aule' => route('aule.index'), 'Dove si trova' => route('aule.dove'), 'Disegno della scuola' => route('aule.disegno'), 'Aule e capienza' => route('aule.capienza'), 'Che cosa vedono gli esterni' => route('aule.esterni'),
         ]]];
     }
 }

@@ -67,7 +67,7 @@ return [
 
     /* Menu iniziale: sezione => voce => [nome, percorso]; senza percorso apre una pagina creata insieme al sito. Le voci si possono nascondere, non eliminare. */
     'menu' => [
-        'scuola' => ['presentazione' => ['Presentazione', null], 'luoghi' => ['I luoghi', 'la-scuola/luoghi'], 'persone' => ['Le persone', 'la-scuola/persone'], 'numeri' => ['I numeri della scuola', 'la-scuola/numeri'], 'documenti' => ['Le carte della scuola', 'la-scuola/documenti'], 'organizzazione' => ['Organizzazione', 'la-scuola/organizzazione'], 'storia' => ['La storia', null]],
+        'scuola' => ['presentazione' => ['Presentazione', null], 'luoghi' => ['I luoghi', 'la-scuola/luoghi'], 'dove' => ['Dove si trova', 'la-scuola/dove-si-trova'], 'persone' => ['Le persone', 'la-scuola/persone'], 'numeri' => ['I numeri della scuola', 'la-scuola/numeri'], 'documenti' => ['Le carte della scuola', 'la-scuola/documenti'], 'organizzazione' => ['Organizzazione', 'la-scuola/organizzazione'], 'storia' => ['La storia', null]],
         'servizi' => ['personale' => ['Personale scolastico', 'servizi/personale'], 'famiglie' => ['Famiglie e studenti', 'servizi/famiglie'], 'percorsi' => ['Percorsi di studio', 'servizi/percorsi-di-studio']],
         'novita' => ['notizie' => ['Le notizie', 'novita/notizie'], 'circolari' => ['Le circolari', 'novita/circolari'], 'eventi' => ['Calendario eventi', 'novita/eventi'], 'albo' => ['Albo online', 'albo-online']],
         'didattica' => ['offerta' => ['Offerta formativa', null], 'schede' => ['Le schede didattiche', 'didattica/schede'], 'progetti' => ['I progetti delle classi', 'didattica/progetti'], 'orario' => ['Orario delle lezioni', 'orari'], 'libri' => ['Libri di testo', 'didattica/libri-di-testo']],

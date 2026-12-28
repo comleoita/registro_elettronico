@@ -15,3 +15,7 @@
 .pianta { width: 100%; height: auto; max-height: 75vh; display: block; } .pianta a:focus-visible polygon { stroke: #b36000; stroke-width: .4; } .pianta a:hover polygon { fill-opacity: .75; }
 .piani-schede { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; list-style: none; padding: 0; margin: 0 0 1rem; } .piani-schede > li { border: 1px solid #d9dadb; border-radius: 4px; padding: .75rem; } .piani-schede .pianta { height: 9rem; margin-bottom: .5rem; }
 @media (max-width: 991px) { .cad { grid-template-columns: 1fr; } .cad-foglio svg { height: 60vh; } }
+.dove-cerca { max-width: 36rem; margin-bottom: 1.5rem; } .dove-cerca label { font-weight: 600; margin-bottom: .4rem; }
+.dove-scelta { border-left: 6px solid #06c; background: #f2f7fc; padding: 1rem 1.25rem; margin-bottom: 1.25rem; } .dove-dati { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0 0 .5rem; } .dove-dati dt { font-size: .85rem; font-weight: 400; } .dove-dati dd { font-weight: 700; margin: 0; }
+.dove-piani { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; } .dove-pianta { border: 1px solid #d9dadb; border-radius: 4px; padding: .5rem; margin: 0 0 1.5rem; background: #fff; } .dove-pianta figcaption { font-size: .75rem; text-align: right; }
+.dove-elenco { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .5rem 1.5rem; } .dove-elenco li { border-bottom: 1px solid #e6e9f2; padding: .4rem 0; } .dove-elenco small { display: block; }

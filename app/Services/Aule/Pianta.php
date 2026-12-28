@@ -17,7 +17,7 @@ class Pianta
     /**
      * @param  Collection<int, Spazio>  $spazi  solo quelli che chi guarda può vedere
      * @param  callable(Spazio): (list<string>|null)  $testi  righe da scrivere in uno spazio, la prima in grassetto
-     * @param  array{evidenzia?: ?int, indirizzo?: callable(Spazio): ?string, titolo?: string, larghezza?: int, altezza?: int}  $opzioni
+     * @param  array{evidenzia?: ?int, indirizzo?: callable(Spazio): ?string, titolo?: string, gruppo?: string, larghezza?: int, altezza?: int}  $opzioni
      */
     public function svg(Collection $spazi, callable $testi, array $opzioni = []): string
     {
@@ -47,7 +47,7 @@ class Pianta
         }
         $misure = isset($opzioni['larghezza']) ? ' width="'.$opzioni['larghezza'].'" height="'.$opzioni['altezza'].'"' : '';
 
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '.$n($w).' '.$n($h).'"'.$misure.(isset($opzioni['titolo']) ? ' role="img" aria-label="'.e($opzioni['titolo']).'"' : '').' class="pianta">'.$r.'</svg>';
+        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '.$n($w).' '.$n($h).'"'.$misure.(isset($opzioni['titolo']) ? ' role="img" aria-label="'.e($opzioni['titolo']).'"' : (isset($opzioni['gruppo']) ? ' role="group" aria-label="'.e($opzioni['gruppo']).'"' : '')).' class="pianta">'.$r.'</svg>';
     }
 
     /** Righe di testo centrate, ridotte finché entrano nello spazio. */

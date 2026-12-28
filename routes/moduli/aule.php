@@ -13,6 +13,10 @@ Route::middleware(['auth', 'utente', 'modulo:aule'])->prefix('aule')->name('aule
             Route::put('regole', 'regole')->middleware('can:dirigenza')->name('.regole');
         });
 
+        Route::controller(A\DoveController::class)->prefix('esterni')->name('esterni')->group(function () {
+            Route::get('/', 'esterni');
+            Route::put('/', 'salvaEsterni')->middleware('can:dirigenza')->name('.salva');
+        });
         Route::controller(A\DisegnoController::class)->prefix('disegno')->name('disegno')->group(function () {
             Route::get('/', 'index');
             Route::post('edifici', 'creaEdificio')->name('.edificio.crea');
@@ -31,4 +35,10 @@ Route::middleware(['auth', 'utente', 'modulo:aule'])->prefix('aule')->name('aule
             Route::get('piani/{piano}/copia', 'copia')->name('.copia');
         });
     });
+});
+
+// "Dove si trova": gli esterni vedono solo le aule rese pubbliche, lo decide il controller.
+Route::middleware(['utente', 'modulo:aule', 'throttle:120,1'])->controller(A\DoveController::class)->group(function () {
+    Route::get('dove-si-trova', 'index')->name('aule.dove');
+    Route::get('la-scuola/dove-si-trova', 'sito')->middleware('sito')->name('sito.dove');
 });
