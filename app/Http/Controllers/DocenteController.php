@@ -9,12 +9,11 @@ use App\Models\LogAttivita;
 use App\Services\Azioni\Anagrafica;
 use App\Services\EsportaTabella;
 use App\Services\ImportaAnagrafica;
-use App\Services\Notifiche;
+use App\Services\SchedePersone;
 use App\Support\CodiceFiscale;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class DocenteController extends Controller
 {
@@ -62,19 +61,9 @@ class DocenteController extends Controller
         return view('docenti.form', ['docente' => $docente, 'concorso' => ClasseConcorso::where('attiva', true)->orWhere('id', $docente->classe_concorso_id)->orderBy('codice')->get()]);
     }
 
-    public function update(Request $request, Docente $docente)
+    public function update(Request $request, Docente $docente, SchedePersone $schede)
     {
-        $dati = $this->valida($request, $docente);
-        $u = $docente->user;
-        // Con il codice fiscale si entra da SPID, CIE e CNS: cambiarlo vale quanto agire sull'utenza.
-        $cambia = $u && strtoupper((string) $docente->codice_fiscale) !== strtoupper((string) ($dati['codice_fiscale'] ?? ''));
-        if ($cambia && $u->dirigenza() && ! $request->user()->dirigente()) {
-            throw ValidationException::withMessages(['codice_fiscale' => 'Il codice fiscale di chi fa parte della dirigenza lo cambia solo il dirigente scolastico.']);
-        }
-        $docente->update($dati);
-        if ($cambia && ! $u->is($request->user())) {
-            app(Notifiche::class)->invia([$u], 'accesso', 'Il tuo codice fiscale è stato modificato', 'Con il codice fiscale si entra da SPID, CIE e CNS. Se non è corretto, avvisa subito la segreteria.', route('profilo.show'));
-        }
+        $schede->aggiorna($request->user(), $docente, $this->valida($request, $docente));
 
         return $this->fatto('Dati aggiornati.', 'docenti.show', $docente);
     }
@@ -92,15 +81,9 @@ class DocenteController extends Controller
 
     private function valida(Request $request, ?Docente $docente = null): array
     {
-        $request->merge(['codice_fiscale' => strtoupper((string) $request->codice_fiscale) ?: null]);
+        $request->merge(['codice_fiscale' => CodiceFiscale::pulito($request->codice_fiscale)]);
 
-        return $request->validate([
-            'cognome' => 'required|string|max:80',
-            'nome' => 'required|string|max:80',
-            'codice_fiscale' => ['nullable', Rule::unique('docenti')->ignore($docente), fn ($a, $v, $errore) => CodiceFiscale::valido($v) || $errore('Il codice fiscale non è valido.')],
-            'data_nascita' => 'nullable|date|before:today',
-            'email' => 'nullable|email|max:255',
-            'telefono' => 'nullable|string|max:30',
+        return $request->validate(SchedePersone::regole($docente ?? new Docente) + [
             'classe_concorso_id' => 'nullable|exists:classi_concorso,id',
             'note' => 'nullable|string|max:2000',
         ]) + ['tempo_determinato' => $request->boolean('tempo_determinato'), 'attivo' => $request->boolean('attivo')];

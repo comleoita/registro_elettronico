@@ -271,12 +271,13 @@ class FirmaDigitaleTest extends TestCase
     public function test_codice_fiscale_della_dirigenza(): void
     {
         $this->come('dirigente');
-        $this->get('/utenti?ruolo=dirigente')->assertOk()->assertSee('Codice fiscale');
-        $this->put("/utenti/{$this->dirigente->id}/fiscale", ['codice_fiscale' => 'SBAGLIATO'])->assertSessionHasErrors();
-        $this->put("/utenti/{$this->dirigente->id}/fiscale", ['codice_fiscale' => 'rssmra85t10a562s'])->assertSessionHasNoErrors();
+        $dati = ['cognome' => $this->dirigente->cognome, 'nome' => $this->dirigente->nome];
+        $url = "/anagrafica/personale/{$this->dirigente->id}";
+        $this->put($url, $dati + ['codice_fiscale' => 'SBAGLIATO'])->assertSessionHasErrors('codice_fiscale');
+        $this->put($url, $dati + ['codice_fiscale' => 'rssmra85t10a562s'])->assertSessionHasNoErrors();
         $this->assertSame('RSSMRA85T10A562S', $this->dirigente->fresh()->fiscale());
         $this->come('segreteria');
-        $this->put("/utenti/{$this->dirigente->id}/fiscale", ['codice_fiscale' => ''])->assertForbidden();
+        $this->put($url, $dati + ['codice_fiscale' => 'RSSMRA80A01H501U'])->assertForbidden();
     }
 
     public function test_certificato_revocato(): void

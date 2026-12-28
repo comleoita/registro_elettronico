@@ -120,7 +120,7 @@ class AccessiTest extends TestCase
         $this->come('segreteria');
         $dirigente = User::firstWhere('username', 'dirigente');
         $this->post("/utenti/{$dirigente->id}/password")->assertForbidden();
-        $this->post('/utenti', ['cognome' => 'X', 'nome' => 'Y', 'ruolo' => 'dirigente'])->assertForbidden();
+        $this->post('/utenti', ['cognome' => 'X', 'nome' => 'Y', 'codice_fiscale' => $this->fiscale('X', 'Y', '1970-01-01'), 'ruolo' => 'dirigente'])->assertForbidden();
         $this->post("/utenti/{$dirigente->id}/attiva")->assertForbidden();
         $studente = User::firstWhere('username', 'studente1');
         $this->post("/utenti/{$studente->id}/password")->assertSessionHas('credenziali');

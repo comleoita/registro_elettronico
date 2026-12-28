@@ -50,7 +50,7 @@ class LettereCredenzialiTest extends TestCase
     public function test_stampa_crea_le_utenze_e_non_ripete_chi_ha_gia_la_lettera(): void
     {
         $classe = Classe::find(1);
-        $nuovo = Alunno::create(['cognome' => 'Terzo', 'nome' => 'Nuovo']);
+        $nuovo = Alunno::create(['cognome' => 'Terzo', 'nome' => 'Nuovo', 'codice_fiscale' => $this->fiscale('Terzo', 'Nuovo')]);
         $nuovo->iscrizioni()->create(['classe_id' => 1, 'dal' => '2026-09-14']);
         $gia = $classe->alunniIl()->first(fn ($a) => $a->user_id)->user;
         $gia->forceFill(['ultimo_accesso' => now()])->saveQuietly();
@@ -77,7 +77,7 @@ class LettereCredenzialiTest extends TestCase
     {
         $g = Genitore::whereHas('alunni')->firstOrFail();
         foreach ([1, 2] as $c) {
-            $a = Alunno::create(['cognome' => $g->cognome, 'nome' => "Figlio$c"]);
+            $a = Alunno::create(['cognome' => $g->cognome, 'nome' => "Figlio$c", 'codice_fiscale' => $this->fiscale($g->cognome, "Figlio$c")]);
             $a->iscrizioni()->create(['classe_id' => $c, 'dal' => '2026-09-14']);
             $g->alunni()->attach($a->id);
         }

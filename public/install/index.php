@@ -65,6 +65,8 @@ if (! $i->finita()) {
                 $errore = 'Scrivi l\'indirizzo completo del registro, per esempio https://registro.scuola.edu.it';
             } elseif ($post('scuola') === '' || $post('cognome') === '' || $post('nome') === '' || max(strlen($post('scuola')), strlen($post('cognome')), strlen($post('nome'))) > 200) {
                 $errore = 'Scrivi il nome della scuola, il cognome e il nome del dirigente.';
+            } elseif (! preg_match('/^([A-Z0-9]{16}|\d{11})$/i', str_replace(' ', '', $post('codice_fiscale')))) {
+                $errore = 'Scrivi il codice fiscale del dirigente: 16 caratteri.';
             } elseif (! $errore = $i->provaDatabase($db)) {
                 try {
                     $i->scriviConfigurazione($db, $indirizzo);
@@ -75,7 +77,7 @@ if (! $i->finita()) {
                         throw new RuntimeException(trim(Artisan::output()));
                     }
                     Artisan::call('cache:clear');
-                    $esito = $app->make(Installazione::class)->esegui($post('scuola'), $post('cognome'), $post('nome'), isset($_POST['sito']), $moduli, $tipoScuola);
+                    $esito = $app->make(Installazione::class)->esegui($post('scuola'), $post('cognome'), $post('nome'), $post('codice_fiscale'), isset($_POST['sito']), $moduli, $tipoScuola);
                     $passo = 'fatto';
                     $cancellata = $i->cancella();
                     setcookie('installazione', '', ['expires' => 1, 'path' => $base.'/install/']);
@@ -142,7 +144,8 @@ $campo = function (string $nome, string $etichetta, string $valore = '', string 
     <h2 class="h4">Scuola e dirigente</h2>
     <?php $campo('scuola', 'Nome della scuola', $post('scuola'), 'required maxlength="200"');
     $campo('cognome', 'Cognome del dirigente scolastico', $post('cognome'), 'required maxlength="100"');
-    $campo('nome', 'Nome del dirigente scolastico', $post('nome'), 'required maxlength="100"', 'Il nome utente sarà nome.cognome.'); ?>
+    $campo('nome', 'Nome del dirigente scolastico', $post('nome'), 'required maxlength="100"', 'Il nome utente sarà nome.cognome.');
+    $campo('codice_fiscale', 'Codice fiscale del dirigente scolastico', $post('codice_fiscale'), 'required maxlength="16" autocomplete="off"', 'Serve per entrare con SPID, CIE o CNS.'); ?>
     <?php if (in_array('sito', $moduli, true)) { ?><label class="casella mb-4"><input type="checkbox" name="sito" value="1"<?= isset($_POST['sito']) ? ' checked' : '' ?>><span>Metti subito in linea il sito della scuola<br><small class="text-secondary">Si può fare anche dopo.</small></span></label><?php } ?>
     <h2 class="h4">Dati di un altro registro</h2>
     <label class="casella mb-4"><input type="checkbox" name="lampschool" value="1"<?= isset($_POST['lampschool']) ? ' checked' : '' ?>><span>La scuola usava LAMPSchool e vuole portare qui i suoi dati<br><small class="text-secondary">Si fa dopo il primo accesso, dal file SQL o dal database. Si può decidere anche più avanti.</small></span></label>

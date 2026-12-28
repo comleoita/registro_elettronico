@@ -3,8 +3,10 @@
         @csrf @if ($docente->exists) @method('put') @endif
         <x-scheda><div class="row">
             <x-campo nome="cognome" etichetta="Cognome" :valore="$docente->cognome" required /><x-campo nome="nome" etichetta="Nome" :valore="$docente->nome" required />
-            <x-campo nome="codice_fiscale" etichetta="Codice fiscale" :valore="$docente->codice_fiscale" maxlength="16" /><x-campo nome="data_nascita" etichetta="Data di nascita" tipo="date" :valore="$docente->data_nascita" />
-            <x-campo nome="email" etichetta="Email" tipo="email" :valore="$docente->email" /><x-campo nome="telefono" etichetta="Telefono" :valore="$docente->telefono" />
+            <x-codice-fiscale :persona="$docente" />
+            <x-campo nome="indirizzo" etichetta="Indirizzo di residenza" :valore="$docente->indirizzo" col="col-md-5" /><x-campo nome="cap" etichetta="CAP" :valore="$docente->cap" maxlength="5" col="col-md-2" />
+            <x-campo nome="comune" etichetta="Comune" :valore="$docente->comune" col="col-md-3" /><x-campo nome="provincia" etichetta="Prov." :valore="$docente->provincia" maxlength="2" col="col-md-2" />
+            <x-campo nome="cellulare" etichetta="Cellulare" tipo="tel" :valore="$docente->cellulare" col="col-md-3" /><x-campo nome="telefono" etichetta="Telefono" tipo="tel" :valore="$docente->telefono" col="col-md-3" /><x-campo nome="email" etichetta="Email" tipo="email" :valore="$docente->email" />
             <x-scelta nome="classe_concorso_id" etichetta="Classe di concorso" :opzioni="$concorso->pluck('etichetta', 'id')" :valore="$docente->classe_concorso_id" vuoto="Non indicata" col="col-12" />
             <x-area nome="note" etichetta="Note" :valore="$docente->note" />
             <x-spunta nome="tempo_determinato" etichetta="A tempo determinato" :valore="old('tempo_determinato', $docente->tempo_determinato)" />

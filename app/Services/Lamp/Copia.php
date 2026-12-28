@@ -274,7 +274,7 @@ class Copia
                 $this->conta('Docenti nuovi');
             }
             if (! $nostro->user_id) {
-                $this->credenziali->genera($nostro);
+                $this->credenziali->genera($nostro, senzaCodice: true);
             }
             $this->docenti[$id] = $nostro;
         }

@@ -5,9 +5,8 @@
 </dl>
 <h3 class="h6 mt-3">Telefoni</h3>
 <ul class="list-unstyled mb-0">
-    @if ($a->telefono)<li>Studente: <a href="tel:{{ preg_replace('/[^+\d]/', '', $a->telefono) }}">{{ $a->telefono }}</a></li>@endif
-    @foreach ($a->genitori->filter(fn ($x) => $x->telefono) as $x)<li>{{ $x->cognome }} {{ $x->nome }} ({{ $x->pivot->parentela }}): <a href="tel:{{ preg_replace('/[^+\d]/', '', $x->telefono) }}">{{ $x->telefono }}</a></li>@endforeach
-    @if (! $a->telefono && ! $a->genitori->contains(fn ($x) => filled($x->telefono)))<li>Nessun numero registrato.</li>@endif
+    @php($numeri = collect([['Studente', $a]])->concat($a->genitori->map(fn ($x) => ["{$x->cognome} {$x->nome} ({$x->pivot->parentela})", $x]))->flatMap(fn ($r) => collect([$r[1]->cellulare, $r[1]->telefono])->filter()->unique()->map(fn ($n) => [$r[0], $n])))
+    @forelse ($numeri as [$chi, $n])<li>{{ $chi }}: <a href="tel:{{ preg_replace('/[^+\d]/', '', $n) }}">{{ $n }}</a></li>@empty<li>Nessun numero registrato.</li>@endforelse
 </ul>
 <h3 class="h6 mt-3">Entrate e uscite permanenti</h3>
 @if ($deroghe->isEmpty())<p class="mb-0">Nessuna approvata.</p>@else<ul class="mb-0">@foreach ($deroghe as $d)<li><strong>{{ $d->permesso }}</strong><br><small>{{ ucfirst($d->periodo) }}</small></li>@endforeach</ul>@endif

@@ -26,8 +26,8 @@ class AnagraficheTest extends TestCase
     {
         $this->come('segreteria');
         $uno = $this->cf('RSSMRA10A01H501');
-        $csv = "Cognome;Nome;CF;Data di nascita;Classe;Cognome genitore;Nome genitore;Email genitore;Hobby\n"
-            ."Dell'Orò;Mària;$uno;01/01/2010;1A;Dell'Orò;Ada;ada@example.org;Scacchi\nSenza;Classe;;32/01/2010;9Z;;;;\n;Vuoto;;;;;;;\n";
+        $csv = "Cognome;Nome;CF;Data di nascita;Classe;Cognome genitore;Nome genitore;CF genitore;Email genitore;Hobby\n"
+            ."Dell'Orò;Mària;$uno;01/01/2010;1A;Dell'Orò;Ada;{$this->cf('DLLDAA80A41H501')};ada@example.org;Scacchi\nSenza;Classe;;32/01/2010;9Z;;;;;\n;Vuoto;;;;;;;;\n";
         $file = UploadedFile::fake()->createWithContent('alunni.csv', mb_convert_encoding($csv, 'Windows-1252', 'UTF-8'));
         $this->post('/importazione/alunni', ['file' => $file])->assertOk()->assertSee('Classe 9Z inesistente')->assertSee('hobby')->assertSee('Cognome mancante');
         $this->assertDatabaseMissing('alunni', ['codice_fiscale' => $uno]);
@@ -47,7 +47,7 @@ class AnagraficheTest extends TestCase
     public function test_importa_docenti_da_excel(): void
     {
         $f = new Spreadsheet;
-        $f->getActiveSheet()->fromArray([['Cognome', 'Nome', 'Classe di concorso', 'Contratto', 'Dal', 'Al', 'Ore'], ['Nuovo', 'Docente', 'A026', 'Tempo determinato', 46300, '30/06/2027', 18], ['Altro', 'Docente', 'Z-99', 'Tempo indeterminato', '', '', '']]);
+        $f->getActiveSheet()->fromArray([['Cognome', 'Nome', 'Codice fiscale', 'Classe di concorso', 'Contratto', 'Dal', 'Al', 'Ore'], ['Nuovo', 'Docente', $this->cf('NVUDNT80A01H501'), 'A026', 'Tempo determinato', 46300, '30/06/2027', 18], ['Altro', 'Docente', $this->cf('LTRDNT80A01H501'), 'Z-99', 'Tempo indeterminato', '', '', '']]);
         $p = tempnam(sys_get_temp_dir(), 'imp');
         (new Xlsx($f))->save($p);
         $this->come('segreteria');
@@ -84,14 +84,14 @@ class AnagraficheTest extends TestCase
         $d = Docente::firstWhere('cognome', 'Rizzi');
         $this->post("/docenti/{$d->id}/contratti", ['tipo' => 'breve', 'dal' => '2026-12-01', 'al' => '2026-12-20', 'ore_settimanali' => 18])->assertSessionHasErrors();
         $this->post("/docenti/{$d->id}/contratti", ['tipo' => 'breve', 'dal' => '2026-12-01', 'al' => '2026-12-20', 'ore_settimanali' => 6])->assertSessionHasNoErrors();
-        $a = Alunno::create(['cognome' => 'Nuovo', 'nome' => 'Studente']);
+        $a = Alunno::create(['cognome' => 'Nuovo', 'nome' => 'Studente', 'codice_fiscale' => $this->cf('NVUSDN10A01H501')]);
         $this->post("/utenti/crea/alunno/{$a->id}")->assertSessionHas('credenziali');
         $this->assertSame('studente.nuovo', $a->fresh()->user->username);
         $this->post("/studenti/{$a->id}/iscrizione", ['classe_id' => 1]);
         $this->post("/studenti/{$a->id}/iscrizione", ['classe_id' => 2]);
         $this->assertSame([1 => '2026-12-09', 2 => null], $a->iscrizioni()->get()->mapWithKeys(fn ($i) => [$i->classe_id => $i->al?->format('Y-m-d')])->all());
         $n = User::count();
-        Alunno::create(['cognome' => 'Terzo', 'nome' => 'Nuovo'])->iscrizioni()->create(['classe_id' => 1, 'dal' => '2026-09-14']);
+        Alunno::create(['cognome' => 'Terzo', 'nome' => 'Nuovo', 'codice_fiscale' => $this->cf('TRZNVU10A01H501')])->iscrizioni()->create(['classe_id' => 1, 'dal' => '2026-09-14']);
         $this->post('/utenti/lettere/stampa', ['chi' => 'studenti', 'classi' => [1]])->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->assertSame($n + 1, User::count());
     }

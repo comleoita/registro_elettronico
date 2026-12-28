@@ -36,7 +36,7 @@ class ProtocolloTest extends TestCase
     {
         $this->come('segreteria');
         $uno = Alunno::firstOrFail();
-        $uno->update(['data_nascita' => '2012-01-15']);
+        $uno->update(['data_nascita' => '2012-01-15', 'codice_fiscale' => null]);
         $due = Alunno::create(['cognome' => $uno->cognome, 'nome' => $uno->nome, 'data_nascita' => '2012-11-23']);
         $this->get("/protocollo/fascicoli/studente/{$uno->id}")->assertRedirect();
         $note = collect($this->getJson('/protocollo/fascicoli/cerca?q='.urlencode($uno->nominativo))->assertOk()->json())->pluck('nota')->join(' | ');

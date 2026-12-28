@@ -9,6 +9,8 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 - La firma digitale è un modulo da attivare o disattivare e usa il pacchetto indipendente `firma-tessera`: firma nel PDF anche dei file di Word, Chrome ed Edge, che prima diventavano `.p7m`.
 - Firma elettronica qualificata dei documenti protocollati, uno o molti insieme: con la tessera, tramite un piccolo programma per Windows, oppure caricando il file già firmato. Il registro controlla documento, certificato, certificatore e revoca.
 - Circolari: a scelta della dirigenza vanno in coda per la firma digitale del dirigente e si pubblicano da sole appena firmate.
+- Anagrafica completa in una finestra, per dirigenza e segreteria: foto, codice fiscale, residenza e contatti di studenti, genitori, docenti e personale.
+- Codice fiscale obbligatorio per ogni persona, anche in installazione e importazione: è controllato, omocodia compresa, e compila da solo sesso, data e luogo di nascita. Un avviso elenca chi non lo ha ancora.
 - Sicurezza: regole più severe sui dati con cui si entra e sulle impostazioni di accesso, che ora cambia solo il dirigente; controlli più rigidi sulla posta in arrivo e sui file scaricati da altri siti.
 - Chi cambia classe durante l'anno porta con sé voti, assenze e note; lo scrutinio e la famiglia li vedono tutti insieme.
 - Dopo la chiusura dello scrutinio lezioni, presenze e note di quel periodo non si modificano più, se non dal dirigente.

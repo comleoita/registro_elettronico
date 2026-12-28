@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\Giorno;
+use App\Models\Concerns\ConAnagrafica;
 use App\Models\Concerns\Tracciabile;
 use App\Models\Fsl\Percorso;
 use App\Services\GestoreScrutinio;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Alunno extends Model
 {
-    use Tracciabile;
+    use ConAnagrafica, Tracciabile;
 
     protected $table = 'alunni';
 

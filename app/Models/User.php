@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Casts\Giorno;
 use App\Enums\Ruolo;
+use App\Models\Concerns\ConAnagrafica;
 use App\Models\Concerns\HaPermessi;
 use App\Models\Concerns\Tracciabile;
 use App\Services\Api\Dispositivi;
@@ -14,15 +16,15 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class User extends Authenticatable implements Firmatario
 {
-    use HaPermessi, Tracciabile;
+    use ConAnagrafica, HaPermessi, Tracciabile;
 
     protected $guarded = ['id'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'codice_fiscale', 'sesso', 'data_nascita', 'luogo_nascita', 'provincia_nascita', 'indirizzo', 'cap', 'comune', 'provincia', 'telefono', 'cellulare', 'foto'];
 
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'ruolo' => Ruolo::class, 'attivo' => 'boolean', 'cambio_password' => 'boolean', 'ultimo_accesso' => 'datetime', 'email_verificata_il' => 'datetime'];
+        return ['password' => 'hashed', 'ruolo' => Ruolo::class, 'attivo' => 'boolean', 'cambio_password' => 'boolean', 'ultimo_accesso' => 'datetime', 'email_verificata_il' => 'datetime', 'data_nascita' => Giorno::class];
     }
 
     protected static function booted(): void

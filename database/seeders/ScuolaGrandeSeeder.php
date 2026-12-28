@@ -80,6 +80,7 @@ class ScuolaGrandeSeeder extends Seeder
 
         DB::transaction(fn () => $this->attivita($anno, $strutture['classi'], $strutture['alunni']));
         app(Credenziali::class)->uniforma([Ruolo::Studente, Ruolo::Genitore, Ruolo::Docente, Ruolo::Vicedirigente]);
+        CodiciInventati::assegna();
         $this->command?->info('Scuola ampliata: '.count($strutture['alunni']).' nuovi studenti, '.count($strutture['classi']).' classi nuove.');
         EducazioneCivica::allineaTutte();
     }

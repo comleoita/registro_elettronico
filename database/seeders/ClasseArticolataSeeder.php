@@ -69,6 +69,7 @@ class ClasseArticolataSeeder extends Seeder
         }
         $this->hash = bcrypt(self::PASSWORD);
         $classe = DB::transaction(fn () => $this->crea($anno));
+        CodiciInventati::assegna();
         $this->command?->info("Creata la classe articolata {$classe->nome} con ".count(self::STUDENTI).' studenti. Password di tutte le nuove utenze: '.self::PASSWORD);
     }
 

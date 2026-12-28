@@ -33,7 +33,8 @@ Guide con le schermate:
 
 ## Funzioni
 
-- **Anagrafiche** di studenti, genitori e docenti: importazione da CSV ed Excel con anteprima, esportazione in PDF intestato, CSV ed Excel.
+- **Anagrafiche** di studenti, genitori e docenti: importazione da CSV ed Excel con anteprima, esportazione in PDF intestato, CSV ed Excel. Dirigenza e segreteria aprono per ogni persona, personale compreso, una scheda con foto, dati, residenza e contatti; per gli studenti anche quelli dei genitori.
+- **Codice fiscale** obbligatorio per tutti: il registro lo controlla, riconosce i casi di omocodia e ne ricava sesso, data e luogo di nascita. I comuni vengono dall'[archivio storico dell'ANPR](https://www.anagrafenazionale.interno.it/).
 - **Classi e indirizzi**: elenco degli indirizzi con il quadro orario di ogni anno, le materie e le classi di concorso. Le materie della classe derivano dall'indirizzo e dall'anno.
 - **Istituti comprensivi e plessi**: ordini di scuola diversi nello stesso registro, con indirizzi, materie, voti o giudizi e pagelle dell'ordine di ogni classe; per ogni plesso codice, orario delle lezioni e responsabile. Un docente può lavorare in più plessi. La scuola dell'infanzia non è compresa.
 - **[Importazione da LAMPSchool](lampschool.md)**: un anno alla volta, dal file SQL o dal database, con anteprima, scelte da confermare e doppia conferma prima di sostituire i dati.
@@ -107,7 +108,7 @@ php artisan registro:installa
 php artisan serve
 ```
 
-Con questa seconda strada elimina a mano la cartella `public/install`, che comunque non si riapre quando il registro è configurato. `registro:installa` chiede il tipo di scuola (oppure `--tipo=comprensivo`), i moduli da usare (oppure `--moduli=registro,orario,sostituzioni`), il nome della scuola e del dirigente, carica i dati di base e mostra una password temporanea, da cambiare al primo accesso.
+Con questa seconda strada elimina a mano la cartella `public/install`, che comunque non si riapre quando il registro è configurato. `registro:installa` chiede il tipo di scuola (oppure `--tipo=comprensivo`), i moduli da usare (oppure `--moduli=registro,orario,sostituzioni`), il nome della scuola, nome e codice fiscale del dirigente, carica i dati di base e mostra una password temporanea, da cambiare al primo accesso.
 
 ### Scuola dimostrativa
 
@@ -171,7 +172,7 @@ L'impostazione sulla firma in sostituzione, attiva all'inizio, permette a ogni d
 
 ## Importazione
 
-La prima riga contiene i nomi delle colonne; sono obbligatorie `Cognome` e `Nome`. La pagina di importazione elenca le altre colonne riconosciute. Un codice fiscale già presente aggiorna la scheda esistente.
+La prima riga contiene i nomi delle colonne; sono obbligatorie `Cognome`, `Nome` e, per ogni persona nuova, il codice fiscale. La pagina di importazione elenca le altre colonne riconosciute. Un codice fiscale già presente aggiorna la scheda esistente.
 
 ## Moduli del registro
 Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti attivano o disattivano, uno per uno: registro elettronico, orario, sostituzioni, CAD e disposizione aule, protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni. Durante l'installazione si sceglie quali usare.
@@ -415,6 +416,10 @@ Questo progetto deve molto al lavoro di altri.
 - [Bootstrap Italia](https://italia.github.io/bootstrap-italia/) e il [modello di sito per le scuole](https://github.com/italia/design-scuole-wordpress-theme) di Designers Italia: aspetto e struttura delle pagine.
 - [FET](https://lalescu.ro/liviu/fet/): il metodo descritto nella sua documentazione ha ispirato la generazione dell'orario.
 - [Laravel](https://laravel.com/), [Dompdf](https://github.com/dompdf/dompdf), [FPDI](https://github.com/Setasign/FPDI), [PhpSpreadsheet](https://github.com/PHPOffice/PhpSpreadsheet), [BaconQrCode](https://github.com/Bacon/BaconQrCode) e le altre librerie elencate in `composer.json`.
+
+**Dati**
+
+- [Archivio storico dei comuni](https://www.anagrafenazionale.interno.it/wp-content/uploads/ANPR_archivio_comuni.csv) dell'Anagrafe Nazionale della Popolazione Residente, Ministero dell'Interno, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.it). In `database/dati/comuni.csv` c'è una versione ridotta a codice catastale, nome, provincia e date. Non contiene gli Stati esteri: per chi è nato all'estero il luogo si scrive a mano.
 
 Da LAMPSchool, giua@school e FET non è stato copiato codice. Nessuno di questi progetti è affiliato al nostro o ne risponde.
 

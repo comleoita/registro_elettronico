@@ -41,8 +41,9 @@ class UtenteController extends Controller
 
     public function store(Request $request, Credenziali $credenziali)
     {
+        $request->merge(['codice_fiscale' => CodiceFiscale::pulito($request->codice_fiscale)]);
         $dati = $request->validate([
-            'cognome' => 'required|string|max:80', 'nome' => 'required|string|max:80', 'email' => 'nullable|email|max:255',
+            'cognome' => 'required|string|max:80', 'nome' => 'required|string|max:80', 'codice_fiscale' => CodiceFiscale::regole(), 'email' => 'nullable|email|max:255',
             'ruolo' => ['required', Rule::in(['dirigente', 'vicedirigente', 'segreteria', 'ata'])],
             'docente_id' => ['nullable', Rule::exists('docenti', 'id')->whereNull('user_id')],
         ]);
@@ -52,7 +53,7 @@ class UtenteController extends Controller
         unset($dati['docente_id']);
         $utente = User::create($dati + ['username' => $credenziali->username($dati['cognome'], $dati['nome']), 'password' => $password]);
         if ($docente && $dati['ruolo'] === 'vicedirigente') {
-            Docente::whereKey($docente)->update(['user_id' => $utente->id]);
+            Docente::find($docente)->update(['user_id' => $utente->id, 'codice_fiscale' => $dati['codice_fiscale']]);
         }
 
         return back()->with('credenziali', [$utente->username, $password, Credenziali::accountGoogle($utente)]);
@@ -86,17 +87,6 @@ class UtenteController extends Controller
         DB::table('sessions')->where('user_id', $utente->id)->delete();
 
         return back()->with('credenziali', [$utente->username, $password, Credenziali::accountGoogle($utente)]);
-    }
-
-    /** Per dirigenza e segreteria, che non hanno una scheda: serve per la firma digitale e per entrare con SPID, CIE o CNS. */
-    public function fiscale(Request $request, User $utente)
-    {
-        $this->autorizza($request, $utente->ruolo);
-        abort_unless($utente->gestione() && ! $utente->docente, 422, 'Il codice fiscale si cambia dalla scheda della persona.');
-        $d = $request->validate(['codice_fiscale' => ['nullable', fn ($a, $v, $errore) => CodiceFiscale::valido($v) || $errore('Il codice fiscale non è valido.')]]);
-        $utente->update(['codice_fiscale' => ($d['codice_fiscale'] ?? null) ? strtoupper(trim($d['codice_fiscale'])) : null]);
-
-        return $this->fatto('Codice fiscale salvato.');
     }
 
     /** Crea l'utenza per una scheda anagrafica che ne è priva. */

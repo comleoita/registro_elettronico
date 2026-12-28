@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Genitore;
 use App\Services\EsportaTabella;
+use App\Services\SchedePersone;
+use App\Support\CodiceFiscale;
 use Illuminate\Http\Request;
 
 class GenitoreController extends Controller
@@ -15,14 +17,15 @@ class GenitoreController extends Controller
 
     public function esporta(Request $request, string $formato, EsportaTabella $esporta)
     {
-        return $esporta->risposta($formato, 'Elenco genitori', ['Cognome', 'Nome', 'Codice fiscale', 'Email', 'Telefono', 'Studenti'],
+        return $esporta->risposta($formato, 'Elenco genitori', ['Cognome', 'Nome', 'Codice fiscale', 'Email', 'Telefono', 'Cellulare', 'Studenti'],
             Genitore::with('alunni')->cerca($request->query('q'))->orderBy('cognome')->orderBy('nome')->get()
-                ->map(fn ($g) => [$g->cognome, $g->nome, $g->codice_fiscale, $g->email, $g->telefono, $g->alunni->pluck('nominativo')->join(', ')]));
+                ->map(fn ($g) => [$g->cognome, $g->nome, $g->codice_fiscale, $g->email, $g->telefono, $g->cellulare, $g->alunni->pluck('nominativo')->join(', ')]));
     }
 
-    public function update(Request $request, Genitore $genitore)
+    public function update(Request $request, Genitore $genitore, SchedePersone $schede)
     {
-        $genitore->update($request->validate(['cognome' => 'required|string|max:80', 'nome' => 'required|string|max:80', 'email' => 'nullable|email|max:255', 'telefono' => 'nullable|string|max:30']));
+        $request->merge(['codice_fiscale' => CodiceFiscale::pulito($request->codice_fiscale)]);
+        $schede->aggiorna($request->user(), $genitore, $request->validate(SchedePersone::regole($genitore)));
 
         return $this->fatto('Genitore aggiornato.');
     }

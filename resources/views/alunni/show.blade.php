@@ -4,6 +4,7 @@
 <x-layout :titolo="$alunno->nominativo" :percorso="$gestione ? ['Studenti' => route('alunni.index')] : ['Classi' => route('classi.index')]">
     @if ($gestione)
         <x-slot:azioni>
+            <x-anagrafica :persona="$alunno" classe="btn btn-outline-primary btn-sm" />
             @can('protocollo')<a class="btn btn-outline-primary btn-sm" href="{{ route('protocollo.fascicoli.studente', $alunno) }}">Fascicolo documentale</a>@endcan
             <a class="btn btn-outline-primary btn-sm" href="{{ route('certificati.create', ['alunno' => $alunno->id]) }}">Certificato</a>
             <a class="btn btn-primary btn-sm" href="{{ route('alunni.edit', $alunno) }}">Modifica</a>
@@ -16,10 +17,10 @@
                 <dt class="col-5">Classe</dt><dd class="col-7">{{ $alunno->classe?->nome ?? 'Nessuna' }}{{ $alunno->indirizzo_frequentato ? ' - '.$alunno->indirizzo_frequentato : '' }}{{ $alunno->gruppo ? " (gruppo {$alunno->gruppo->nome})" : '' }}</dd>
                 <dt class="col-5">Nascita</dt><dd class="col-7">@giorno($alunno->data_nascita) {{ $alunno->luogo_nascita }} {{ $alunno->provincia_nascita ? "({$alunno->provincia_nascita})" : '' }}</dd>
                 @if ($gestione)
-                    <dt class="col-5">Codice fiscale</dt><dd class="col-7">{{ $alunno->codice_fiscale ?? '-' }}</dd>
+                    <dt class="col-5">Codice fiscale</dt><dd class="col-7 cf">{{ $alunno->codice_fiscale ?? '-' }}</dd>
                     <dt class="col-5">Matricola</dt><dd class="col-7">{{ $alunno->matricola ?? '-' }}</dd>
                     <dt class="col-5">Residenza</dt><dd class="col-7">{{ $alunno->indirizzo }} {{ $alunno->cap }} {{ $alunno->comune }} {{ $alunno->provincia }}</dd>
-                    <dt class="col-5">Recapiti</dt><dd class="col-7">{{ $alunno->email }} {{ $alunno->telefono }}</dd>
+                    <dt class="col-5">Recapiti</dt><dd class="col-7">{{ $alunno->email }} {{ $alunno->cellulare }} {{ $alunno->telefono }}</dd>
                 @endif
                 <dt class="col-5">Ora di religione</dt><dd class="col-7">{{ etichetta('religione', $alunno->religione) }}</dd>
                 <dt class="col-5">Uscita autonoma</dt><dd class="col-7">{{ $alunno->uscita_autonoma ? 'Autorizzata' : 'Non autorizzata' }}</dd>
@@ -51,7 +52,7 @@
             <x-scheda titolo="Genitori e tutori">
                 <x-tabella :colonne="['Nominativo', 'Recapiti', '']" vuoto="Nessun genitore collegato.">
                     @foreach ($alunno->genitori as $g)
-                        <tr><td>{{ $g->nominativo }}<br><small class="text-secondary">{{ etichetta('parentele', $g->pivot->parentela) }}</small></td><td>{{ $g->email }}<br>{{ $g->telefono }}</td>
+                        <tr><td>{{ $g->nominativo }}<br><small class="text-secondary">{{ etichetta('parentele', $g->pivot->parentela) }}</small></td><td>{{ $g->email }}<br>{{ $g->cellulare }} {{ $g->telefono }}</td>
                             <td>@if ($gestione)
                                 @if ($g->user)<small class="text-secondary">{{ $g->user->username }}</small>@else<x-azione :url="route('utenti.crea', ['genitore', $g->id])">Crea utenza</x-azione>@endif
                                 <x-azione :url="route('alunni.scollega', [$alunno, $g])" metodo="delete" conferma="Scollegare il genitore? Non vedrà più i dati dello studente." classe="btn btn-link btn-xs">Scollega</x-azione>
@@ -61,8 +62,8 @@
                 @if ($gestione)
                     <details><summary>Aggiungi un genitore</summary><form method="post" action="{{ route('alunni.genitore', $alunno) }}" class="pt-4">@csrf<div class="row">
                         <x-campo nome="cognome" etichetta="Cognome" required /><x-campo nome="nome" etichetta="Nome" required />
-                        <x-campo nome="codice_fiscale" etichetta="Codice fiscale" maxlength="16" aiuto="Se è già in anagrafica (fratelli) viene riutilizzata la stessa scheda." /><x-scelta nome="parentela" etichetta="Parentela" :opzioni="config('registro.parentele')" />
-                        <x-campo nome="email" etichetta="Email" tipo="email" /><x-campo nome="telefono" etichetta="Telefono" />
+                        <x-campo nome="codice_fiscale" etichetta="Codice fiscale" maxlength="16" class="text-uppercase" autocomplete="off" required aiuto="Se è già in anagrafica (fratelli) viene riutilizzata la stessa scheda." /><x-scelta nome="parentela" etichetta="Parentela" :opzioni="config('registro.parentele')" />
+                        <x-campo nome="cellulare" etichetta="Cellulare" tipo="tel" /><x-campo nome="telefono" etichetta="Telefono" tipo="tel" /><x-campo nome="email" etichetta="Email" tipo="email" />
                     </div><button class="btn btn-primary btn-sm">Collega</button></form></details>
                 @endif
             </x-scheda>

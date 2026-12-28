@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\Giorno;
+use App\Models\Concerns\ConAnagrafica;
 use App\Models\Concerns\Tracciabile;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,11 +12,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Genitore extends Model
 {
-    use Tracciabile;
+    use ConAnagrafica, Tracciabile;
 
     protected $table = 'genitori';
 
     protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['data_nascita' => Giorno::class];
+    }
 
     public function getNominativoAttribute(): string
     {

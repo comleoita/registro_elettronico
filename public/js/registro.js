@@ -1197,6 +1197,7 @@ document.addEventListener('toggle', (e) => { if (e.target.matches?.('.rispondi[o
         campo.form?.addEventListener('reset', () => { scelti = []; errore.hidden = true; setTimeout(mostra); });
     };
     document.querySelectorAll('input[type=file]').forEach(prepara);
+    document.addEventListener('contenuto-nuovo', (e) => e.target.querySelectorAll('input[type=file]').forEach(prepara));
 
     // Un file lasciato fuori dal riquadro non deve far uscire dalla pagina.
     for (const tipo of ['dragover', 'drop']) document.addEventListener(tipo, (e) => { if (conFile(e) && !e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; } });
@@ -1265,4 +1266,79 @@ document.querySelectorAll('form[data-assemblea]').forEach((form) => {
     };
     form.addEventListener('change', aggiorna);
     aggiorna();
+});
+
+// Codice fiscale: sesso, data e luogo di nascita si ricavano mentre si scrive.
+const ricavati = new WeakMap();
+document.addEventListener('input', (e) => {
+    const campo = e.target.closest?.('[data-cf]');
+    if (!campo) return;
+    clearTimeout(ricavati.get(campo));
+    const nota = campo.closest('.form-group').querySelector('.form-text');
+    const cf = campo.value.replace(/\s+/g, '').toUpperCase();
+    campo.classList.remove('is-invalid');
+    if (cf.length !== 16 && !/^\d{11}$/.test(cf)) return;
+    ricavati.set(campo, setTimeout(async () => {
+        const f = campo.form.elements;
+        const r = await fetch(campo.dataset.cf, {
+            method: 'POST', headers: { 'X-CSRF-TOKEN': f._token.value, Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ codice_fiscale: cf, cognome: f.cognome?.value, nome: f.nome?.value, adulto: campo.dataset.adulto === '1' }),
+        }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+        if (!r || campo.value.replace(/\s+/g, '').toUpperCase() !== cf) return;
+        campo.classList.toggle('is-invalid', !r.valido);
+        nota.setAttribute('role', 'status');
+        nota.textContent = r.messaggio;
+        Object.entries(r.dati ?? {}).forEach(([n, v]) => { if (f[n]) f[n].value = v; });
+    }, 250));
+});
+
+// Anagrafica completa: si apre in una finestra e si salva senza lasciare la pagina.
+document.addEventListener('click', async (e) => {
+    const link = e.target.closest('[data-anagrafica]');
+    const modale = link && document.querySelector('#anagrafica');
+    if (!modale || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const corpo = modale.querySelector('.modal-content');
+    const avviso = (testo) => {
+        corpo.innerHTML = '<div class="modal-header"><h2 class="modal-title h5" id="anagrafica-titolo">Anagrafica</h2></div><div class="modal-body"></div><div class="modal-footer"><button type="button" class="btn btn-outline-primary btn-sm" data-bs-dismiss="modal">Chiudi</button></div>';
+        corpo.querySelector('.modal-body').textContent = testo;
+    };
+    avviso('Un momento...');
+    modale.dataset.url = link.href;
+    apri(modale);
+    const html = await fetch(link.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then((r) => (r.ok && !r.redirected ? r.text() : null)).catch(() => null);
+    if (modale.dataset.url !== link.href) return;
+    if (html) {
+        corpo.innerHTML = html;
+        corpo.dispatchEvent(new CustomEvent('contenuto-nuovo', { bubbles: true }));
+    }
+    else avviso('Non è stato possibile leggere i dati. Riprova.');
+});
+document.addEventListener('click', (e) => {
+    const modifica = e.target.closest('[data-anagrafica-modifica]');
+    if (!modifica) return;
+    const box = modifica.closest('.modal-content');
+    box.querySelector('[data-vista]').hidden = true;
+    box.querySelector('[data-anagrafica-modulo]').hidden = false;
+    box.querySelector('[data-anagrafica-salva]').hidden = false;
+    modifica.hidden = true;
+    box.querySelector('[name="cognome"]').focus();
+});
+document.addEventListener('submit', async (e) => {
+    const modulo = e.target.closest('[data-anagrafica-modulo]');
+    if (!modulo) return;
+    e.preventDefault();
+    const box = modulo.closest('.modal-content');
+    const salva = box.querySelector('[data-anagrafica-salva]');
+    const errori = modulo.querySelector('[data-errori]');
+    salva.disabled = true;
+    modulo.querySelectorAll('.is-invalid').forEach((c) => c.classList.remove('is-invalid'));
+    const r = await fetch(modulo.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(modulo) }).catch(() => null);
+    if (r?.ok) { location.reload(); return; }
+    const d = r?.status === 422 ? await r.json().catch(() => null) : null;
+    errori.replaceChildren(...(d ? Object.values(d.errors ?? {}).flat() : ['Dati non salvati. Controlla la connessione e riprova.']).map((t) => Object.assign(document.createElement('p'), { textContent: t, className: 'mb-1' })));
+    Object.keys(d?.errors ?? {}).forEach((n) => modulo.elements[n.replace(/\.(\w+)/g, '[$1]')]?.classList?.add('is-invalid'));
+    errori.hidden = false;
+    errori.scrollIntoView({ block: 'nearest' });
+    salva.disabled = false;
 });

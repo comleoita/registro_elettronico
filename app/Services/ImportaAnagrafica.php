@@ -10,6 +10,7 @@ use App\Models\Genitore;
 use App\Models\GruppoClasse;
 use App\Models\Iscrizione;
 use App\Support\CodiceFiscale;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -37,7 +38,8 @@ class ImportaAnagrafica
             'comune' => ['Comune', ['comune residenza', 'comune di residenza']],
             'provincia' => ['Provincia', ['prov', 'provincia residenza']],
             'email' => ['Email', ['e mail', 'mail']],
-            'telefono' => ['Telefono', ['cellulare', 'tel']],
+            'telefono' => ['Telefono', ['tel']],
+            'cellulare' => ['Cellulare', ['cell']],
             'matricola' => ['Matricola', ['numero matricola', 'codice sidi', 'codice alunno']],
             'irc' => ['Religione cattolica', ['irc', 'religione', 'si avvale irc', 'scelta religione', 'ora di religione', 'attivita alternativa']],
             'classe' => ['Classe', ['classe sezione', 'classe e sezione']],
@@ -127,11 +129,16 @@ class ImportaAnagrafica
                 $r[$c] = Str::limit($r[$c] ?? '', 80, '');
             }
             foreach (['codice_fiscale', 'gen1_cf', 'gen2_cf'] as $c) {
+                $g = substr($c, 0, 4);
                 if (($r[$c] ?? '') !== '') {
-                    $r[$c] = strtoupper(str_replace(' ', '', $r[$c]));
+                    $r[$c] = CodiceFiscale::pulito($r[$c]);
                     if (! CodiceFiscale::valido($r[$c])) {
                         $e[] = 'Codice fiscale non valido: '.$r[$c];
                     }
+                } elseif ($c === 'codice_fiscale') {
+                    $e[] = 'Codice fiscale mancante';
+                } elseif (($r["{$g}_cognome"] ?? '') !== '' && ($r["{$g}_nome"] ?? '') !== '') {
+                    $e[] = "Codice fiscale mancante per {$r["{$g}_cognome"]} {$r["{$g}_nome"]}";
                 }
             }
             $cf = $r['codice_fiscale'] ?? '';
@@ -145,6 +152,10 @@ class ImportaAnagrafica
                 if (($r[$c] ?? '') !== '' && ($r[$c] = $this->data($r[$c])) === null) {
                     $e[] = self::CAMPI[$tipo][$c][0].' non riconosciuta';
                 }
+            }
+            $nato = CodiceFiscale::dati($cf, $tipo === 'alunni' ? 0 : CodiceFiscale::ETA_ADULTI)['data_nascita'] ?? null;
+            if ($nato && ($r['data_nascita'] ?? '') !== '' && $r['data_nascita'] !== null && $r['data_nascita'] !== $nato) {
+                $e[] = 'La data di nascita non corrisponde al codice fiscale';
             }
             foreach (['email', 'gen1_email', 'gen2_email'] as $c) {
                 if (($r[$c] ?? '') !== '' && ! filter_var($r[$c], FILTER_VALIDATE_EMAIL)) {
@@ -175,7 +186,7 @@ class ImportaAnagrafica
                 }
             }
             $modello = $tipo === 'alunni' ? Alunno::class : Docente::class;
-            $r['_esiste'] = $cf !== '' && $modello::where('codice_fiscale', $cf)->exists();
+            $r['_esiste'] = $cf !== '' && $this->trova($modello, $cf, $r) !== null;
             $r['_errori'] = $e;
         }
 
@@ -232,6 +243,22 @@ class ImportaAnagrafica
         return $conteggio;
     }
 
+    /** Per codice fiscale o, se la scheda non lo ha ancora, per cognome, nome e data di nascita: così si completa senza doppioni. */
+    private function trova(string $modello, string $cf, array $dati): ?Model
+    {
+        if ($m = $modello::firstWhere('codice_fiscale', $cf)) {
+            return $m;
+        }
+        $nato = CodiceFiscale::dati($cf, $modello::etaMinima())['data_nascita'] ?? ($dati['data_nascita'] ?? null);
+        // Fra i genitori gli omonimi sono frequenti e la data spesso manca: si completano solo quelli già collegati allo studente.
+        if ($modello === Genitore::class || ! $nato) {
+            return null;
+        }
+        $trovati = $modello::whereNull('codice_fiscale')->where(['cognome' => $dati['cognome'], 'nome' => $dati['nome']])->where('data_nascita', $nato)->get();
+
+        return $trovati->count() === 1 ? $trovati[0] : null;
+    }
+
     private function valori(array $r, array $campi): array
     {
         return array_filter(array_intersect_key($r, array_flip($campi)), fn ($v) => $v !== '' && $v !== null);
@@ -239,7 +266,7 @@ class ImportaAnagrafica
 
     private function salva(string $modello, ?string $cf, array $dati): array
     {
-        $m = $cf ? $modello::firstWhere('codice_fiscale', $cf) : null;
+        $m = $cf ? $this->trova($modello, $cf, $dati) : null;
         $nuovo = $m === null;
         $m = $nuovo ? $modello::create($dati) : tap($m)->update($dati);
 
@@ -248,7 +275,7 @@ class ImportaAnagrafica
 
     private function alunno(array $r): bool
     {
-        $dati = $this->valori($r, ['cognome', 'nome', 'codice_fiscale', 'data_nascita', 'luogo_nascita', 'cittadinanza', 'indirizzo', 'comune', 'email', 'telefono', 'matricola']);
+        $dati = $this->valori($r, ['cognome', 'nome', 'codice_fiscale', 'data_nascita', 'luogo_nascita', 'cittadinanza', 'indirizzo', 'comune', 'email', 'telefono', 'cellulare', 'matricola']);
         foreach (['provincia_nascita' => 2, 'provincia' => 2, 'cap' => 5, 'sesso' => 1] as $c => $l) {
             if (($r[$c] ?? '') !== '') {
                 $dati[$c] = strtoupper(Str::limit($r[$c], $l, ''));
@@ -268,9 +295,9 @@ class ImportaAnagrafica
                 continue;
             }
             $genitore = array_filter(['cognome' => $r["{$g}_cognome"], 'nome' => $r["{$g}_nome"], 'codice_fiscale' => $r["{$g}_cf"] ?? null, 'email' => $r["{$g}_email"] ?? null, 'telefono' => $r["{$g}_telefono"] ?? null]);
-            // Senza codice fiscale si riconosce il genitore solo tra quelli già collegati all'alunno.
-            $esistente = isset($genitore['codice_fiscale']) ? null : $alunno->genitori()->where(['cognome' => $genitore['cognome'], 'nome' => $genitore['nome']])->first();
-            $gen = $esistente ? tap($esistente)->update($genitore) : $this->salva(Genitore::class, $genitore['codice_fiscale'] ?? null, $genitore)[0];
+            // Un genitore già collegato ma ancora senza codice fiscale si completa.
+            $esistente = Genitore::where('codice_fiscale', $genitore['codice_fiscale'])->exists() ? null : $alunno->genitori()->whereNull('codice_fiscale')->where(['cognome' => $genitore['cognome'], 'nome' => $genitore['nome']])->first();
+            $gen = $esistente ? tap($esistente)->update($genitore) : $this->salva(Genitore::class, $genitore['codice_fiscale'], $genitore)[0];
             $alunno->genitori()->syncWithoutDetaching([$gen->id]);
         }
 

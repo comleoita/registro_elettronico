@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\Giorno;
+use App\Models\Concerns\ConAnagrafica;
 use App\Models\Concerns\Tracciabile;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Docente extends Model
 {
-    use Tracciabile;
+    use ConAnagrafica, Tracciabile;
 
     protected $table = 'docenti';
 
