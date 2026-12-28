@@ -26,9 +26,10 @@ class VociMenu
     private const DIRETTE = ['insegnante' => ['Registro', 'Voti', 'Agenda', 'Orario'], 'gestione' => ['Orario'], 'famiglia' => ['Voti', 'Assenze', 'Agenda', 'Orario']];
 
     private const GRUPPI = [
-        'Didattica' => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Pagelle e documenti', 'Le mie classi', 'Materiali', 'Libri di testo', 'Attività', 'Documenti'],
+        'Didattica' => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Pagelle e documenti', 'Le mie classi', 'Materiali', 'Libri di testo', 'Attività', 'Documenti', 'Dove si trova'],
         'Comunicazioni' => ['Circolari', 'Colloqui', 'Moduli', 'Riunioni', 'Elezioni', 'Protocollo', 'Firma digitale', 'Certificati'],
         'Persone' => ['Anagrafiche', 'Personale'],
+        'Aule e spazi' => ['Aule e spazi'],
         'Sito web' => ['Sito web', 'Minisiti'],
         'Impostazioni' => ['Impostazioni'],
     ];

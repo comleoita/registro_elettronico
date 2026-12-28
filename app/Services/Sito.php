@@ -17,6 +17,7 @@ use App\Models\Sito\Argomento;
 use App\Models\Sito\Contenuto;
 use App\Models\Sito\Voce;
 use App\Models\User;
+use App\Services\Aule\DoveSiTrova;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -51,12 +52,16 @@ class Sito
         'attivita' => ['Attività e progetti extrascolastici', 'Solo le attività con l\'opzione "Mostra sul sito": titolo, periodo e descrizione, mai gli iscritti.'],
         'numeri' => ['I numeri della scuola', 'Quanti studenti, classi e docenti ci sono nell\'anno in corso.'],
         'libri' => ['Libri di testo', 'Elenchi deliberati di ogni classe, con copertine, prezzi e spesa. Le proposte non si vedono mai.'],
+        'aule' => ['Dove si trova', 'Ricerca delle aule con piano e posizione. Si vedono solo quelle che la dirigenza ha reso pubbliche, mai le classi.'],
         'quadri' => ['Quadri orari dei percorsi di studio', 'Materie e ore settimanali di ogni indirizzo.'],
     ];
 
+    /** Parti che esistono solo se è acceso il modulo con lo stesso nome. */
+    public const CON_MODULO = ['libri', 'orario', 'aule'];
+
     public function mostra(string $parte): bool
     {
-        return (! in_array($parte, ['libri', 'orario'], true) || modulo($parte)) && impostazione($parte === 'orario' ? 'orario_pubblico' : "sito_mostra_$parte", '1') === '1';
+        return (! in_array($parte, self::CON_MODULO, true) || modulo($parte)) && impostazione($parte === 'orario' ? 'orario_pubblico' : "sito_mostra_$parte", '1') === '1';
     }
 
     public function imposta(string $parte, bool $si): void
@@ -87,7 +92,7 @@ class Sito
     /** Menu principale per chi guarda: senza le voci nascoste e senza quelle che non può aprire. */
     public function menu(?User $u): Collection
     {
-        $chiuse = array_filter(['orario' => ! modulo('orario') || (! $u && ! $this->mostra('orario')), 'circolari' => ! $this->mostra('circolari'), 'numeri' => ! $this->mostra('numeri'), 'libri' => ! $this->mostra('libri')]);
+        $chiuse = array_filter(['orario' => ! modulo('orario') || (! $u && ! $this->mostra('orario')), 'circolari' => ! $this->mostra('circolari'), 'numeri' => ! $this->mostra('numeri'), 'libri' => ! $this->mostra('libri'), 'dove' => ! app(DoveSiTrova::class)->pubblico()]);
         $livelli = Contenuto::livelli($u);
 
         return Voce::whereNull('genitore_id')->where('visibile', true)->with(['contenuto', 'voci' => fn ($q) => $q->where('visibile', true)->with('contenuto')])->orderBy('ordine')->orderBy('id')->get()
