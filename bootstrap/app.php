@@ -2,6 +2,7 @@
 
 use App\Http\Api\Errori;
 use App\Http\Middleware\ApplicaTema;
+use App\Http\Middleware\AvvisiVisti;
 use App\Http\Middleware\ControllaUtente;
 use App\Http\Middleware\DominioMinisito;
 use App\Http\Middleware\IntestazioniSicurezza;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             IntestazioniSicurezza::class,
             ApplicaTema::class,
+            AvvisiVisti::class,
         ]);
         $middleware->alias(['utente' => ControllaUtente::class, 'sito' => SitoAttivo::class, 'modulo' => ModuloAcceso::class]);
         $middleware->redirectUsersTo('/');

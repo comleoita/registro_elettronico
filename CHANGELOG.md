@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Gli avvisi si segnano come letti da soli quando si apre la pagina a cui portano o vi si completa l'attività; riunioni e supplenze passate si spengono ogni notte.
 - Firma digitale con la tessera: in sviluppo nel ramo `firma-digitale`, non compresa in questa versione. [Guida e rischi](firma.md).
 - Aggiornata `league/commonmark`, che chiude una vulnerabilità segnalata.
 - Su MySQL e MariaDB corretti il registro delle attività e la numerazione con più uffici insieme.

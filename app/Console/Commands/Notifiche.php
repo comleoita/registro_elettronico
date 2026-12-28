@@ -21,6 +21,7 @@ class Notifiche extends Command
         Cache::forever('notifiche_ultima_esecuzione', now()->toIso8601String());
         if ($this->option('pulizia')) {
             Avviso::where('created_at', '<', now()->subYear())->orWhere('letto_il', '<', now()->subDays(90))->delete();
+            Avviso::scaduti();
             CodiceMonouso::where('scade_il', '<', now()->subDay())->delete();
 
             return self::SUCCESS;
