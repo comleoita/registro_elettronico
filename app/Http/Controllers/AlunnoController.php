@@ -17,6 +17,7 @@ use App\Services\DocumentiProtocollo;
 use App\Services\EsportaTabella;
 use App\Services\ImportaAnagrafica;
 use App\Services\Protocollo;
+use App\Services\SchedePersone;
 use App\Support\CodiceFiscale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -115,24 +116,11 @@ class AlunnoController extends Controller
 
     private function valida(Request $request, ?Alunno $alunno = null): array
     {
-        $request->merge(['codice_fiscale' => strtoupper((string) $request->codice_fiscale) ?: null]);
+        $request->merge(['codice_fiscale' => CodiceFiscale::pulito($request->codice_fiscale)]);
 
-        $dati = $request->validate([
-            'cognome' => 'required|string|max:80',
-            'nome' => 'required|string|max:80',
-            'codice_fiscale' => ['nullable', Rule::unique('alunni')->ignore($alunno), fn ($a, $v, $errore) => CodiceFiscale::valido($v) || $errore('Il codice fiscale non è valido.')],
+        $dati = $request->validate(SchedePersone::regole($alunno ?? new Alunno) + [
             'matricola' => ['nullable', 'string', 'max:30', Rule::unique('alunni')->ignore($alunno)],
-            'sesso' => 'nullable|in:M,F',
-            'data_nascita' => 'nullable|date|before:today',
-            'luogo_nascita' => 'nullable|string|max:80',
-            'provincia_nascita' => 'nullable|alpha|size:2',
             'cittadinanza' => 'nullable|string|max:60',
-            'indirizzo' => 'nullable|string|max:160',
-            'cap' => 'nullable|digits:5',
-            'comune' => 'nullable|string|max:80',
-            'provincia' => 'nullable|alpha|size:2',
-            'email' => 'nullable|email|max:255',
-            'telefono' => 'nullable|string|max:30',
             'bes' => ['nullable', Rule::in(array_keys(config('registro.bes')))],
             'note_riservate' => 'nullable|string|max:5000',
             'religione' => ['sometimes', 'required', Rule::in(array_keys(config('registro.religione')))],
@@ -205,19 +193,20 @@ class AlunnoController extends Controller
 
     public function genitore(Request $request, Alunno $alunno)
     {
-        $request->merge(['codice_fiscale' => strtoupper((string) $request->codice_fiscale) ?: null]);
+        $request->merge(['codice_fiscale' => CodiceFiscale::pulito($request->codice_fiscale)]);
         $dati = $request->validate([
             'cognome' => 'required|string|max:80',
             'nome' => 'required|string|max:80',
-            'codice_fiscale' => ['nullable', fn ($a, $v, $errore) => CodiceFiscale::valido($v) || $errore('Il codice fiscale del genitore non è valido.')],
+            'codice_fiscale' => CodiceFiscale::regole(),
             'email' => 'nullable|email|max:255',
             'telefono' => 'nullable|string|max:30',
+            'cellulare' => 'nullable|string|max:30',
             'parentela' => ['required', Rule::in(array_keys(config('registro.parentele')))],
         ]);
         $parentela = $dati['parentela'];
         unset($dati['parentela']);
         // Lo stesso codice fiscale indica lo stesso genitore: serve per i fratelli.
-        $genitore = $dati['codice_fiscale'] ? Genitore::firstOrCreate(['codice_fiscale' => $dati['codice_fiscale']], $dati) : Genitore::create($dati);
+        $genitore = Genitore::firstOrCreate(['codice_fiscale' => $dati['codice_fiscale']], $dati);
         $alunno->genitori()->syncWithoutDetaching([$genitore->id => ['parentela' => $parentela]]);
 
         return $this->fatto('Genitore collegato.');

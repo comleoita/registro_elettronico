@@ -15,7 +15,7 @@ class NomiUtenteTest extends TestCase
     public function test_nome_punto_cognome_con_cifra_progressiva(): void
     {
         $c = app(Credenziali::class);
-        $crea = fn (string $cognome, string $nome) => $c->genera(Alunno::create(['cognome' => $cognome, 'nome' => $nome, 'data_nascita' => '2010-01-01']))[0]->username;
+        $crea = fn (string $cognome, string $nome) => $c->genera(Alunno::create(['cognome' => $cognome, 'nome' => $nome, 'codice_fiscale' => $this->fiscale($cognome, $nome)]))[0]->username;
         $this->assertSame(['mario.rossi', 'mario.rossi2', 'mario.rossi3'], [$crea('Rossi', 'Mario'), $crea('Rossi', 'Mario'), $crea('Rossi', 'Mario')]);
         $this->assertSame('nicolo.dangelo', $crea("D'Angelo", 'Nicolò'));
         $this->assertSame('annamaria.desantis', $crea('De Santis', 'Anna Maria'));
@@ -45,8 +45,8 @@ class NomiUtenteTest extends TestCase
         $c = app(Credenziali::class);
         $figlio = Alunno::create(['cognome' => 'Rossi', 'nome' => 'Mario', 'data_nascita' => '2010-01-01']);
         $piccolo = Alunno::create(['cognome' => 'Rossi', 'nome' => 'Anna', 'data_nascita' => '2012-01-01']);
-        $madre = Genitore::create(['cognome' => 'Verdi', 'nome' => 'Lucia']);
-        $padre = Genitore::create(['cognome' => 'Rossi', 'nome' => 'Paolo']);
+        $madre = Genitore::create(['cognome' => 'Verdi', 'nome' => 'Lucia', 'codice_fiscale' => $this->fiscale('Verdi', 'Lucia', '1980-01-01', 'F')]);
+        $padre = Genitore::create(['cognome' => 'Rossi', 'nome' => 'Paolo', 'codice_fiscale' => $this->fiscale('Rossi', 'Paolo', '1980-01-01')]);
         $madre->alunni()->attach([$piccolo->id, $figlio->id]);
         $padre->alunni()->attach($figlio->id);
         $this->assertSame(['gen1.mario.rossi', 'gen2.mario.rossi'], [$c->genera($madre)[0]->username, $c->genera($padre)[0]->username]);

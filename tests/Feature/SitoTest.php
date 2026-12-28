@@ -14,6 +14,7 @@ use App\Models\Sito\File;
 use App\Models\Sito\Voce;
 use App\Models\User;
 use App\Services\Sito;
+use App\Support\CodiceFiscale;
 use App\Support\ModuliRegistro;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -317,7 +318,7 @@ class SitoTest extends TestCase
         User::query()->where('ruolo', Ruolo::Dirigente)->update(['ruolo' => Ruolo::Vicedirigente]);
         Impostazione::scrivi('sito_attivo', '0');
         Voce::query()->delete();
-        $this->artisan('registro:installa', ['--scuola' => 'Scuola Nuova', '--cognome' => 'Verdi', '--nome' => 'Anna', '--sito' => true, '--moduli' => 'registro,sostituzioni,sito'])->assertSuccessful();
+        $this->artisan('registro:installa', ['--scuola' => 'Scuola Nuova', '--cognome' => 'Verdi', '--nome' => 'Anna', '--codice-fiscale' => CodiceFiscale::calcola('Verdi', 'Anna', 'F', '1970-05-01', 'H501'), '--sito' => true, '--moduli' => 'registro,sostituzioni,sito'])->assertSuccessful();
         $this->assertSame(['registro', 'orario', 'sostituzioni', 'sito'], ModuliRegistro::accesi());
         $this->assertTrue(app(Sito::class)->attivo());
         $this->visitatore();

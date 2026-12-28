@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Models\User;
+use App\Support\CodiceFiscale;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
@@ -14,6 +15,14 @@ use Illuminate\Support\Once;
 
 abstract class TestCase extends BaseTestCase
 {
+    /** Codice fiscale inventato: ogni chiamata usa un comune diverso, che non esiste. */
+    protected function fiscale(string $cognome, string $nome, string $nascita = '2010-01-01', string $sesso = 'M'): string
+    {
+        static $n = 899;
+
+        return CodiceFiscale::calcola($cognome, $nome, $sesso, $nascita, 'Z'.$n--);
+    }
+
     use RefreshDatabase;
 
     protected bool $seed = true;

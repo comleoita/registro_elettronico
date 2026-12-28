@@ -3,12 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Services\Installazione;
+use App\Support\CodiceFiscale;
 use App\Support\ModuliRegistro;
 use Illuminate\Console\Command;
 
 class Installa extends Command
 {
-    protected $signature = 'registro:installa {--scuola=} {--cognome=} {--nome=} {--sito : Attiva anche il sito pubblico della scuola} {--tipo= : Tipo di scuola: primaria, primo_grado, comprensivo, secondo_grado oppure omnicomprensivo} {--moduli= : Moduli da usare, separati da virgole; senza, quelli adatti alla scuola}';
+    protected $signature = 'registro:installa {--scuola=} {--cognome=} {--nome=} {--codice-fiscale= : Codice fiscale del dirigente} {--sito : Attiva anche il sito pubblico della scuola} {--tipo= : Tipo di scuola: primaria, primo_grado, comprensivo, secondo_grado oppure omnicomprensivo} {--moduli= : Moduli da usare, separati da virgole; senza, quelli adatti alla scuola}';
 
     protected $description = 'Prepara il registro: dati di base e utenza del dirigente scolastico';
 
@@ -22,8 +23,14 @@ class Installa extends Command
         $scuola = $this->option('scuola') ?: $this->ask('Denominazione dell\'istituto');
         $cognome = $this->option('cognome') ?: $this->ask('Cognome del dirigente scolastico');
         $nome = $this->option('nome') ?: $this->ask('Nome del dirigente scolastico');
+        $fiscale = (string) ($this->option('codice-fiscale') ?: $this->ask('Codice fiscale del dirigente scolastico'));
         if (! $scuola || ! $cognome || ! $nome) {
             $this->error('Tutti i dati sono obbligatori.');
+
+            return self::FAILURE;
+        }
+        if (! CodiceFiscale::valido($fiscale)) {
+            $this->error('Il codice fiscale del dirigente non è valido.');
 
             return self::FAILURE;
         }
@@ -49,7 +56,7 @@ class Installa extends Command
         }
         $moduli = ModuliRegistro::completa($moduli);
         $sito = $this->option('sito') || ($chiedi && in_array('sito', $moduli, true) && $this->confirm('Vuoi attivare anche il sito pubblico della scuola? Si può fare anche dopo, dalle Impostazioni', false));
-        $utente = $installazione->esegui($scuola, $cognome, $nome, $sito, $moduli, $tipo);
+        $utente = $installazione->esegui($scuola, $cognome, $nome, $fiscale, $sito, $moduli, $tipo);
         $this->line('Moduli attivi: '.(implode(', ', array_intersect_key($nomi, array_flip($moduli))) ?: 'nessuno').'.');
         $this->info($sito ? 'Registro e sito pronti.' : 'Registro pronto.');
         $this->line("Nome utente: {$utente['username']}");

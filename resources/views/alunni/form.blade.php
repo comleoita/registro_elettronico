@@ -4,21 +4,18 @@
         <x-scheda titolo="Dati anagrafici"><div class="row">
             <x-campo nome="cognome" etichetta="Cognome" :valore="$alunno->cognome" required />
             <x-campo nome="nome" etichetta="Nome" :valore="$alunno->nome" required />
-            <x-campo nome="codice_fiscale" etichetta="Codice fiscale" :valore="$alunno->codice_fiscale" maxlength="16" col="col-md-4" />
-            <x-campo nome="matricola" etichetta="Matricola" :valore="$alunno->matricola" col="col-md-4" />
-            <x-scelta nome="sesso" etichetta="Sesso" :opzioni="['F' => 'Femmina', 'M' => 'Maschio']" :valore="$alunno->sesso" vuoto="Non indicato" col="col-md-4" />
-            <x-campo nome="data_nascita" etichetta="Data di nascita" tipo="date" :valore="$alunno->data_nascita" col="col-md-3" />
-            <x-campo nome="luogo_nascita" etichetta="Luogo di nascita" :valore="$alunno->luogo_nascita" col="col-md-4" />
-            <x-campo nome="provincia_nascita" etichetta="Prov." :valore="$alunno->provincia_nascita" maxlength="2" col="col-md-2" />
-            <x-campo nome="cittadinanza" etichetta="Cittadinanza" :valore="$alunno->cittadinanza" col="col-md-3" />
+            <x-codice-fiscale :persona="$alunno" />
+            <x-campo nome="matricola" etichetta="Matricola" :valore="$alunno->matricola" />
+            <x-campo nome="cittadinanza" etichetta="Cittadinanza" :valore="$alunno->cittadinanza" />
         </div></x-scheda>
         <x-scheda titolo="Residenza e recapiti"><div class="row">
             <x-campo nome="indirizzo" etichetta="Indirizzo" :valore="$alunno->indirizzo" col="col-md-5" />
             <x-campo nome="cap" etichetta="CAP" :valore="$alunno->cap" maxlength="5" col="col-md-2" />
             <x-campo nome="comune" etichetta="Comune" :valore="$alunno->comune" col="col-md-3" />
             <x-campo nome="provincia" etichetta="Prov." :valore="$alunno->provincia" maxlength="2" col="col-md-2" />
+            <x-campo nome="cellulare" etichetta="Cellulare" tipo="tel" :valore="$alunno->cellulare" col="col-md-3" />
+            <x-campo nome="telefono" etichetta="Telefono" tipo="tel" :valore="$alunno->telefono" col="col-md-3" />
             <x-campo nome="email" etichetta="Email" tipo="email" :valore="$alunno->email" />
-            <x-campo nome="telefono" etichetta="Telefono" :valore="$alunno->telefono" />
         </div></x-scheda>
         <x-scheda titolo="Dati scolastici"><div class="row">
             @if (! $alunno->exists)<x-scelta nome="classe_id" etichetta="Classe" :opzioni="\App\Models\GruppoClasse::opzioni($classi)" vuoto="Da assegnare" />@endif

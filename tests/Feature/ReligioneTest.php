@@ -38,7 +38,7 @@ class ReligioneTest extends TestCase
     {
         $a = Alunno::find(38);
         $this->assertFalse($a->irc);
-        $dati = ['cognome' => $a->cognome, 'nome' => $a->nome];
+        $dati = ['cognome' => $a->cognome, 'nome' => $a->nome, 'codice_fiscale' => $a->codice_fiscale];
         $this->come('docente.lettere');
         $this->put('/studenti/38', $dati + ['religione' => 'avvale'])->assertForbidden();
         $this->come('segreteria');
@@ -57,7 +57,8 @@ class ReligioneTest extends TestCase
     public function test_importazione_della_scelta(): void
     {
         $this->come('segreteria');
-        $csv = "Cognome;Nome;Classe;Gruppo;IRC\nUno;Ada;3C;Scientifico;B\nDue;Ugo;3C;Scienze applicate;Si\nTre;Pio;3C;;boh\n";
+        [$uno, $due, $tre] = [$this->fiscale('Uno', 'Ada', sesso: 'F'), $this->fiscale('Due', 'Ugo'), $this->fiscale('Tre', 'Pio')];
+        $csv = "Cognome;Nome;Codice fiscale;Classe;Gruppo;IRC\nUno;Ada;$uno;3C;Scientifico;B\nDue;Ugo;$due;3C;Scienze applicate;Si\nTre;Pio;$tre;3C;;boh\n";
         $this->post('/importazione/alunni', ['file' => UploadedFile::fake()->createWithContent('a.csv', $csv)])->assertOk()->assertSee('boh');
         $this->post('/importazione/alunni/conferma')->assertSessionHasNoErrors();
         $uno = Alunno::firstWhere('cognome', 'Uno');

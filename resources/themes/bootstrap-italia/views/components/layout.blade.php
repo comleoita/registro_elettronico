@@ -78,6 +78,7 @@
     @endif
     {{ $slot }}
 </main>
+@stack('finestre')
 @if ($u && ! $limitato)<x-cerca :utente="$u" />@endif
 <footer class="it-footer">
     <div class="it-footer-small-prints clearfix">

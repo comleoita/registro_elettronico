@@ -1,5 +1,6 @@
 <x-layout titolo="Lettere con le credenziali" :percorso="['Utenze e credenziali' => route('utenti.index')]">
     <p class="lead">Nome utente e password provvisoria per molte persone insieme, da stampare o da mandare per email.</p>
+    <x-senza-codice />
     <form class="row">
         <x-scelta nome="chi" etichetta="Per chi" :opzioni="\App\Services\LettereCredenziali::CHI" :valore="$chi" col="col-md-4" data-invia />
         <x-scelta nome="quali" etichetta="Quali" :opzioni="\App\Services\LettereCredenziali::QUALI" :valore="$quali" col="col-md-8" data-invia />

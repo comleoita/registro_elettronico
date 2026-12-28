@@ -268,3 +268,21 @@ main .scheda.prossimo-passo, main .scheda.da-votare { border-left: 4px solid var
 .caricamento-area:focus-within { outline: 3px solid #17324d; outline-offset: 2px; } .caricamento-area.pieno { min-height: 6rem; padding: .7rem 1rem; } .caricamento-area:has(.is-invalid) { border-color: #cc334d; } .caricamento-area:has(:disabled) { opacity: .6; }
 .caricamento-errore { margin: .4rem 0 0; color: #b0223a; font-size: .9rem; font-weight: 600; }
 .caricamento-elenco { list-style: none; margin: .5rem 0 0; padding: 0; } .caricamento-elenco li { display: flex; align-items: center; gap: .6rem; padding: .35rem .5rem; border: 1px solid var(--re-bordo); border-radius: 8px; margin-bottom: .35rem; background: #fff; font-size: .92rem; } .caricamento-elenco li span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .caricamento-elenco small { color: #455b71; white-space: nowrap; } .caricamento-elenco img, .caricamento-elenco svg { width: 2.2rem; height: 2.2rem; object-fit: cover; border-radius: 4px; flex: none; } .caricamento-elenco .btn-close { flex: none; padding: .5rem; }
+
+/* Anagrafica completa */
+.anagrafica-testa { display: flex; align-items: center; gap: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid #d9dadb; }
+.anagrafica-foto { flex: none; }
+.anagrafica-foto img { width: 100%; height: 100%; object-fit: cover; }
+.anagrafica h3.h6 { margin: 1.5rem 0 .75rem; color: var(--bs-primary); }
+.anagrafica form .row > div { margin-bottom: .25rem; }
+.anagrafica-voci { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .75rem 1.5rem; margin: 0; }
+.anagrafica-voci dt { font-size: .8rem; font-weight: 400; color: #5b6f82; }
+.anagrafica-voci dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.anagrafica-genitore + .anagrafica-genitore { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e8ebee; }
+.anagrafica-pagina .btn-close, .anagrafica-pagina [data-bs-dismiss] { display: none; }
+/* Codici fiscali: carattere a larghezza fissa, così lettere e cifre non si confondono. */
+.fiscale, .cf, input[name=codice_fiscale], input[name$='[codice_fiscale]'] { font-family: 'Roboto Mono', monospace; }
+.cf { white-space: nowrap; }
+/* Le finestre lunghe devono contare il margine vero, altrimenti i pulsanti in fondo escono dallo schermo. */
+.modal .modal-dialog-scrollable { --bs-modal-margin: 48px; }
+@media (max-width: 575.98px) { .modal .modal-dialog-scrollable { --bs-modal-margin: 16px; margin-top: 16px; margin-bottom: 16px; } }

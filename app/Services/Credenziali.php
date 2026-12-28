@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class Credenziali
 {
@@ -134,14 +135,22 @@ class Credenziali
         return $cambi;
     }
 
-    /** Crea l'utenza della persona, o ne rigenera la password se esiste già. @return array{0:User,1:string} */
-    public function genera(Alunno|Docente|Genitore $persona): array
+    /**
+     * Crea l'utenza della persona, o ne rigenera la password se esiste già. Senza codice fiscale l'utenza non nasce,
+     * tranne quando si importa un altro registro che non lo aveva: lì si completa dopo.
+     *
+     * @return array{0:User,1:string}
+     */
+    public function genera(Alunno|Docente|Genitore $persona, bool $senzaCodice = false): array
     {
         $password = $this->temporanea();
         if ($persona->user) {
             $this->imposta($persona->user, $this->cifra($password));
 
             return [$persona->user, $password];
+        }
+        if (! $persona->codice_fiscale && ! $senzaCodice) {
+            throw ValidationException::withMessages(['codice_fiscale' => "Manca il codice fiscale di {$persona->nominativo}: scrivilo nell'anagrafica, poi crea l'utenza."]);
         }
         $user = User::create([
             'username' => $persona instanceof Genitore ? $this->libero(self::baseGenitore($persona->load('alunni.genitori'))) : $this->username($persona->cognome, $persona->nome),

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers as C;
+use App\Services\SchedePersone;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -235,6 +236,13 @@ Route::middleware(['auth', 'utente'])->group(function () {
         Route::post('studenti/{alunno}/genitori', [C\AlunnoController::class, 'genitore'])->name('alunni.genitore');
         Route::delete('studenti/{alunno}/genitori/{genitore}', [C\AlunnoController::class, 'scollega'])->name('alunni.scollega');
 
+        Route::controller(C\AnagraficaController::class)->prefix('anagrafica')->name('anagrafica.')->group(function () {
+            Route::get('mancanti', 'mancanti')->name('mancanti');
+            Route::post('codice-fiscale', 'ricava')->middleware('throttle:120,1')->name('ricava');
+            Route::get('{tipo}/{id}', 'show')->whereIn('tipo', array_keys(SchedePersone::TIPI))->whereNumber('id')->name('show');
+            Route::put('{tipo}/{id}', 'update')->whereIn('tipo', array_keys(SchedePersone::TIPI))->whereNumber('id')->name('update');
+            Route::get('{tipo}/{id}/foto', 'foto')->whereIn('tipo', array_keys(SchedePersone::TIPI))->whereNumber('id')->name('foto');
+        });
         Route::get('genitori', [C\GenitoreController::class, 'index'])->name('genitori.index');
         Route::get('genitori/esporta/{formato}', [C\GenitoreController::class, 'esporta'])->name('genitori.esporta');
         Route::put('genitori/{genitore}', [C\GenitoreController::class, 'update'])->name('genitori.update');

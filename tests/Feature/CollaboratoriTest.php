@@ -19,7 +19,7 @@ class CollaboratoriTest extends TestCase
     private function crea(): User
     {
         $this->come('segreteria');
-        $this->post('/utenti', ['cognome' => 'Bruni', 'nome' => 'Carla', 'ruolo' => 'ata'])->assertSessionHasNoErrors();
+        $this->post('/utenti', ['cognome' => 'Bruni', 'nome' => 'Carla', 'codice_fiscale' => $this->fiscale('Bruni', 'Carla', '1970-01-01', 'F'), 'ruolo' => 'ata'])->assertSessionHasNoErrors();
         $u = User::where('ruolo', Ruolo::Ata)->firstOrFail();
         $u->update(['cambio_password' => false]);
 
@@ -31,7 +31,7 @@ class CollaboratoriTest extends TestCase
         $u = $this->crea();
         $this->assertSame('carla.bruni', $u->username);
         $this->get('/utenti')->assertOk()->assertSee('Collaboratore scolastico o tecnico');
-        $this->post('/utenti', ['cognome' => 'Neri', 'nome' => 'Ugo', 'ruolo' => 'segreteria'])->assertForbidden();
+        $this->post('/utenti', ['cognome' => 'Neri', 'nome' => 'Ugo', 'codice_fiscale' => $this->fiscale('Neri', 'Ugo', '1970-01-01'), 'ruolo' => 'segreteria'])->assertForbidden();
     }
 
     public function test_riceve_le_circolari_del_personale_ata(): void

@@ -84,6 +84,6 @@ class InstallazioneTest extends TestCase
         $pdo = null;
         // I dati dimostrativi hanno già un dirigente.
         $this->expectExceptionMessage('già installato');
-        app(Installazione::class)->esegui('Scuola', 'Rossi', 'Ada', false);
+        app(Installazione::class)->esegui('Scuola', 'Rossi', 'Ada', 'RSSDAA80A41H501Y', false);
     }
 }

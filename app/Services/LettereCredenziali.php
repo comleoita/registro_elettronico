@@ -60,7 +60,8 @@ class LettereCredenziali
             $u = $r->persona->user;
 
             return match (true) {
-                ! $u => true,
+                // Senza codice fiscale l'utenza non si può creare: la persona è nell'elenco dei codici mancanti.
+                ! $u => (bool) $r->persona->codice_fiscale,
                 // Chi ha anche un ruolo nella scuola riceve le credenziali dalla pagina delle utenze.
                 ! $u->attivo || $u->personale() || $r->consegna?->stato === 'in_coda' => false,
                 $quali === 'tutti' => true,

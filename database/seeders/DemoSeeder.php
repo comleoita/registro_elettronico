@@ -204,6 +204,7 @@ class DemoSeeder extends Seeder
         }
         EducazioneCivica::$sospesa = false;
         EducazioneCivica::allineaTutte();
+        CodiciInventati::assegna();
     }
 
     /**

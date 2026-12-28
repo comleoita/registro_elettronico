@@ -10,6 +10,7 @@ use App\Models\Genitore;
 use App\Models\IdentitaEsterna;
 use App\Models\User;
 use App\Services\Credenziali;
+use App\Support\CodiceFiscale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -40,8 +41,9 @@ class UtenteController extends Controller
 
     public function store(Request $request, Credenziali $credenziali)
     {
+        $request->merge(['codice_fiscale' => CodiceFiscale::pulito($request->codice_fiscale)]);
         $dati = $request->validate([
-            'cognome' => 'required|string|max:80', 'nome' => 'required|string|max:80', 'email' => 'nullable|email|max:255',
+            'cognome' => 'required|string|max:80', 'nome' => 'required|string|max:80', 'codice_fiscale' => CodiceFiscale::regole(), 'email' => 'nullable|email|max:255',
             'ruolo' => ['required', Rule::in(['dirigente', 'vicedirigente', 'segreteria', 'ata'])],
             'docente_id' => ['nullable', Rule::exists('docenti', 'id')->whereNull('user_id')],
         ]);
@@ -51,7 +53,7 @@ class UtenteController extends Controller
         unset($dati['docente_id']);
         $utente = User::create($dati + ['username' => $credenziali->username($dati['cognome'], $dati['nome']), 'password' => $password]);
         if ($docente && $dati['ruolo'] === 'vicedirigente') {
-            Docente::whereKey($docente)->update(['user_id' => $utente->id]);
+            Docente::find($docente)->update(['user_id' => $utente->id, 'codice_fiscale' => $dati['codice_fiscale']]);
         }
 
         return back()->with('credenziali', [$utente->username, $password, Credenziali::accountGoogle($utente)]);
