@@ -193,7 +193,7 @@ class Richiesta extends Model
         if (! $this->orario()) {
             return '';
         }
-        $o = self::ore()->get($this->ora);
+        $o = ($this->classe?->ore()->keyBy('numero') ?? self::ore())->get($this->ora);
 
         return $this->verso === 'uscita' ? "Esce dopo la {$this->ora}ª ora".($o ? " ({$o->fine})" : '') : "Entra alla {$this->ora}ª ora".($o ? " ({$o->inizio})" : '');
     }

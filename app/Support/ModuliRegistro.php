@@ -78,6 +78,12 @@ class ModuliRegistro
         return array_values(array_intersect(array_keys(self::TUTTI), $scelti));
     }
 
+    /** Moduli che non servono a una scuola con questi ordini. @param list<string> $ordini @return list<string> */
+    public static function superflui(array $ordini): array
+    {
+        return in_array('secondo_grado', $ordini, true) ? [] : ['fsl'];
+    }
+
     /** @return list<string> */
     public static function accesi(): array
     {

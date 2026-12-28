@@ -12,7 +12,7 @@ class IndirizzoController extends Controller
 {
     public function index()
     {
-        return view('indirizzi.index', ['gruppi' => Indirizzo::withCount('classi')->orderBy('id')->get()->groupBy('gruppo')]);
+        return view('indirizzi.index', ['gruppi' => Indirizzo::sceglibili()->withCount('classi')->get()->groupBy('gruppo')]);
     }
 
     public function show(Indirizzo $indirizzo)

@@ -2,7 +2,7 @@
     $gestione = auth()->user()->gestione();
     $scelti = collect(old('destinatari', $circolare->exists ? $circolare->regole->map(fn ($r) => $r->gruppo.($r->riferimento_id ? ':'.$r->riferimento_id : ''))->all() : []));
     $nomi = $scelti->mapWithKeys(function ($s) use ($gruppi, $riferimenti) { [$g, $id] = explode(':', $s.':'); $t = $gruppi[$g][1] ?? null; return [$s => ($gruppi[$g][0] ?? $g).($t ? ': '.($riferimenti[$t][(int) $id] ?? '') : '')]; });
-    $etichette = ['classe' => 'Classi', 'gruppo' => 'Gruppi di classi articolate', 'materia' => 'Materie', 'docente' => 'Docenti', 'alunno' => 'Studenti'];
+    $etichette = ['plesso' => 'Plessi', 'ordine' => 'Ordini di scuola', 'classe' => 'Classi', 'gruppo' => 'Gruppi di classi articolate', 'materia' => 'Materie', 'docente' => 'Docenti', 'alunno' => 'Studenti'];
 @endphp
 <x-layout :titolo="$circolare->exists ? 'Modifica bozza' : ($gestione ? 'Nuova circolare o comunicazione' : 'Nuova comunicazione')" :percorso="['Circolari' => route('circolari.index')]">
     <form method="post" enctype="multipart/form-data" action="{{ $circolare->exists ? route('circolari.update', $circolare) : route('circolari.store') }}">@csrf @if ($circolare->exists) @method('put') @endif

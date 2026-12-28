@@ -6,6 +6,7 @@ use App\Enums\Ruolo;
 use App\Models\Impostazione;
 use App\Models\User;
 use App\Support\ModuliRegistro;
+use App\Support\TipoScuola;
 use Database\Seeders\DatiBaseSeeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -22,15 +23,19 @@ class Installazione
 
     /**
      * @param  list<string>|null  $moduli  codici da ModuliRegistro::TUTTI; null li accende tutti
+     * @param  string|null  $tipo  chiave di registro.tipi_scuola; null lascia tutti gli ordini
      * @return array{username: string, password: string} la password è temporanea e si cambia al primo accesso
      */
-    public function esegui(string $scuola, string $cognome, string $nome, bool $sito, ?array $moduli = null): array
+    public function esegui(string $scuola, string $cognome, string $nome, bool $sito, ?array $moduli = null, ?string $tipo = null): array
     {
         if ($this->fatta()) {
             throw new RuntimeException('Il registro è già installato: esiste un dirigente scolastico.');
         }
         $password = $this->credenziali->temporanea();
-        $u = DB::transaction(function () use ($scuola, $cognome, $nome, $password, $moduli) {
+        $u = DB::transaction(function () use ($scuola, $cognome, $nome, $password, $moduli, $tipo) {
+            if ($tipo) {
+                TipoScuola::imposta($tipo);
+            }
             (new DatiBaseSeeder)->run();
             Impostazione::scrivi('istituto_nome', $scuola);
             ModuliRegistro::scegli($moduli ?? array_keys(ModuliRegistro::TUTTI));

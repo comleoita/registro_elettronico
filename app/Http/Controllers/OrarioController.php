@@ -72,7 +72,7 @@ class OrarioController extends Controller
         $gruppo = $classe?->gruppi->firstWhere('id', $request->query('gruppo') ?? $this->azioni->proprioGruppo($request, $classe));
         $lezioni = $cerca === '' && $id ? $this->azioni->filtra($this->azioni->lezioni()->with([...self::CARICA, 'cattedra.sostituzioni' => fn ($q) => $q->valideIl()->with('supplente')]), $tipo, $id)->get() : collect();
         $lezioni = $this->azioni->delGruppo($lezioni, $gruppo);
-        $ore = OraLezione::orderBy('numero')->get();
+        $ore = $classe?->ore() ?? OraLezione::orderBy('numero')->get();
         $adesso = now()->format('H:i');
         $ora = $ore->first(fn ($o) => $o->inizio <= $adesso && $adesso < $o->fine);
 
@@ -111,7 +111,8 @@ class OrarioController extends Controller
         $gruppi = $lezioni->groupBy(fn ($l) => match ($tipo) {
             'classe' => $l->cattedra->classe_id, 'docente' => $l->cattedra->docente_id, default => $l->aula_id
         });
-        $pagine = ($id ? collect([$id => $soggetti[$id]]) : $soggetti)->map(fn ($n, $k) => ['nome' => $n, 'lezioni' => $gruppi[$k] ?? collect(), 'disposizioni' => $tipo === 'docente' ? $disposizioni[$k] ?? null : null])->filter(fn ($p) => $id || $p['lezioni']->isNotEmpty() || $p['disposizioni']);
+        $sue = $tipo === 'classe' ? Classe::whereIn('id', $id ? [$id] : array_keys(collect($soggetti)->all()))->get()->keyBy('id') : collect();
+        $pagine = ($id ? collect([$id => $soggetti[$id]]) : $soggetti)->map(fn ($n, $k) => ['nome' => $n, 'lezioni' => $gruppi[$k] ?? collect(), 'ore' => $tipo === 'classe' ? ($sue[$k] ?? null)?->ore() : null, 'disposizioni' => $tipo === 'docente' ? $disposizioni[$k] ?? null : null])->filter(fn ($p) => $id || $p['lezioni']->isNotEmpty() || $p['disposizioni']);
         abort_if($pagine->isEmpty(), 404, 'Nessuna lezione in orario.');
 
         return Pdf::loadView('pdf.orario', $comune + ['pagine' => $pagine, 'tipo' => $tipo])->setPaper('a4', 'landscape')->download('orario-'.Str::slug($id ? $soggetti[$id] : ['classe' => 'classi', 'docente' => 'docenti', 'aula' => 'aule'][$tipo]).'.pdf');

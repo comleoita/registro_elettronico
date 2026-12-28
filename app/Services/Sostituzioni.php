@@ -45,6 +45,9 @@ class Sostituzioni
     /** @var array<int, array<int, true>> docenti di ogni classe */
     private array $insegna = [];
 
+    /** @var array<int, array<string, true>>|null ordini e plessi in cui lavora ogni docente */
+    private ?array $luoghi = null;
+
     /** @var array<int, list<int>> docenti a disposizione per ora */
     private array $disposizione = [];
 
@@ -167,9 +170,29 @@ class Sostituzioni
     }
 
     /** @return Collection<int, Docente> a disposizione e ancora liberi */
-    public function aDisposizione(int $ora): Collection
+    public function aDisposizione(int $ora, ?Classe $per = null): Collection
     {
-        return $this->senzaImpegni($ora)->only($this->disposizione[$ora] ?? []);
+        $d = $this->senzaImpegni($ora)->only($this->disposizione[$ora] ?? []);
+
+        return $per ? $d->filter(fn ($x) => $this->vicino($x->id, $per)) : $d;
+    }
+
+    /** Vero se il docente lavora nello stesso ordine di scuola e nello stesso plesso della classe, o non ha classi. */
+    private function vicino(int $docente, Classe $classe): bool
+    {
+        if ($this->luoghi === null) {
+            $this->luoghi = [];
+            $classi = Classe::correnti()->reorder()->get(['id', 'ordine', 'sede'])->keyBy('id');
+            foreach ($this->insegna as $id => $docenti) {
+                foreach (array_keys($docenti) as $d) {
+                    if ($c = $classi[$id] ?? null) {
+                        $this->luoghi[$d]["{$c->ordine}|{$c->sede}"] = true;
+                    }
+                }
+            }
+        }
+
+        return ! isset($this->luoghi[$docente]) || isset($this->luoghi[$docente]["{$classe->ordine}|{$classe->sede}"]);
     }
 
     /**
@@ -181,6 +204,9 @@ class Sostituzioni
     {
         $tutti = $this->senzaImpegni($riga->ora);
         $d = $tutti->only($this->disposizione[$riga->ora] ?? []);
+        $lontani = $tutti->reject(fn ($x) => $this->vicino($x->id, $riga->classe));
+        $tutti = $tutti->diffKeys($lontani);
+        $d = $d->diffKeys($lontani);
         $conClasseFuori = $this->orario->where('ora', $riga->ora)->pluck('in_cattedra');
         $fuori = $tutti->diffKeys($d)->only($conClasseFuori->all());
         $resto = $tutti->diffKeys($d)->diffKeys($fuori);
@@ -190,6 +216,7 @@ class Sostituzioni
         return array_filter([
             'A disposizione' => $d, 'Hanno la classe in uscita' => $fuori, 'Della classe, a pagamento' => $dellaClasse, 'Già a scuola, a pagamento' => $oggi,
             'Altri, a pagamento' => $resto->diffKeys($dellaClasse)->diffKeys($oggi),
+            'Di altri plessi o ordini di scuola' => $lontani,
         ], fn ($x) => $x->isNotEmpty());
     }
 
@@ -212,10 +239,11 @@ class Sostituzioni
             $ridotte = $this->variazioni->where('classe_id', $classe);
             $ore = $lezioni->keys()->reject(fn ($n) => $ridotte->contains(fn ($v) => $v->copre($n)))->values();
             $senza = $righe->pluck('ora')->unique();
-            $vuota = function (int $n) use ($lezioni, $senza, &$libere) {
-                $libere[$n] ??= $this->aDisposizione($n)->isEmpty();
+            $luogo = "{$righe[0]->classe->ordine}|{$righe[0]->classe->sede}";
+            $vuota = function (int $n) use ($lezioni, $senza, $righe, $luogo, &$libere) {
+                $libere[$luogo][$n] ??= $this->aDisposizione($n, $righe[0]->classe)->isEmpty();
 
-                return $libere[$n] && $senza->contains($n) && $lezioni[$n]->every(fn ($o) => $this->assenza($o->in_cattedra, $n) !== null)
+                return $libere[$luogo][$n] && $senza->contains($n) && $lezioni[$n]->every(fn ($o) => $this->assenza($o->in_cattedra, $n) !== null)
                     && ! $this->righe->contains(fn ($r) => $r->ora === $n && $r->classe->id === $lezioni[$n][0]->cattedra->classe_id && $r->stato !== 'scoperta');
             };
             $prime = $ore->takeWhile($vuota);
@@ -322,7 +350,12 @@ class Sostituzioni
                 $resto = array_values(array_diff($liberi, array_keys($scelto)));
                 $perRiga = array_flip($scelto);
                 foreach ($righe as $i => $r) {
-                    if ($id = $perRiga[$i] ?? array_shift($resto)) {
+                    $id = $perRiga[$i] ?? null;
+                    if ($id === null && ($k = array_find_key($resto, fn ($d) => $this->vicino($d, $r->classe))) !== null) {
+                        $id = $resto[$k];
+                        unset($resto[$k]);
+                    }
+                    if ($id) {
                         $this->crea($r, $id, ['classe_id' => $r->classe->id, 'ora' => $r->ora, 'tipo' => 'disposizione', 'automatica' => true]);
                         $fatte[$id] = ($fatte[$id] ?? 0) + 1;
                         $assegnate++;

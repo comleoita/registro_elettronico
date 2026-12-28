@@ -5,9 +5,10 @@
         <a class="btn btn-primary btn-sm" href="{{ route('docenti.create') }}">Nuovo docente</a>
     </x-slot:azioni>
     <form class="row align-items-end">
-        <x-campo nome="q" etichetta="Cognome, nome o codice fiscale" :valore="request('q')" col="col-md-5" />
-        <x-scelta nome="contratto" etichetta="Contratto" :opzioni="['indeterminato' => 'Tempo indeterminato', 'determinato' => 'Tempo determinato']" :valore="request('contratto')" vuoto="Tutti" col="col-md-4" data-invia />
-        <div class="col-md-3 mb-5"><button class="btn btn-primary btn-sm">Cerca</button></div>
+        <x-campo nome="q" etichetta="Cognome, nome o codice fiscale" :valore="request('q')" col="col-md-4" />
+        <x-scelta nome="contratto" etichetta="Contratto" :opzioni="['indeterminato' => 'Tempo indeterminato', 'determinato' => 'Tempo determinato']" :valore="request('contratto')" vuoto="Tutti" col="col-md-3" data-invia />
+        @if (count($plessi = \App\Models\Plesso::scelte()) > 1)<x-scelta nome="plesso" etichetta="Plesso" :opzioni="$plessi" :valore="request('plesso')" vuoto="Tutti" col="col-md-3" data-invia />@endif
+        <div class="col-md-2 mb-5"><button class="btn btn-primary btn-sm">Cerca</button></div>
     </form>
     <x-tabella :colonne="['Docente', 'Classe di concorso', 'Contratto', 'Stato', 'Email']" vuoto="Nessun docente trovato.">
         @foreach ($docenti as $d)

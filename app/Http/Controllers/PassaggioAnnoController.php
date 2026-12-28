@@ -6,8 +6,10 @@ use App\Models\AnnoScolastico;
 use App\Models\Classe;
 use App\Models\Indirizzo;
 use App\Models\Passaggio;
+use App\Models\Plesso;
 use App\Models\Scrutinio;
 use App\Services\PassaggioAnno;
+use App\Support\TipoScuola;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -33,7 +35,7 @@ class PassaggioAnnoController extends Controller
             'corrente' => $corrente, 'bozza' => $bozza->load('periodi'), 'passaggi' => $passaggi, 'perClasse' => $passaggi->groupBy('da_classe_id'), 'nuovi' => $passaggi->countBy('classe_id'),
             'classi' => Classe::correnti()->with('scrutini.periodo')->get(),
             'nuove' => $bozza->classi()->with(['precedente', 'coordinatore'])->withSum('cattedre', 'ore_settimanali')->withCount('cattedre')->orderBy('ordine')->orderBy('anno')->orderBy('sezione')->get(),
-            'indirizzi' => Indirizzo::orderBy('id')->get(), 'controlli' => $this->passaggio->controlli($bozza),
+            'indirizzi' => Indirizzo::sceglibili()->get(), 'controlli' => $this->passaggio->controlli($bozza),
         ]);
     }
 
@@ -91,12 +93,12 @@ class PassaggioAnnoController extends Controller
     public function aggiungiClasse(Request $request)
     {
         $bozza = $this->bozza();
-        $dati = $request->validate(['ordine' => ['required', Rule::in(array_keys(config('registro.ordini')))], 'anno' => 'required|integer|between:1,5', 'sezione' => 'required|string|max:10', 'ore_settimanali' => 'required|integer|between:10,50',
+        $dati = $request->validate(['ordine' => ['required', Rule::in(array_keys(TipoScuola::ordini()))], 'anno' => 'required|integer|between:1,5', 'sezione' => 'required|string|max:10', 'ore_settimanali' => 'required|integer|between:10,50', 'sede' => ['nullable', Rule::in(array_keys(Plesso::scelte()))],
             'indirizzo_id' => ['nullable', function ($a, $v, $no) use ($request, $bozza) {
                 $i = Indirizzo::find($v);
                 $i && $i->ordine === $request->ordine && $i->valePer((int) $request->anno, $bozza->inizio->year) || $no('L\'indirizzo scelto non è previsto per questo anno di corso.');
             }]]);
-        if ($bozza->classi()->where(collect($dati)->only(['ordine', 'anno', 'sezione'])->all())->where('indirizzo_id', $dati['indirizzo_id'] ?? null)->exists()) {
+        if ($bozza->classi()->where(collect($dati)->only(['ordine', 'anno', 'sezione'])->all())->where('indirizzo_id', $dati['indirizzo_id'] ?? null)->where('sede', $dati['sede'] ?? null)->exists()) {
             return back()->withInput()->withErrors('Questa classe c\'è già.');
         }
         $bozza->classi()->create($dati + ['indirizzo' => isset($dati['indirizzo_id']) ? preg_replace('/ \(nuovo ordinamento\)$/', '', Indirizzo::find($dati['indirizzo_id'])->nome) : null]);

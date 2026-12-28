@@ -6,7 +6,6 @@ use App\Models\AssenzaDocente;
 use App\Models\Chiusura;
 use App\Models\Docente;
 use App\Models\Incontro;
-use App\Models\OraLezione;
 use App\Models\OrarioLezione;
 use App\Models\Recuperi\Prova;
 use App\Models\Riunione;
@@ -105,11 +104,10 @@ class Impegni
         $anno = anno_corrente();
         $scuola = $anno ? array_filter(self::giorni($dal, $al), fn ($g) => $g >= $anno->inizio->format('Y-m-d') && $g <= $anno->fine->format('Y-m-d')) : [];
         if ($scuola) {
-            $ore = OraLezione::get()->keyBy('numero');
-            $lezioni = OrarioLezione::correnti()->with('cattedra')->get()->groupBy('giorno');
+            $lezioni = OrarioLezione::correnti()->with('cattedra.classe')->get()->groupBy('giorno');
             foreach ($scuola as $g) {
                 foreach ($lezioni[Carbon::parse($g)->dayOfWeekIso] ?? [] as $l) {
-                    if ($o = $ore[$l->ora] ?? null) {
+                    if ($o = $l->cattedra->classe->ore()[$l->ora - 1] ?? null) {
                         $this->occupa(array_filter(["d{$l->cattedra->docente_id}", $l->aula_id ? "a{$l->aula_id}" : null, "c{$l->cattedra->classe_id}"]), $g, self::minuti($o->inizio), self::minuti($o->fine));
                     }
                 }

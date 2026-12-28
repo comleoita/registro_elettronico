@@ -25,4 +25,5 @@ Schedule::command('registro:identita controlla')->weeklyOn(1, '04:10')->withoutO
 Schedule::call(fn () => app(ImmaginiTesto::class)->pulisci())->dailyAt('03:40');
 Schedule::command('registro:scuola-lavoro')->dailyAt('05:20')->withoutOverlapping(60);
 Schedule::command('registro:libri')->hourlyAt(25)->withoutOverlapping(30);
+Schedule::command('registro:importa-lampschool')->everyMinute()->withoutOverlapping(60);
 Schedule::command('registro:importa-sito')->everyMinute()->withoutOverlapping(10);

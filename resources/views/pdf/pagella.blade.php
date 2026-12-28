@@ -27,7 +27,7 @@ table.r td { border: 0 !important; padding: 3pt 5pt; vertical-align: top; } tabl
 @foreach ($pagine as $p)
 <div @class(['pagina', 'salto' => ! ($loop->last && $loop->parent->last)])>
 @unless ($scrutinio->chiuso())<p class="bozza">BOZZA - scrutinio non chiuso</p>@endunless
-@unless ($p === 'frontespizio')<table class="r"><tr>@foreach (['cognome' => $a->cognome, 'nome' => $a->nome, 'codice fiscale' => $a->codice_fiscale, 'codice istituto' => impostazione('istituto_codice'), 'anno scolastico' => $classe->annoScolastico->nome] as $e => $v)<td><span class="g">{{ $v ?: ' ' }}</span><br><span class="e">{{ $e }}</span></td>@endforeach</tr></table>@endunless
+@unless ($p === 'frontespizio')<table class="r"><tr>@foreach (['cognome' => $a->cognome, 'nome' => $a->nome, 'codice fiscale' => $a->codice_fiscale, 'codice istituto' => $classe->plesso?->codice ?: impostazione('istituto_codice'), 'anno scolastico' => $classe->annoScolastico->nome] as $e => $v)<td><span class="g">{{ $v ?: ' ' }}</span><br><span class="e">{{ $e }}</span></td>@endforeach</tr></table>@endunless
 @include("pdf.pagella.$p")
 <div class="fondo"><table><tr><td>{{ impostazione('istituto_nome') }}</td><td style="text-align:right">Pag. {{ $loop->iteration }} di {{ count($pagine) }}</td></tr></table></div>
 </div>

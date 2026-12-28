@@ -3,8 +3,10 @@
 namespace Database\Seeders;
 
 use App\Models\ClasseConcorso;
+use App\Models\Indirizzo;
 use App\Models\Materia;
 use App\Models\OraLezione;
+use App\Support\TipoScuola;
 use Illuminate\Database\Seeder;
 
 /** Dati indispensabili a ogni installazione: classi di concorso, materie più comuni, scansione oraria. */
@@ -48,10 +50,22 @@ class DatiBaseSeeder extends Seeder
         fclose($f);
 
         $id = ClasseConcorso::pluck('id', 'codice');
-        foreach (self::MATERIE as $nome => $m) {
+        $ordini = array_keys(TipoScuola::ordini());
+        // Nel primo ciclo le discipline sono quelle dei quadri ministeriali; qui restano religione, educazione civica e sostegno.
+        $materie = in_array('secondo_grado', $ordini, true) ? self::MATERIE : array_filter(self::MATERIE, fn ($m) => ($m[3] ?? 'ordinaria') !== 'ordinaria');
+        foreach ($materie as $nome => $m) {
             $materia = Materia::firstOrCreate(['nome' => $nome], ['sigla' => $m[0], 'ordine' => $m[1], 'tipo' => $m[3] ?? 'ordinaria', 'fa_media' => $m[4] ?? true]);
             if ($materia->wasRecentlyCreated) {
                 $materia->classiConcorso()->sync(array_map(fn ($c) => $id[$c], $m[2]));
+            }
+        }
+
+        if (TipoScuola::attuale()) {
+            foreach (array_intersect_key(['primaria' => ['SP', 5], 'primo_grado' => ['SM-30', 3]], array_flip($ordini)) as [$codice, $anni]) {
+                $indirizzo = Indirizzo::firstWhere('codice', $codice);
+                foreach (range(1, $anni) as $anno) {
+                    $indirizzo?->preparaMaterie($anno);
+                }
             }
         }
 

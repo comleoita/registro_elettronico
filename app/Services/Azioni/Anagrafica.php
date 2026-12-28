@@ -33,6 +33,7 @@ class Anagrafica extends Azione
         return Docente::with(['classeConcorso', 'contratti'])->cerca($request->query('q'))
             ->when($request->query('contratto') === 'determinato', fn ($q) => $q->where('tempo_determinato', true))
             ->when($request->query('contratto') === 'indeterminato', fn ($q) => $q->where('tempo_determinato', false))
+            ->when($request->query('plesso'), fn ($q, $p) => $q->whereHas('cattedre', fn ($c) => $c->valideIl()->whereIn('classe_id', Classe::correnti()->reorder()->where('sede', $p)->select('id'))))
             ->orderBy('cognome')->orderBy('nome');
     }
 
@@ -45,7 +46,7 @@ class Anagrafica extends Azione
     public function classi(Request $request): Collection
     {
         $u = $request->user();
-        $classi = Classe::correnti()->with(['coordinatore', 'gruppi'])->withCount(['iscrizioni' => fn ($q) => $q->whereNull('al')])->get();
+        $classi = Classe::correnti()->when($request->query('plesso'), fn ($q, $p) => $q->where('sede', $p))->with(['coordinatore', 'gruppi'])->withCount(['iscrizioni' => fn ($q) => $q->whereNull('al')])->get();
 
         return $u->gestione() ? $classi : $classi->filter(fn ($c) => $u->insegnaIn($c) || $u->coordina($c));
     }

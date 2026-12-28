@@ -1,0 +1,98 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Alunno;
+use App\Models\Aula;
+use App\Models\Cattedra;
+use App\Models\Classe;
+use App\Models\Docente;
+use App\Models\Indirizzo;
+use App\Models\Materia;
+use App\Models\OraLezione;
+use App\Models\Plesso;
+use App\Services\DestinatariCircolare;
+use App\Support\TipoScuola;
+use Tests\TestCase;
+
+class PlessiTest extends TestCase
+{
+    private function classe(string $ordine, string $sede, int $anno = 1): Classe
+    {
+        $i = Indirizzo::firstWhere('codice', $ordine === 'primaria' ? 'SP' : 'SM-30');
+
+        return Classe::create(['anno_scolastico_id' => anno_corrente()->id, 'anno' => $anno, 'sezione' => 'Z', 'ordine' => $ordine, 'sede' => $sede, 'indirizzo_id' => $i->id, 'indirizzo' => $i->nome, 'ore_settimanali' => 30]);
+    }
+
+    public function test_il_tipo_di_scuola_limita_ordini_e_indirizzi_e_non_esclude_classi_esistenti(): void
+    {
+        $this->come('dirigente');
+        $this->put('/impostazioni/plessi/tipo', ['istituto_tipo' => 'comprensivo'])->assertSessionHasErrors('istituto_tipo');
+        Classe::query()->update(['ordine' => 'primo_grado', 'anno' => 1]);
+        $this->put('/impostazioni/plessi/tipo', ['istituto_tipo' => 'comprensivo'])->assertSessionHasNoErrors();
+        $this->assertSame(['primaria', 'primo_grado'], array_keys(TipoScuola::ordini()));
+        $this->assertEqualsCanonicalizing(['primaria', 'primo_grado'], Indirizzo::sceglibili()->reorder()->distinct()->pluck('ordine')->all());
+        $this->assertTrue(Materia::where('nome', 'Italiano')->exists());
+        $this->get('/impostazioni/plessi')->assertOk()->assertSee('Istituto comprensivo');
+        $this->come('segreteria');
+        $this->put('/impostazioni/plessi/tipo', ['istituto_tipo' => 'omnicomprensivo'])->assertForbidden();
+    }
+
+    public function test_plessi_diversi_possono_avere_la_stessa_classe_e_i_nomi_si_distinguono(): void
+    {
+        $this->come('segreteria');
+        $this->post('/impostazioni/plessi', ['nome' => 'Rodari', 'codice' => 'rmee80701a', 'ordini' => ['primaria']])->assertSessionHasNoErrors();
+        $this->post('/impostazioni/plessi', ['nome' => 'Collodi'])->assertSessionHasNoErrors();
+        $sp = Indirizzo::firstWhere('codice', 'SP');
+        $dati = ['anno' => 1, 'sezione' => 'Q', 'ordine' => 'primaria', 'indirizzo_id' => $sp->id, 'ore_settimanali' => 27, 'sede' => 'Rodari'];
+        $this->post('/classi', $dati)->assertSessionHasNoErrors();
+        $this->post('/classi', $dati)->assertSessionHasErrors('sezione');
+        $this->post('/classi', ['sede' => 'Collodi'] + $dati)->assertSessionHasNoErrors();
+        $this->post('/classi', ['sede' => 'Inventato', 'sezione' => 'R'] + $dati)->assertSessionHasErrors('sede');
+        $this->assertSame('1ª Q primaria Rodari', Classe::firstWhere('sede', 'Rodari')->nome);
+        $this->get('/classi?plesso=Collodi')->assertOk()->assertSee('1ª Q primaria Collodi')->assertDontSee('1ª Q primaria Rodari');
+        $this->get('/docenti?plesso=Collodi')->assertOk()->assertSee('Nessun docente trovato');
+
+        $p = Plesso::firstWhere('nome', 'Rodari');
+        $this->assertSame('RMEE80701A', $p->codice);
+        $this->put("/impostazioni/plessi/{$p->id}", ['nome' => 'Gianni Rodari'])->assertSessionHasNoErrors();
+        $this->assertTrue(Classe::where('sede', 'Gianni Rodari')->exists());
+        $this->delete("/impostazioni/plessi/{$p->id}")->assertSessionHasErrors();
+    }
+
+    public function test_il_plesso_puo_avere_un_suo_orario_delle_ore(): void
+    {
+        $n = OraLezione::count();
+        $ore = array_map(fn ($i) => ['inizio' => sprintf('%02d:30', 7 + $i), 'fine' => sprintf('%02d:30', 8 + $i)], range(1, $n));
+        $this->come('segreteria');
+        $this->post('/impostazioni/plessi', ['nome' => 'Corto', 'ore' => array_slice($ore, 0, 2)])->assertSessionHasErrors('ore');
+        $this->post('/impostazioni/plessi', ['nome' => 'Rodari', 'ore' => $ore])->assertSessionHasNoErrors();
+        $this->assertSame('08:30', $this->classe('primaria', 'Rodari')->ore()[0]->inizio);
+        $this->assertSame(OraLezione::firstWhere('numero', 1)->inizio, $this->classe('primaria', 'Altro')->ore()[0]->inizio);
+    }
+
+    public function test_le_circolari_raggiungono_un_plesso_o_un_ordine(): void
+    {
+        $rodari = $this->classe('primaria', 'Rodari');
+        $media = $this->classe('primo_grado', 'Verdi');
+        $materia = Materia::firstWhere('nome', 'Matematica');
+        [$d1, $d2] = Docente::whereNotNull('user_id')->where('tempo_determinato', false)->where('attivo', true)->limit(2)->get();
+        Cattedra::create(['docente_id' => $d1->id, 'classe_id' => $rodari->id, 'materia_id' => $materia->id, 'tipo' => 'titolare', 'ore_settimanali' => 5]);
+        Cattedra::create(['docente_id' => $d2->id, 'classe_id' => $media->id, 'materia_id' => $materia->id, 'tipo' => 'titolare', 'ore_settimanali' => 5]);
+        $a = Alunno::whereNotNull('user_id')->first();
+        $a->iscrizioni()->create(['classe_id' => $rodari->id, 'dal' => anno_corrente()->inizio]);
+        $verso = fn (string $g, int $id) => app(DestinatariCircolare::class)->utenti([(object) ['gruppo' => $g, 'riferimento_id' => $id]])->all();
+        $p = Plesso::firstWhere('nome', 'Rodari')->id;
+        $this->assertSame([$d1->user_id], $verso('plesso_docenti', $p));
+        $this->assertSame([$a->user_id], $verso('plesso_studenti', $p));
+        $this->assertSame([$d2->user_id], $verso('ordine_docenti', 2));
+        $this->come('dirigente');
+        $this->get('/circolari/nuova')->assertOk()->assertSee('Docenti del plesso')->assertSee('Genitori dell&#039;ordine di scuola', false);
+    }
+
+    public function test_una_sede_scritta_in_un_aula_diventa_un_plesso(): void
+    {
+        Aula::create(['nome' => 'Palestra nuova', 'tipo' => 'palestra', 'sede' => 'Via Roma', 'classi_insieme' => 1]);
+        $this->assertTrue(Plesso::where('nome', 'Via Roma')->exists());
+    }
+}

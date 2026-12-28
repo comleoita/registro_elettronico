@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\Tracciabile;
+use App\Support\TipoScuola;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
@@ -29,6 +31,12 @@ class Indirizzo extends Model
     public function classi(): HasMany
     {
         return $this->hasMany(Classe::class);
+    }
+
+    /** Indirizzi degli ordini di questa scuola, più quello già in uso. */
+    public function scopeSceglibili(Builder $q, ?string $altro = null): void
+    {
+        $q->whereIn('ordine', array_keys(TipoScuola::ordiniPer($altro)))->orderBy('id');
     }
 
     /** Materie previste in un anno di corso. */

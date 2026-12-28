@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\Giorno;
 use App\Models\Concerns\Tracciabile;
 use App\Services\LibriDiTesto;
+use App\Support\TipoScuola;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -55,12 +56,14 @@ class ElencoLibri extends Model
     /** Elenco della classe nell'anno indicato. */
     public function scopeDi(Builder $q, Classe $c, int $annoInizio): void
     {
-        $q->where(['anno_inizio' => $annoInizio, 'ordine' => $c->ordine, 'anno' => $c->anno, 'sezione' => $c->sezione]);
+        $q->where(['anno_inizio' => $annoInizio, 'ordine' => $c->ordine, 'anno' => $c->anno, 'sezione' => $c->sezione, 'sede' => $c->sede]);
     }
 
     public function getNomeAttribute(): string
     {
-        return $this->anno.'ª '.$this->sezione;
+        $ordine = in_array(TipoScuola::attuale(), ['comprensivo', 'omnicomprensivo'], true) ? ' '.['primaria' => 'primaria', 'primo_grado' => 'sec. I', 'secondo_grado' => 'sec. II'][$this->ordine] : '';
+
+        return $this->anno.'ª '.$this->sezione.$ordine.($this->sede ? " {$this->sede}" : '');
     }
 
     public function getNomeCompletoAttribute(): string

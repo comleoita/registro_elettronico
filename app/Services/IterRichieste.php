@@ -31,7 +31,7 @@ class IterRichieste
         if ($regole['unita'] === 'giorni') {
             return $r->dal->lt(today()->addDays($n)) ? 'La richiesta va inviata almeno '.($n === 1 ? 'il giorno prima' : "$n giorni prima").'.' : null;
         }
-        $o = OraLezione::firstWhere('numero', $r->ora);
+        $o = ($r->classe?->ore() ?? OraLezione::get())->firstWhere('numero', $r->ora);
         $momento = Carbon::parse($r->dal->format('Y-m-d').' '.substr((string) ($r->verso === 'uscita' ? $o?->fine : $o?->inizio) ?: '00:00', 0, 5));
 
         return $momento->lt(now()->addHours($n)) ? 'La richiesta va inviata almeno '.($n === 1 ? 'un\'ora prima' : "$n ore prima").'.' : null;

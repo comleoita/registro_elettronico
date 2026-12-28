@@ -9,6 +9,7 @@ use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\LogAttivita;
 use App\Models\Materia;
+use App\Models\Plesso;
 use App\Models\Protocollo\Attesa;
 use App\Services\DestinatariCircolare;
 use App\Services\Notifiche;
@@ -70,10 +71,15 @@ class Circolari extends Azione
         if ($articolate->isEmpty()) {
             $gruppi = array_filter($gruppi, fn ($g) => $g[1] !== 'gruppo');
         }
+        // Plessi e ordini si vedono solo dove la scuola ne ha più di uno.
+        $plessi = $u->gestione() ? Plesso::whereIn('nome', $classi->pluck('sede')->filter()->unique())->orderBy('nome')->pluck('nome', 'id') : collect();
+        $ordini = $u->gestione() ? collect(array_keys(config('registro.ordini')))->mapWithKeys(fn ($o, $i) => [$i + 1 => $o])->intersect($classi->pluck('ordine')->unique())->map(fn ($o) => etichetta('ordini', $o)) : collect();
+        $nascosti = [$plessi->count() > 1 ? null : 'plesso', $ordini->count() > 1 ? null : 'ordine'];
+        $gruppi = array_filter($gruppi, fn ($g) => $g[1] === null || ! in_array($g[1], $nascosti, true));
 
         return [
             'gruppi' => $gruppi,
-            'riferimenti' => ($articolate->isEmpty() ? [] : ['gruppo' => $articolate]) + [
+            'riferimenti' => ($plessi->count() > 1 ? ['plesso' => $plessi] : []) + ($ordini->count() > 1 ? ['ordine' => $ordini] : []) + ($articolate->isEmpty() ? [] : ['gruppo' => $articolate]) + [
                 'classe' => $classi->mapWithKeys(fn ($c) => [$c->id => $c->nome_completo]),
                 'materia' => Materia::orderBy('nome')->pluck('nome', 'id'),
                 'docente' => Docente::where('attivo', true)->orderBy('cognome')->orderBy('nome')->get()->mapWithKeys(fn ($d) => [$d->id => $d->nominativo]),

@@ -50,8 +50,9 @@
     <p><x-azione :url="route('passaggio.elimina')" metodo="delete" classe="btn btn-link btn-sm text-danger" conferma="Eliminare la preparazione del {{ $bozza->nome }}? Classi e destinazioni scelte andranno perse; l'anno in corso non cambia.">Elimina la preparazione e ricomincia</x-azione></p>
 
     <x-modale id="nuova-classe" titolo="Nuova classe" :azione="route('passaggio.aggiungiClasse')" salva="Aggiungi"><div class="row">
-        <x-scelta nome="ordine" etichetta="Ordine di scuola" :opzioni="config('registro.ordini')" :valore="$classi->countBy('ordine')->sortDesc()->keys()->first()" col="col-12" required />
+        <x-scelta nome="ordine" etichetta="Ordine di scuola" :opzioni="\App\Support\TipoScuola::ordini()" :valore="$classi->countBy('ordine')->sortDesc()->keys()->first()" col="col-12" required />
         <x-campo nome="anno" etichetta="Anno di corso" tipo="number" min="1" max="5" valore="1" col="col-4" required /><x-campo nome="sezione" etichetta="Sezione" maxlength="10" col="col-4" required /><x-campo nome="ore_settimanali" etichetta="Ore alla settimana" tipo="number" min="10" max="50" valore="30" col="col-4" required />
         <x-scelta nome="indirizzo_id" etichetta="Indirizzo di studio" :opzioni="$indirizzi->pluck('nome', 'id')" vuoto="Nessuno" col="col-12" />
+        @if ($plessi = \App\Models\Plesso::scelte())<x-scelta nome="sede" etichetta="Plesso" :opzioni="$plessi" vuoto="Non indicato" col="col-12" />@endif
     </div></x-modale>
 </x-layout>

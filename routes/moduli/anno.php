@@ -15,6 +15,26 @@ Route::middleware(['auth', 'utente'])->group(function () {
         });
     });
 
+    Route::middleware('can:gestione')->controller(C\PlessoController::class)->prefix('impostazioni/plessi')->name('impostazioni.plessi')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store')->name('.store');
+        Route::put('tipo', 'tipo')->middleware('can:dirigenza')->name('.tipo');
+        Route::put('{plesso}', 'update')->whereNumber('plesso')->name('.update');
+        Route::delete('{plesso}', 'destroy')->whereNumber('plesso')->name('.destroy');
+    });
+
+    Route::middleware('can:dirigenza')->controller(C\LampSchoolController::class)->prefix('impostazioni/lampschool')->name('lampschool.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('file', 'file')->name('file');
+        Route::post('database', 'database')->name('database');
+        Route::get('{importazione}', 'mostra')->whereNumber('importazione')->name('mostra');
+        Route::put('{importazione}', 'scelte')->whereNumber('importazione')->name('scelte');
+        Route::delete('{importazione}', 'elimina')->whereNumber('importazione')->name('elimina');
+        Route::get('{importazione}/conferma', 'conferma')->whereNumber('importazione')->name('conferma');
+        Route::post('{importazione}/avvia', 'avvia')->whereNumber('importazione')->name('avvia');
+        Route::post('{importazione}/avanza', 'avanza')->whereNumber('importazione')->name('avanza');
+    });
+
     Route::middleware('can:gestione')->controller(C\PassaggioAnnoController::class)->prefix('impostazioni/nuovo-anno')->name('passaggio.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'prepara')->name('prepara');

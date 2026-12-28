@@ -53,7 +53,7 @@ class LibriDiTesto
         $scolastico = AnnoScolastico::get()->first(fn ($a) => $a->inizio->year === $anno);
         $classi = $scolastico ? Classe::with('gruppi')->where('anno_scolastico_id', $scolastico->id)->get() : collect();
         $classi = $classi->isNotEmpty() ? $classi : Classe::with('gruppi')->correnti()->get();
-        $correnti = Classe::correnti()->get()->keyBy(fn ($c) => "{$c->ordine}-{$c->anno}-{$c->sezione}");
+        $correnti = Classe::correnti()->get()->keyBy(fn ($c) => "{$c->ordine}-{$c->anno}-{$c->sezione}-{$c->sede}");
         $n = 0;
         DB::transaction(function () use ($classi, $correnti, $anno, &$n) {
             foreach ($classi as $c) {
@@ -61,9 +61,9 @@ class LibriDiTesto
                     continue;
                 }
                 $e = ElencoLibri::create([
-                    'anno_inizio' => $anno, 'ordine' => $c->ordine, 'anno' => $c->anno, 'sezione' => $c->sezione, 'indirizzo_id' => $c->indirizzo_id, 'indirizzo' => $c->indirizzo,
+                    'anno_inizio' => $anno, 'ordine' => $c->ordine, 'anno' => $c->anno, 'sezione' => $c->sezione, 'sede' => $c->sede, 'indirizzo_id' => $c->indirizzo_id, 'indirizzo' => $c->indirizzo,
                     'gruppi' => $c->articolata() ? $c->gruppi->map(fn ($g) => ['nome' => $g->nome, 'indirizzo_id' => $g->indirizzo_id])->values()->all() : null,
-                    'consiglio_id' => ($correnti["{$c->ordine}-{$c->anno}-{$c->sezione}"] ?? $c)->id,
+                    'consiglio_id' => ($correnti["{$c->ordine}-{$c->anno}-{$c->sezione}-{$c->sede}"] ?? $c)->id,
                 ]);
                 $this->conferma($e);
                 $n++;
@@ -76,7 +76,7 @@ class LibriDiTesto
     /** Riporta i libri dell'anno prima, con il prezzo aggiornato del catalogo. */
     public function conferma(ElencoLibri $e): int
     {
-        $prima = ElencoLibri::where(['anno_inizio' => $e->anno_inizio - 1, 'ordine' => $e->ordine, 'anno' => $e->anno, 'sezione' => $e->sezione])->with('adozioni.libro')->first();
+        $prima = ElencoLibri::where(['anno_inizio' => $e->anno_inizio - 1, 'ordine' => $e->ordine, 'anno' => $e->anno, 'sezione' => $e->sezione, 'sede' => $e->sede])->with('adozioni.libro')->first();
         $gruppi = array_column($e->gruppi ?? [], 'nome');
         $n = 0;
         foreach ($prima?->adozioni ?? [] as $a) {
@@ -414,7 +414,7 @@ class LibriDiTesto
                 return null;
             }
             $gruppo = $c->gruppoDi($a)?->nome;
-            $prossimo = ElencoLibri::with('adozioni.libro')->where(['anno_inizio' => $anno + 1, 'ordine' => $c->ordine, 'anno' => $c->anno + 1, 'sezione' => $c->sezione])->first();
+            $prossimo = ElencoLibri::with('adozioni.libro')->where(['anno_inizio' => $anno + 1, 'ordine' => $c->ordine, 'anno' => $c->anno + 1, 'sezione' => $c->sezione, 'sede' => $c->sede])->first();
 
             return ['alunno' => $a, 'gruppo' => $gruppo, 'elenchi' => collect([ElencoLibri::with('adozioni.libro')->di($c, $anno)->first(), $prossimo])->filter(fn ($e) => $e?->pubblico())->sortByDesc('anno_inizio')->values()];
         })->filter()->values();

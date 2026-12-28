@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\Indirizzo;
+use App\Models\Plesso;
 use App\Services\Articolazione;
 use App\Services\Azioni\Anagrafica;
+use App\Support\TipoScuola;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -22,7 +24,7 @@ class ClasseController extends Controller
 
     public function create()
     {
-        return view('classi.form', ['classe' => new Classe(['ordine' => 'secondo_grado', 'ore_settimanali' => 30]), 'docenti' => $this->docenti(), 'indirizzi' => Indirizzo::orderBy('id')->get()]);
+        return view('classi.form', ['classe' => new Classe(['ordine' => TipoScuola::ha('secondo_grado') ? 'secondo_grado' : array_key_last(TipoScuola::ordini()), 'ore_settimanali' => 30]), 'docenti' => $this->docenti(), 'indirizzi' => Indirizzo::sceglibili()->get()]);
     }
 
     public function store(Request $request, Articolazione $articolazione)
@@ -62,7 +64,7 @@ class ClasseController extends Controller
 
     public function edit(Classe $classe)
     {
-        return view('classi.form', ['classe' => $classe, 'docenti' => $this->docenti(), 'indirizzi' => Indirizzo::orderBy('id')->get()]);
+        return view('classi.form', ['classe' => $classe, 'docenti' => $this->docenti(), 'indirizzi' => Indirizzo::sceglibili($classe->ordine)->get()]);
     }
 
     public function update(Request $request, Classe $classe)
@@ -97,11 +99,11 @@ class ClasseController extends Controller
         $inizio = ($classe?->annoScolastico ?? anno_corrente())->inizio->year;
         $dati = $request->validate([
             'anno' => 'required|integer|min:1|max:5',
-            'sezione' => ['required', 'alpha_num', 'max:6', Rule::unique('classi')->ignore($classe)->where('anno', $request->anno)->where('ordine', $request->ordine)->where('anno_scolastico_id', $classe->anno_scolastico_id ?? anno_corrente()?->id)],
-            'ordine' => ['required', Rule::in(array_keys(config('registro.ordini')))],
+            'sezione' => ['required', 'alpha_num', 'max:6', Rule::unique('classi')->ignore($classe)->where('anno', $request->anno)->where('ordine', $request->ordine)->where('sede', $request->sede ?: null)->where('anno_scolastico_id', $classe->anno_scolastico_id ?? anno_corrente()?->id)],
+            'ordine' => ['required', Rule::in(array_keys(TipoScuola::ordiniPer($classe?->ordine)))],
             'indirizzo_id' => ['required', $this->indirizzoValido($request, $inizio)],
             'indirizzo' => 'nullable|string|max:120',
-            'sede' => 'nullable|string|max:80',
+            'sede' => ['nullable', Rule::in(array_keys(Plesso::scelte($classe?->sede)))],
             'aula_id' => 'nullable|exists:aule,id',
             'ore_settimanali' => 'required|integer|min:20|max:45',
             'coordinatore_id' => 'nullable|exists:docenti,id',

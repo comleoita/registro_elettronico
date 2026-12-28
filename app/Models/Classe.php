@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Tracciabile;
+use App\Support\TipoScuola;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,11 @@ class Classe extends Model
 
     protected static function booted(): void
     {
+        static::saved(function (self $c) {
+            TipoScuola::dimentica();
+            Plesso::conosci($c->sede);
+        });
+        static::deleted(fn () => TipoScuola::dimentica());
         // Le materie del quadro orario entrano in elenco quando una classe adotta l'indirizzo.
         static::saved(function (self $c) {
             if ($c->indirizzo_id && ($c->wasRecentlyCreated || $c->wasChanged(['indirizzo_id', 'anno']))) {
@@ -212,7 +218,19 @@ class Classe extends Model
 
     public function getNomeAttribute(): string
     {
-        return $this->anno.'ª '.$this->sezione;
+        return rtrim($this->anno.'ª '.$this->sezione.' '.TipoScuola::distintivo($this));
+    }
+
+    /** Plesso in cui la classe fa lezione. */
+    public function plesso(): BelongsTo
+    {
+        return $this->belongsTo(Plesso::class, 'sede', 'nome');
+    }
+
+    /** Inizio e fine delle ore: quelle del plesso, se ha un orario suo. @return Collection<int, OraLezione> */
+    public function ore(): Collection
+    {
+        return Plesso::oreDi($this->sede);
     }
 
     public function getNomeCompletoAttribute(): string

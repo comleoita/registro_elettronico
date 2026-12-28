@@ -610,7 +610,8 @@ document.querySelectorAll('[data-importazione]').forEach(async (box) => {
                 barra.max = r.totale;
                 barra.value = r.fatte;
                 stato.textContent = `${r.fatte} di ${r.totale}${r.ultima ? `: ${r.ultima}` : ''}`;
-            } else stato.textContent = `${r.trovate} contenuti trovati finora`;
+            } else if (r.testo) stato.textContent = r.testo;
+            else stato.textContent = `${r.trovate} contenuti trovati finora`;
         }
         // Si aspetta solo dopo un errore o se sta già lavorando il comando automatico.
         if (!r || r.aspetta) await new Promise((ok) => setTimeout(ok, 5000));

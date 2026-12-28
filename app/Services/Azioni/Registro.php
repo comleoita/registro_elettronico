@@ -67,7 +67,7 @@ class Registro extends Azione
         return [
             'classe' => $classe,
             'data' => $data,
-            'ore' => OraLezione::orderBy('numero')->get(),
+            'ore' => $classe->ore(),
             // Le ore del pomeriggio non servono alle classi che escono prima.
             'ultima' => max((int) OrarioLezione::whereHas('cattedra', fn ($q) => $q->where('classe_id', $classe->id))->max('ora'), (int) $lezioni->keys()->max()) ?: 99,
             'lezioni' => $lezioni,

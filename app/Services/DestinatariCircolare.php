@@ -11,6 +11,8 @@ use App\Models\Docente;
 use App\Models\GruppoClasse;
 use App\Models\Incarico;
 use App\Models\Materia;
+use App\Models\Plesso;
+use App\Models\RegolaDestinatari;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -45,6 +47,12 @@ class DestinatariCircolare
             'dirigenza' => User::whereIn('ruolo', [Ruolo::Dirigente, Ruolo::Vicedirigente])->pluck('id'),
             'studenti' => $this->iscritti()->pluck('user_id'),
             'genitori' => $this->genitori($this->iscritti()),
+            'plesso_docenti' => $this->docentiDi($this->cattedreIn('sede', Plesso::find($id)?->nome)),
+            'plesso_studenti' => $this->iscrittiIn('sede', Plesso::find($id)?->nome)->pluck('user_id'),
+            'plesso_genitori' => $this->genitori($this->iscrittiIn('sede', Plesso::find($id)?->nome)),
+            'ordine_docenti' => $this->docentiDi($this->cattedreIn('ordine', RegolaDestinatari::ordine($id))),
+            'ordine_studenti' => $this->iscrittiIn('ordine', RegolaDestinatari::ordine($id))->pluck('user_id'),
+            'ordine_genitori' => $this->genitori($this->iscrittiIn('ordine', RegolaDestinatari::ordine($id))),
             'classe_docenti' => $this->docentiDi(Cattedra::where('classe_id', $id)),
             'classe_studenti' => $this->iscritti($id)->pluck('user_id'),
             'classe_genitori' => $this->genitori($this->iscritti($id)),
@@ -63,6 +71,18 @@ class DestinatariCircolare
             'alunno_genitori' => $this->genitori(Alunno::where('id', $id)),
             default => collect(),
         };
+    }
+
+    /** Cattedre e studenti delle classi di un plesso o di un ordine di scuola. */
+    private function cattedreIn(string $campo, ?string $valore)
+    {
+        return Cattedra::whereIn('classe_id', Classe::correnti()->reorder()->where($campo, $valore ?? '')->select('id'));
+    }
+
+    private function iscrittiIn(string $campo, ?string $valore)
+    {
+        return $this->iscritti()->whereHas('iscrizioni', fn ($q) => $q->whereIn('classe_id', Classe::correnti()->reorder()->where($campo, $valore ?? '')->select('id'))
+            ->where(fn ($w) => $w->whereNull('al')->orWhere('al', '>=', today()->format('Y-m-d'))));
     }
 
     /** Rappresentanti in carica, solo se loro o i loro figli frequentano ancora la classe. */

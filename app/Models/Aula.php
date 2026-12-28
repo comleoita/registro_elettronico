@@ -21,6 +21,11 @@ class Aula extends Model
         return ['attiva' => 'boolean', 'posti' => 'integer', 'classi_insieme' => 'integer'];
     }
 
+    protected static function booted(): void
+    {
+        static::saved(fn (self $a) => Plesso::conosci($a->sede));
+    }
+
     /** Materie che richiedono questo locale. */
     public function materie(): BelongsToMany
     {

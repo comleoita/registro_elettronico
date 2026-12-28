@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 class Installa extends Command
 {
-    protected $signature = 'registro:installa {--scuola=} {--cognome=} {--nome=} {--sito : Attiva anche il sito pubblico della scuola} {--moduli= : Moduli da usare, separati da virgole; senza, tutti}';
+    protected $signature = 'registro:installa {--scuola=} {--cognome=} {--nome=} {--sito : Attiva anche il sito pubblico della scuola} {--tipo= : Tipo di scuola: primaria, primo_grado, comprensivo, secondo_grado oppure omnicomprensivo} {--moduli= : Moduli da usare, separati da virgole; senza, quelli adatti alla scuola}';
 
     protected $description = 'Prepara il registro: dati di base e utenza del dirigente scolastico';
 
@@ -28,8 +28,15 @@ class Installa extends Command
             return self::FAILURE;
         }
         $chiedi = $this->input->isInteractive() && ! $this->option('scuola');
+        $tipi = array_map(fn ($t) => $t[0], config('registro.tipi_scuola'));
+        $tipo = $this->option('tipo') ?: ($chiedi ? $this->choice('Tipo di scuola', $tipi, 'secondo_grado') : null);
+        if ($tipo !== null && ! isset($tipi[$tipo])) {
+            $this->error("Tipo di scuola sconosciuto: $tipo. Si può scegliere fra: ".implode(', ', array_keys($tipi)).'.');
+
+            return self::FAILURE;
+        }
         $nomi = array_map(fn ($m) => $m[0], ModuliRegistro::TUTTI);
-        $moduli = array_keys($nomi);
+        $moduli = array_values(array_diff(array_keys($nomi), $tipo ? ModuliRegistro::superflui(config("registro.tipi_scuola.$tipo")[1]) : []));
         if ($this->option('moduli') !== null) {
             $moduli = array_filter(array_map('trim', explode(',', $this->option('moduli'))));
             if ($errati = array_diff($moduli, array_keys($nomi))) {
@@ -42,7 +49,7 @@ class Installa extends Command
         }
         $moduli = ModuliRegistro::completa($moduli);
         $sito = $this->option('sito') || ($chiedi && in_array('sito', $moduli, true) && $this->confirm('Vuoi attivare anche il sito pubblico della scuola? Si può fare anche dopo, dalle Impostazioni', false));
-        $utente = $installazione->esegui($scuola, $cognome, $nome, $sito, $moduli);
+        $utente = $installazione->esegui($scuola, $cognome, $nome, $sito, $moduli, $tipo);
         $this->line('Moduli attivi: '.(implode(', ', array_intersect_key($nomi, array_flip($moduli))) ?: 'nessuno').'.');
         $this->info($sito ? 'Registro e sito pronti.' : 'Registro pronto.');
         $this->line("Nome utente: {$utente['username']}");

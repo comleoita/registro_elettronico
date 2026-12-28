@@ -6,6 +6,7 @@ use App\Models\Aula;
 use App\Models\Classe;
 use App\Models\Materia;
 use App\Models\OrarioLezione;
+use App\Models\Plesso;
 use App\Services\EsportaTabella;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,7 @@ class AulaController extends Controller
 
     private function elenchi(): array
     {
-        return ['materie' => Materia::orderBy('nome')->pluck('nome', 'id'), 'classi' => Classe::correnti()->get()->pluck('nome', 'id'), 'sedi' => Aula::whereNotNull('sede')->distinct()->pluck('sede')];
+        return ['materie' => Materia::orderBy('nome')->pluck('nome', 'id'), 'classi' => Classe::correnti()->get()->pluck('nome', 'id'), 'plessi' => Plesso::scelte()];
     }
 
     public function store(Request $request)
@@ -39,7 +40,7 @@ class AulaController extends Controller
         $dati = $request->validate([
             'nome' => ['required', 'string', 'max:60', Rule::unique('aule')->ignore($aula->id)],
             'tipo' => ['required', Rule::in(array_keys(config('registro.tipi_aula')))],
-            'sede' => 'nullable|string|max:80', 'posti' => 'nullable|integer|between:1,1000', 'classi_insieme' => 'required|integer|between:1,10',
+            'sede' => ['nullable', Rule::in(array_keys(Plesso::scelte($aula->sede)))], 'posti' => 'nullable|integer|between:1,1000', 'classi_insieme' => 'required|integer|between:1,10',
             'materie' => 'nullable|array', 'materie.*' => 'exists:materie,id', 'classi' => 'nullable|array', 'classi.*' => Rule::exists('classi', 'id')->where('anno_scolastico_id', anno_corrente()?->id),
         ]);
         $aula->fill(array_diff_key($dati, ['materie' => 1, 'classi' => 1]) + ['attiva' => $aula->exists ? $request->boolean('attiva') : true])->save();

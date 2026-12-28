@@ -1,11 +1,15 @@
 <?php
 
+use App\Support\TipoScuola;
+
 return [
     'ordini' => [
         'primaria' => 'Scuola primaria',
         'primo_grado' => 'Secondaria di I grado',
         'secondo_grado' => 'Secondaria di II grado',
     ],
+    // Tipo di scuola, scelto nell'installazione: decide quali ordini, indirizzi e materie si vedono.
+    'tipi_scuola' => TipoScuola::TUTTI,
     'tipi_contratto' => [
         'annuale' => 'Supplenza annuale (fino al 31 agosto)',
         'termine_attivita' => 'Fino al termine delle attività didattiche (30 giugno)',
@@ -60,6 +64,12 @@ return [
         'dirigenza' => ['Dirigente e vicedirigenti', null],
         'studenti' => ['Tutti gli studenti', null],
         'genitori' => ['Tutti i genitori', null],
+        'plesso_docenti' => ['Docenti del plesso', 'plesso'],
+        'plesso_studenti' => ['Studenti del plesso', 'plesso'],
+        'plesso_genitori' => ['Genitori del plesso', 'plesso'],
+        'ordine_docenti' => ['Docenti dell\'ordine di scuola', 'ordine'],
+        'ordine_studenti' => ['Studenti dell\'ordine di scuola', 'ordine'],
+        'ordine_genitori' => ['Genitori dell\'ordine di scuola', 'ordine'],
         'classe_docenti' => ['Docenti della classe', 'classe'],
         'classe_studenti' => ['Studenti della classe', 'classe'],
         'classe_genitori' => ['Genitori della classe', 'classe'],

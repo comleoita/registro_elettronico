@@ -39,7 +39,7 @@ class VariazioneOrario extends Model
     /** Per esempio "Uscita anticipata alle 12:00, dopo la 4ª ora". */
     public function getTestoAttribute(): string
     {
-        $ore = once(fn () => OraLezione::get()->keyBy('numero'));
+        $ore = $this->classe->ore()->keyBy('numero');
 
         return $this->tipo === 'uscita'
             ? 'Uscita anticipata'.(($o = $ore->get($this->ora_da - 1)) ? " alle {$o->fine}" : '').', dopo la '.($this->ora_da - 1).'ª ora'
