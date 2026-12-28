@@ -16,7 +16,7 @@ class Incarico extends Model
 {
     use Protocollabile, Tracciabile;
 
-    private const PERSONALE = [Ruolo::Docente, Ruolo::Vicedirigente, Ruolo::Segreteria];
+    private const PERSONALE = [Ruolo::Docente, Ruolo::Vicedirigente, Ruolo::Segreteria, Ruolo::Ata];
 
     /** tipo => [nome, ruoli ammessi, riguarda una classe, dura più anni scolastici] */
     public const TIPI = [

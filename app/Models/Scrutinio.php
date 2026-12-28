@@ -9,6 +9,7 @@ use App\Models\Concerns\Tracciabile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class Scrutinio extends Model
@@ -22,6 +23,18 @@ class Scrutinio extends Model
     protected function casts(): array
     {
         return ['civica_discussa' => 'boolean', 'verbale' => Formattato::class, 'data' => Giorno::class, 'data_integrativo' => Giorno::class, 'chiuso_il' => 'datetime', 'pubblicato_il' => 'datetime', 'integrativo_chiuso_il' => 'datetime'];
+    }
+
+    /**
+     * Scrutinio chiuso che comprende quel giorno: lezioni, assenze e note già valutate non si toccano più.
+     * I giorni dopo la seduta restano liberi, anche se il periodo non è finito.
+     */
+    public static function chiusoPer(int $classe, mixed $data): ?self
+    {
+        $g = Carbon::parse($data)->format('Y-m-d');
+        $s = ($p = Periodo::per($g)) ? self::where(['classe_id' => $classe, 'periodo_id' => $p->id, 'stato' => 'chiuso'])->first() : null;
+
+        return $s && $g <= ($s->data ?? $s->chiuso_il ?? $p->fine)->format('Y-m-d') ? $s->setRelation('periodo', $p) : null;
     }
 
     public function classe(): BelongsTo

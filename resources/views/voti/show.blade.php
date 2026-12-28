@@ -32,7 +32,7 @@
                     @php($v = $gr->voto($a->id, $t, $c))
                     <td @class(['prima' => $c === 1, 'pari' => $c % 2 === 0])>@if ($v)
                         @php($puo = $modifica && $io->modificaVoto($v) && ($aperto || $io->dirigente()))
-                        <x-voto :voto="$v" :link="$puo ? route('voti.edit', $v) : null" :dati="$puo ? $v->perModale() : null" :autore="$cattedra->civica() ? $v->docente?->nominativo : null" />
+                        <x-voto :voto="$v" :link="$puo ? route('voti.edit', $v) : null" :dati="$puo ? $v->perModale() : null" :autore="$v->classe_id !== $cattedra->classe_id ? 'preso in '.$v->classe->nome.', '.$v->docente?->nominativo : ($cattedra->civica() ? $v->docente?->nominativo : null)" />
                     @elseif ($aperto)<button type="button" class="vuota" data-cella="{{ $a->id }}|{{ $t }}|{{ $c }}|{{ $giorno }}" aria-label="Aggiungi: {{ $a->nominativo }}, {{ $n }} {{ $c }}">+</button>@endif</td>
                 @endfor @endforeach
                 @php($m = $gr->media($a->id))
@@ -43,6 +43,7 @@
     </table></div>
     <details class="my-3"><summary>Legenda</summary><ul class="small mt-2 mb-0">
         <li>Verde: sufficiente. Rosso: insufficiente. Bordo tratteggiato: non fa media (peso 0 o voto recuperato).</li>
+        @if (collect($griglie)->contains(fn ($x) => $x['griglia']->daAltreClassi()))<li>I voti presi in un'altra classe prima del trasferimento stanno nelle ultime colonne e contano nella media.</li>@endif
         <li>{{ collect(config('registro.codici_voto'))->map(fn ($n, $k) => "$k: ".mb_strtolower($n))->join('; ') }}.</li>
         @if ($modifica && ! $io->dirigente())<li>Un voto si può modificare entro {{ \App\Models\Voto::giorniModifica() }} giorni dall'inserimento; dopo può intervenire solo il dirigente.</li>@endif
         @foreach ($griglie as ['griglia' => $gr, 'chiuso' => $chiuso])@if ($chiuso)<li>{{ $gr->periodo->nome }}: scrutinio chiuso, i voti non si modificano.</li>@endif @endforeach

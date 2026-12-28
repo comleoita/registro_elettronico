@@ -148,6 +148,8 @@ I dati dimostrativi non si caricano con `APP_ENV=production`.
 
 Le nuove utenze di docenti e studenti sono `nome.cognome`, quelle dei genitori `gen1.nome.cognome` e `gen2.nome.cognome` del figlio (il maggiore, se sono più di uno); per gli omonimi si aggiunge un numero (`mario.rossi`, `mario.rossi2`). Per uniformare quelle esistenti: `php artisan registro:nomi-utente` (con `--prova` mostra soltanto le modifiche).
 
+I collaboratori scolastici e gli assistenti tecnici hanno un ruolo proprio: la segreteria crea l'utenza da **Anagrafiche > Utenze e credenziali**. Ricevono circolari e convocazioni e votano come personale ATA, ma non aprono registro, voti e schede degli studenti.
+
 Da **Anagrafiche > Lettere con le credenziali** segreteria e dirigenza stampano o mandano per email, per molte classi insieme, il nome utente e una password provvisoria. Se si entra in Google dal registro, la lettera riporta anche l'account Google.
 
 Al posto del nome utente si possono scrivere l'email o il codice fiscale. Chi ha più utenze con lo stesso codice fiscale, per esempio docente e genitore, passa dall'una all'altra dal menu personale.

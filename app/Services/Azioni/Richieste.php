@@ -297,6 +297,7 @@ class Richieste extends Azione
         $u = $request->user();
         $data = Carbon::parse($request->validate(['data' => 'required|date_format:Y-m-d'])['data'])->startOfDay();
         $this->consenti($u->scriveRegistro($classe, $data));
+        $this->primaDelloScrutinio($u, $classe->id, $data);
         $g = $data->format('Y-m-d');
         abort_unless($classe->alunniIl($data)->contains('id', $richiesta->alunno_id) && Richiesta::whereKey($richiesta->id)->valideIl($data)->exists() && $richiesta->valeNelGiorno($data), 422, 'Il permesso non vale per questa classe in questo giorno.');
         $errore = $data->isFuture() ? 'Non si può compilare il registro per una data futura.' : ModuliFamiglie::giornoSenzaLezioni($data);

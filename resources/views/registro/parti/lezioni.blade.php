@@ -6,7 +6,7 @@
                     <td>{{ $l->docente->nominativo }}@if ($l->tipo !== 'ordinaria') <span class="badge bg-secondary">{{ $l->tipo }}</span>@endif</td>
                     <td class="testo-libero">{{ $l->argomento }}@if ($l->educazione_civica) <span class="badge bg-primary">Ed. civica</span>@endif @if ($l->orientamento) <span class="badge bg-primary">Orientamento</span>@endif
                         @if ($l->tipo === 'sostegno' && ($diario = $sostegno[$l->docente_id.'-'.$l->ora] ?? null))<details class="mt-1"><summary class="small">Attività di sostegno, riservata</summary>@foreach ($diario as $s)<p class="mb-1"><strong>{{ $s->alunno->nominativo }}</strong>: {{ $s->testo }}</p>@endforeach</details>@endif</td>
-                    <td>@if ($u->dirigenza() || $l->docente_id === $u->docente?->id)<x-azione :url="route('registro.eliminaLezione', $l)" metodo="delete" conferma="Annullare la firma?" classe="btn btn-link btn-xs">Annulla</x-azione>@endif</td></tr>
+                    <td>@if (! $bloccato && ($u->dirigenza() || $l->docente_id === $u->docente?->id))<x-azione :url="route('registro.eliminaLezione', $l)" metodo="delete" conferma="Annullare la firma?" classe="btn btn-link btn-xs">Annulla</x-azione>@endif</td></tr>
             @endforeach
             @if (! isset($lezioni[$o->numero]) || isset($previste[$o->numero]))
                 @php($attese = collect($previste[$o->numero] ?? []))

@@ -2,7 +2,7 @@
     $g = $data->format('Y-m-d');
     $u = auth()->user();
     $numeri = $ore->mapWithKeys(fn ($o) => [$o->numero => $o->numero.'ª']);
-    $puoFirmare = $firma && ! $data->isFuture() && ! $chiusura;
+    $puoFirmare = $firma && ! $data->isFuture() && ! $chiusura && ! $bloccato;
     $prossima = $ore->first(fn ($o) => ! isset($lezioni[$o->numero]) || ($previste[$o->numero] ?? collect())->contains(fn ($c) => $cattedre->contains($c)))?->numero;
 @endphp
 <x-layout :titolo="'Registro '.$classe->nome" :percorso="['Registro' => route('registro.index')]">
@@ -14,6 +14,7 @@
     <p class="lead">{{ ucfirst($data->translatedFormat('l j F Y')) }}@unless ($data->isToday()) <a class="btn btn-link btn-sm" href="{{ route('registro.show', $classe) }}">Torna a oggi</a>@endunless</p>
     @if ($chiusura)<div class="alert alert-info">Lezioni sospese: {{ $chiusura->descrizione }}.</div>@endif
 
+    @if ($bloccato)<div class="alert alert-info">Lo scrutinio è chiuso: lezioni, assenze e note di questo giorno non si modificano più. Può farlo solo il dirigente scolastico.</div>@endif
     @foreach ($variazioni as $v)<div class="alert alert-info">{{ $v->testo }}, per assenza dei docenti.</div>@endforeach
 
     {{-- Ogni riquadro sta in registro/parti: per aggiungerne uno basta un file nuovo e una riga qui sotto. --}}

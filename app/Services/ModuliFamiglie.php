@@ -112,7 +112,7 @@ class ModuliFamiglie
     /** Utenti che gestiscono un tipo di richiesta, per una classe. */
     public function gestori(Modulo $m, ?Classe $classe): Collection
     {
-        $regole = collect(['dirigenza' => ['dirigenza', null], 'segreteria' => ['ata', null], 'docenti' => ['classe_docenti', $classe?->id]])->only($m->gestisce)
+        $regole = collect(['dirigenza' => ['dirigenza', null], 'segreteria' => ['segreteria', null], 'docenti' => ['classe_docenti', $classe?->id]])->only($m->gestisce)
             ->reject(fn ($r, $k) => $k === 'docenti' && ! $classe)->map(fn ($r) => (object) ['gruppo' => $r[0], 'riferimento_id' => $r[1]]);
         $ids = $regole->isEmpty() ? collect() : $this->destinatari->utenti($regole);
         if (in_array('coordinatore', $m->gestisce, true) && $classe?->coordinatore?->user_id) {

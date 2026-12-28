@@ -156,6 +156,8 @@ class PassaggioAnno
     {
         return match ($esito) {
             'ammesso' => self::ultimoAnno($da) ? ['esce', null] : ['promosso', $this->successiva($da, $nuove)],
+            // Chi studia all'estero prosegue con la classe; se la valutazione al rientro è negativa si sposta a mano.
+            'estero' => ['promosso', $this->successiva($da, $nuove)],
             // L'esito dell'esame non è nel registro: chi non lo supera si sposta a mano.
             'ammesso_esame' => ['esce', null],
             'sospeso' => ['sospeso', null],

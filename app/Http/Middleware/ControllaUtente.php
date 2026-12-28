@@ -8,11 +8,19 @@ use App\Services\DueFattori;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Blocca le utenze disattivate o fuori servizio e le sessioni precedenti al cambio password; impone password personale e codice temporaneo. */
 class ControllaUtente
 {
+    /** Pagine aperte a collaboratori scolastici e tecnici: ciò che non è qui resta chiuso, anche se nuovo. Ognuna controlla comunque i suoi permessi. */
+    private const PAGINE_ATA = ['home', 'logout', 'password.*', 'profilo.*', 'accesso.*', 'avvisi.*', 'sso.*', 'circolari.index', 'circolari.show', 'circolari.pdf', 'circolari.rispondi', 'allegati.scarica',
+        'riunioni.*', 'elezioni.*', 'incarichi.decreto', 'certificati.pdf', 'protocollo.documento*', 'protocollo.ricevuta', 'gestione-minisiti.*', 'immagini-testo.*'];
+
+    /** Lo stesso elenco per le API, dalla prima parte dell'indirizzo. */
+    private const API_ATA = ['io', 'istituto', 'avvisi', 'circolari', 'riunioni', 'delibere', 'elezioni', 'allegati', 'certificati', 'orario'];
+
     public function handle(Request $request, Closure $next): Response
     {
         $u = $request->user();
@@ -37,8 +45,16 @@ class ControllaUtente
         if ($u && ! self::passwordDaCambiare($u) && self::codiceDaAttivare($u) && ! $request->routeIs('profilo.codice*', 'password.*', 'logout')) {
             return redirect()->route('profilo.codice');
         }
+        // Le pagine che si aprono anche senza accesso restano aperte.
+        abort_if($u?->ata() && in_array('auth', $request->route()->gatherMiddleware(), true) && ! $request->routeIs(...self::PAGINE_ATA), 403);
 
         return $next($request);
+    }
+
+    /** Per le API: true se la rotta non è fra quelle aperte al ruolo dell'utente. */
+    public static function apiChiusa($u, Request $request): bool
+    {
+        return $u->ata() && ! in_array(explode('/', Str::after($request->path(), 'api/v1/'))[0], self::API_ATA, true);
     }
 
     /** Chi entra con Google, SPID o CIE non usa la password temporanea e può non conoscerla. Le API, senza sessione, indicano il metodo. */

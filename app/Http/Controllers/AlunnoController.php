@@ -4,11 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Alunno;
 use App\Models\Classe;
+use App\Models\CreditoPrecedente;
 use App\Models\DocumentoAlunno;
 use App\Models\Genitore;
 use App\Models\GruppoClasse;
 use App\Models\LogAttivita;
+use App\Models\PeriodoEstero;
+use App\Models\Scrutinio;
 use App\Services\Azioni\Anagrafica;
+use App\Services\CreditiTriennio;
 use App\Services\DocumentiProtocollo;
 use App\Services\EsportaTabella;
 use App\Services\ImportaAnagrafica;
@@ -154,6 +158,49 @@ class AlunnoController extends Controller
         $i->update($dati);
 
         return $this->fatto('Iscrizione chiusa.');
+    }
+
+    /** Crediti degli anni passati che non risultano da uno scrutinio: li scrivono la segreteria, la dirigenza e il coordinatore. */
+    public function crediti(Request $request, Alunno $alunno, CreditiTriennio $triennio)
+    {
+        $classe = $alunno->classe;
+        $u = $request->user();
+        $this->consenti($classe && ($u->gestione() || $u->coordina($classe)));
+        abort_if(! $u->dirigente() && Scrutinio::where(['classe_id' => $classe->id, 'stato' => 'chiuso'])->whereRelation('periodo', 'finale', true)->exists(), 422, 'Lo scrutinio finale è chiuso: i crediti può cambiarli solo il dirigente scolastico.');
+        $daScrutinio = array_keys(array_filter($triennio->precedenti($classe, collect([$alunno]))[$alunno->id] ?? [], fn ($c) => $c['scrutinio']));
+        $anni = array_filter([3, 4], fn ($n) => $n < $classe->anno && ! in_array($n, $daScrutinio, true));
+        $regole = collect($anni)->mapWithKeys(fn ($n) => ["credito.$n" => ['nullable', 'integer', 'between:'.implode(',', CreditiTriennio::LIMITI[$n])]])->all();
+        $dati = $request->validate($regole + ['credito' => 'required|array'], ['between' => 'Il credito di quell\'anno va da :min a :max.']);
+        foreach ($anni as $n) {
+            $attuale = CreditoPrecedente::firstWhere(['alunno_id' => $alunno->id, 'anno_corso' => $n]);
+            if (blank($dati['credito'][$n] ?? null)) {
+                $attuale?->delete();
+            } else {
+                CreditoPrecedente::updateOrCreate(['alunno_id' => $alunno->id, 'anno_corso' => $n], ['credito' => $dati['credito'][$n]]);
+            }
+        }
+
+        return $this->fatto('Crediti salvati.');
+    }
+
+    public function estero(Request $request, Alunno $alunno)
+    {
+        abort_unless($alunno->classe?->ordine === 'secondo_grado', 422, 'Lo studio all\'estero riguarda la secondaria di II grado.');
+        $dati = $request->validate(['dal' => 'required|date', 'al' => 'required|date|after:dal', 'destinazione' => 'required|string|max:120', 'scuola' => 'nullable|string|max:160']);
+        if ($alunno->periodiEstero()->where('dal', '<=', $dati['al'])->where('al', '>=', $dati['dal'])->exists()) {
+            return back()->withInput()->withErrors(['dal' => 'C\'è già un periodo all\'estero in quelle date.']);
+        }
+        $alunno->periodiEstero()->create($dati);
+
+        return $this->fatto('Periodo all\'estero salvato.');
+    }
+
+    public function eliminaEstero(Alunno $alunno, PeriodoEstero $periodo)
+    {
+        abort_unless($periodo->alunno_id === $alunno->id, 404);
+        $periodo->delete();
+
+        return $this->fatto('Periodo all\'estero eliminato.');
     }
 
     public function genitore(Request $request, Alunno $alunno)

@@ -1,7 +1,7 @@
 {{-- Permessi d'orario e autorizzazioni del giorno nel registro di classe. --}}
 @php
     ['permessi' => $permessi, 'iniziative' => $iniziative] = app(\App\Services\ModuliFamiglie::class)->registro($classe, $data, $alunni);
-    $registrabile = $scrive && ! $data->isFuture() && ! $chiusura;
+    $registrabile = $scrive && ! $data->isFuture() && ! $chiusura && ! $bloccato;
 @endphp
 @if ($permessi->isNotEmpty() && ! $chiusura)<x-scheda titolo="Permessi di entrata e uscita">
     <x-tabella :colonne="['Studente', 'Permesso', 'Nel registro']">

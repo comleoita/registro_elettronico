@@ -43,7 +43,7 @@ class UtenteController extends Controller
     {
         $dati = $request->validate([
             'cognome' => 'required|string|max:80', 'nome' => 'required|string|max:80', 'email' => 'nullable|email|max:255',
-            'ruolo' => ['required', Rule::in(['dirigente', 'vicedirigente', 'segreteria'])],
+            'ruolo' => ['required', Rule::in(['dirigente', 'vicedirigente', 'segreteria', 'ata'])],
             'docente_id' => ['nullable', Rule::exists('docenti', 'id')->whereNull('user_id')],
         ]);
         $this->autorizza($request, Ruolo::from($dati['ruolo']));

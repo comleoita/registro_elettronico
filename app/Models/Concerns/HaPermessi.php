@@ -42,6 +42,12 @@ trait HaPermessi
         return $this->ruolo === Ruolo::Segreteria;
     }
 
+    /** Collaboratore scolastico o assistente tecnico: apre solo le pagine elencate in ControllaUtente. */
+    public function ata(): bool
+    {
+        return $this->ruolo === Ruolo::Ata;
+    }
+
     /** Dirigenza o segreteria: gestione di anagrafiche, classi, cattedre e supplenze. */
     public function gestione(): bool
     {

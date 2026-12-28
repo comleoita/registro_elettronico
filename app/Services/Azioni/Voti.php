@@ -48,7 +48,7 @@ class Voti extends Azione
 
     public function voti(Cattedra $cattedra, Periodo $p)
     {
-        return Voto::with(['classe', 'docente', 'alunno'])->where('classe_id', $cattedra->classe_id)->where('materia_id', $cattedra->materia_id)
+        return Voto::with(['classe', 'docente', 'alunno'])->perClasse($cattedra->classe)->where('materia_id', $cattedra->materia_id)
             ->whereBetween('data', [$p->inizio->format('Y-m-d'), $p->fine->format('Y-m-d')])->orderBy('data')->orderBy('id')->get()->groupBy('alunno_id');
     }
 
@@ -61,7 +61,7 @@ class Voti extends Azione
         return [
             'cattedra' => $cattedra, 'alunni' => $this->alunni($request->user(), $cattedra),
             'griglie' => $periodi->map(fn ($p) => [
-                'griglia' => new GrigliaVoti($p, $this->voti($cattedra, $p)->flatten(1)), 'chiuso' => $chiuso = $this->bloccato($cattedra->classe_id, $p),
+                'griglia' => new GrigliaVoti($p, $this->voti($cattedra, $p)->flatten(1), $cattedra->classe_id), 'chiuso' => $chiuso = $this->bloccato($cattedra->classe_id, $p),
                 'scrive' => $scrive && ! $chiuso && $p->inizio <= today(), 'data' => min(today(), $p->fine)->format('Y-m-d'),
             ])->all(),
         ];
@@ -230,7 +230,7 @@ class Voti extends Azione
     {
         $this->consenti($request->user()->vedeVotiClasse($classe));
         $p = $this->periodo($request);
-        $voti = Voto::where('classe_id', $classe->id)->whereBetween('data', [$p->inizio->format('Y-m-d'), $p->fine->format('Y-m-d')])->get()
+        $voti = Voto::perClasse($classe)->whereBetween('data', [$p->inizio->format('Y-m-d'), $p->fine->format('Y-m-d')])->get()
             ->groupBy(['alunno_id', 'materia_id'])->map(fn ($m) => $m->map(fn ($v) => Valutazione::media($v)));
 
         return ['classe' => $classe, 'periodo' => $p, 'materie' => $classe->materie(), 'alunni' => $classe->alunniIl(), 'medie' => $voti,

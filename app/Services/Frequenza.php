@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Models\Alunno;
 use App\Models\Classe;
 use App\Models\EventoPresenza;
+use App\Models\Iscrizione;
 use App\Models\Lezione;
 use App\Models\OrarioLezione;
+use App\Models\PeriodoEstero;
 use App\Models\PresenzaOra;
 use App\Models\VariazioneOrario;
 use Illuminate\Support\Carbon;
@@ -102,24 +104,39 @@ class Frequenza
             && ! ($deroga && $eventiGiorno->contains(fn ($e) => self::perde($e, $o)) && ! $eventiGiorno->contains(fn ($e) => ! $e->deroga && self::perde($e, $o))))->count();
     }
 
+    /** Lo studio all'estero vale come frequenza: ciò che risulta segnato in quei giorni non conta. */
+    private function senzaEstero(Collection $righe, Collection $alunni): Collection
+    {
+        $periodi = PeriodoEstero::di($alunni);
+
+        return $periodi->isEmpty() ? $righe->toBase() : $righe->toBase()->reject(fn ($x) => ($periodi[$x->alunno_id] ?? collect())->contains(fn ($p) => $p->comprende($x->data)));
+    }
+
     /** @return Collection<int, array> riepilogo per alunno_id */
     public function riepilogo(Classe $classe, Collection $alunni): Collection
     {
+        // Chi ha cambiato classe durante l'anno porta con sé le assenze: ogni giorno vale con l'orario della classe di allora.
+        $ids = $alunni->pluck('id');
+        $eventi = $this->senzaEstero(EventoPresenza::whereIn('classe_id', $classe->dellAnno())->whereIn('alunno_id', $ids)->get(), $ids)->groupBy('alunno_id');
+        $singole = $this->senzaEstero(PresenzaOra::whereIn('classe_id', $classe->dellAnno())->whereIn('alunno_id', $ids)->get(), $ids)->groupBy('alunno_id');
         $personale = $this->orarioPersonale($classe, $alunni);
-        $eventi = EventoPresenza::where('classe_id', $classe->id)->whereIn('alunno_id', $alunni->pluck('id'))->get()->groupBy('alunno_id');
+        $orari = [$classe->id => $personale];
+        $tolte = [$classe->id => VariazioneOrario::oreTolte($classe->id)];
+        foreach (Classe::findMany($eventi->flatten(1)->concat($singole->flatten(1))->pluck('classe_id')->unique()->reject(fn ($id) => $id === $classe->id)) as $altra) {
+            $orari[$altra->id] = $this->orarioPersonale($altra, $alunni);
+            $tolte[$altra->id] = VariazioneOrario::oreTolte($altra->id);
+        }
 
-        $singole = PresenzaOra::where('classe_id', $classe->id)->whereIn('alunno_id', $alunni->pluck('id'))->get()->groupBy('alunno_id');
-
-        $tolte = VariazioneOrario::oreTolte($classe->id);
-
-        return $alunni->mapWithKeys(function ($a) use ($eventi, $personale, $classe, $singole, $tolte) {
+        return $alunni->mapWithKeys(function ($a) use ($eventi, $personale, $orari, $classe, $singole, $tolte) {
             // L'orario annuale è quello personalizzato: del gruppo e senza le ore in cui l'alunno non è tenuto a esserci.
             $monte = max(1, ($classe->orePer($a) - array_sum(array_map('count', $personale[$a->id]['fuori']))) * 33);
             $e = $eventi[$a->id] ?? collect();
             $perGiorno = $e->groupBy(fn ($x) => $x->data->format('Y-m-d'));
-            $oreSingole = ($singole[$a->id] ?? collect())->groupBy(fn ($x) => $x->data->format('Y-m-d'))->map->pluck('stato', 'ora');
+            $sue = $singole[$a->id] ?? collect();
+            $dove = $sue->concat($e)->mapWithKeys(fn ($x) => [$x->data->format('Y-m-d') => $x->classe_id]);
+            $oreSingole = $sue->groupBy(fn ($x) => $x->data->format('Y-m-d'))->map->pluck('stato', 'ora');
             $ore = fn (bool $deroga) => $perGiorno->keys()->merge($oreSingole->keys())->unique()
-                ->sum(fn ($d) => $this->orePerse($perGiorno[$d] ?? collect(), array_diff($personale[$a->id]['ore'][Carbon::parse($d)->dayOfWeekIso], $tolte[$d] ?? []), $oreSingole[$d] ?? collect(), $deroga));
+                ->sum(fn ($d) => $this->orePerse($perGiorno[$d] ?? collect(), array_diff($orari[$dove[$d]][$a->id]['ore'][Carbon::parse($d)->dayOfWeekIso], $tolte[$dove[$d]][$d] ?? []), $oreSingole[$d] ?? collect(), $deroga));
             $totali = $ore(false);
             $senzaDeroga = $ore(true);
 
@@ -141,15 +158,30 @@ class Frequenza
         return $this->riepilogo($classe, collect([$alunno]))[$alunno->id];
     }
 
-    /** Ore di assenza per alunno in una materia, calcolate sulle lezioni firmate nell'intervallo. */
+    /** Ore di assenza per alunno in una materia, calcolate sulle lezioni firmate nell'intervallo, anche nella classe di prima per chi l'ha cambiata. */
     public function orePerMateria(Classe $classe, int $materiaId, Carbon $dal, Carbon $al): array
+    {
+        $ore = $this->oreInClasse($classe, $materiaId, $dal, $al);
+        $altrove = Iscrizione::whereIn('alunno_id', $classe->iscrizioni()->whereNull('al')->select('alunno_id'))->where('classe_id', '!=', $classe->id)->whereIn('classe_id', $classe->dellAnno())->get()->groupBy('classe_id');
+        foreach (Classe::findMany($altrove->keys()) as $altra) {
+            foreach (array_intersect_key($this->oreInClasse($altra, $materiaId, $dal, $al), $altrove[$altra->id]->keyBy('alunno_id')->all()) as $id => $n) {
+                $ore[$id] = ($ore[$id] ?? 0) + $n;
+            }
+        }
+
+        return $ore;
+    }
+
+    /** @return array<int, int> ore di assenza per alunno nelle lezioni di una classe */
+    private function oreInClasse(Classe $classe, int $materiaId, Carbon $dal, Carbon $al): array
     {
         $giorni = [$dal->format('Y-m-d'), $al->format('Y-m-d')];
         $lezioni = Lezione::where('classe_id', $classe->id)->where('materia_id', $materiaId)->whereBetween('data', $giorni)
             ->where('tipo', '!=', 'sostegno')->with('materia')->get(['data', 'ora', 'gruppo_id', 'materia_id'])->unique(fn ($l) => $l->data->format('Y-m-d').'#'.$l->ora.'#'.$l->gruppo_id);
-        $eventi = EventoPresenza::where('classe_id', $classe->id)->whereBetween('data', $giorni)->get()
+        $iscritti = $classe->iscrizioni()->pluck('alunno_id');
+        $eventi = $this->senzaEstero(EventoPresenza::where('classe_id', $classe->id)->whereBetween('data', $giorni)->get(), $iscritti)
             ->groupBy([fn ($e) => $e->data->format('Y-m-d'), 'alunno_id']);
-        $singole = PresenzaOra::where('classe_id', $classe->id)->whereBetween('data', $giorni)->get()->groupBy([fn ($x) => $x->data->format('Y-m-d'), 'ora']);
+        $singole = $this->senzaEstero(PresenzaOra::where('classe_id', $classe->id)->whereBetween('data', $giorni)->get(), $iscritti)->groupBy([fn ($x) => $x->data->format('Y-m-d'), 'ora']);
         $alunni = $lezioni->contains(fn ($l) => ! $l->interaClasse()) ? $classe->alunni()->get()->keyBy('id') : collect();
         $ore = [];
         foreach ($lezioni as $l) {

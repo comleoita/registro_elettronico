@@ -7,16 +7,18 @@ use App\Models\AssenzaDocente;
 use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\Periodo;
+use App\Models\PeriodoEstero;
 use App\Models\Scrutinio;
 use App\Models\ScrutinioEsito;
 use App\Models\ScrutinioVoto;
 use App\Models\Voto;
 use App\Support\Valutazione;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class GestoreScrutinio
 {
-    public function __construct(private Frequenza $frequenza) {}
+    public function __construct(private Frequenza $frequenza, private CreditiTriennio $triennio) {}
 
     public function aperto(Classe $classe, Periodo $periodo): ?Scrutinio
     {
@@ -35,9 +37,18 @@ class GestoreScrutinio
     /** Alunni da scrutinare: chi frequentava alla fine del periodo (o oggi, se il periodo è in corso). */
     public function alunni(Scrutinio $s): Collection
     {
-        $data = $s->periodo->fine->isFuture() ? today()->max($s->periodo->inizio) : $s->periodo->fine;
+        return $s->classe->alunniIl($this->riferimento($s));
+    }
 
-        return $s->classe->alunniIl($data);
+    private function riferimento(Scrutinio $s): Carbon
+    {
+        return $s->periodo->fine->isFuture() ? today()->max($s->periodo->inizio) : $s->periodo->fine;
+    }
+
+    /** Chi alla fine del periodo studia all'estero: il Consiglio non gli assegna voti e lo valuta al rientro. @return Collection<int, PeriodoEstero> per alunno */
+    public function estero(Scrutinio $s): Collection
+    {
+        return $s->classe->ordine === 'secondo_grado' ? PeriodoEstero::nelGiorno($this->alunni($s)->modelKeys(), $this->riferimento($s)) : collect();
     }
 
     /** Componenti del Consiglio: i titolari, o chi li supplisce alla data della seduta. */
@@ -55,7 +66,7 @@ class GestoreScrutinio
     /** Medie dei voti del periodo: [alunno_id => media]. Nel periodo finale la proposta usa solo i voti di quel periodo. */
     public function medie(Scrutinio $s, int $materiaId): Collection
     {
-        return Voto::where('classe_id', $s->classe_id)->where('materia_id', $materiaId)
+        return Voto::whereIn('classe_id', $s->classe->dellAnno())->whereIn('alunno_id', $this->alunni($s)->modelKeys())->where('materia_id', $materiaId)
             ->whereBetween('data', [$s->periodo->inizio->format('Y-m-d'), $s->periodo->fine->format('Y-m-d')])
             ->get()->groupBy('alunno_id')->map(fn ($v) => Valutazione::media($v));
     }
@@ -114,6 +125,9 @@ class GestoreScrutinio
         $insufficienze = $voti->filter->insufficiente()->count();
         $comp = $esito?->comportamento;
 
+        if (! $esame && $this->estero($s)->has($alunno->id)) {
+            return ['estero', 'Studia all\'estero: il Consiglio lo valuta al rientro, con eventuali prove integrative, prima del nuovo anno (nota MIUR 843/2013).'];
+        }
         if ($classe->ordine === 'primaria') {
             return ['ammesso', 'Nella primaria la non ammissione è eccezionale e richiede l\'unanimità (art. 3 D.Lgs. 62/2017).'];
         }
@@ -148,7 +162,7 @@ class GestoreScrutinio
     /** Voti di educazione civica dei singoli docenti nel periodo: sono gli elementi da cui parte la proposta del coordinatore. */
     public function elementi(Scrutinio $s, int $materiaId): Collection
     {
-        return Voto::with(['docente', 'classe'])->where('classe_id', $s->classe_id)->where('materia_id', $materiaId)
+        return Voto::with(['docente', 'classe'])->whereIn('classe_id', $s->classe->dellAnno())->whereIn('alunno_id', $this->alunni($s)->modelKeys())->where('materia_id', $materiaId)
             ->whereBetween('data', [$s->periodo->inizio->format('Y-m-d'), $s->periodo->fine->format('Y-m-d')])->orderBy('data')->get()
             ->groupBy('alunno_id')->map(fn ($v) => $v->groupBy('docente_id')->map(fn ($d) => $d[0]->docente->cognome.' '.$d->pluck('testo')->join(', '))->values());
     }
@@ -167,14 +181,23 @@ class GestoreScrutinio
     /** Crediti attribuiti, con i criteri, per il verbale. @return Collection<int, string> */
     public function crediti(Scrutinio $s): Collection
     {
-        return ! $this->conCredito($s) ? collect() : $s->esiti()->with('alunno')->whereNotNull('credito')->get()->sortBy('alunno.nominativo')->map(function ($e) {
+        return ! $this->conCredito($s) ? collect() : $s->esiti()->with('alunno')->whereNotNull('credito')->get()->sortBy('alunno.nominativo')->pipe(fn ($esiti) => $this->conPrecedenti($s, $esiti))->map(function ($e) {
             $perche = collect($e->criteri_credito)->push($e->motivazione_credito)->filter()->join('; ');
 
-            return "{$e->alunno->nominativo}: {$e->credito}".($perche !== '' ? " ($perche)" : '');
+            $prima = $e->triennio ? ' ['.CreditiTriennio::testo($e->triennio).']' : '';
+
+            return "{$e->alunno->nominativo}: {$e->credito}".($perche !== '' ? " ($perche)" : '').$prima;
         })->values();
     }
 
-    /** Controlli che impediscono la chiusura dello scrutinio. */
+    /** Aggiunge a ogni esito, dal quarto anno, i crediti degli anni prima. */
+    private function conPrecedenti(Scrutinio $s, Collection $esiti): Collection
+    {
+        $triennio = $this->triennio->riepilogo($s->classe, $esiti->pluck('alunno'), $esiti->keyBy('alunno_id'));
+
+        return $esiti->each(fn ($e) => $e->setAttribute('triennio', $triennio->get($e->alunno_id)));
+    }
+
     /** Docenti in servizio che possono sostituire un assente: non fanno già parte del Consiglio e quel giorno non mancano. @return Collection<int, Docente> */
     public function sostituti(Scrutinio $s, Collection $consiglio): Collection
     {
@@ -192,6 +215,7 @@ class GestoreScrutinio
             ->map(fn ($r) => "{$r['docente']->nominativo} ({$r['materie']})".($r['presenza']->sostitutoDa ? ", sostituito da {$r['presenza']->sostitutoDa->nominativo}" : ', senza sostituto'))->values();
     }
 
+    /** Controlli che impediscono la chiusura dello scrutinio. */
     public function problemi(Scrutinio $s): array
     {
         $errori = [];
@@ -201,10 +225,14 @@ class GestoreScrutinio
         $materie = $s->materie();
         $voti = $s->voti()->with('materia')->get()->groupBy('alunno_id');
         $esiti = $s->esiti()->get()->keyBy('alunno_id');
+        $estero = $this->estero($s);
         foreach ($this->alunni($s) as $a) {
             $e = $esiti[$a->id] ?? null;
             $manca = [];
-            if ($e?->esito !== 'non_validato') {
+            if ($e?->esito === 'estero' && ! $estero->has($a->id)) {
+                $manca[] = 'periodo all\'estero da indicare nella scheda dello studente';
+            }
+            if (! in_array($e?->esito, ['non_validato', 'estero'], true) && ! ($estero->has($a->id) && ! $s->periodo->finale)) {
                 foreach ($s->classe->materiePer($a, $materie) as $m) {
                     $v = ($voti[$a->id] ?? collect())->firstWhere('materia_id', $m->id);
                     if ($v === null || ($v->definitivo === null && ! $v->non_classificato)) {

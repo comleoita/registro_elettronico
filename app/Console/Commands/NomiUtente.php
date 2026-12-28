@@ -15,7 +15,7 @@ class NomiUtente extends Command
 
     public function handle(Credenziali $credenziali): int
     {
-        $cambi = $credenziali->uniforma([Ruolo::Studente, Ruolo::Genitore, Ruolo::Docente, Ruolo::Vicedirigente], (bool) $this->option('prova'));
+        $cambi = $credenziali->uniforma([Ruolo::Studente, Ruolo::Genitore, Ruolo::Docente, Ruolo::Vicedirigente, Ruolo::Ata], (bool) $this->option('prova'));
         if ($this->option('prova') && $cambi) {
             $this->table(['Prima', 'Dopo'], array_map(null, array_keys($cambi), $cambi));
         }

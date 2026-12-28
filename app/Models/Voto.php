@@ -6,6 +6,7 @@ use App\Casts\Giorno;
 use App\Models\Concerns\Tracciabile;
 use App\Support\GrigliaVoti;
 use App\Support\Valutazione;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -31,6 +32,13 @@ class Voto extends Model
                 $v->colonna = GrigliaVoti::libera($v);
             }
         });
+    }
+
+    /** Voti degli studenti della classe, compresi quelli presi nello stesso anno in un'altra classe prima di un trasferimento. */
+    public function scopePerClasse(Builder $q, Classe $c): void
+    {
+        $q->whereIn('classe_id', $c->dellAnno())
+            ->where(fn ($w) => $w->where('classe_id', $c->id)->orWhereIn('alunno_id', Iscrizione::where('classe_id', $c->id)->whereNull('al')->select('alunno_id')));
     }
 
     public function alunno(): BelongsTo
