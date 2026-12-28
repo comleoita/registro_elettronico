@@ -288,22 +288,4 @@ class SitoController extends Controller
     {
         return view('sito.minisiti', ['minisiti' => Minisito::visibili()->with('copertina')->orderBy('nome')->get()]);
     }
-
-    public function mappa()
-    {
-        $url = collect(config('sito.sezioni'))->map(fn ($s) => [url($s[1]), null])->values()->prepend([url('/'), null])
-            ->concat(Contenuto::visibili(null)->get()->map(fn ($c) => [$c->url, $c->updated_at]))
-            ->concat(Minisito::visibili()->where('dominio_principale', false)->get()->map(fn ($m) => [$m->url(), $m->updated_at]))
-            ->concat($this->sito->circolari()->get()->map(fn ($c) => [route('sito.circolare', $c), $c->pubblicata_il]));
-
-        return response()->view('sito.mappa', ['indirizzi' => $url])->header('Content-Type', 'application/xml');
-    }
-
-    public function feed()
-    {
-        $voci = Contenuto::visibili(null)->whereIn('tipo', ['notizia', 'evento'])->recenti()->limit(30)->get()->map(fn ($c) => ['titolo' => $c->titolo, 'url' => $c->url, 'testo' => $c->abstract, 'data' => $c->data])
-            ->concat($this->sito->circolari()->limit(30)->get()->map(fn ($c) => ['titolo' => $c->protocollo.': '.$c->titolo, 'url' => route('sito.circolare', $c), 'testo' => $c->pubblico, 'data' => $c->pubblicata_il]))->sortByDesc('data')->take(30);
-
-        return response()->view('sito.feed', ['voci' => $voci])->header('Content-Type', 'application/rss+xml; charset=UTF-8');
-    }
 }

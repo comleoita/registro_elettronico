@@ -2,7 +2,8 @@
     $titolo = $voce ?: 'Amministrazione trasparente';
     $url = fn ($v) => route('sito.trasparenza', [\Illuminate\Support\Str::slug($v)] + ($storico ? ['storico' => 1] : []));
 @endphp
-<x-sito.pagina :titolo="$titolo" privata :percorso="$voce ? array_filter(['Amministrazione trasparente' => route('sito.trasparenza'), $sezione => $sezione !== $voce ? $url($sezione) : null]) : []">
+{{-- La legge vuole che i motori di ricerca trovino questa sezione (art. 9 D.Lgs. 33/2013); i documenti scaduti no. --}}
+<x-sito.pagina :titolo="$titolo" :privata="(bool) $storico" :percorso="$voce ? array_filter(['Amministrazione trasparente' => route('sito.trasparenza'), $sezione => $sezione !== $voce ? $url($sezione) : null]) : []">
     <x-sito.testata :titolo="$titolo" :testo="$voce ? null : 'Le informazioni che la scuola pubblica ai sensi del D.Lgs. 33/2013.'">@if (auth()->user()?->personale())<a href="{{ url()->current().($storico ? '' : '?storico=1') }}">{{ $storico ? 'Torna ai documenti in pubblicazione' : 'Documenti scaduti' }}</a>@endif</x-sito.testata>
     <div class="container py-4"><div class="row">
         <nav class="col-lg-4 atti-categorie" aria-labelledby="categorie"><h2 id="categorie">Categorie</h2>

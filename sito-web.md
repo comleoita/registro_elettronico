@@ -4,7 +4,7 @@ Il registro può mostrare anche il sito pubblico della scuola. Menu e pagine seg
 
 Le immagini vengono dalla scuola dimostrativa: persone, notizie e documenti sono inventati.
 
-[Accendere il sito](#accendere-il-sito) · [Chi lo cura](#chi-lo-cura) · [Scrivere e pubblicare](#scrivere-e-pubblicare) · [Pagina iniziale e menu](#pagina-iniziale-e-menu) · [Immagini e file](#immagini-e-file) · [Che cosa arriva dal registro](#che-cosa-arriva-dal-registro) · [Albo e trasparenza](#albo-online-e-amministrazione-trasparente) · [Minisiti](#minisiti) · [Prima di andare in linea](#prima-di-andare-in-linea) · [Limiti](#limiti)
+[Accendere il sito](#accendere-il-sito) · [Chi lo cura](#chi-lo-cura) · [Scrivere e pubblicare](#scrivere-e-pubblicare) · [Pagina iniziale e menu](#pagina-iniziale-e-menu) · [Immagini e file](#immagini-e-file) · [Che cosa arriva dal registro](#che-cosa-arriva-dal-registro) · [Albo e trasparenza](#albo-online-e-amministrazione-trasparente) · [Minisiti](#minisiti) · [Esportare e dati aperti](#esportare-il-sito-e-leggerlo-in-automatico) · [Prima di andare in linea](#prima-di-andare-in-linea) · [Limiti](#limiti)
 
 ![Pagina iniziale del sito della scuola](.github/schermate/sito.jpg)
 
@@ -126,6 +126,26 @@ Da **Sito web > Importa** si copiano i contenuti del sito che la scuola usa ades
 Non si copiano il menu, l'albo online, l'amministrazione trasparente e, da Prima Visione Web, le circolari. Albo e trasparenza nascono dal protocollo: i vecchi atti restano da consultare sul servizio di prima, per il tempo previsto dalla legge.
 
 Alcuni dati nel vecchio sito mancano e vanno controllati: la data delle pagine è spesso quella dell'ultima modifica, le notizie di Prima Visione Web a volte indicano solo il mese e gli eventi senza giorno restano bozze.
+
+## Esportare il sito e leggerlo in automatico
+
+Da **Sito web > Esporta** chi cura il sito scarica quando vuole:
+
+- **Copia completa:** un archivio ZIP con ogni contenuto in una pagina da aprire nel browser, immagini, documenti, circolari del sito con gli allegati, minisiti, un elenco per il foglio di calcolo e gli stessi dati in JSON;
+- **File per WordPress:** si carica da *Strumenti > Importa > WordPress*. Immagini e allegati li scarica WordPress, quindi il sito deve essere in linea.
+
+Di norma ci sono solo i contenuti pubblici; una casella aggiunge bozze e contenuti riservati. Albo online e Amministrazione trasparente stanno nel protocollo e non sono compresi.
+
+Altri programmi possono seguire il sito da soli, senza registrarsi. Gli indirizzi sono raccolti nella pagina pubblica `/dati`:
+
+| Indirizzo | Che cosa contiene |
+|---|---|
+| `/feed`, `/feed/notizie`, `/feed/eventi`, `/feed/circolari`, `/feed/trasparenza`, `/feed/argomenti/nome` | Novità in formato RSS |
+| `/eventi.ics` | Eventi per Google Calendar, Outlook e simili |
+| `/dati/scuola.json`, `/dati/contenuti.json`, `/dati/circolari.json`, `/dati/trasparenza.json` | Dati in JSON, 50 elementi per pagina |
+| `/sitemap.xml`, `/robots.txt` | Mappa del sito per i motori di ricerca |
+
+Le pagine hanno anche i dati strutturati di schema.org. Ovunque compare solo ciò che è già pubblico. Le schede delle persone non si scaricano in blocco. Amministrazione trasparente si può trovare con i motori di ricerca, come chiede l'art. 9 del D.Lgs. 33/2013; l'albo online resta fuori, come indica il Garante per la privacy.
 
 ## Prima di andare in linea
 

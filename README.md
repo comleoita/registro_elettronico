@@ -214,6 +214,7 @@ Si attiva con `php artisan registro:installa --sito`, rispondendo sì durante l'
 - **Dal registro**: orario consultabile e scaricabile, circolari con "Al sito web" tra i destinatari, attività con "Mostra sul sito", numeri della scuola e quadri orari. Ognuno si può spegnere; non compaiono mai dati degli studenti.
 - **Minisiti**: da Sito web > Minisiti. Gli studenti redattori preparano bozze, che un adulto o un amministratore del minisito pubblica; la pubblicazione diretta si può concedere minisito per minisito.
 - **Importare il vecchio sito**: da Sito web > Importa si copiano notizie, pagine, immagini e documenti da WordPress, Drupal, Joomla e Prima Visione Web. [Come si fa](sito-web.md#importare-il-vecchio-sito).
+- **Esporta e dati aperti**: da Sito web > Esporta si scarica una copia completa o un file per WordPress. Feed RSS, calendario, dati JSON e mappa sono sempre aggiornati. [Indirizzi](sito-web.md#esportare-il-sito-e-leggerlo-in-automatico).
 - **Dominio proprio per un minisito**: un record CNAME verso il nome del registro (record A per un dominio senza prefisso), il nome aggiunto al server web (`ServerAlias` o `server_name`) e al certificato HTTPS, poi "Verifica ora" nella scheda Indirizzo. Da quel dominio il registro non è raggiungibile.
 - **Da completare**: informativa privacy, note legali e dichiarazione di accessibilità sono da scrivere o rivedere prima di andare in linea.
 
@@ -309,6 +310,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | Funzione | Che cosa manca |
 |---|---|
 | Posta: lettura e invio con PEO e PEC | Vere caselle della scuola, con connessione cifrata e PEC. IMAP, POP3, SMTP, conferme e risposte sono stati provati solo con un server di posta locale; le ricevute PEC solo con messaggi simulati |
+| Esportazione del sito per WordPress | Il caricamento in un vero WordPress |
 | Indirizzo del registro in Google Workspace | Un vero dominio Google: creazione dell'account, autorizzazione a spedire e invio sono stati provati solo con risposte simulate |
 | Protocollo: pacchetti per la conservazione | La consegna a un conservatore qualificato |
 | Codici QR di verifica sui PDF | La lettura con un telefono da una copia stampata |
