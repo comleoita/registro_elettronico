@@ -193,7 +193,9 @@ class ElezioniTest extends TestCase
         // L'urna ha solo identificativo casuale, elenco e busta chiusa: niente date, elettori o numeri d'ordine.
         $this->assertSame(['id', 'collegio_id', 'busta'], Schema::getColumnListing('elezioni_schede'));
         $this->assertEmpty(array_intersect(Schema::getColumnListing('elezioni_elettori'), ['created_at', 'updated_at', 'votato_il']));
-        $this->assertStringContainsString('WITHOUT ROWID', DB::scalar("select sql from sqlite_master where name = 'elezioni_schede'"));
+        if (DB::getDriverName() === 'sqlite') {
+            $this->assertStringContainsString('WITHOUT ROWID', DB::scalar("select sql from sqlite_master where name = 'elezioni_schede'"));
+        }
         $schede = $c->schede()->get();
         $this->assertCount(6, $schede);
         $this->assertCount(6, $schede->pluck('busta')->unique());
@@ -851,7 +853,7 @@ class ElezioniTest extends TestCase
     {
         $e = Elezione::firstWhere('stato', 'proclamata');
         // I file dei dati dimostrativi non esistono durante le prove: qui si protocolla di nuovo.
-        DB::table('protocollo_registrazioni')->update(['chiave' => DB::raw("'prova-' || id")]);
+        DB::table('protocollo_registrazioni')->pluck('id')->each(fn ($id) => DB::table('protocollo_registrazioni')->where('id', $id)->update(['chiave' => "prova-$id"]));
         DB::table('protocollo_attese')->delete();
         $this->come('dirigente');
         foreach ([['manifesto', 'a3'], ['manifesto', 'a4'], ['verbale', 'a4'], ['eletti', 'a3'], ['eletti', 'a4']] as [$d, $f]) {

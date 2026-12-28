@@ -148,7 +148,7 @@ class GruppiClasseTest extends TestCase
         $this->assertSame(39 - 12, $posti->sum('scoperte'));
         // Ripetere l'invio non aggiunge ore.
         $this->post($url, ['posti' => ["{$m['ITA']}-0" => $lettere->id]])->assertSessionHasErrors();
-        $this->assertSame(4, $classe->cattedre()->where('materia_id', $m['ITA'])->sum('ore_settimanali'));
+        $this->assertSame(4, (int) $classe->cattedre()->where('materia_id', $m['ITA'])->sum('ore_settimanali'));
         // Dalla pagina delle cattedre valgono le stesse scelte.
         $dati = ['docente_id' => $filosofia->id, 'tipo' => 'titolare', 'ore_settimanali' => 2];
         $this->post('/cattedre', $dati + ['materia_id' => $m['STO'], 'classi' => ["g{$sci->id}"]])->assertSessionHasErrors('materia_id');

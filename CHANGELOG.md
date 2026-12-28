@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Su MySQL e MariaDB corretti il registro delle attività e la numerazione con più uffici insieme.
 - Istituti comprensivi e omnicomprensivi: ordini di scuola e plessi, con codice, orario e responsabile propri.
 - L'installazione chiede il tipo di scuola e prepara indirizzi e materie adatti.
 - Importazione da LAMPSchool, dal file SQL o dal database: persone, classi, lezioni, voti, presenze, note e scrutini.

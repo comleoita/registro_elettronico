@@ -120,7 +120,7 @@ class Protocollo
             }
 
             return $r;
-        }));
+        }, 5)); // su MySQL due uffici insieme possono bloccarsi a vicenda: si riprova
         LogAttivita::scrivi('protocollo', $r, ['numero' => $r->numero_completo, 'verso' => $verso]);
         if (! empty($o['persone']) || ! empty($o['uffici'])) {
             $this->assegna($r, $o['persone'] ?? [], $o['uffici'] ?? [], 'competenza', $o['nota'] ?? null, $u);
