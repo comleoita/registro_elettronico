@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Codice fiscale: per chi è nato all'estero compila anche lo Stato di nascita.
 - Anagrafica completa in una finestra, per dirigenza e segreteria: foto, codice fiscale, residenza e contatti di studenti, genitori, docenti e personale.
 - Codice fiscale obbligatorio per ogni persona, anche in installazione e importazione: è controllato, omocodia compresa, e compila da solo sesso, data e luogo di nascita. Un avviso elenca chi non lo ha ancora.
 - Sicurezza: regole più severe sui dati con cui si entra e sulle impostazioni di accesso, che ora cambia solo il dirigente; controlli più rigidi sulla posta in arrivo e sui file scaricati da altri siti.
