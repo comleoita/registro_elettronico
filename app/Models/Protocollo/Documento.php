@@ -3,9 +3,12 @@
 namespace App\Models\Protocollo;
 
 use App\Services\ArchivioProtocollo;
+use FirmaTessera\Modelli\Documento as DocumentoFirma;
+use FirmaTessera\Modelli\Firma;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Illuminate\Support\Collection;
 use LogicException;
 
 /** File protocollato: copia cifrata e immodificabile, con la sua impronta. */
@@ -33,9 +36,16 @@ class Documento extends Model
         return $this->belongsTo(Registrazione::class);
     }
 
-    public function firme(): HasMany
+    /** Copia con il timbro su cui si mettono le firme digitali. */
+    public function copiaFirma(): MorphOne
     {
-        return $this->hasMany(Firma::class)->where('stato', '!=', 'tolta')->orderBy('id');
+        return $this->morphOne(DocumentoFirma::class, 'modello');
+    }
+
+    /** Firme digitali chieste e fatte. @return Collection<int, Firma> */
+    public function firme(): Collection
+    {
+        return collect($this->copiaFirma?->firme)->where('stato', '!=', 'tolta')->sortBy('id')->values();
     }
 
     /** Legge il file e controlla che l'impronta sia ancora quella della registrazione. */

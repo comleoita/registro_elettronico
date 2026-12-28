@@ -3,18 +3,20 @@
 namespace Tests\Feature;
 
 use App\Models\Circolare;
-use App\Models\Protocollo\Firma;
 use App\Models\Protocollo\Registrazione;
 use App\Models\Protocollo\Regola;
 use App\Models\User;
-use App\Services\Firma\FirmeDigitali;
-use App\Services\Firma\Revoca;
-use App\Services\Firma\VerificaFirma;
+use App\Services\FirmeProtocollo;
 use App\Services\Protocollo;
 use App\Services\Segnatura;
-use App\Support\Der;
-use App\Support\PdfFirma;
+use App\Support\ModuliRegistro;
 use Barryvdh\DomPDF\Facade\Pdf;
+use FirmaTessera\Modelli\Firma;
+use FirmaTessera\Servizi\Revoca;
+use FirmaTessera\Servizi\VerificaFirma;
+use FirmaTessera\Supporto\CertificatiDiProva;
+use FirmaTessera\Supporto\Der;
+use FirmaTessera\Supporto\PdfFirma;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -28,8 +30,6 @@ class FirmaDigitaleTest extends TestCase
     /** @var array{0: string, 1: mixed} */
     private array $ca;
 
-    private string $conf;
-
     private User $dirigente;
 
     protected function setUp(): void
@@ -38,45 +38,16 @@ class FirmaDigitaleTest extends TestCase
         Storage::fake();
         Http::fake();
         $this->travelBack(); // I certificati di prova valgono dal momento vero in cui nascono.
-        $this->conf = tempnam(sys_get_temp_dir(), 'cnf');
-        file_put_contents($this->conf, <<<'C'
-            [req]
-            distinguished_name=dn
-            [dn]
-            [ca]
-            basicConstraints=critical,CA:TRUE
-            [firma]
-            keyUsage=critical,nonRepudiation
-            1.3.6.1.5.5.7.1.3=DER:30:14:30:08:06:06:04:00:8E:46:01:01:30:08:06:06:04:00:8E:46:01:04
-            [accesso]
-            keyUsage=critical,digitalSignature
-            C);
-        $this->ca = $this->certificato(['O' => 'Certificatore di prova', 'CN' => 'CA di prova'], 'ca');
-        Storage::put('firma/certificatori.json', json_encode(['letto' => now()->timestamp, 'scade' => now()->addMonth()->timestamp, 'certificati' => [$this->ca[0]]]));
+        $this->ca = CertificatiDiProva::autorita();
+        Storage::put('firma-tessera/certificatori.json', json_encode(['letto' => now()->timestamp, 'scade' => now()->addMonth()->timestamp, 'certificati' => [$this->ca[0]]]));
         $this->dirigente = User::where('ruolo', 'dirigente')->firstOrFail();
         $this->dirigente->forceFill(['codice_fiscale' => self::FISCALE])->save();
         $this->assertSame(self::FISCALE, $this->dirigente->fresh()->fiscale());
     }
 
-    protected function tearDown(): void
-    {
-        @unlink($this->conf);
-        parent::tearDown();
-    }
-
-    private function certificato(array $nome, string $uso, ?array $ca = null): array
-    {
-        $o = ['config' => $this->conf, 'private_key_bits' => 2048, 'digest_alg' => 'sha256'];
-        $k = openssl_pkey_new($o);
-        $c = openssl_csr_sign(openssl_csr_new($nome, $k, $o), $ca[0] ?? null, $ca[1] ?? $k, 365, $o + ['x509_extensions' => $uso], random_int(1000, 999999));
-        openssl_x509_export($c, $pem);
-
-        return [$pem, $k];
-    }
-
     private function persona(string $fiscale = self::FISCALE, string $uso = 'firma', ?array $ca = null): array
     {
-        return $this->certificato(['CN' => 'Mario Rossi', 'GN' => 'Mario', 'SN' => 'Rossi', 'serialNumber' => "TINIT-$fiscale"], $uso, $ca ?? $this->ca);
+        return CertificatiDiProva::persona($ca ?? $this->ca, 'Mario', 'Rossi', $fiscale, $uso);
     }
 
     private function cms(string $dati, array $chi, int $opzioni = OPENSSL_CMS_DETACHED): string
@@ -100,14 +71,14 @@ class FirmaDigitaleTest extends TestCase
 
     private function chiedi(Registrazione $r): Firma
     {
-        app(FirmeDigitali::class)->chiedi($r->documenti()->first(), [$this->dirigente->id]);
+        app(FirmeProtocollo::class)->chiedi($r->documenti()->first(), [$this->dirigente->id]);
 
         return Firma::latest('id')->firstOrFail();
     }
 
     private function firmaPdf(string $file, array $chi): string
     {
-        $pronto = PdfFirma::prepara($file, 'Mario Rossi', 'Prova', now()->timestamp);
+        $pronto = PdfFirma::prepara($file, 'Mario Rossi', 'Prova', now()->timestamp, config('firma-tessera.scritta.testo'));
 
         return PdfFirma::inserisci($pronto, $this->cms(PdfFirma::ultima($pronto)['contenuto'], $chi));
     }
@@ -165,7 +136,7 @@ class FirmaDigitaleTest extends TestCase
         $this->come('dirigente');
         $f = Firma::latest('id')->first();
         $this->post("/firme/{$f->id}/rifiuta", ['motivo' => 'Manca la data'])->assertSessionHasNoErrors();
-        $prima = $f->documento->registrazione->fresh();
+        $prima = $f->documento->modello->registrazione->fresh();
         $this->assertNotNull($prima->annullata_il);
         $c->refresh();
         $this->assertSame([null, false], [$c->numero, $c->inFirma()]);
@@ -183,8 +154,8 @@ class FirmaDigitaleTest extends TestCase
         // Firmata: si pubblica da sola e tutti scaricano la copia firmata.
         $this->come('dirigente');
         $f = Firma::where('stato', 'da_firmare')->sole();
-        $this->assertNotSame($prima->id, $f->documento->registrazione->id);
-        $firmato = $this->firmaPdf($f->base(), $this->persona());
+        $this->assertNotSame($prima->id, $f->documento->modello->registrazione->id);
+        $firmato = $this->firmaPdf($f->documento->originale(), $this->persona());
         $this->carica($f, $firmato)->assertSessionHasNoErrors();
         $c->refresh();
         $this->assertNotNull($c->pubblicata_il);
@@ -206,8 +177,8 @@ class FirmaDigitaleTest extends TestCase
     {
         $this->come('dirigente');
         $f = $this->chiedi($this->registra());
-        $base = $f->base();
-        $altraCa = $this->certificato(['O' => 'Falso', 'CN' => 'CA di prova'], 'ca');
+        $base = $f->documento->originale();
+        $altraCa = CertificatiDiProva::autorita('Falso');
         $buono = $this->firmaPdf($base, $this->persona());
         foreach ([
             'altra persona' => $this->firmaPdf($base, $this->persona('VRDLGU80A01H501X')),
@@ -223,7 +194,7 @@ class FirmaDigitaleTest extends TestCase
             $this->assertSame('da_firmare', $f->fresh()->stato, $caso);
         }
         $this->come('segreteria');
-        $this->carica($f, $buono)->assertForbidden();
+        $this->carica($f, $buono)->assertNotFound();
     }
 
     public function test_seconda_firma_conserva_la_prima(): void
@@ -231,10 +202,10 @@ class FirmaDigitaleTest extends TestCase
         $this->come('dirigente');
         $r = $this->registra();
         $f = $this->chiedi($r);
-        $this->carica($f, $primo = $this->firmaPdf($f->base(), $this->persona()))->assertSessionHasNoErrors();
+        $this->carica($f, $primo = $this->firmaPdf($f->documento->originale(), $this->persona()))->assertSessionHasNoErrors();
         $vice = User::where('ruolo', 'vicedirigente')->firstOrFail();
         $vice->forceFill(['codice_fiscale' => 'VRDLGU80A01H501X'])->save();
-        app(FirmeDigitali::class)->chiedi($r->documenti()->first(), [$vice->id, $this->dirigente->id]);
+        app(FirmeProtocollo::class)->chiedi($r->documenti()->first(), [$vice->id, $this->dirigente->id]);
         $this->assertSame(2, Firma::count());
         $g = Firma::latest('id')->first();
         $this->actingAs($vice);
@@ -250,21 +221,21 @@ class FirmaDigitaleTest extends TestCase
         $pdf = $this->chiedi($this->registra());
         $testo = $this->chiedi($this->registra('text/plain'));
         $pagina = $this->post('/firme/computer', ['firme' => [$pdf->id, $testo->id]])->assertOk()->getContent();
-        preg_match('/registro-firma:\?([^"]+)/', $pagina, $m);
+        preg_match('/firma-tessera:\?([^"]+)/', $pagina, $m);
         parse_str(html_entity_decode($m[1]), $q);
         $this->app['auth']->forgetGuards();
         $h = ['Authorization' => 'Bearer '.$q['c']];
-        $this->getJson('/firma-pc')->assertUnauthorized();
-        $this->getJson('/firma-pc', $h)->assertStatus(426);
-        $h['X-Programma'] = '2';
-        $this->getJson('/firma-pc', $h)->assertOk()->assertJsonPath('fiscale', self::FISCALE)->assertJsonCount(2, 'documenti');
+        $this->getJson('/firme/programma')->assertUnauthorized();
+        $this->getJson('/firme/programma', $h)->assertStatus(426);
+        $h['X-Firma-Protocollo'] = '1';
+        $this->getJson('/firme/programma', $h)->assertOk()->assertJsonPath('fiscale', self::FISCALE)->assertJsonCount(2, 'documenti');
         $chi = $this->persona();
         foreach ([[$pdf, 'pades'], [$testo, 'cades']] as [$f, $formato]) {
-            $prima = $this->get("/firma-pc/{$f->id}", $h)->assertOk()->getContent();
-            $file = $this->call('POST', "/firma-pc/{$f->id}/prepara", server: $this->transformHeadersToServerVars($h), content: Der::daPem($chi[0]))->assertOk()->assertHeader('X-Formato', $formato)->getContent();
+            $prima = $this->get("/firme/programma/{$f->id}", $h)->assertOk()->getContent();
+            $file = $this->call('POST', "/firme/programma/{$f->id}/prepara", server: $this->transformHeadersToServerVars($h), content: Der::daPem($chi[0]))->assertOk()->assertHeader('X-Formato', $formato)->getContent();
             $this->assertStringStartsWith($prima, $file);
             $dati = $formato === 'pades' ? PdfFirma::ultima($file)['contenuto'] : $file;
-            $this->call('POST', "/firma-pc/{$f->id}", server: $this->transformHeadersToServerVars($h), content: $this->cms($dati, $chi))->assertOk();
+            $this->call('POST', "/firme/programma/{$f->id}", server: $this->transformHeadersToServerVars($h), content: $this->cms($dati, $chi))->assertOk();
             $this->assertSame(['firmata', $formato, 'tessera'], array_values($f->fresh()->only(['stato', 'formato', 'modo'])));
         }
         $this->assertSame('Testo semplice', app(VerificaFirma::class)->p7m($testo->fresh()->contenuto())['contenuto']);
@@ -272,7 +243,7 @@ class FirmaDigitaleTest extends TestCase
         $this->assertNotSame('Mario Rossi', trim("{$this->dirigente->nome} {$this->dirigente->cognome}"));
         $this->assertStringContainsString('digitalmente da MARIO ROSSI ai sensi', $pdf->fresh()->contenuto());
         $altra = $this->chiedi($this->registra());
-        $this->get("/firma-pc/{$altra->id}", $h)->assertForbidden();
+        $this->get("/firme/programma/{$altra->id}", $h)->assertNotFound();
     }
 
     public function test_regola_e_rifiuto(): void
@@ -307,7 +278,40 @@ class FirmaDigitaleTest extends TestCase
         $this->come('dirigente');
         $f = $this->chiedi($this->registra());
         $this->mock(Revoca::class)->shouldReceive('stato')->andReturn('revocato');
-        $this->carica($f, $this->firmaPdf($f->base(), $this->persona()))->assertSessionHasErrors();
+        $this->carica($f, $this->firmaPdf($f->documento->originale(), $this->persona()))->assertSessionHasErrors();
         $this->assertSame('da_firmare', $f->fresh()->stato);
+    }
+
+    public function test_modulo_disattivo(): void
+    {
+        $this->come('dirigente');
+        $this->put('/impostazioni/circolari', ['circolari_firma' => 1])->assertSessionHasNoErrors();
+        $this->put('/protocollo/impostazioni/documenti/circolare', ['modo' => 'automatico', 'firma' => 'dirigente'])->assertSessionHasNoErrors();
+        $firmato = $this->chiedi($r = $this->registra());
+        $this->carica($firmato, $file = $this->firmaPdf($firmato->documento->originale(), $this->persona()))->assertSessionHasNoErrors();
+        $this->chiedi($this->registra());
+        $this->get('/impostazioni/moduli')->assertOk()->assertSee('Firma digitale')->assertSee('1 documento aspetta ancora la firma');
+
+        ModuliRegistro::imposta('firma', false);
+        $this->assertFalse(modulo('firma'));
+        $this->get('/firme')->assertNotFound();
+        $this->getJson('/firme/programma')->assertNotFound();
+        $this->get('/impostazioni/circolari')->assertOk()->assertSee('è disattivo');
+        $this->put('/impostazioni/circolari', ['circolari_firma' => 1])->assertSessionHasErrors();
+        // La copia firmata resta quella che si scarica dal protocollo.
+        $this->get("/protocollo/{$r->id}")->assertOk()->assertSee('Certificatore di prova')->assertDontSee('Chiedi la firma digitale');
+        $this->assertSame($file, app(Segnatura::class)->timbra($r->documenti()->first()));
+        // Le circolari si pubblicano subito e la regola nascosta non si perde.
+        $this->post('/circolari', ['tipo' => 'circolare', 'titolo' => 'Subito', 'testo' => '<p>Testo</p>', 'destinatari' => ['docenti'], 'azione' => 'pubblica'])->assertSessionHasNoErrors();
+        $this->assertNotNull(Circolare::latest('id')->first()->pubblicata_il);
+        $this->assertSame(2, Firma::count());
+        $this->put('/protocollo/impostazioni/documenti/circolare', ['modo' => 'automatico'])->assertSessionHasNoErrors();
+        $this->assertSame('dirigente', Regola::per('circolare')->firma);
+
+        // Senza protocollo la firma non funziona, anche se è attiva.
+        ModuliRegistro::imposta('firma', true);
+        $this->get('/firme')->assertOk();
+        ModuliRegistro::imposta('protocollo', false);
+        $this->assertFalse(modulo('firma'));
     }
 }

@@ -1,6 +1,6 @@
 <x-layout titolo="Circolari">
     <x-scheda titolo="Firma digitale"><form method="post" action="{{ route('impostazioni.circolari') }}">@csrf @method('put')
-        @if (! $protocollo)<div class="alert alert-warning">Per la firma digitale serve il modulo Protocollo, che ora è disattivo.</div>
+        @if (! $modulo)<div class="alert alert-warning">Il modulo Firma digitale è disattivo: si attiva da <a href="{{ route('impostazioni.moduli') }}">Moduli del registro</a>.</div>
         @elseif (! $dirigente?->fiscale())<div class="alert alert-warning">Manca il codice fiscale del dirigente: serve per riconoscere la sua firma. Si aggiunge da <a href="{{ route('utenti.index') }}">Utenze e credenziali</a>.</div>@endif
         <div class="row"><x-spunta nome="circolari_firma" etichetta="Metti le circolari in coda per la firma digitale del dirigente" :valore="impostazione('circolari_firma') === '1'" aiuto="Appena firmate si pubblicano da sole. Vale per tutte le circolari, chiunque le scriva; le comunicazioni si pubblicano subito." col="col-12" /></div>
         <ul class="small text-secondary mt-3">

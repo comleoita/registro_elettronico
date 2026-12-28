@@ -210,7 +210,7 @@ class RegistrazioneController extends Controller
     public function show(Request $request, Registrazione $registrazione)
     {
         $u = $request->user();
-        $r = $registrazione->load(['soggetti', 'documenti.firme.user', 'pubblicazioni', 'voce', 'assegnazioni.user', 'assegnazioni.presaDa', 'fascicoli', 'collegate.soggetti', 'collegateDa.soggetti', 'variazioni', 'origine', 'emergenza']);
+        $r = $registrazione->load(['soggetti', 'documenti.copiaFirma.firme.firmatario', 'pubblicazioni', 'voce', 'assegnazioni.user', 'assegnazioni.presaDa', 'fascicoli', 'collegate.soggetti', 'collegateDa.soggetti', 'variazioni', 'origine', 'emergenza']);
         $this->consenti($r->vede($u));
         if ($r->eRiservata()) {
             LogAttivita::scrivi('lettura', $r, ['numero' => $r->numero_completo]);

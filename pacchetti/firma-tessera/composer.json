@@ -1,0 +1,36 @@
+{
+    "name": "comleoita/firma-tessera",
+    "description": "Firma elettronica qualificata con la propria tessera (CNS e simili) per applicazioni Laravel: PAdES e CAdES, senza servizi a pagamento",
+    "keywords": ["laravel", "firma digitale", "firma elettronica qualificata", "cns", "smart card", "pades", "cades", "p7m", "agid", "eidas"],
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "homepage": "https://github.com/comleoita/firma-tessera",
+    "authors": [{ "name": "comleoita", "homepage": "https://github.com/comleoita" }],
+    "require": {
+        "php": "^8.3",
+        "ext-mbstring": "*",
+        "ext-openssl": "*",
+        "ext-zlib": "*",
+        "laravel/framework": "^12.0||^13.0",
+        "setasign/fpdf": "^1.8"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.27",
+        "orchestra/testbench": "^10.0||^11.0",
+        "phpunit/phpunit": "^11.5||^12.5"
+    },
+    "autoload": { "psr-4": { "FirmaTessera\\": "src/" } },
+    "autoload-dev": { "psr-4": { "FirmaTessera\\Tests\\": "tests/" } },
+    "extra": {
+        "laravel": {
+            "providers": ["FirmaTessera\\FirmaTesseraServiceProvider"],
+            "aliases": { "FirmaTessera": "FirmaTessera\\Facades\\FirmaTessera" }
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "stile": "pint"
+    },
+    "minimum-stability": "stable",
+    "config": { "sort-packages": true }
+}

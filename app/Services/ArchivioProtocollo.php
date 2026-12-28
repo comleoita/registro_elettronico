@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use FirmaTessera\Contratti\Archivio;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
@@ -9,7 +10,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /** File del protocollo: cifrati, fuori dalla cartella pubblica, riletti solo se l'impronta corrisponde. */
-class ArchivioProtocollo
+class ArchivioProtocollo implements Archivio
 {
     private const CARTELLA = 'protocollo';
 

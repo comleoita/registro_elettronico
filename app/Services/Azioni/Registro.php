@@ -54,7 +54,7 @@ class Registro extends Azione
     {
         $u = $request->user();
         $data = ($request->date('data') ?? today())->startOfDay();
-        $this->consenti($u->vedeRegistro($classe, $data) || $u->puoFirmare($classe, $data));
+        $this->consenti($u->vedeRegistro($classe, $data) || $u->puoFirmareOre($classe, $data));
         $g = $data->format('Y-m-d');
         $gruppo = $classe->gruppi->firstWhere('id', $request->integer('gruppo'));
         $alunni = $u->alunniVisibili($classe, $data)->when($gruppo, fn ($l) => $l->filter(fn ($a) => $classe->gruppoDi($a)?->is($gruppo))->values());
@@ -91,7 +91,7 @@ class Registro extends Azione
             'note' => Nota::with(['alunno', 'autore', 'gruppo', 'protocolli'])->where('classe_id', $classe->id)->where('data', $g)->where(fn ($q) => $q->whereNull('alunno_id')->orWhereIn('alunno_id', $u->alunniVisibili($classe, $data)->pluck('id'))->orWhere('autore_id', $u->id))->get(),
             'cattedre' => $cattedre,
             'scrive' => $u->scriveRegistro($classe, $data),
-            'firma' => $u->puoFirmare($classe, $data),
+            'firma' => $u->puoFirmareOre($classe, $data),
             'materie' => Materia::orderBy('nome')->get(),
             'chiusura' => Chiusura::where('dal', '<=', $g)->where('al', '>=', $g)->first(),
         ];
@@ -128,7 +128,7 @@ class Registro extends Azione
         ]);
         $data = Carbon::parse($dati['data'])->startOfDay();
         $u = $request->user();
-        $this->consenti($u->puoFirmare($classe, $data));
+        $this->consenti($u->puoFirmareOre($classe, $data));
         $this->giornoValido($data);
         $gruppo = isset($dati['gruppo_id']) ? (int) $dati['gruppo_id'] : null;
         $seguiti = collect();

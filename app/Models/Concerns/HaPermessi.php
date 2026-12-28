@@ -201,7 +201,7 @@ trait HaPermessi
     }
 
     /** Firma: nelle proprie classi, per supplenza assegnata o, se la scuola lo consente, in sostituzione libera. */
-    public function puoFirmare(Classe $classe, mixed $data): bool
+    public function puoFirmareOre(Classe $classe, mixed $data): bool
     {
         return $this->insegnante() && ($this->insegnaIn($classe) || $this->supplenteOrario($classe, $data) || impostazione('firma_sostituzione_libera', '1') === '1');
     }

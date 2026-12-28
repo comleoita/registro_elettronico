@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "859789eef8db00d46113673ade4a4495",
+    "content-hash": "c514b1e9a8536b88275dbdd93cd691a5",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -271,6 +271,84 @@
                 }
             ],
             "time": "2026-09-06T14:11:38+00:00"
+        },
+        {
+            "name": "comleoita/firma-tessera",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "pacchetti/firma-tessera",
+                "reference": "f5d690ce7931435bb92cdf6940dda466db21e781"
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "ext-openssl": "*",
+                "ext-zlib": "*",
+                "laravel/framework": "^12.0||^13.0",
+                "php": "^8.3",
+                "setasign/fpdf": "^1.8"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.27",
+                "orchestra/testbench": "^10.0||^11.0",
+                "phpunit/phpunit": "^11.5||^12.5"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FirmaTessera\\FirmaTesseraServiceProvider"
+                    ],
+                    "aliases": {
+                        "FirmaTessera": "FirmaTessera\\Facades\\FirmaTessera"
+                    }
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FirmaTessera\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "FirmaTessera\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "stile": [
+                    "pint"
+                ]
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "comleoita",
+                    "homepage": "https://github.com/comleoita"
+                }
+            ],
+            "description": "Firma elettronica qualificata con la propria tessera (CNS e simili) per applicazioni Laravel: PAdES e CAdES, senza servizi a pagamento",
+            "homepage": "https://github.com/comleoita/firma-tessera",
+            "keywords": [
+                "agid",
+                "cades",
+                "cns",
+                "eidas",
+                "firma digitale",
+                "firma elettronica qualificata",
+                "laravel",
+                "p7m",
+                "pades",
+                "smart card"
+            ],
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
         },
         {
             "name": "composer/pcre",

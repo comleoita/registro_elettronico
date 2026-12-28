@@ -218,7 +218,7 @@ Nel registro di classe la lettera di ogni studente apre una finestra con lo stat
 
 ## Firma digitale
 
-I documenti protocollati si possono firmare con la firma elettronica qualificata.
+I documenti protocollati si possono firmare con la firma elettronica qualificata. È un modulo da attivare o disattivare in **Impostazioni > Moduli del registro**; ha bisogno del Protocollo.
 
 1. Dalla pagina del protocollo premi **Chiedi la firma digitale** e scegli chi firma. In **Protocollo > Impostazioni > Documenti del registro** la richiesta può partire da sola, per esempio per i verbali.
 2. Chi firma trova tutto in **Firma digitale**. Con **Firma con la tessera** si apre un piccolo programma per Windows, che mostra i documenti scelti e li firma insieme. Con la firma remota o un altro programma si scarica il file, si firma e si preme **Carica firmato**.
@@ -228,7 +228,7 @@ In fondo all'ultima pagina compare "Documento informatico firmato digitalmente d
 
 In **Impostazioni > Circolari** si può scegliere che ogni circolare, chiunque la scriva, vada in coda per la firma digitale del dirigente, con numero e protocollo, e si pubblichi da sola appena è firmata. Se viene rifiutata torna una bozza e il protocollo si annulla.
 
-Il programma è in `programmi/firma`; si ricompila con `compila.ps1`, senza installare altro.
+Il motore è il pacchetto Laravel `firma-tessera`, indipendente dal registro e compreso in `pacchetti/firma-tessera` con il codice del programma per Windows: si ricompila con `programma/compila.ps1`, senza installare altro. Dopo aver cambiato il pacchetto: `composer reinstall comleoita/firma-tessera`.
 
 ## Votazioni e firme
 

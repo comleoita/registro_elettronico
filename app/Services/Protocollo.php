@@ -11,13 +11,11 @@ use App\Models\Protocollo\Assegnazione;
 use App\Models\Protocollo\Attesa;
 use App\Models\Protocollo\Documento;
 use App\Models\Protocollo\Fascicolo;
-use App\Models\Protocollo\Firma;
 use App\Models\Protocollo\Pubblicazione;
 use App\Models\Protocollo\Registrazione;
 use App\Models\Protocollo\Regola;
 use App\Models\Protocollo\Voce;
 use App\Models\User;
-use App\Services\Firma\FirmeDigitali;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
@@ -124,7 +122,7 @@ class Protocollo
             return $r;
         }, 5)); // su MySQL due uffici insieme possono bloccarsi a vicenda: si riprova
         LogAttivita::scrivi('protocollo', $r, ['numero' => $r->numero_completo, 'verso' => $verso]);
-        rescue(fn () => app(FirmeDigitali::class)->automatica($r));
+        rescue(fn () => app(FirmeProtocollo::class)->automatica($r));
         if (! empty($o['persone']) || ! empty($o['uffici'])) {
             $this->assegna($r, $o['persone'] ?? [], $o['uffici'] ?? [], 'competenza', $o['nota'] ?? null, $u);
         }
@@ -299,8 +297,7 @@ class Protocollo
             Attesa::where('registrazione_id', $r->id)->update(['stato' => 'annullata', 'registrazione_id' => null]);
         });
         LogAttivita::scrivi('annullamento', $r, ['numero' => $r->numero_completo]);
-        // Un atto annullato non si firma più.
-        Firma::whereIn('documento_id', $r->documenti()->select('id'))->where('stato', 'da_firmare')->update(['stato' => 'tolta']);
+        app(FirmeProtocollo::class)->annullato($r);
         app(CircolariDaFirmare::class)->protocolloAnnullato($r, $motivo);
     }
 

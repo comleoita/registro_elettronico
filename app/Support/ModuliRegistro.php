@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Attivita;
+use App\Models\Circolare;
 use App\Models\Corsi\Elemento;
 use App\Models\Corsi\Tentativo;
 use App\Models\ElencoLibri;
@@ -18,8 +19,10 @@ use App\Models\Scrutinio;
 use App\Models\Sito\Minisito;
 use App\Models\SupplenzaOraria;
 use App\Services\CaselleInArrivo;
+use App\Services\CircolariDaFirmare;
 use App\Services\Posta;
 use App\Services\Sito;
+use FirmaTessera\Modelli\Firma;
 
 /**
  * Parti del registro che la dirigenza attiva o disattiva una per una. Disattivare nasconde e ferma, non cancella nulla:
@@ -33,6 +36,7 @@ class ModuliRegistro
         'orario' => ['Orario', 'orario', 'Orario delle lezioni: generazione automatica, consultazione e stampe.'],
         'sostituzioni' => ['Sostituzioni', 'assenze', 'Ore a disposizione, copertura dei docenti assenti e foglio da esporre.'],
         'protocollo' => ['Protocollo e gestione documentale', 'protocollo', 'Numeri di protocollo, fascicoli, posta in arrivo, albo online e amministrazione trasparente.'],
+        'firma' => ['Firma digitale', 'firma', 'Documenti del protocollo firmati con la tessera o con un altro programma, anche molti insieme.'],
         'corsi' => ['Classe virtuale', 'aula-virtuale', 'Corsi delle classi con lezioni, compiti, quiz e commenti.'],
         'libri' => ['Libri di testo', 'libri', 'Adozioni, tetti di spesa ed elenchi per le famiglie, i verbali e il sito.'],
         'fsl' => ['Scuola-lavoro (ex PCTO)', 'scuola-lavoro', 'Ore degli studenti, percorsi in azienda, strutture e convenzioni.'],
@@ -41,7 +45,7 @@ class ModuliRegistro
     ];
 
     /** Moduli che funzionano solo insieme a un altro. */
-    public const RICHIEDE = ['sostituzioni' => 'orario', 'corsi' => 'registro'];
+    public const RICHIEDE = ['sostituzioni' => 'orario', 'corsi' => 'registro', 'firma' => 'protocollo'];
 
     /** Incarichi che hanno senso solo con il loro modulo. */
     private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe']];
@@ -138,11 +142,18 @@ class ModuliRegistro
             'protocollo' => array_values(array_filter([
                 'La scuola deve comunque avere un protocollo informatico (D.P.R. 445/2000): disattiva questo solo se ne usate un altro.',
                 'Circolari, pagelle, verbali e gli altri documenti nuovi non prendono più il numero né il timbro.',
+                self::acceso('firma') ? 'Si disattiva anche la Firma digitale, che lavora sui documenti protocollati.' : null,
                 ($n = Registrazione::count()) ? 'I documenti già protocollati ('.$n.') restano nell\'archivio, con numero e timbro. Per consultare il registro va riacceso il modulo.' : null,
                 ($n = Attesa::aperte()->count()) ? $q($n, 'documento aspetta', 'documenti aspettano').' ancora il numero: conviene darlo prima.' : null,
                 array_filter(array_keys(Posta::CASELLE), app(CaselleInArrivo::class)->attiva(...)) ? 'Il registro smette di leggere le caselle di posta. Riattivandolo recupera i messaggi arrivati nel frattempo.' : null,
                 self::acceso('sito') ? 'Sul sito, i pulsanti Albo online e Amministrazione trasparente hanno bisogno dei nuovi indirizzi: te li chiedo subito dopo.' : null,
                 ($n = Pubblicazione::inCorso()->count()) ? $q($n, 'atto è', 'atti sono').' in pubblicazione: sul sito si vedono finché non scrivi i nuovi indirizzi.' : null,
+            ])),
+            'firma' => array_values(array_filter([
+                'Non si chiedono né si fanno più firme digitali. I documenti già firmati restano validi e si scaricano dal protocollo.',
+                ($n = Firma::daFirmare()->count()) ? $q($n, 'documento aspetta', 'documenti aspettano').' ancora la firma: si ritrovano riattivando il modulo.' : null,
+                CircolariDaFirmare::attiva() ? 'Le circolari nuove si pubblicano subito, senza passare dalla firma del dirigente.' : null,
+                ($n = Circolare::whereNotNull('firma_richiesta_il')->whereNull('pubblicata_il')->count()) ? $q($n, 'circolare è', 'circolari sono').' in coda per la firma: per pubblicarle vanno prima tolte dalla coda.' : null,
             ])),
             'corsi' => array_values(array_filter([
                 'Lezioni, compiti, quiz e commenti non si vedono più, nemmeno nell\'app. Le valutazioni già nel registro restano.',

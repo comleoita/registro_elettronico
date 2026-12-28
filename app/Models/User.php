@@ -6,12 +6,13 @@ use App\Enums\Ruolo;
 use App\Models\Concerns\HaPermessi;
 use App\Models\Concerns\Tracciabile;
 use App\Services\Api\Dispositivi;
+use FirmaTessera\Contratti\Firmatario;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements Firmatario
 {
     use HaPermessi, Tracciabile;
 
@@ -59,6 +60,22 @@ class User extends Authenticatable
     public function fiscale(): ?string
     {
         return ($this->codice_fiscale ?: $this->docente?->codice_fiscale ?: $this->alunno?->codice_fiscale ?: $this->genitore?->codice_fiscale) ?: null;
+    }
+
+    /** Codice fiscale con cui si riconosce la firma digitale. */
+    public function codiceFiscaleFirma(): ?string
+    {
+        return $this->fiscale();
+    }
+
+    public function nomeFirma(): string
+    {
+        return $this->nominativo;
+    }
+
+    public function puoFirmare(): bool
+    {
+        return $this->attivo && $this->personale();
     }
 
     /** Altre utenze attive della stessa persona, per esempio docente e genitore: hanno lo stesso codice fiscale. */

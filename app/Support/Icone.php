@@ -32,7 +32,7 @@ class Icone
     /** Nome della rotta => icona del titolo di pagina; vale la prima riga che corrisponde. */
     private const PAGINE = [
         'scuola-lavoro.percorsi.*' => 'incarichi', 'scuola-lavoro.strutture.*' => 'delibere', 'scuola-lavoro.convenzioni.*' => 'delibere', 'scuola-lavoro.*' => 'scuola-lavoro',
-        'corsi.*' => 'aula-virtuale', 'certificati.*' => 'competenze', 'libri.*' => 'libri', 'protocollo.*' => 'protocollo', 'elezioni.*' => 'elezioni',
+        'corsi.*' => 'aula-virtuale', 'certificati.*' => 'competenze', 'libri.*' => 'libri', 'protocollo.*' => 'protocollo', 'firma-tessera.*' => 'firma', 'elezioni.*' => 'elezioni',
         'gestione-sito.raccolta' => 'immagini', 'gestione-minisiti.*' => 'minisiti', 'gestione-sito.*' => 'sito', 'passaggio.*' => 'nuovo-anno', 'archivio.*' => 'archivio-registri',
         'registro.*' => 'registro', 'sostegno.*' => 'sostegno', 'voti.*' => 'voti', 'agenda.*' => 'agenda', 'colloqui.*' => 'colloqui', 'materiali.*' => 'materiali',
         'orari' => 'orario', 'orario.aule.*' => 'laboratori', 'orario.generatore' => 'generatore', 'orario.vincoli' => 'disponibilita', 'orario.attivita' => 'suddivisione', 'orario.index' => 'modifica', 'orario.disposizioni' => 'disposizione', 'orario.*' => 'orario',

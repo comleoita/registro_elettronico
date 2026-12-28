@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Services\ArchivioProtocollo;
 use App\Services\EducazioneCivica;
+use App\Services\FirmeProtocollo;
 use App\Services\GestoreTemi;
 use App\Services\ImmaginiTesto;
+use FirmaTessera\Contratti\Archivio;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -15,6 +18,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(GestoreTemi::class);
+        // I documenti da firmare restano nello stesso archivio cifrato del protocollo.
+        $this->app->bind(Archivio::class, ArchivioProtocollo::class);
     }
 
     public function boot(): void
@@ -27,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('protocollo', fn ($u) => $u->gestisceProtocollo());
         ImmaginiTesto::osserva();
         EducazioneCivica::osserva();
+        FirmeProtocollo::osserva();
         $this->app->make(GestoreTemi::class)->registra(GestoreTemi::PREDEFINITO);
         View::share('temi', $this->app->make(GestoreTemi::class));
         Blade::directive('giorno', fn ($e) => "<?php echo e(($e)?->format('d/m/Y')); ?>");

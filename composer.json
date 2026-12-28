@@ -6,10 +6,24 @@
     "keywords": ["registro elettronico", "scuola", "laravel", "bootstrap-italia"],
     "license": "AGPL-3.0-or-later",
     "homepage": "https://github.com/comleoita/registro_elettronico",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "pacchetti/firma-tessera",
+            "options": {
+                "symlink": false,
+                "reference": "config",
+                "versions": {
+                    "comleoita/firma-tessera": "1.0.0"
+                }
+            }
+        }
+    ],
     "require": {
         "php": "^8.4.1",
         "bacon/bacon-qr-code": "^3.1",
         "barryvdh/laravel-dompdf": "^3.1",
+        "comleoita/firma-tessera": "^1.0",
         "firebase/php-jwt": "^7.3",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
