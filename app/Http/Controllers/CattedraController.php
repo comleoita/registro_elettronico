@@ -11,9 +11,11 @@ use App\Models\GruppoClasse;
 use App\Models\Materia;
 use App\Models\OraLezione;
 use App\Models\OrarioLezione;
+use App\Models\Plesso;
 use App\Models\Sostituzione;
 use App\Services\Articolazione;
 use App\Services\EsportaTabella;
+use App\Services\OccupazioneAule;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -176,9 +178,9 @@ class CattedraController extends Controller
         ]);
         $cattedra = Cattedra::with('materia')->find($dati['cattedra_id']);
         $docente = $cattedra->docente_id;
-        $occupato = OrarioLezione::where('giorno', $dati['giorno'])->where('ora', $dati['ora'])
+        $occupato = OrarioLezione::where('giorno', $dati['giorno'])
             ->whereHas('cattedra', fn ($q) => $q->where('docente_id', $docente)->where(fn ($w) => $w->where('classe_id', '!=', $classe->id)->when($classe->articolata(), fn ($x) => $x->orWhere('gruppo_id', '!=', $cattedra->gruppo_id ?? 0)))->whereIn('classe_id', Classe::correnti()->reorder()->select('id')))
-            ->where('cattedra_id', '!=', $cattedra->id)->with('cattedra.classe')->first();
+            ->where('cattedra_id', '!=', $cattedra->id)->with('cattedra.classe')->get()->first(fn ($o) => Plesso::accavalla($classe->sede, (int) $dati['ora'], $o->cattedra->classe->sede, $o->ora));
         if ($occupato) {
             return back()->withErrors("Il docente a quell'ora è già in {$occupato->cattedra->classe_gruppo}.");
         }
@@ -197,7 +199,10 @@ class CattedraController extends Controller
 
         $alunni = $cattedra->sostegno() || $cattedra->tipo === 'compresenza' ? 0 : $cattedra->alunniIl()->count();
 
-        return $this->fatto('Ora inserita.'.($aula?->posti && $alunni > $aula->posti ? " Attenzione: {$aula->nome} ha {$aula->posti} posti per $alunni studenti." : ''));
+        $divisa = ! $aula && $cattedra->gruppo_id && OrarioLezione::where(['giorno' => $dati['giorno'], 'ora' => $dati['ora'], 'aula_id' => null])->whereHas('cattedra', fn ($q) => $q->where('classe_id', $classe->id)->whereNotNull('gruppo_id')->where('gruppo_id', '!=', $cattedra->gruppo_id)->where('tipo', 'titolare'))->exists();
+        $libere = $divisa ? app(OccupazioneAule::class)->libere($classe, (int) $dati['giorno'], (int) $dati['ora'], $alunni) : collect();
+
+        return $this->fatto('Ora inserita.'.($divisa ? ' La classe è divisa in due e nessun gruppo ha un\'altra aula: indicane una per quello con meno studenti.'.($libere->isEmpty() ? ' A quell\'ora però non ce ne sono di libere.' : ' Libere a quell\'ora: '.$libere->take(5)->join(', ').'.') : '').($aula?->posti && $alunni > $aula->posti ? " Attenzione: {$aula->nome} ha {$aula->posti} posti per $alunni studenti." : ''));
     }
 
     public function eliminaOrario(OrarioLezione $orario)

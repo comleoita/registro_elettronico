@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Aula;
 use App\Models\Cattedra;
 use App\Models\Classe;
 use App\Models\Corsi\Corso;
@@ -12,6 +13,7 @@ use App\Models\Indirizzo;
 use App\Models\Lezione;
 use App\Models\Materiale;
 use App\Models\Nota;
+use App\Models\Plesso;
 use App\Services\Articolazione;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +32,7 @@ class GruppoClasseController extends Controller
             'usati' => $classe->cattedre->whereNotNull('gruppo_id')->countBy('gruppo_id'),
             'indirizzi' => Indirizzo::where('ordine', $classe->ordine)->orderBy('id')->get()->filter(fn ($i) => $i->valePer($classe->anno, $inizio))->pluck('nome', 'id'),
             'quadro' => $classe->quadroArticolato(),
+            'aule' => $this->aule($classe),
         ];
         if ($classe->gruppi->count() > 1) {
             $ore = Cattedra::whereIn('classe_id', Classe::correnti()->reorder()->select('id'))->toBase()->selectRaw('docente_id, sum(ore_settimanali) as ore')->groupBy('docente_id')->pluck('ore', 'docente_id');
@@ -41,6 +44,13 @@ class GruppoClasseController extends Controller
         }
 
         return view('classi.gruppi', $dati);
+    }
+
+    /** Aule del plesso della classe, esclusa la sua. @return array<int, string> */
+    private function aule(Classe $classe): array
+    {
+        return Aula::where('attiva', true)->where('tipo', 'aula')->when($classe->aula_id, fn ($q, $a) => $q->whereKeyNot($a))->orderBy('nome')->get()->filter(fn ($a) => Plesso::vicini($a->sede, $classe->sede))
+            ->mapWithKeys(fn ($a) => [$a->id => $a->nome.($a->posti ? " ({$a->posti} posti)" : '')])->all();
     }
 
     private function indirizzoValido(Classe $classe): \Closure
@@ -71,10 +81,11 @@ class GruppoClasseController extends Controller
             'indirizzo_id' => ['required', $this->indirizzoValido($classe)],
             'indirizzo' => 'nullable|string|max:120',
             'ore_settimanali' => 'nullable|integer|between:20,45',
+            'aula_id' => ['nullable', Rule::in(array_keys($this->aule($classe)))],
         ], ['nome.unique' => 'Nella classe c\'è già un gruppo con questo nome.', 'indirizzo_id.required' => 'Scegli l\'indirizzo di studio del gruppo.']);
         // Senza indicazione le ore sono quelle del quadro orario dell'indirizzo.
         $dati['ore_settimanali'] ??= Indirizzo::find($dati['indirizzo_id'])->oreAnno($classe->anno);
-        $dati += ['indirizzo' => null];
+        $dati += ['indirizzo' => null, 'aula_id' => null];
 
         return $dati;
     }

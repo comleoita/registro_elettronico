@@ -9,6 +9,9 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 - La firma digitale è un modulo da attivare o disattivare e usa il pacchetto indipendente `firma-tessera`: firma nel PDF anche dei file di Word, Chrome ed Edge, che prima diventavano `.p7m`.
 - Firma elettronica qualificata dei documenti protocollati, uno o molti insieme: con la tessera, tramite un piccolo programma per Windows, oppure caricando il file già firmato. Il registro controlla documento, certificato, certificatore e revoca.
 - Circolari: a scelta della dirigenza vanno in coda per la firma digitale del dirigente e si pubblicano da sole appena firmate.
+- Assemblee di classe e di istituto: le chiedono i rappresentanti degli studenti, le approva la dirigenza e vanno in agenda.
+- Orario delle classi articolate: il gruppo più numeroso resta nell'aula della classe, l'altro va in un'aula libera o in quella scelta.
+- Plessi nello stesso edificio: docenti, aule e sostituti in comune, e nessuna sovrapposizione se le ore hanno orari diversi.
 - Sito web: menu più ampi, con la panoramica in evidenza, e blu della didattica meno acceso.
 - Nuovo modulo "CAD e disposizione aule": disegno della scuola, capienza, ricerca "Dove si trova", disposizione automatica delle classi, aule per materia (DADA) nell'orario e piante da stampare. [Guida](aule.md).
 - Sito web: pagina "Esporta" (copia completa in ZIP e file per WordPress), feed RSS per genere e argomento, calendario degli eventi, dati aperti in JSON, mappa completa, `robots.txt` e dati strutturati. Amministrazione trasparente ora è indicizzabile, come chiede la legge; l'albo online no.

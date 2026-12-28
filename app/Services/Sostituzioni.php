@@ -9,6 +9,7 @@ use App\Models\Classe;
 use App\Models\Disposizione;
 use App\Models\Docente;
 use App\Models\EventoAgenda;
+use App\Models\Plesso;
 use App\Models\Richiesta;
 use App\Models\Sostituzione;
 use App\Models\SupplenzaOraria;
@@ -162,9 +163,11 @@ class Sostituzioni
     }
 
     /** Docenti in servizio che a quell'ora non hanno classe, non sostituiscono nessuno e non sono assenti. */
-    private function senzaImpegni(int $ora): Collection
+    private function senzaImpegni(int $ora, ?Classe $per = null): Collection
     {
-        $occupati = $this->orario->filter(fn ($o) => $o->ora === $ora && $this->inUscita($o->cattedra->classe_id, $ora) === null)->pluck('in_cattedra')->merge($this->supplenze->where('ora', $ora)->pluck('supplente_id'))->flip();
+        // Fra plessi con orari diversi contano le ore che cadono nello stesso momento, non solo quelle con lo stesso numero.
+        $insieme = fn (int $altra, ?Classe $c) => $altra === $ora || ($per && $c && Plesso::accavalla($per->sede, $ora, $c->sede, $altra));
+        $occupati = $this->orario->filter(fn ($o) => $insieme($o->ora, $o->cattedra->classe) && $this->inUscita($o->cattedra->classe_id, $o->ora) === null)->pluck('in_cattedra')->merge($this->supplenze->filter(fn ($s) => $insieme($s->ora, $s->classe))->pluck('supplente_id'))->flip();
 
         return $this->docenti->reject(fn ($d) => isset($occupati[$d->id]) || $this->assenza($d->id, $ora));
     }
@@ -172,7 +175,7 @@ class Sostituzioni
     /** @return Collection<int, Docente> a disposizione e ancora liberi */
     public function aDisposizione(int $ora, ?Classe $per = null): Collection
     {
-        $d = $this->senzaImpegni($ora)->only($this->disposizione[$ora] ?? []);
+        $d = $this->senzaImpegni($ora, $per)->only($this->disposizione[$ora] ?? []);
 
         return $per ? $d->filter(fn ($x) => $this->vicino($x->id, $per)) : $d;
     }
@@ -186,13 +189,13 @@ class Sostituzioni
             foreach ($this->insegna as $id => $docenti) {
                 foreach (array_keys($docenti) as $d) {
                     if ($c = $classi[$id] ?? null) {
-                        $this->luoghi[$d]["{$c->ordine}|{$c->sede}"] = true;
+                        $this->luoghi[$d]["{$c->ordine}|".Plesso::luogo($c->sede)] = true;
                     }
                 }
             }
         }
 
-        return ! isset($this->luoghi[$docente]) || isset($this->luoghi[$docente]["{$classe->ordine}|{$classe->sede}"]);
+        return ! isset($this->luoghi[$docente]) || isset($this->luoghi[$docente]["{$classe->ordine}|".Plesso::luogo($classe->sede)]);
     }
 
     /**
@@ -202,7 +205,7 @@ class Sostituzioni
      */
     public function scelte(object $riga): array
     {
-        $tutti = $this->senzaImpegni($riga->ora);
+        $tutti = $this->senzaImpegni($riga->ora, $riga->classe);
         $d = $tutti->only($this->disposizione[$riga->ora] ?? []);
         $lontani = $tutti->reject(fn ($x) => $this->vicino($x->id, $riga->classe));
         $tutti = $tutti->diffKeys($lontani);
@@ -302,7 +305,7 @@ class Sostituzioni
         if ($this->supplenze->contains(fn ($s) => $s->ora === $ora && $s->supplente_id === $d->id)) {
             return "{$d->nominativo} ha già una sostituzione a quell'ora.";
         }
-        if (! $this->senzaImpegni($ora)->has($d->id)) {
+        if (! $this->senzaImpegni($ora, Classe::find($dati['classe_id'] ?? Cattedra::find($dati['cattedra_id'] ?? null)?->classe_id))->has($d->id)) {
             return "{$d->nominativo} ha lezione a quell'ora.";
         }
         $riga = isset($dati['cattedra_id']) ? $this->righe->first(fn ($r) => $r->ora === $ora && $r->cattedra_id === (int) $dati['cattedra_id']) : null;

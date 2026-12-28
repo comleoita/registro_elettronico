@@ -253,6 +253,44 @@ class GruppiClasseTest extends TestCase
         $this->get("/studenti/esporta/pdf?classe={$classe->id}")->assertOk();
     }
 
+    public function test_il_gruppo_piu_numeroso_resta_nell_aula_della_classe(): void
+    {
+        $classe = Classe::firstWhere(['anno' => 3, 'sezione' => 'C']);
+        [$sci, $app] = [$classe->gruppi->firstWhere('nome', 'Scientifico'), $classe->gruppi->firstWhere('nome', 'Scienze applicate')];
+        // Aula del gruppo indicato e dell'altro nelle ore in cui la classe si divide e nessuno è in laboratorio.
+        $aule = function (GruppoClasse $g) {
+            $p = new Problema;
+            $prime = [];
+            foreach ($p->attivita as $a) {
+                $gruppi = array_map(fn ($k) => $p->cattedre[$k]->gruppo_id, $a['cattedre']);
+                if ($a['classi'] === [$g->classe_id] && count(array_filter($gruppi)) === 2 && collect($a['stanze'])->every(fn ($s) => $p->aule[$s['candidate'][0]]->tipo === 'aula')) {
+                    $prime[] = $a['stanze'][array_search($g->id, $gruppi, true)]['candidate'][0];
+                }
+            }
+
+            return array_values(array_unique($prime));
+        };
+        $sposta = fn (GruppoClasse $da, GruppoClasse $a) => $da->iscrizioni()->first()->update(['gruppo_id' => $a->id]);
+        $sposta($sci, $app);
+        $this->assertSame([$classe->aula_id], $aule($app));
+        $this->assertNotContains($classe->aula_id, $aule($sci));
+        $sposta($app, $sci);
+        $sposta($app, $sci);
+        $this->assertSame([$classe->aula_id], $aule($sci));
+
+        // La scuola sceglie l'aula del gruppo che si sposta.
+        $scelta = Aula::create(['nome' => 'Zeta', 'tipo' => 'aula', 'posti' => 30, 'classi_insieme' => 1]);
+        $dati = ['nome' => $app->nome, 'indirizzo_id' => $app->indirizzo_id];
+        $this->come('segreteria');
+        $this->put("/gruppi/{$app->id}", $dati + ['aula_id' => $classe->aula_id])->assertSessionHasErrors('aula_id');
+        $this->put("/gruppi/{$app->id}", $dati + ['aula_id' => $scelta->id])->assertSessionHasNoErrors();
+        $this->get(route('gruppi.index', $classe))->assertOk()->assertSee('Aula quando la classe si divide');
+        $this->assertSame([$scelta->id], $aule($app->fresh()));
+        $v = app(Generatore::class)->genera('Prova', 8);
+        $this->assertSame([], $v->esito['mancanti']);
+        $this->assertTrue($v->lezioni()->where('aula_id', $scelta->id)->exists());
+    }
+
     public function test_l_ora_di_un_solo_gruppo_va_a_fine_giornata(): void
     {
         $inf = $this->cattedra('INF', 'Conte');

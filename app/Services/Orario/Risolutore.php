@@ -8,7 +8,7 @@ namespace App\Services\Orario;
  * Il metodo è descritto pubblicamente dall'autore di FET (lalescu.ro/liviu/fet); questa è una realizzazione indipendente.
  *
  * Gli spazi sono numerati da 0: indice = giorno * oreGiorno + ora.
- * Attività: ['durata', 'docenti' => [], 'classi' => [], 'cattedre' => [], 'stanze' => [['candidate' => [], 'alunni' => n], ...], 'sede', 'fissa' => ?spazio, 'fissaStanze' => [], 'fondo' => ultime ore del giorno in cui metterla]
+ * Attività: ['durata', 'docenti' => [], 'classi' => [], 'cattedre' => [], 'stanze' => [['candidate' => [], 'alunni' => n], ...], 'sede', 'orologio', 'fissa' => ?spazio, 'fissaStanze' => [], 'fondo' => ultime ore del giorno in cui metterla]
  */
 class Risolutore
 {
@@ -50,7 +50,7 @@ class Risolutore
 
     /**
      * @param  array  $p  attivita, giorni, ore, classeOk[c][spazio], docenteNo[d][spazio], docenteEvita[d][spazio],
-     *                    aulaNo[a][spazio], aule[a] => [posti, classi], docenti[d] => [max, consecutive, buche], maxCattedra[k], cambioSede
+     *                    aulaNo[a][spazio], aule[a] => [posti, classi], docenti[d] => [max, consecutive, buche], maxCattedra[k], cambioSede, urti (vedi Problema::urti)
      */
     public function __construct(private array $p)
     {
@@ -301,6 +301,16 @@ class Risolutore
                 }
             }
         };
+        // Con orari delle ore diversi fra plessi, anche due ore di numero diverso possono cadere insieme.
+        foreach (empty($this->p['urti']) ? [] : $occ as $i => $o) {
+            $urti = $this->p['urti'][$x['orologio']][$this->p['attivita'][$o]['orologio']] ?? [];
+            for ($k = $s; $urti && $k < $s + $x['durata']; $k++) {
+                if (isset($urti[$k - $da][$i - $da])) {
+                    $togli($o);
+                    break;
+                }
+            }
+        }
         if ($this->p['cambioSede'] ?? false) {
             foreach ([$s - 1, $s + $x['durata']] as $i) {
                 $o = $occ[$i] ?? null;
@@ -328,6 +338,29 @@ class Risolutore
         }
     }
 
+    /** Attività di plessi con un altro orario delle ore che usano il locale nello stesso momento. Null se non si possono spostare. */
+    private function accavallate(int $aula, array $x, int $s, array $via): ?array
+    {
+        $fuori = [];
+        $da = intdiv($s, $this->ore) * $this->ore;
+        foreach (empty($this->p['urti'][$x['orologio']]) ? [] : range($da, $da + $this->ore - 1) as $i) {
+            foreach (array_diff_key($this->occAula[$aula][$i] ?? [], $via, $fuori) as $o => $_) {
+                $urti = $this->p['urti'][$x['orologio']][$this->p['attivita'][$o]['orologio']] ?? [];
+                for ($k = $s; $urti && $k < $s + $x['durata']; $k++) {
+                    if (isset($urti[$k - $da][$i - $da])) {
+                        if ($this->fissa($o) || isset($this->catena[$o])) {
+                            return null;
+                        }
+                        $fuori[$o] = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $fuori;
+    }
+
     /** Sceglie i locali; se sono pieni sceglie quello che costringe a spostare meno attività. */
     private function locali(array $x, int $s, array &$via): ?array
     {
@@ -342,7 +375,10 @@ class Risolutore
             $meglio = null;
             foreach ($r['candidate'] as $aula) {
                 [$posti, $classi] = $this->p['aule'][$aula];
-                $fuori = [];
+                $fuori = $this->accavallate($aula, $x, $s, $via);
+                if ($fuori === null) {
+                    continue;
+                }
                 for ($i = $s; $i < $s + $x['durata']; $i++) {
                     if (! empty($this->p['aulaNo'][$aula][$i])) {
                         continue 2;

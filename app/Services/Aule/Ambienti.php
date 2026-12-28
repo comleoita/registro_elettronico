@@ -5,6 +5,7 @@ namespace App\Services\Aule;
 use App\Models\Aule\Ambiente;
 use App\Models\Cattedra;
 use App\Models\Classe;
+use App\Models\Plesso;
 use Illuminate\Support\Collection;
 
 /** Didattica per ambienti di apprendimento (DADA): aule dedicate alle materie, per tutta la scuola o solo per alcune classi. */
@@ -37,7 +38,7 @@ class Ambienti
     /** Aule dedicate alla materia per una classe, nel suo plesso. @return list<int> */
     public function per(int $materia, Classe $c): array
     {
-        return $this->tutti->filter(fn ($a) => $a->materia_id === $materia && (! $a->aula->sede || ! $c->sede || $a->aula->sede === $c->sede) && Selezione::comprende($a->chi, $c))->pluck('aula_id')->all();
+        return $this->tutti->filter(fn ($a) => $a->materia_id === $materia && Plesso::vicini($a->aula->sede, $c->sede) && Selezione::comprende($a->chi, $c))->pluck('aula_id')->all();
     }
 
     /** @return list<int> aule dedicate, che non possono essere anche l'aula fissa di una classe */

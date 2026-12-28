@@ -6,6 +6,7 @@ use App\Http\Controllers\CompetenzeController;
 use App\Http\Controllers\RiunioneController;
 use App\Http\Controllers\ScrutinioController;
 use App\Models\Alunno;
+use App\Models\Assemblea;
 use App\Models\Attestato;
 use App\Models\Autorizzazione;
 use App\Models\Certificato;
@@ -91,6 +92,7 @@ class DocumentiProtocollo
         return match (true) {
             $m instanceof Circolare => $this->circolare($m),
             $m instanceof Richiesta => $this->richiesta($tipo, $m, $fase),
+            $m instanceof Assemblea => $this->assemblea($tipo, $m),
             $m instanceof Autorizzazione => $tipo === 'autorizzazione' ? $this->autorizzazione($m) : $this->gita($tipo, $m),
             $m instanceof DocumentoDidattico => $this->didattico($m),
             $m instanceof Scrutinio => $tipo === 'pagella' ? $this->pagella($m, $fase) : $this->scrutinio($tipo, $m),
@@ -127,6 +129,8 @@ class DocumentiProtocollo
             'richiesta_docente', 'esito_docente' => $richieste($docente, $tipo === 'esito_docente'),
             'richiesta_gita', 'esito_gita' => $richieste($gita, $tipo === 'esito_gita'),
             'richiesta_famiglia', 'esito_famiglia' => $richieste($famiglia, $tipo === 'esito_famiglia'),
+            'richiesta_assemblea' => Assemblea::where('anno_scolastico_id', $anno)->where('stato', '!=', 'annullata'),
+            'esito_assemblea' => Assemblea::where('anno_scolastico_id', $anno)->where('stato', '!=', 'annullata')->whereNotNull('decisa_il'),
             'evacuazione' => Richiesta::where('anno_scolastico_id', $anno)->where('codice', Modulo::EVACUAZIONE)->where('stato', '!=', 'annullata'),
             'autorizzazione' => Autorizzazione::where('anno_scolastico_id', $anno)->whereNotNull('pubblicata_il')->whereNull('annullata_il'),
             'documento_maggio' => DocumentoDidattico::where('anno_scolastico_id', $anno)->where('stato', 'approvato')->where('tipo', 'documento_maggio'),
@@ -241,6 +245,24 @@ class DocumentiProtocollo
                 default => [$fascicoli->personale($r->autore)],
             },
             'risposta_a' => $esito ? $r->ultimoProtocollo(self::tipoRichiesta($r)) : null,
+        ];
+    }
+
+    private function assemblea(string $tipo, Assemblea $a): array
+    {
+        $a->loadMissing(['classe', 'autore', 'annoScolastico', 'decisore', 'protocolli']);
+        $esito = $tipo === 'esito_assemblea';
+        if ($esito && ! $a->decisa_il) {
+            throw new RuntimeException('La richiesta non ha ancora una risposta.');
+        }
+
+        return [
+            'oggetto' => ($esito ? 'Risposta: ' : '').'Richiesta di '.mb_strtolower($a->titolo).($a->classe ? " {$a->classe->nome}" : '').', '.$a->data->format('d/m/Y').($esito ? ($a->stato === 'respinta' ? ' (non approvata)' : ' (approvata)') : ''),
+            'versione' => $esito ? 'risposta' : 'presentazione', 'nome' => $esito ? 'Risposta' : 'Richiesta',
+            'documenti' => fn () => [self::pdf(($esito ? 'risposta-' : 'richiesta-').'assemblea-'.$a->id, 'pdf.assemblea', ['a' => $a, 'esito' => $esito])],
+            'corrispondenti' => [Protocollo::persona($a->autore, $esito ? 'destinatario' : 'mittente')],
+            'fascicoli' => fn () => [app(Fascicoli::class)->serie('Assemblee degli studenti', $a->annoScolastico, 'II.8')],
+            'risposta_a' => $esito ? $a->ultimoProtocollo('richiesta_assemblea') : null,
         ];
     }
 

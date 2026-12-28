@@ -69,6 +69,7 @@ class PlessoController extends Controller
             'nome' => ['required', 'string', 'max:80', Rule::unique('plessi')->ignore($plesso)], 'codice' => ['nullable', 'regex:/^[A-Za-z]{2}[A-Za-z0-9]{8}$/'],
             'indirizzo' => 'nullable|string|max:150', 'comune' => 'nullable|string|max:100', 'telefono' => 'nullable|string|max:30', 'email' => 'nullable|email|max:150',
             'ordini' => 'nullable|array', 'ordini.*' => Rule::in(array_keys(config('registro.ordini'))), 'responsabile_id' => 'nullable|exists:docenti,id',
+            'stesso_edificio_id' => ['nullable', Rule::exists('plessi', 'id')->whereNot('id', $plesso?->id ?? 0)],
             'ore' => 'nullable|array|max:10', 'ore.*.inizio' => 'nullable|required_with:ore.*.fine|date_format:H:i', 'ore.*.fine' => 'nullable|required_with:ore.*.inizio|date_format:H:i',
         ], ['codice.regex' => 'Il codice meccanografico ha 10 caratteri, per esempio RMEE80701A.']);
         $ore = array_values(array_filter($d['ore'] ?? [], fn ($o) => ! empty($o['inizio'])));

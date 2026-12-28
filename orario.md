@@ -97,10 +97,12 @@ Le ore di sostegno le vede solo il personale e non compaiono mai nelle stampe de
 ## Casi particolari
 
 - **Liceo e professionale insieme**: la scansione oraria deve comprendere tutte le ore, per esempio otto. Con i limiti giornalieri il liceo si ferma a cinque o sei e il professionale arriva a otto solo nei giorni stabiliti.
-- **Classi articolate**: le materie comuni si fanno insieme, quelle dei singoli indirizzi si abbinano da sole nella stessa ora.
+- **Classi articolate**: le materie comuni si fanno insieme, quelle dei singoli indirizzi si abbinano da sole nella stessa ora. Quando la classe si divide, il gruppo con più studenti resta nella sua aula e l'altro va in un'aula libera con abbastanza posti. In **Classi > Classe articolata** si può indicare quale: l'orario la usa quando è libera.
 - **Religione**: attività alternativa e studio assistito si svolgono nella stessa ora.
 - **Compresenze e sostegno**: la compresenza segue la cattedra del titolare. Il sostegno si colloca nelle ore in cui la classe ha lezione.
-- **Più sedi**: con la sede scritta su ogni aula si può chiedere un'ora libera quando il docente si sposta.
+- **Più plessi**: un docente può avere cattedre in tutti. Si può chiedere un'ora libera quando si sposta.
+- **Due plessi nello stesso edificio**, per esempio liceo e professionale: in **Impostazioni > Scuola e plessi** si indica che stanno insieme. I docenti passano dall'uno all'altro senza ora libera e si condividono aule, laboratori e sostituti.
+- **Plessi con orari delle ore diversi**: se un docente lavora in entrambi, le sue ore non si accavallano mai, anche quando hanno numeri diversi.
 - **Educazione civica**: si svolge nelle ore delle altre materie, quindi non occupa posti nell'orario.
 
 ## Come funziona il calcolo
