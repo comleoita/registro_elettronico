@@ -285,4 +285,4 @@ main .scheda.prossimo-passo, main .scheda.da-votare { border-left: 4px solid var
 .cf { white-space: nowrap; }
 /* Le finestre lunghe devono contare il margine vero, altrimenti i pulsanti in fondo escono dallo schermo. */
 .modal .modal-dialog-scrollable { --bs-modal-margin: 48px; }
-@media (max-width: 575.98px) { .modal .modal-dialog-scrollable { --bs-modal-margin: 16px; margin-top: 16px; margin-bottom: 16px; } }
+@media (max-width: 575.98px) { .modal .modal-dialog-scrollable { --bs-modal-margin: 16px; margin: 16px; } .anagrafica { overflow-x: hidden; } .anagrafica-testa { gap: 1rem; } .anagrafica-foto { width: 72px !important; height: 72px !important; } }
