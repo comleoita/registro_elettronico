@@ -332,7 +332,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | Elezioni online | Una votazione completa con persone vere e molti votanti insieme; la stampa dei codici su una vera stampante termica; un vero lettore di codici a barre |
 | Minisiti su un dominio proprio | DNS, server web e certificato HTTPS reali |
 | MySQL e MariaDB | L'uso quotidiano. I test sono stati eseguiti su MariaDB 10.4, non su MySQL |
-| Firma digitale qualificata | Tessere di altri fornitori, la firma remota e molti documenti insieme con una vera tessera: provata con una tessera InfoCamere e con certificati di prova. Il programma per Windows non ha una firma dell'autore, quindi Windows può mostrare un avviso |
+| Firma digitale qualificata | Tessere di altri fornitori e la firma remota: provata solo con una tessera InfoCamere, anche con molti documenti insieme, e con certificati di prova. Il programma per Windows non ha una firma dell'autore, quindi Windows può mostrare un avviso |
 | Uso con molte persone insieme | Prove di carico; finora solo 1000 studenti inventati e pochi utenti alla volta |
 | Installazione in produzione | Un server Linux con Apache o Nginx: lo sviluppo è avvenuto su Windows |
 
