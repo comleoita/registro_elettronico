@@ -51,7 +51,7 @@ class PubblicazioneController extends Controller
         return $this->fatto($pubblicazione->numero ? "Atto {$pubblicazione->numero_albo} annullato: resta all'albo con il motivo, fino alla scadenza." : 'Atto tolto da Amministrazione trasparente.');
     }
 
-    /** File pubblico: la copia con il timbro, da leggere nel browser o da scaricare. */
+    /** File pubblico: la copia con il timbro, da leggere nel browser o da scaricare. Nei motori di ricerca vanno solo gli atti di trasparenza in corso. */
     public function file(Request $request, Pubblicazione $pubblicazione, Documento $documento, Segnatura $segnatura)
     {
         abort_unless($pubblicazione->vede($request->user()) && $documento->registrazione_id === $pubblicazione->registrazione_id && in_array($documento->id, $pubblicazione->documenti, true), 404);
@@ -59,6 +59,6 @@ class PubblicazioneController extends Controller
         $apri = $documento->pdf() && ! $request->boolean('scarica');
         $nome = str_replace(['"', '/', '\\', '%'], '', Str::ascii($documento->nome));
 
-        return response($contenuto, 200, ['Content-Type' => $documento->pdf() ? 'application/pdf' : 'application/octet-stream', 'Content-Disposition' => ($apri ? 'inline' : 'attachment')."; filename=\"$nome\"", 'X-Robots-Tag' => 'noindex']);
+        return response($contenuto, 200, ['Content-Type' => $documento->pdf() ? 'application/pdf' : 'application/octet-stream', 'Content-Disposition' => ($apri ? 'inline' : 'attachment')."; filename=\"$nome\""] + ($pubblicazione->dove === 'trasparenza' && $pubblicazione->al >= today() ? [] : ['X-Robots-Tag' => 'noindex']));
     }
 }

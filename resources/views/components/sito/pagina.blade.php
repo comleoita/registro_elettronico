@@ -1,4 +1,4 @@
-@props(['titolo' => null, 'sezione' => null, 'percorso' => [], 'descrizione' => null, 'immagine' => null, 'privata' => false, 'aggiornata' => null, 'intera' => false])
+@props(['titolo' => null, 'sezione' => null, 'percorso' => [], 'descrizione' => null, 'immagine' => null, 'privata' => false, 'aggiornata' => null, 'intera' => false, 'contenuto' => null])
 {{-- Ossatura del sito pubblico, secondo il modello per le scuole di Designers Italia. --}}
 @php
     $sito = app(\App\Services\Sito::class);
@@ -27,7 +27,12 @@
     <meta property="og:title" content="{{ $titolo ?: $scuola['nome'] }}"><meta property="og:site_name" content="{{ $scuola['nome'] }}"><meta property="og:url" content="{{ url()->current() }}">
     @if ($immagine)<meta property="og:image" content="{{ url($immagine) }}">@endif
     <link rel="canonical" href="{{ url()->current() }}">
+    <meta property="og:type" content="{{ $contenuto?->tipo === 'notizia' ? 'article' : 'website' }}"><meta property="og:locale" content="it_IT">
+    @if ($descrizione)<meta property="og:description" content="{{ \Illuminate\Support\Str::limit($descrizione, 200) }}">@endif
     <link rel="alternate" type="application/rss+xml" title="Novità" href="{{ route('sito.feed') }}">
+    <link rel="alternate" type="text/calendar" title="Eventi" href="{{ route('sito.calendario') }}">
+    <link rel="sitemap" type="application/xml" href="{{ route('sito.mappa') }}">
+    @if (! $privata && $sito->attivo())<script type="application/ld+json">{!! app(\App\Services\SitoAperto::class)->strutturati($titolo, $percorso, $contenuto) !!}</script>@endif
     <link rel="stylesheet" href="{{ asset('themes/bootstrap-italia/css/bootstrap-italia.min.css') }}">
     {{ $testa ?? '' }}
     <link rel="stylesheet" href="{{ risorsa('css/sito.css') }}">
@@ -95,6 +100,7 @@
         @if ($note?->inLinea())<li><a href="{{ $note->url }}" data-element="legal-notes">Note legali</a></li>@endif
         <li><a href="{{ route('sito.trasparenza') }}">Amministrazione trasparente</a></li><li><a href="{{ route('sito.albo') }}">Albo online</a></li>
         @if ($privacy?->inLinea())<li><a href="{{ $privacy->url }}" data-element="privacy-policy-link">Privacy policy</a></li>@endif
+        <li><a href="{{ route('sito.dati') }}">Dati aperti</a></li>
         @if ($x = impostazione('sito_accessibilita'))<li><a href="{{ $x }}" data-element="accessibility-link">Dichiarazione di accessibilità</a></li>@endif
         @if ($x = impostazione('sito_obiettivi'))<li><a href="{{ $x }}">Obiettivi di accessibilità</a></li>@endif
         @if ($x = impostazione('sito_whistleblowing'))<li><a href="{{ $x }}">Segnalazione di illeciti</a></li>@endif

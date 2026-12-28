@@ -69,6 +69,7 @@ class PubblicoController extends Controller
             count($parti) === 2 && in_array($parti[0], ['pagine', 'notizie'], true) => $this->contenuto($request, $m, $contenuti($parti[0] === 'pagine' ? 'pagina' : 'notizia')->where('slug', $parti[1])->first(), $comune),
             in_array($parti, [['privacy'], ['note-legali']], true) => ($c = $this->minisiti->legale($parti[0] === 'privacy' ? 'privacy' : 'note')) ? response()->view('minisiti.legale', $comune + ['c' => $c]) : abort(404),
             $parti === ['sitemap.xml'] && $m->visibile() => response()->view('sito.mappa', ['indirizzi' => $this->con($m, $m->contenuti()->inLinea()->get())->map(fn ($c) => [$m->canonico($c->percorso), $c->updated_at])])->header('Content-Type', 'application/xml'),
+            $parti === ['robots.txt'] && $m->sulDominio() => response("User-agent: *\nDisallow:\n\nSitemap: ".$m->canonico('sitemap.xml')."\n")->header('Content-Type', 'text/plain; charset=UTF-8'),
             default => abort(404),
         };
     }

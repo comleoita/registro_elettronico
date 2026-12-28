@@ -38,7 +38,7 @@
     if ($c->tipo === 'servizio') { $percorso = []; }
     $condividi = ['Facebook' => 'https://www.facebook.com/sharer/sharer.php?u=', 'WhatsApp' => 'https://wa.me/?text=', 'Telegram' => 'https://t.me/share/url?url=', 'LinkedIn' => 'https://www.linkedin.com/sharing/share-offsite/?url='];
 @endphp
-<x-sito.pagina :titolo="$c->titolo" :sezione="$c->sezione" :percorso="$percorso" :descrizione="$c->abstract" :immagine="$c->copertina?->indirizzo" :privata="$c->visibilita !== 'tutti' || $anteprima" :aggiornata="$c->updated_at">
+<x-sito.pagina :titolo="$c->titolo" :sezione="$c->sezione" :percorso="$percorso" :descrizione="$c->abstract" :immagine="$c->copertina?->indirizzo" :privata="$c->visibilita !== 'tutti' || $anteprima" :aggiornata="$c->updated_at" :contenuto="$c">
     @if ($anteprima)<div class="container"><p class="sito-nascosto">{{ $c->scaduto() ? 'Contenuto scaduto: i visitatori non lo vedono.' : 'Anteprima: non è ancora visibile sul sito.' }}</p></div>@endif
     <x-sito.testata :titolo="$c->titolo" :elemento="$c->tipo === 'servizio' ? 'service-title' : null">
         @if ($c->sommario)<p class="lead" @if ($c->tipo === 'servizio') data-element="service-description" @endif>{{ $c->sommario }}</p>@endif

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Protocollo\PubblicazioneController;
 use App\Http\Controllers\Sito as S;
+use App\Services\SitoAperto;
 use Illuminate\Support\Facades\Route;
 
 // Sito pubblico della scuola. "utente" vale anche qui: chi ha fatto l'accesso resta soggetto ai controlli del registro.
@@ -32,9 +33,19 @@ Route::middleware(['utente', 'sito'])->controller(S\SitoController::class)->grou
     Route::get('argomenti/{slug}', 'argomento')->name('sito.argomento');
     Route::get('ricerca', 'ricerca')->middleware('throttle:60,1')->name('sito.ricerca');
     Route::get('minisiti', 'minisiti')->name('sito.minisiti');
+});
+
+// Il sito letto da altri programmi: solo ciò che è già pubblico.
+Route::middleware(['utente', 'sito', 'throttle:120,1'])->controller(S\ApertoController::class)->group(function () {
     Route::get('sitemap.xml', 'mappa')->name('sito.mappa');
     Route::get('feed', 'feed')->name('sito.feed');
+    Route::get('feed/{quale}', 'feed')->whereIn('quale', array_keys(SitoAperto::FEED))->name('sito.feed.uno');
+    Route::get('feed/argomenti/{slug}', 'argomento')->name('sito.feed.argomento');
+    Route::get('eventi.ics', 'calendario')->name('sito.calendario');
+    Route::get('dati', 'dati')->name('sito.dati');
+    Route::get('dati/{cosa}.json', 'json')->whereIn('cosa', array_keys(SitoAperto::DATI))->name('sito.dati.json');
 });
+Route::get('robots.txt', [S\ApertoController::class, 'robots'])->name('robots');
 
 // Fuori dal controllo "sito": i file dei minisiti si vedono anche se il sito è spento (decide il controller).
 Route::middleware('utente')->controller(S\SitoController::class)->group(function () {
@@ -97,6 +108,10 @@ Route::middleware(['auth', 'utente', 'modulo:sito', 'can:personale'])->prefix('g
             Route::post('{importazione}/ferma', 'ferma')->name('trasferimento.ferma');
             Route::post('{importazione}/pubblica', 'pubblica')->name('trasferimento.pubblica');
             Route::delete('{importazione}', 'elimina')->name('trasferimento.elimina');
+        });
+        Route::controller(S\EsportaController::class)->prefix('esporta')->group(function () {
+            Route::get('/', 'index')->name('esporta');
+            Route::post('{formato}', 'scarica')->whereIn('formato', ['zip', 'wordpress'])->middleware('throttle:10,1')->name('esporta.scarica');
         });
         Route::get('avvisi', 'avvisi')->name('avvisi');
         Route::post('avvisi', 'creaAvviso')->name('avvisi.crea');

@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Sito web: pagina "Esporta" (copia completa in ZIP e file per WordPress), feed RSS per genere e argomento, calendario degli eventi, dati aperti in JSON, mappa completa, `robots.txt` e dati strutturati. Amministrazione trasparente ora è indicizzabile, come chiede la legge; l'albo online no.
 - Indirizzo email riservato alle comunicazioni del registro, con un server SMTP o creato e usato da solo in Google Workspace.
 - Modelli dei documenti: se ne possono avere più di uno per ogni documento e scegliere quale usare; dall'editor si apre il PDF con dati inventati.
 - Gli avvisi si segnano come letti da soli quando si apre la pagina a cui portano o vi si completa l'attività; riunioni e supplenze passate si spengono ogni notte.
