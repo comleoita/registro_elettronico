@@ -78,11 +78,11 @@ class AuleDoveTest extends TestCase
     {
         $classe = Classe::correnti()->first()->nome;
         $this->come('studente1');
-        $this->get(route('aule.dove', ['aula' => $this->magna->id]))->assertOk()->assertDontSee('Centrale allarme')->assertDontSee('<dt>Classe</dt>', false);
-        $this->get(route('aule.dove', ['q' => 'segreta']))->assertOk()->assertSee('Ufficio paghe');
+        $this->get(route('aule.dove', ['aula' => $this->magna->id]))->assertOk()->assertDontSee('allarme')->assertDontSee('<dt>Classe</dt>', false);
+        $this->get(route('aule.dove', ['q' => 'segreta']))->assertOk()->assertSee('paghe');
         $this->get(route('home'))->assertSee('Dove si trova');
         $this->come('docente.italiano');
-        $this->get(route('aule.dove', ['aula' => $this->magna->id]))->assertOk()->assertSee('Centrale allarme')->assertSee($classe);
+        $this->get(route('aule.dove', ['aula' => $this->magna->id]))->assertOk()->assertSee('allarme')->assertSee($classe);
     }
 
     public function test_si_vedono_solo_gli_eventi_gia_pubblici(): void

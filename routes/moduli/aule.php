@@ -17,6 +17,11 @@ Route::middleware(['auth', 'utente', 'modulo:aule'])->prefix('aule')->name('aule
             Route::get('/', 'esterni');
             Route::put('/', 'salvaEsterni')->middleware('can:dirigenza')->name('.salva');
         });
+        Route::controller(A\StampeController::class)->prefix('stampe')->name('stampe')->group(function () {
+            Route::get('/', 'index');
+            Route::get('planimetrie', 'piante')->middleware('throttle:20,1')->name('.piante');
+            Route::get('elenco', 'elenco')->middleware('throttle:20,1')->name('.elenco');
+        });
         Route::controller(A\DisegnoController::class)->prefix('disegno')->name('disegno')->group(function () {
             Route::get('/', 'index');
             Route::post('edifici', 'creaEdificio')->name('.edificio.crea');
