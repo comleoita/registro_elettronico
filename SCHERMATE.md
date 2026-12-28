@@ -39,6 +39,15 @@ In verde le ore coperte da chi è a disposizione, in arancione quelle a pagament
 
 ![Pannello delle sostituzioni del giorno](.github/schermate/sostituzioni.jpg)
 
+### Aule e spazi
+Le classi si spostano trascinandole; il registro segnala le regole non rispettate.
+
+![Proposta di disposizione delle classi nelle aule](.github/schermate/aule-proposta.jpg)
+
+![Editor del disegno di un piano](.github/schermate/aule-disegno.jpg)
+
+Disegno, capienza, regole, aule per materia e stampe: [Aule e spazi](aule.md).
+
 ## Famiglie
 
 Dal telefono, con un solo accesso per tutti i figli.

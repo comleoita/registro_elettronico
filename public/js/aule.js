@@ -295,8 +295,11 @@
             const tipo = $('[data-nuovo-tipo]').value;
             const s = conChiave({ id: null, tipo, nome: '', aula: null, punti, porte: [], ...altro });
             spazi.push(s);
+            // Il disegno ridà il fuoco a chi l'aveva: qui deve andare allo spazio nuovo, che resta scelto.
+            if (svg.contains(document.activeElement)) document.activeElement.blur();
             scelto = s.k;
             aggiorna();
+            strati.forme.querySelector(`[data-k="${s.k}"]`)?.focus({ preventScroll: true });
             di(`${s.nome || dati.tipi[s.tipo].nome} aggiunto: ${metri(area(punti))} metri quadri.`);
             return s;
         };
@@ -480,7 +483,7 @@
         svg.addEventListener('wheel', (e) => { e.preventDefault(); ingrandisci(e.deltaY > 0 ? 1.15 : 1 / 1.15, punto(e)); }, { passive: false });
 
         // --- Tastiera
-        svg.addEventListener('focusin', (e) => { const k = Number(e.target.closest?.('[data-k]')?.dataset.k); if (k && k !== scelto) scegli(k); });
+        svg.addEventListener('focusin', (e) => { const k = Number(e.target.closest?.('[data-k]')?.dataset.k); if (k && k !== scelto && strumento === 'scegli') scegli(k); });
         editor.addEventListener('keydown', (e) => {
             const inCampo = e.target.matches('input, select, textarea');
             const comando = e.ctrlKey || e.metaKey;

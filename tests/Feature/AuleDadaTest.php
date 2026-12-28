@@ -16,10 +16,19 @@ use App\Services\Orario\Generatore;
 use App\Services\Orario\Problema;
 use App\Services\Orario\Risolutore;
 use App\Services\Orario\Stanze;
+use Tests\SenzaDisegno;
 use Tests\TestCase;
 
 class AuleDadaTest extends TestCase
 {
+    use SenzaDisegno;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->togliDisegno();
+    }
+
     /** Materia insegnata in più classi, senza laboratori né gruppi paralleli. */
     private function materia(): Materia
     {

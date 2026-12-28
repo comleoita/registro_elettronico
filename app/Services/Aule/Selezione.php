@@ -99,7 +99,7 @@ class Selezione
     /** Nomi delle scelte ancora valide, per descrivere una regola. */
     public static function nomi(array $scelte, array $opzioni): string
     {
-        $n = collect($scelte)->map(fn ($s) => $opzioni[$s] ?? null)->filter()->map(fn ($s) => preg_replace('/^(Percorso|Indirizzo|Edificio|Plesso|Classe):? /', '', $s))->values();
+        $n = collect($scelte)->map(fn ($s) => $opzioni[$s] ?? null)->filter()->map(fn ($s) => preg_replace('/^(?:(?:Percorso|Indirizzo|Edificio|Plesso): |Classe )/', '', $s))->values();
 
         return $n->isEmpty() ? '(scelta non più presente)' : $n->take(8)->join(', ', ' e ').($n->count() > 8 ? ' e altre '.($n->count() - 8) : '');
     }

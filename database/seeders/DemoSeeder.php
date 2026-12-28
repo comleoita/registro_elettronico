@@ -9,6 +9,8 @@ use App\Models\AppuntoPersonale;
 use App\Models\Attivita;
 use App\Models\AttivitaSostegno;
 use App\Models\Aula;
+use App\Models\Aule\Edificio;
+use App\Models\Aule\Regola;
 use App\Models\Autorizzazione;
 use App\Models\Avviso;
 use App\Models\Cattedra;
@@ -190,6 +192,7 @@ class DemoSeeder extends Seeder
         $this->protocollo();
         $this->scuolaLavoro($anno);
         $this->minisiti();
+        $this->disegnoAule();
         $this->classeVirtuale($docenti);
         $this->command?->info('Demo pronta. Password di tutti gli utenti: '.self::PASSWORD);
         if (! app()->runningUnitTests()) {
@@ -591,6 +594,38 @@ class DemoSeeder extends Seeder
     }
 
     /** Due minisiti: uno in linea con una studentessa redattrice e una sua proposta, l'altro ancora in bozza. */
+    /** Pianta inventata di due piani, con una palestra e un'aula magna dalla parete curva; tre aule sono visibili agli esterni. */
+    private function disegnoAule(): void
+    {
+        $r = fn ($x, $y, $l, $a) => [[$x, $y], [$x + $l, $y], [$x + $l, $y + $a], [$x, $y + $a]];
+        $porta = fn ($x, $y, $l = 1.2) => [['x' => $x, 'y' => $y, 'l' => $l, 'esodo' => true]];
+        foreach ([['Aula magna', 90], ['Biblioteca', 30]] as [$n, $posti]) {
+            Aula::create(['nome' => $n, 'tipo' => 'altro', 'posti' => $posti, 'classi_insieme' => 1]);
+        }
+        $aule = Aula::pluck('id', 'nome');
+        Aula::whereIn('nome', ['Aula magna', 'Biblioteca', 'Palestra'])->update(['pubblica' => true]);
+        $e = Edificio::create(['nome' => 'Sede centrale']);
+        $magna = [[0, 11], [12, 11], [12, 20], ...array_map(fn ($i) => [round(6 + 6 * cos(deg2rad($i * 15)), 2), round(20 + 3 * sin(deg2rad($i * 15)), 2)], range(1, 11)), [0, 20]];
+        foreach ([
+            ['Piano terra', 0, [
+                ['perimetro', null, [[0, 0], [42, 0], [42, 3], [62, 3], [62, 20], ...array_slice($magna, 2)]], ['corridoio', null, $r(0, 8, 42, 3)],
+                ['aula', 'Aula 1', $r(0, 0, 8.5, 8), $porta(6, 8)], ['aula', 'Aula 2', $r(8.5, 0, 8.5, 8), $porta(14.5, 8)], ['scala', null, $r(17, 0, 4, 8)], ['ascensore', null, $r(21, 5, 2, 3)], ['tecnico', 'Quadri elettrici', $r(21, 0, 2, 5)], ['servizi', null, $r(23, 0, 6, 8)], ['laboratorio', 'Laboratorio di scienze', $r(29, 0, 13, 8), $porta(35, 8)],
+                ['altro', 'Aula magna', $magna, $porta(6, 11, 1.8)], ['ufficio', 'Segreteria', $r(12, 11, 9, 9), $porta(16, 11)], ['ufficio', 'Presidenza', $r(21, 11, 6, 9), $porta(24, 11)], ['altro', 'Biblioteca', $r(27, 11, 15, 9), $porta(34, 11)], ['palestra', 'Palestra', $r(42, 3, 20, 17), $porta(42, 9.5, 1.8)],
+            ]],
+            ['Primo piano', 1, [
+                ['perimetro', null, $r(0, 0, 42, 20)], ['corridoio', null, $r(0, 8, 42, 3)],
+                ['aula', 'Aula 3', $r(0, 0, 8.5, 8), $porta(6, 8)], ['aula', 'Aula 4', $r(8.5, 0, 8.5, 8), $porta(14.5, 8)], ['scala', null, $r(17, 0, 4, 8)], ['ascensore', null, $r(21, 5, 2, 3)], ['servizi', null, $r(23, 0, 6, 8)], ['aula', 'Aula 5', $r(29, 0, 6.5, 8), $porta(32, 8)],
+                ['ufficio', 'Sala docenti', $r(0, 11, 14, 9), $porta(7, 11)], ['tecnico', 'Archivio', $r(14, 11, 7, 9), $porta(17, 11)],
+            ]],
+        ] as [$nome, $livello, $spazi]) {
+            $p = $e->piani()->create(['nome' => $nome, 'livello' => $livello]);
+            foreach ($spazi as $i => $s) {
+                $p->spazi()->create(['tipo' => $s[0], 'nome' => isset($aule[$s[1]]) ? null : $s[1], 'aula_id' => $aule[$s[1]] ?? null, 'punti' => $s[2], 'porte' => $s[3] ?? [], 'ordine' => $i]);
+            }
+        }
+        Regola::create(['tipo' => 'dentro', 'parametri' => ['chi' => ['a1'], 'dove' => ['p'.$e->piani()->where('livello', 0)->value('id')]], 'peso' => 3]);
+    }
+
     private function minisiti(): void
     {
         $chi = fn (string $u) => User::firstWhere('username', $u);

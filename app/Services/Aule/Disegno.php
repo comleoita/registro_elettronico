@@ -16,7 +16,7 @@ class Disegno
     /** @return list<array<string, mixed>> */
     public function spazi(Piano $p): array
     {
-        return $p->spazi->map(fn ($s) => ['id' => $s->id, 'tipo' => $s->tipo, 'nome' => $s->nome ?? '', 'aula' => $s->aula_id, 'punti' => $s->punti, 'porte' => $s->porte ?? []])->all();
+        return $p->spazi->map(fn ($s) => ['id' => $s->id, 'tipo' => $s->tipo, 'nome' => $s->aula?->nome ?? $s->nome ?? '', 'aula' => $s->aula_id, 'punti' => $s->punti, 'porte' => $s->porte ?? []])->all();
     }
 
     /**

@@ -7,10 +7,19 @@ use App\Models\Aule\Edificio;
 use App\Models\Classe;
 use App\Services\Aule\Catasto;
 use Illuminate\Support\Facades\View;
+use Tests\SenzaDisegno;
 use Tests\TestCase;
 
 class AuleStampeTest extends TestCase
 {
+    use SenzaDisegno;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->togliDisegno();
+    }
+
     /** Testo di una stampa, senza passare dal PDF. */
     private function testo(string $rotta, array $dati = []): string
     {

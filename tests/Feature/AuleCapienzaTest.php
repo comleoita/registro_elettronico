@@ -5,10 +5,19 @@ namespace Tests\Feature;
 use App\Models\Aula;
 use App\Models\Aule\Edificio;
 use App\Services\Aule\Capienza;
+use Tests\SenzaDisegno;
 use Tests\TestCase;
 
 class AuleCapienzaTest extends TestCase
 {
+    use SenzaDisegno;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->togliDisegno();
+    }
+
     private function disegna(Aula $a, float $w, float $h, int $livello = 0, array $porte = [], array $altri = []): Aula
     {
         $piano = Edificio::firstOrCreate(['nome' => 'Prova'])->piani()->firstOrCreate(['livello' => $livello], ['nome' => "Piano $livello"]);

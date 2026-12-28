@@ -10,10 +10,13 @@ use App\Models\Classe;
 use App\Models\Incontro;
 use App\Models\Sito\Contenuto;
 use App\Services\Sito;
+use Tests\SenzaDisegno;
 use Tests\TestCase;
 
 class AuleDoveTest extends TestCase
 {
+    use SenzaDisegno;
+
     private Piano $piano;
 
     private Aula $magna;
@@ -23,6 +26,7 @@ class AuleDoveTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->togliDisegno();
         $this->piano = Edificio::create(['nome' => 'Edificio Prova'])->piani()->create(['nome' => 'Piano Prova', 'livello' => 1]);
         $q = fn ($x) => [[$x, 0], [$x + 8, 0], [$x + 8, 6], [$x, 6]];
         $this->magna = Aula::create(['nome' => 'Aula Mimosa', 'tipo' => 'altro', 'posti' => 90, 'pubblica' => true]);

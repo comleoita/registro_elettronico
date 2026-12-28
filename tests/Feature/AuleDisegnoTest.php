@@ -8,10 +8,19 @@ use App\Models\Aule\Spazio;
 use App\Services\Aule\Catasto;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Tests\SenzaDisegno;
 use Tests\TestCase;
 
 class AuleDisegnoTest extends TestCase
 {
+    use SenzaDisegno;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->togliDisegno();
+    }
+
     private const QUADRATO = [[0, 0], [8, 0], [8, 6], [0, 6]];
 
     private function edificio(int $piani = 2): Edificio
@@ -36,11 +45,11 @@ class AuleDisegnoTest extends TestCase
         $this->get(route('aule.disegno.piano', $p))->assertOk();
         $url = route('aule.disegno.salva', $p);
 
-        $r = $this->putJson($url, ['versione' => $p->versione, 'spazi' => [$this->spazio(['tipo' => 'perimetro']), $this->spazio(['nome' => 'Aula nuova di prova', 'aula' => 'nuova'])]])->assertOk()->json();
-        $aula = Aula::firstWhere('nome', 'Aula nuova di prova');
+        $r = $this->putJson($url, ['versione' => $p->versione, 'spazi' => [$this->spazio(['tipo' => 'perimetro']), $this->spazio(['nome' => 'Aulanuova', 'aula' => 'nuova'])]])->assertOk()->json();
+        $aula = Aula::firstWhere('nome', 'Aulanuova');
         $this->assertSame($aula->id, $r['spazi'][1]['aula']);
         $this->assertEquals(48, Spazio::find($r['spazi'][1]['id'])->area);
-        $this->get(route('aule.disegno'))->assertSee('Aula nuova di prova');
+        $this->get(route('aule.disegno'))->assertSee('Aulanuova');
 
         // Chi ha aperto la versione di prima non cancella il lavoro appena salvato.
         $this->putJson($url, ['versione' => $p->versione, 'spazi' => []])->assertUnprocessable();
@@ -55,7 +64,7 @@ class AuleDisegnoTest extends TestCase
 
         // Un'aula sta in un posto solo.
         $sopra = $e->piani()->get()->last();
-        $this->putJson(route('aule.disegno.salva', $sopra), ['versione' => $sopra->versione, 'spazi' => [$this->spazio(['aula' => $aula->id])]])->assertUnprocessable()->assertJsonFragment(['aula' => ["Aula nuova di prova è già disegnata in Edificio di prova, {$p->nome}."]]);
+        $this->putJson(route('aule.disegno.salva', $sopra), ['versione' => $sopra->versione, 'spazi' => [$this->spazio(['aula' => $aula->id])]])->assertUnprocessable()->assertJsonFragment(['aula' => ["Aulanuova è già disegnata in Edificio di prova, {$p->nome}."]]);
         $this->getJson(route('aule.disegno.copia', $p))->assertOk()->assertJsonPath('0.aula', null)->assertJsonPath('0.id', null);
         $this->delete(route('aule.disegno.edificio.elimina', $e));
         $this->assertModelExists($aula);

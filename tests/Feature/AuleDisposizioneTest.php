@@ -14,10 +14,13 @@ use App\Models\OrarioLezione;
 use App\Services\Aule\Disposizione;
 use App\Services\Aule\Selezione;
 use Illuminate\Support\Collection;
+use Tests\SenzaDisegno;
 use Tests\TestCase;
 
 class AuleDisposizioneTest extends TestCase
 {
+    use SenzaDisegno;
+
     private array $piani = [];
 
     /** @var Collection<int, Aula> */
@@ -27,6 +30,7 @@ class AuleDisposizioneTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->togliDisegno();
         Aula::query()->update(['attiva' => false]);
         $e = Edificio::create(['nome' => 'Edificio Prova']);
         $this->aule = collect();
