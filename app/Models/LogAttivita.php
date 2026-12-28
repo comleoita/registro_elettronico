@@ -29,11 +29,16 @@ class LogAttivita extends Model
         if (app()->runningInConsole() && ! app()->runningUnitTests()) {
             return;
         }
+        $chiave = $oggetto?->getKey();
+        if ($chiave !== null && ! is_numeric($chiave)) {
+            $dati += ['chiave' => $chiave]; // la colonna accetta solo numeri
+            $chiave = null;
+        }
         static::create([
             'user_id' => $userId ?? auth()->id(),
             'azione' => $azione,
             'oggetto' => $oggetto ? class_basename($oggetto) : null,
-            'oggetto_id' => $oggetto?->getKey(),
+            'oggetto_id' => $chiave,
             'dati' => $dati ?: null,
             'ip' => request()->ip(),
             'creato_il' => now(),

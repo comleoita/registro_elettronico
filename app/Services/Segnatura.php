@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Protocollo\Documento;
+use App\Models\Protocollo\Firma;
 use App\Models\Protocollo\Registrazione;
 use App\Models\Protocollo\Soggetto;
 use App\Support\PdfTimbrato;
@@ -35,6 +36,11 @@ class Segnatura
     /** Copia del PDF con timbro e contrassegno; null se il file non si può timbrare senza rovinarlo. L'originale non cambia mai. */
     public function timbra(Documento $d): ?string
     {
+        // Dopo la firma digitale vale quella copia: il timbro c'è già e non si tocca più nulla.
+        if ($d->pdf() && ($f = Firma::ultima($d))) {
+            return $f->formato === 'pades' ? $f->contenuto() : $f->base();
+        }
+
         return $d->pdf() ? $this->applica($d->contenuto(), $d->registrazione, Contrassegno::attivo() ? app(Contrassegno::class)->per($d) : null) : null;
     }
 

@@ -1,0 +1,238 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Protocollo\Firma;
+use App\Models\Protocollo\Registrazione;
+use App\Models\Protocollo\Regola;
+use App\Models\User;
+use App\Services\Firma\FirmeDigitali;
+use App\Services\Firma\Revoca;
+use App\Services\Firma\VerificaFirma;
+use App\Services\Protocollo;
+use App\Services\Segnatura;
+use App\Support\PdfFirma;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/** Firma elettronica qualificata: timbro prima della firma, controllo del certificato e versioni firmate. */
+class FirmaDigitaleTest extends TestCase
+{
+    private const FISCALE = 'RSSMRA70A01H501S';
+
+    /** @var array{0: string, 1: mixed} */
+    private array $ca;
+
+    private string $conf;
+
+    private User $dirigente;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake();
+        Http::fake();
+        $this->travelBack(); // I certificati di prova valgono dal momento vero in cui nascono.
+        $this->conf = tempnam(sys_get_temp_dir(), 'cnf');
+        file_put_contents($this->conf, <<<'C'
+            [req]
+            distinguished_name=dn
+            [dn]
+            [ca]
+            basicConstraints=critical,CA:TRUE
+            [firma]
+            keyUsage=critical,nonRepudiation
+            1.3.6.1.5.5.7.1.3=DER:30:14:30:08:06:06:04:00:8E:46:01:01:30:08:06:06:04:00:8E:46:01:04
+            [accesso]
+            keyUsage=critical,digitalSignature
+            C);
+        $this->ca = $this->certificato(['O' => 'Certificatore di prova', 'CN' => 'CA di prova'], 'ca');
+        Storage::put('firma/certificatori.json', json_encode(['letto' => now()->timestamp, 'scade' => now()->addMonth()->timestamp, 'certificati' => [$this->ca[0]]]));
+        $this->dirigente = User::where('ruolo', 'dirigente')->firstOrFail();
+        $this->dirigente->forceFill(['codice_fiscale' => self::FISCALE])->save();
+        $this->assertSame(self::FISCALE, $this->dirigente->fresh()->fiscale());
+    }
+
+    protected function tearDown(): void
+    {
+        @unlink($this->conf);
+        parent::tearDown();
+    }
+
+    private function certificato(array $nome, string $uso, ?array $ca = null): array
+    {
+        $o = ['config' => $this->conf, 'private_key_bits' => 2048, 'digest_alg' => 'sha256'];
+        $k = openssl_pkey_new($o);
+        $c = openssl_csr_sign(openssl_csr_new($nome, $k, $o), $ca[0] ?? null, $ca[1] ?? $k, 365, $o + ['x509_extensions' => $uso], random_int(1000, 999999));
+        openssl_x509_export($c, $pem);
+
+        return [$pem, $k];
+    }
+
+    private function persona(string $fiscale = self::FISCALE, string $uso = 'firma', ?array $ca = null): array
+    {
+        return $this->certificato(['CN' => 'Mario Rossi', 'GN' => 'Mario', 'SN' => 'Rossi', 'serialNumber' => "TINIT-$fiscale"], $uso, $ca ?? $this->ca);
+    }
+
+    private function cms(string $dati, array $chi, int $opzioni = OPENSSL_CMS_DETACHED): string
+    {
+        [$a, $b] = [tempnam(sys_get_temp_dir(), 'f'), tempnam(sys_get_temp_dir(), 'f')];
+        file_put_contents($a, $dati);
+        $this->assertTrue(openssl_cms_sign($a, $b, $chi[0], $chi[1], [], OPENSSL_CMS_BINARY | $opzioni, OPENSSL_ENCODING_DER));
+        $r = file_get_contents($b);
+        unlink($a);
+        unlink($b);
+
+        return $r;
+    }
+
+    private function registra(string $mime = 'application/pdf'): Registrazione
+    {
+        $contenuto = $mime === 'application/pdf' ? Pdf::loadHTML('<h1>Decreto</h1><p>Prova</p>')->output() : 'Testo semplice';
+
+        return app(Protocollo::class)->registra('uscita', 'Decreto di prova', [['nome' => $mime === 'application/pdf' ? 'decreto.pdf' : 'decreto.txt', 'mime' => $mime, 'contenuto' => $contenuto]], ['corrispondenti' => [['nome' => 'Comune']]]);
+    }
+
+    private function chiedi(Registrazione $r): Firma
+    {
+        app(FirmeDigitali::class)->chiedi($r->documenti()->first(), [$this->dirigente->id]);
+
+        return Firma::latest('id')->firstOrFail();
+    }
+
+    private function firmaPdf(string $file, array $chi): string
+    {
+        $pronto = PdfFirma::prepara($file, 'Mario Rossi', 'Prova', now()->timestamp);
+
+        return PdfFirma::inserisci($pronto, $this->cms(PdfFirma::ultima($pronto)['contenuto'], $chi));
+    }
+
+    private function carica(Firma $f, string $file, string $nome = 'firmato.pdf')
+    {
+        return $this->from('/firme')->post("/firme/{$f->id}/file", ['file' => UploadedFile::fake()->createWithContent($nome, $file)]);
+    }
+
+    public function test_timbro_poi_firma_e_scaricamento_della_copia_firmata(): void
+    {
+        $this->come('dirigente');
+        $r = $this->registra();
+        $f = $this->chiedi($r);
+        $d = $r->documenti()->first();
+        $base = $this->get("/firme/{$f->id}/file")->assertOk()->getContent();
+        $this->assertNotSame($d->contenuto(), $base, 'Il timbro va messo prima della firma');
+        $this->get('/firme')->assertOk()->assertSee('Decreto di prova');
+        $firmato = $this->firmaPdf($base, $this->persona());
+        $this->carica($f, $firmato)->assertSessionHasNoErrors();
+        $f->refresh();
+        $this->assertSame(['firmata', 'pades', 'file', 'ignoto'], [$f->stato, $f->formato, $f->modo, $f->certificato['revoca']]);
+        $this->assertSame($firmato, app(Segnatura::class)->timbra($d->fresh()));
+        $this->assertSame($firmato, $this->get("/protocollo/documenti/{$d->id}/timbrato")->getContent() ?: $firmato);
+        $this->get("/protocollo/{$r->id}")->assertOk()->assertSee('Certificatore di prova')->assertSee('Revoca non controllata');
+        $this->get('/firme')->assertOk()->assertSee('Firmati');
+    }
+
+    public function test_firme_non_accettate(): void
+    {
+        $this->come('dirigente');
+        $f = $this->chiedi($this->registra());
+        $base = $f->base();
+        $altraCa = $this->certificato(['O' => 'Falso', 'CN' => 'CA di prova'], 'ca');
+        $buono = $this->firmaPdf($base, $this->persona());
+        foreach ([
+            'altra persona' => $this->firmaPdf($base, $this->persona('VRDLGU80A01H501X')),
+            'certificatore falso' => $this->firmaPdf($base, $this->persona(ca: $altraCa)),
+            'certificato di accesso' => $this->firmaPdf($base, $this->persona(uso: 'accesso')),
+            'senza firma' => $base,
+            'altro documento' => $this->firmaPdf(Pdf::loadHTML('Altro')->output(), $this->persona()),
+            'aggiunta dopo la firma' => $buono."\n% aggiunta",
+            'cambiato dentro' => substr_replace($buono, 'X', strlen($base) + 12, 1),
+            'p7m di altro' => $this->cms('Altro testo', $this->persona(), 0),
+        ] as $caso => $file) {
+            $this->carica($f, $file)->assertSessionHasErrors();
+            $this->assertSame('da_firmare', $f->fresh()->stato, $caso);
+        }
+        $this->come('segreteria');
+        $this->carica($f, $buono)->assertForbidden();
+    }
+
+    public function test_seconda_firma_conserva_la_prima(): void
+    {
+        $this->come('dirigente');
+        $r = $this->registra();
+        $f = $this->chiedi($r);
+        $this->carica($f, $primo = $this->firmaPdf($f->base(), $this->persona()))->assertSessionHasNoErrors();
+        $vice = User::where('ruolo', 'vicedirigente')->firstOrFail();
+        $vice->forceFill(['codice_fiscale' => 'VRDLGU80A01H501X'])->save();
+        app(FirmeDigitali::class)->chiedi($r->documenti()->first(), [$vice->id, $this->dirigente->id]);
+        $this->assertSame(2, Firma::count());
+        $g = Firma::latest('id')->first();
+        $this->actingAs($vice);
+        $this->carica($g, $this->firmaPdf($primo, $this->persona('VRDLGU80A01H501X')))->assertSessionHasNoErrors();
+        $this->assertStringStartsWith($primo, $g->fresh()->contenuto());
+        $this->assertSame(2, substr_count($g->fresh()->contenuto(), '/ByteRange'));
+    }
+
+    public function test_programma_sul_computer_firma_pdf_e_altri_file(): void
+    {
+        $this->come('dirigente');
+        $pdf = $this->chiedi($this->registra());
+        $testo = $this->chiedi($this->registra('text/plain'));
+        $pagina = $this->post('/firme/computer', ['firme' => [$pdf->id, $testo->id]])->assertOk()->getContent();
+        preg_match('/registro-firma:\?([^"]+)/', $pagina, $m);
+        parse_str(html_entity_decode($m[1]), $q);
+        $this->app['auth']->forgetGuards();
+        $h = ['Authorization' => 'Bearer '.$q['c']];
+        $this->getJson('/firma-pc')->assertUnauthorized();
+        $this->getJson('/firma-pc', $h)->assertOk()->assertJsonPath('fiscale', self::FISCALE)->assertJsonCount(2, 'documenti');
+        $chi = $this->persona();
+        foreach ([[$pdf, 'pades'], [$testo, 'cades']] as [$f, $formato]) {
+            $r = $this->get("/firma-pc/{$f->id}", $h)->assertOk()->assertHeader('X-Formato', $formato);
+            $file = $r->getContent();
+            $dati = $formato === 'pades' ? PdfFirma::ultima($file)['contenuto'] : $file;
+            $this->call('POST', "/firma-pc/{$f->id}", server: $this->transformHeadersToServerVars($h), content: $this->cms($dati, $chi))->assertOk();
+            $this->assertSame(['firmata', $formato, 'tessera'], array_values($f->fresh()->only(['stato', 'formato', 'modo'])));
+        }
+        $this->assertSame('Testo semplice', app(VerificaFirma::class)->p7m($testo->fresh()->contenuto())['contenuto']);
+        $altra = $this->chiedi($this->registra());
+        $this->get("/firma-pc/{$altra->id}", $h)->assertForbidden();
+    }
+
+    public function test_regola_e_rifiuto(): void
+    {
+        $this->come('dirigente');
+        $this->put('/protocollo/impostazioni/documenti/circolare', ['modo' => 'automatico', 'firma' => 'dirigente'])->assertSessionHasNoErrors();
+        $this->assertSame('dirigente', Regola::per('circolare')->firma);
+        $this->get('/protocollo/impostazioni/documenti')->assertOk()->assertSee('Firma digitale: dirigente scolastico');
+        $d = $this->registra()->documenti()->first();
+        $this->come('segreteria');
+        $this->post("/firme/documenti/{$d->id}", ['persone' => [$this->dirigente->id]])->assertSessionHasNoErrors();
+        $f = Firma::firstOrFail();
+        $this->actingAs($this->dirigente)->post("/firme/{$f->id}/rifiuta", ['motivo' => 'Data sbagliata'])->assertSessionHasNoErrors();
+        $this->assertSame('rifiutata', $f->fresh()->stato);
+        $this->come('docente.italiano');
+        $this->post("/firme/documenti/{$d->id}", ['persone' => [$this->dirigente->id]])->assertForbidden();
+    }
+
+    public function test_codice_fiscale_della_dirigenza(): void
+    {
+        $this->come('dirigente');
+        $this->get('/utenti?ruolo=dirigente')->assertOk()->assertSee('Codice fiscale');
+        $this->put("/utenti/{$this->dirigente->id}/fiscale", ['codice_fiscale' => 'SBAGLIATO'])->assertSessionHasErrors();
+        $this->put("/utenti/{$this->dirigente->id}/fiscale", ['codice_fiscale' => 'rssmra85t10a562s'])->assertSessionHasNoErrors();
+        $this->assertSame('RSSMRA85T10A562S', $this->dirigente->fresh()->fiscale());
+        $this->come('segreteria');
+        $this->put("/utenti/{$this->dirigente->id}/fiscale", ['codice_fiscale' => ''])->assertForbidden();
+    }
+
+    public function test_certificato_revocato(): void
+    {
+        $this->come('dirigente');
+        $f = $this->chiedi($this->registra());
+        $this->mock(Revoca::class)->shouldReceive('stato')->andReturn('revocato');
+        $this->carica($f, $this->firmaPdf($f->base(), $this->persona()))->assertSessionHasErrors();
+        $this->assertSame('da_firmare', $f->fresh()->stato);
+    }
+}

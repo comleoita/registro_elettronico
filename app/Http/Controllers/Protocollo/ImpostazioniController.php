@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\Contrassegno;
 use App\Services\CopieProtocollate;
 use App\Services\DocumentiProtocollo;
+use App\Services\Firma\FirmeDigitali;
 use App\Services\PacchettiProtocollo;
 use App\Services\Protocollo;
 use App\Services\RegistroProtocollo;
@@ -50,8 +51,8 @@ class ImpostazioniController extends Controller
     public function regola(Request $request, string $tipo)
     {
         $t = config("protocollo.tipi.$tipo") ?? abort(404);
-        $d = $request->validate(['modo' => ['required', Rule::in(array_keys(config('protocollo.modi')))], 'voce_id' => ['nullable', Rule::exists('protocollo_voci', 'id')->where(fn ($q) => $q->where('livello', '>', 1))]]);
-        Regola::updateOrCreate(['tipo' => $tipo], $d + ['voce_id' => null, 'fascicola' => $request->boolean('fascicola'), 'riservata' => $request->boolean('riservata') || ! empty($t['sempre_riservata'])]);
+        $d = $request->validate(['modo' => ['required', Rule::in(array_keys(config('protocollo.modi')))], 'firma' => ['nullable', Rule::in(array_keys(FirmeDigitali::REGOLE))], 'voce_id' => ['nullable', Rule::exists('protocollo_voci', 'id')->where(fn ($q) => $q->where('livello', '>', 1))]]);
+        Regola::updateOrCreate(['tipo' => $tipo], $d + ['voce_id' => null, 'firma' => null, 'fascicola' => $request->boolean('fascicola'), 'riservata' => $request->boolean('riservata') || ! empty($t['sempre_riservata'])]);
 
         return $this->fatto("{$t['nome']}: regola salvata. Vale per i prossimi documenti.");
     }

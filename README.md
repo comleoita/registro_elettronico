@@ -80,7 +80,7 @@ Guide con le schermate:
 
 - PHP 8.4.1 o successivo (sviluppato e provato con 8.6) con le estensioni `pdo_sqlite` o `pdo_mysql`, `mbstring`, `openssl`, `sodium`, `gd`, `zip`, `intl`, `fileinfo`
 - Composer 2
-- SQLite (predefinito) oppure MySQL/MariaDB, non ancora provati
+- SQLite (predefinito) oppure MariaDB/MySQL
 
 Node non serve: i file di Bootstrap Italia e dell'editor di testo sono già nel progetto.
 
@@ -216,12 +216,24 @@ Si attiva con `php artisan registro:installa --sito`, rispondendo sì durante l'
 
 Nel registro di classe la lettera di ogni studente apre una finestra con lo stato della giornata; più studenti si possono aggiornare insieme. Accanto c'è lo stato in ogni ora firmata (presente, assente, presente fuori aula): lo cambiano solo chi ha firmato quell'ora, il coordinatore, il dirigente e i vicedirigenti. Gita e "fuori aula" valgono come presenza; un'assenza in una singola ora conta fra le ore perse.
 
+## Firma digitale
+
+I documenti protocollati si possono firmare con la firma elettronica qualificata.
+
+1. Dalla pagina del protocollo premi **Chiedi la firma digitale** e scegli chi firma. In **Protocollo > Impostazioni > Documenti del registro** la richiesta può partire da sola, per esempio per i verbali.
+2. Chi firma trova tutto in **Firma digitale**. Con **Firma con la tessera** si apre un piccolo programma per Windows, che mostra i documenti scelti e li firma insieme. Con la firma remota o un altro programma si scarica il file, si firma e si preme **Carica firmato**.
+3. Il registro accetta la firma solo se il documento è proprio quello, il certificato è qualificato e nell'elenco ufficiale di AgID, il codice fiscale è quello dell'account e il certificato non risulta scaduto o revocato. Se il servizio di revoca non risponde, accanto alla firma compare "Revoca non controllata".
+
+Il timbro di protocollo si mette prima della firma. L'originale resta com'era e la copia firmata si conserva accanto. Il PIN si scrive solo sul computer di chi firma: il registro non lo riceve mai. La tessera deve contenere un certificato di firma: quello della sola CNS serve per l'accesso.
+
+Il programma è in `programmi/firma`; si ricompila con `compila.ps1`, senza installare altro.
+
 ## Votazioni e firme
 
 - Ogni avente diritto vota una sola volta e il voto non si cambia. La votazione vale se vota più della metà degli aventi diritto.
 - In alternativa al voto online il presidente registra i voti espressi in aula, come totali o, se il voto è palese, nome per nome.
 - Nel voto segreto il registro conserva chi ha votato e il totale di ogni risposta, senza alcun legame fra i due.
-- Le firme dei verbali sono firme elettroniche interne (presa visione, password o firma disegnata), legate all'impronta del testo. Non sono firme digitali qualificate.
+- Le firme dei verbali sono firme elettroniche interne (presa visione, password o firma disegnata), legate all'impronta del testo. Non sono firme digitali qualificate: per quelle vedi [Firma digitale](#firma-digitale).
 
 Il dirigente scolastico è sempre fra gli invitati. Riceve la convocazione solo se si seleziona "Invia convocazione anche al dirigente scolastico". Se apre lui la riunione ne diventa presidente, il presidente previsto fa da segretario e il segretario torna membro; i ruoli si cambiano da "Modifica i partecipanti".
 
@@ -308,7 +320,8 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | Seduta a distanza | Una vera videochiamata |
 | Elezioni online | Una votazione completa con persone vere e molti votanti insieme; la stampa dei codici su una vera stampante termica; un vero lettore di codici a barre |
 | Minisiti su un dominio proprio | DNS, server web e certificato HTTPS reali |
-| MySQL e MariaDB | Tutto: i test usano solo SQLite |
+| MySQL e MariaDB | L'uso quotidiano e l'installazione guidata. I test sono stati eseguiti su MariaDB 10.4, non su MySQL |
+| Firma digitale qualificata | Tessere di altri fornitori e la firma remota: finora certificati di prova. Il programma per Windows non ha una firma dell'autore, quindi Windows può mostrare un avviso |
 | Uso con molte persone insieme | Prove di carico; finora solo 1000 studenti inventati e pochi utenti alla volta |
 | Installazione in produzione | Un server Linux con Apache o Nginx: lo sviluppo è avvenuto su Windows |
 
@@ -318,7 +331,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 - Le elezioni non gestiscono schede cartacee, riserve di posti per scuole aggregate e ricorsi.
 - La scansione oraria è unica: due indirizzi non possono avere ore di durata diversa.
 - Protocollo: mancano la segnatura XML nei messaggi PEC, il sigillo elettronico sulla segnatura, l'invio automatico al conservatore e la procedura di scarto.
-- Nessun collegamento con SIDI o PagoPA e nessuna firma digitale qualificata.
+- Nessun collegamento con SIDI o PagoPA.
 - SPID, CIE ed eIDAS richiedono l'adesione al Gateway del Ministero oppure l'accreditamento come fornitore di servizi.
 - CNS: la revoca della carta non viene controllata.
 - Classe virtuale: nei quiz non si può dare più tempo a un singolo studente.

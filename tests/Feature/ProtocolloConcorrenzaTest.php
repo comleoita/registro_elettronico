@@ -13,6 +13,9 @@ class ProtocolloConcorrenzaTest extends TestCase
 {
     public function test_nessun_doppione_e_nessun_buco_con_richieste_contemporanee(): void
     {
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('Questa prova usa una copia del file SQLite.');
+        }
         $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'prot-'.Str::random(8);
         mkdir($dir);
         $db = "$dir/prova.sqlite";

@@ -27,7 +27,7 @@ class VociMenu
 
     private const GRUPPI = [
         'Didattica' => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Pagelle e documenti', 'Le mie classi', 'Materiali', 'Libri di testo', 'Attività', 'Documenti'],
-        'Comunicazioni' => ['Circolari', 'Colloqui', 'Moduli', 'Riunioni', 'Elezioni', 'Protocollo', 'Certificati'],
+        'Comunicazioni' => ['Circolari', 'Colloqui', 'Moduli', 'Riunioni', 'Elezioni', 'Protocollo', 'Firma digitale', 'Certificati'],
         'Persone' => ['Anagrafiche', 'Personale'],
         'Sito web' => ['Sito web', 'Minisiti'],
         'Impostazioni' => ['Impostazioni'],

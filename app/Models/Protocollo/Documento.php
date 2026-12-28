@@ -5,6 +5,7 @@ namespace App\Models\Protocollo;
 use App\Services\ArchivioProtocollo;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 /** File protocollato: copia cifrata e immodificabile, con la sua impronta. */
@@ -30,6 +31,11 @@ class Documento extends Model
     public function registrazione(): BelongsTo
     {
         return $this->belongsTo(Registrazione::class);
+    }
+
+    public function firme(): HasMany
+    {
+        return $this->hasMany(Firma::class)->where('stato', '!=', 'tolta')->orderBy('id');
     }
 
     /** Legge il file e controlla che l'impronta sia ancora quella della registrazione. */

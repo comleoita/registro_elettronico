@@ -308,6 +308,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::post('{utente}/attiva', 'attiva')->name('attiva');
             Route::post('{utente}/password', 'reimposta')->name('reimposta');
             Route::post('{utente}/ruolo', 'ruolo')->name('ruolo');
+            Route::put('{utente}/fiscale', 'fiscale')->name('fiscale');
         });
 
         Route::controller(C\IndirizzoController::class)->prefix('indirizzi')->name('indirizzi.')->group(function () {

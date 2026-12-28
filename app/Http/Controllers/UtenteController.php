@@ -10,6 +10,7 @@ use App\Models\Genitore;
 use App\Models\IdentitaEsterna;
 use App\Models\User;
 use App\Services\Credenziali;
+use App\Support\CodiceFiscale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -85,6 +86,17 @@ class UtenteController extends Controller
         DB::table('sessions')->where('user_id', $utente->id)->delete();
 
         return back()->with('credenziali', [$utente->username, $password, Credenziali::accountGoogle($utente)]);
+    }
+
+    /** Per dirigenza e segreteria, che non hanno una scheda: serve per la firma digitale e per entrare con SPID, CIE o CNS. */
+    public function fiscale(Request $request, User $utente)
+    {
+        $this->autorizza($request, $utente->ruolo);
+        abort_unless($utente->gestione() && ! $utente->docente, 422, 'Il codice fiscale si cambia dalla scheda della persona.');
+        $d = $request->validate(['codice_fiscale' => ['nullable', fn ($a, $v, $errore) => CodiceFiscale::valido($v) || $errore('Il codice fiscale non è valido.')]]);
+        $utente->update(['codice_fiscale' => ($d['codice_fiscale'] ?? null) ? strtoupper(trim($d['codice_fiscale'])) : null]);
+
+        return $this->fatto('Codice fiscale salvato.');
     }
 
     /** Crea l'utenza per una scheda anagrafica che ne è priva. */

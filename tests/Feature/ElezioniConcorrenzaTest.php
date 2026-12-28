@@ -18,6 +18,9 @@ class ElezioniConcorrenzaTest extends TestCase
 {
     public function test_un_voto_solo_anche_con_richieste_contemporanee(): void
     {
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('Questa prova usa una copia del file SQLite.');
+        }
         $servizio = app(Elezioni::class);
         $e = $servizio->crea(['tipo' => 'classe', 'titolo' => 'Gara', 'apre' => now()->addMinute(), 'chiude' => now()->addDay()], ['studenti' => 1], [Classe::first()->id], null);
         $servizio->indici($e, User::firstWhere('username', 'dirigente'));

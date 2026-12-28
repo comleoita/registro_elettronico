@@ -1217,3 +1217,9 @@ document.addEventListener('toggle', (e) => { if (e.target.matches?.('.rispondi[o
         if (aperto) aggiorna(aperto);
     });
 }
+
+// Firma con la tessera: quando il programma sul computer ha finito si torna all'elenco.
+document.querySelectorAll('[data-attendi-firme]').forEach((e) => {
+    const guarda = () => fetch(e.dataset.attendiFirme, { headers: { Accept: 'application/json' } }).then((r) => r.json()).then((r) => { if (r.mancano === 0) location.href = e.dataset.poi; }).catch(() => {});
+    setInterval(guarda, 3000);
+});

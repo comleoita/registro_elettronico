@@ -483,7 +483,9 @@ class FamiglieTest extends TestCase
         $this->assertSame(0, DB::table('consultazione_nominali')->where('consultazione_id', $c->id)->count());
         $this->assertSame(['classe_id', 'consultazione_id', 'risposto', 'user_id'], collect((array) DB::table('consultazione_destinatari')->first())->keys()->sort()->values()->all());
         $this->assertSame(['consultazione_id', 'domanda', 'id', 'testo'], collect((array) DB::table('consultazione_testi')->first())->keys()->sort()->values()->all());
-        $this->assertStringContainsStringIgnoringCase('without rowid', DB::table('sqlite_master')->where('name', 'consultazione_testi')->value('sql'));
+        if (DB::getDriverName() === 'sqlite') {
+            $this->assertStringContainsStringIgnoringCase('without rowid', DB::table('sqlite_master')->where('name', 'consultazione_testi')->value('sql'));
+        }
 
         // Aperta: niente esiti. Chiusa con quattro risposte: ancora niente.
         $this->come('dirigente');

@@ -4,6 +4,8 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Firma elettronica qualificata dei documenti protocollati, uno o molti insieme: con la tessera, tramite un piccolo programma per Windows, oppure caricando il file già firmato. Il registro controlla documento, certificato, certificatore e revoca.
+- Su MySQL e MariaDB corretti il registro delle attività e la numerazione con più uffici insieme.
 - Istituti comprensivi e omnicomprensivi: ordini di scuola e plessi, con codice, orario e responsabile propri.
 - L'installazione chiede il tipo di scuola e prepara indirizzi e materie adatti.
 - Importazione da LAMPSchool, dal file SQL o dal database: persone, classi, lezioni, voti, presenze, note e scrutini.

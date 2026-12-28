@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
+use ZipArchive;
 
 /**
  * Un documento definitivo si scarica sempre dal protocollo, con il timbro: è lo stesso file per tutti.
@@ -56,7 +57,27 @@ class CopieProtocollate
             $file[] = $f;
         }
 
+        // Unire dei PDF firmati cancellerebbe le firme: si consegnano separati.
+        if (count($file) > 1 && array_filter($file, fn ($f) => str_contains($f, '/ByteRange'))) {
+            return $this->zip($file, $nome);
+        }
+
         return $file ? self::risposta(count($file) === 1 ? $file[0] : PdfTimbrato::unisci($file), $nome) : $altrimenti();
+    }
+
+    /** @param list<string> $file */
+    private function zip(array $file, string $nome): Response
+    {
+        $temp = tempnam(sys_get_temp_dir(), 'zip');
+        $z = new ZipArchive;
+        $z->open($temp, ZipArchive::OVERWRITE);
+        $base = pathinfo($nome, PATHINFO_FILENAME);
+        foreach ($file as $i => $f) {
+            $z->addFromString(sprintf('%s-%03d.pdf', $base, $i + 1), $f);
+        }
+        $z->close();
+
+        return response()->download($temp, "$base.zip", ['Cache-Control' => 'no-store, private'])->deleteFileAfterSend();
     }
 
     public static function risposta(string $file, string $nome): Response
