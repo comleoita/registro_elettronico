@@ -10,11 +10,13 @@ use App\Models\ConsegnaCredenziali;
 use App\Models\Genitore;
 use App\Models\Impostazione;
 use App\Models\Modello;
+use App\Models\Sso\Applicazione;
 use App\Models\User;
 use App\Services\LettereCredenziali;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Once;
 use ReflectionMethod;
 use Tests\TestCase;
 
@@ -158,6 +160,27 @@ class LettereCredenzialiTest extends TestCase
         (new InviaCredenziali($c->id))->handle($this->lettere());
         $this->assertSame('annullata', $c->fresh()->stato);
         Mail::assertNothingSent();
+    }
+
+    public function test_account_google_solo_se_si_entra_dal_registro(): void
+    {
+        $u = User::firstWhere('username', 'studente1');
+        $u->forceFill(['account_scuola' => 'studente1@scuola.example'])->saveQuietly();
+        $testo = fn () => html_entity_decode((new ReflectionMethod(LettereCredenziali::class, 'testo'))->invoke($this->lettere(), $u, [], 'Prova12'));
+        $this->come('segreteria');
+        $this->get('/utenti/lettere?chi=studenti&quali=tutti')->assertOk()->assertDontSee('Google');
+        $this->post("/utenti/{$u->id}/password")->assertSessionHas('credenziali', fn ($c) => $c[2] === null);
+        $this->assertStringNotContainsString('Google', $testo());
+        $app = Applicazione::create(['nome' => 'Google', 'tipo' => 'google', 'client_id' => 'prova', 'segreto' => 'x', 'ritorni' => [], 'ruoli' => ['studente'], 'attiva' => true]);
+        Once::flush();
+        $this->assertStringContainsString('studente1@scuola.example', $testo());
+        $this->get('/utenti/lettere?chi=studenti&quali=tutti')->assertSee('A Google si entra con la password del registro')->assertSee('compare in 1 su');
+        $this->get('/utenti/lettere?chi=genitori&quali=tutti')->assertDontSee('A Google si entra');
+        $this->get('/studenti/'.$u->alunno->id)->assertSee('vale anche per l', false)->assertSee('studente1@scuola.example');
+        $this->post("/utenti/{$u->id}/password")->assertSessionHas('credenziali', fn ($c) => $c[2] === 'studente1@scuola.example');
+        $app->update(['ruoli' => ['docente']]);
+        Once::flush();
+        $this->assertStringNotContainsString('Google', $testo());
     }
 
     public function test_il_testo_contiene_sempre_le_credenziali(): void

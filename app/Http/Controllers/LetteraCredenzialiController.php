@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Classe;
 use App\Models\ConsegnaCredenziali;
 use App\Models\LogAttivita;
+use App\Models\Sso\Applicazione;
+use App\Services\Credenziali;
 use App\Services\LettereCredenziali;
 use App\Services\Posta;
 use Illuminate\Http\Request;
@@ -39,6 +41,7 @@ class LetteraCredenzialiController extends Controller
         return view('utenti.lettere', $scelta + [
             'elenco' => (new LengthAwarePaginator($righe->forPage($pagina, 30), $righe->count(), 30, $pagina, ['path' => route('utenti.lettere')]))->withQueryString(),
             'scelta' => $scelta, 'totale' => $righe->count(), 'conEmail' => $n = $righe->filter(fn ($r) => $r->indirizzi)->count(), 'senzaEmail' => $righe->count() - $n,
+            'google' => Applicazione::googleAttiva() ? $righe->filter(fn ($r) => $r->persona->user && Credenziali::accountGoogle($r->persona->user))->count() : null,
             'massimo' => self::MASSIMO, 'posta' => $posta->attiva(),
             'tutte' => Classe::correnti()->get()->sortBy([['anno', 'asc'], ['sezione', 'asc']])->pluck('nome', 'id'),
             'stati' => ConsegnaCredenziali::where('modo', 'email')->selectRaw('stato, count(*) as n')->groupBy('stato')->pluck('n', 'stato'),

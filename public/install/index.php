@@ -116,7 +116,7 @@ $campo = function (string $nome, string $etichetta, string $valore = '', string 
     <p>Togli la spunta a ciò che non serve. Anagrafiche, circolari, riunioni, moduli per le famiglie e certificati ci sono sempre. La dirigenza può cambiare la scelta in qualsiasi momento.</p>
     <form method="post"><input type="hidden" name="passo" value="moduli">
     <?php foreach (ModuliRegistro::TUTTI as $k => [$nome, , $testo]) {
-        $altro = ModuliRegistro::RICHIEDE[$k] ?? null; ?><label class="casella mb-3"><input type="checkbox" name="moduli[]" value="<?= $e($k) ?>" checked><span><?= $e($nome) ?><br><small class="text-secondary"><?= $e($testo) ?><?= $altro ? ' '.$e('Accende anche "'.ModuliRegistro::TUTTI[$altro][0].'", che gli serve.') : '' ?></small></span></label>
+        $altro = ModuliRegistro::RICHIEDE[$k] ?? null; ?><label class="casella mb-3"><input type="checkbox" name="moduli[]" value="<?= $e($k) ?>" checked><span><?= $e($nome) ?><br><small class="text-secondary"><?= $e($testo) ?><?= $altro ? ' '.$e('Attiva anche "'.ModuliRegistro::TUTTI[$altro][0].'", che gli serve.') : '' ?></small></span></label>
     <?php } ?>
     <button class="btn btn-primary">Avanti</button></form>
 <?php } elseif ($passo === 'dati') { ?>

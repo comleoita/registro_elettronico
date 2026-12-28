@@ -3,7 +3,7 @@
 @use('App\Support\Segreti')
 <x-layout titolo="Posta elettronica">
     <p>Le caselle della scuola in un posto solo. I messaggi in arrivo finiscono fra i documenti da protocollare: il registro li legge soltanto, non li cancella e non li sposta. Si parte dai messaggi che arrivano dopo aver acceso la lettura: quelli già presenti si aggiungono da Protocollo, Carica la posta.</p>
-    @unless (modulo('protocollo'))<div class="alert alert-info">Il modulo Protocollo è spento: le caselle in arrivo non vengono lette. L'invio funziona.</div>@endunless
+    @unless (modulo('protocollo'))<div class="alert alert-info">Il modulo Protocollo è disattivo: le caselle in arrivo non vengono lette. L'invio funziona.</div>@endunless
     @foreach ($caselle as $c => $x)
         @php
             $v = fn ($campo, $altrimenti = null) => impostazione("casella_{$c}_$campo", $altrimenti);

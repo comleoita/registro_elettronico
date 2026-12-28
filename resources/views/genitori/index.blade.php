@@ -8,7 +8,7 @@
                 <td><details><summary>{{ $g->email ?: 'Nessuna email' }} {{ $g->telefono }}</summary><form method="post" action="{{ route('genitori.update', $g) }}" class="pt-4">@csrf @method('put')<div class="row">
                     @foreach (['cognome' => 'Cognome', 'nome' => 'Nome', 'email' => 'Email', 'telefono' => 'Telefono'] as $c => $n)<div class="col-md-6 mb-2"><label class="small">{{ $n }}<input class="form-control" name="{{ $c }}" value="{{ $g->$c }}"></label></div>@endforeach
                 </div><button class="btn btn-primary btn-xs">Salva</button></form></details></td>
-                <td>@if ($g->user)<code>{{ $g->user->username }}</code> <x-azione :url="route('utenti.reimposta', $g->user)" conferma="Generare una nuova password?" classe="btn btn-link btn-xs">Nuova password</x-azione>@else<x-azione :url="route('utenti.crea', ['genitore', $g->id])">Crea utenza</x-azione>@endif</td></tr>
+                <td>@if ($g->user)<code>{{ $g->user->username }}</code> <x-azione :url="route('utenti.reimposta', $g->user)" :conferma="\App\Services\Credenziali::conferma($g->user)" classe="btn btn-link btn-xs">Nuova password</x-azione>@else<x-azione :url="route('utenti.crea', ['genitore', $g->id])">Crea utenza</x-azione>@endif</td></tr>
         @endforeach
     </x-tabella>
     {{ $genitori->links('pagine') }}

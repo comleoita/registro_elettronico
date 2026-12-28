@@ -37,13 +37,13 @@ class Installa extends Command
 
                 return self::FAILURE;
             }
-        } elseif ($chiedi && ! $this->confirm('Vuoi usare tutti i moduli? Si accendono e si spengono anche dopo', true)) {
+        } elseif ($chiedi && ! $this->confirm('Vuoi usare tutti i moduli? Si attivano e si disattivano anche dopo', true)) {
             $moduli = array_keys(array_filter($nomi, fn ($n) => $this->confirm("Usare \"$n\"?", true)));
         }
         $moduli = ModuliRegistro::completa($moduli);
         $sito = $this->option('sito') || ($chiedi && in_array('sito', $moduli, true) && $this->confirm('Vuoi attivare anche il sito pubblico della scuola? Si può fare anche dopo, dalle Impostazioni', false));
         $utente = $installazione->esegui($scuola, $cognome, $nome, $sito, $moduli);
-        $this->line('Moduli accesi: '.(implode(', ', array_intersect_key($nomi, array_flip($moduli))) ?: 'nessuno').'.');
+        $this->line('Moduli attivi: '.(implode(', ', array_intersect_key($nomi, array_flip($moduli))) ?: 'nessuno').'.');
         $this->info($sito ? 'Registro e sito pronti.' : 'Registro pronto.');
         $this->line("Nome utente: {$utente['username']}");
         $this->line("Password temporanea: {$utente['password']}");

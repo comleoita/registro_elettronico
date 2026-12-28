@@ -22,8 +22,8 @@ use App\Services\Posta;
 use App\Services\Sito;
 
 /**
- * Parti del registro che la dirigenza accende o spegne una per una. Spegnere nasconde e ferma, non cancella nulla:
- * riaccendendo si ritrova tutto. Chi non ha mai scelto le ha tutte accese.
+ * Parti del registro che la dirigenza attiva o disattiva una per una. Disattivare nasconde e ferma, non cancella nulla:
+ * riattivando si ritrova tutto. Chi non ha mai scelto le ha tutte attive.
  */
 class ModuliRegistro
 {
@@ -51,7 +51,7 @@ class ModuliRegistro
         return impostazione("modulo_$modulo", '1') === '1' && ! self::manca($modulo);
     }
 
-    /** Nome del modulo spento senza il quale questo non può funzionare. */
+    /** Nome del modulo disattivo senza il quale questo non può funzionare. */
     public static function manca(string $modulo): ?string
     {
         $altro = self::RICHIEDE[$modulo] ?? null;
@@ -59,7 +59,7 @@ class ModuliRegistro
         return $altro && ! self::acceso($altro) ? self::TUTTI[$altro][0] : null;
     }
 
-    /** Prima scelta, durante l'installazione: gli altri restano spenti. @param list<string> $scelti */
+    /** Prima scelta, durante l'installazione: gli altri restano disattivi. @param list<string> $scelti */
     public static function scegli(array $scelti): void
     {
         $scelti = self::completa($scelti);
@@ -93,35 +93,35 @@ class ModuliRegistro
     public static function imposta(string $modulo, bool $si): void
     {
         Impostazione::scrivi("modulo_$modulo", $si ? '1' : '0');
-        LogAttivita::scrivi('sicurezza', null, ['evento' => 'modulo '.($si ? 'acceso' : 'spento').': '.self::TUTTI[$modulo][0]]);
+        LogAttivita::scrivi('sicurezza', null, ['evento' => 'modulo '.($si ? 'attivato' : 'disattivato').': '.self::TUTTI[$modulo][0]]);
     }
 
-    /** Motivo per cui ora non si può spegnere. */
+    /** Motivo per cui ora non si può disattivare. */
     public static function blocco(string $modulo): ?string
     {
         if ($modulo === 'elezioni' && ($e = Elezione::whereIn('stato', ['indetta', 'scrutinata'])->first())) {
-            return "Non si può spegnere: \"{$e->titolo}\" è in corso. Prima va conclusa o annullata.";
+            return "Non si può disattivare: \"{$e->titolo}\" è in corso. Prima va conclusa o annullata.";
         }
 
         return null;
     }
 
-    /** Che cosa succede spegnendo, con i numeri di questa scuola. @return list<string> */
+    /** Che cosa succede disattivando, con i numeri di questa scuola. @return list<string> */
     public static function conseguenze(string $modulo): array
     {
         $q = fn (int $n, string $uno, string $molti) => $n === 1 ? "1 $uno" : "$n $molti";
 
         return match ($modulo) {
             'registro' => array_values(array_filter([
-                'La scuola deve comunque usare un registro online (D.L. 95/2012, art. 7): spegni questo solo se ne usate un altro.',
+                'La scuola deve comunque usare un registro online (D.L. 95/2012, art. 7): disattiva questo solo se ne usate un altro.',
                 'Docenti e famiglie non vedono più firme, presenze, voti, agenda, colloqui, scrutini e documenti didattici.',
-                self::acceso('corsi') ? 'Si spegne anche la Classe virtuale, che usa classi, agenda e voti del registro.' : null,
+                self::acceso('corsi') ? 'Si disattiva anche la Classe virtuale, che usa classi, agenda e voti del registro.' : null,
                 ($n = Scrutinio::where('stato', 'aperto')->count()) ? $q($n, 'scrutinio è aperto', 'scrutini sono aperti').': conviene chiuderli prima.' : null,
                 'Anagrafiche, circolari, riunioni, moduli e certificati restano.',
             ])),
             'orario' => array_values(array_filter([
                 'L\'orario non si consulta più, nemmeno dal sito e dall\'app, e non si può generare.',
-                self::acceso('sostituzioni') ? 'Si spengono anche le Sostituzioni, che partono dall\'orario.' : null,
+                self::acceso('sostituzioni') ? 'Si disattivano anche le Sostituzioni, che partono dall\'orario.' : null,
                 OrarioLezione::exists() ? 'Il registro di classe continua a proporre le ore dell\'ultimo orario pubblicato.' : null,
             ])),
             'sostituzioni' => array_values(array_filter([
@@ -130,11 +130,11 @@ class ModuliRegistro
                 ($n = SupplenzaOraria::whereDate('data', '>=', today())->count()) ? $q($n, 'sostituzione già assegnata non si vedrà', 'sostituzioni già assegnate non si vedranno').' più nella pagina dei docenti.' : null,
             ])),
             'protocollo' => array_values(array_filter([
-                'La scuola deve comunque avere un protocollo informatico (D.P.R. 445/2000): spegni questo solo se ne usate un altro.',
+                'La scuola deve comunque avere un protocollo informatico (D.P.R. 445/2000): disattiva questo solo se ne usate un altro.',
                 'Circolari, pagelle, verbali e gli altri documenti nuovi non prendono più il numero né il timbro.',
                 ($n = Registrazione::count()) ? 'I documenti già protocollati ('.$n.') restano nell\'archivio, con numero e timbro. Per consultare il registro va riacceso il modulo.' : null,
                 ($n = Attesa::aperte()->count()) ? $q($n, 'documento aspetta', 'documenti aspettano').' ancora il numero: conviene darlo prima.' : null,
-                array_filter(array_keys(Posta::CASELLE), app(CaselleInArrivo::class)->attiva(...)) ? 'Il registro smette di leggere le caselle di posta. Riaccendendo recupera i messaggi arrivati nel frattempo.' : null,
+                array_filter(array_keys(Posta::CASELLE), app(CaselleInArrivo::class)->attiva(...)) ? 'Il registro smette di leggere le caselle di posta. Riattivandolo recupera i messaggi arrivati nel frattempo.' : null,
                 self::acceso('sito') ? 'Sul sito, i pulsanti Albo online e Amministrazione trasparente hanno bisogno dei nuovi indirizzi: te li chiedo subito dopo.' : null,
                 ($n = Pubblicazione::inCorso()->count()) ? $q($n, 'atto è', 'atti sono').' in pubblicazione: sul sito si vedono finché non scrivi i nuovi indirizzi.' : null,
             ])),
@@ -142,7 +142,7 @@ class ModuliRegistro
                 'Lezioni, compiti, quiz e commenti non si vedono più, nemmeno nell\'app. Le valutazioni già nel registro restano.',
                 'I compiti già in agenda restano visibili, senza il collegamento per consegnare.',
                 ($n = Elemento::whereNotNull('pubblicato_il')->where('pubblicato_il', '<=', now())->whereIn('tipo', ['compito', 'quiz'])->where('scadenza', '>=', now())->count()) ? $q($n, 'compito o quiz è ancora aperto', 'compiti o quiz sono ancora aperti').': gli studenti non potranno consegnare.' : null,
-                ($n = Elemento::where('pubblicato_il', '>', now())->count()) ? $q($n, 'contenuto programmato', 'contenuti programmati').' uscirà solo quando riaccendi il modulo.' : null,
+                ($n = Elemento::where('pubblicato_il', '>', now())->count()) ? $q($n, 'contenuto programmato', 'contenuti programmati').' uscirà solo quando riattivi il modulo.' : null,
                 Tentativo::whereNull('consegnato_il')->exists() ? 'Qualche studente sta svolgendo un quiz in questo momento.' : null,
             ])),
             'libri' => array_values(array_filter([
@@ -164,7 +164,7 @@ class ModuliRegistro
             ])),
             'elezioni' => [
                 'Non si possono indire elezioni e il seggio non è raggiungibile.',
-                'Chi è già stato eletto resta in carica. Verbali e decreti si rivedono riaccendendo il modulo.',
+                'Chi è già stato eletto resta in carica. Verbali e decreti si rivedono riattivando il modulo.',
             ],
         };
     }

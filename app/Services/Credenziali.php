@@ -7,6 +7,7 @@ use App\Models\Alunno;
 use App\Models\Docente;
 use App\Models\Genitore;
 use App\Models\LogAttivita;
+use App\Models\Sso\Applicazione;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -26,6 +27,28 @@ class Credenziali
         } while (! preg_match('/[a-z]/', $p) || ! preg_match('/[A-Z]/', $p) || ! preg_match('/\d/', $p));
 
         return $p;
+    }
+
+    /** Account Google in cui si entra con la password del registro, o null se il collegamento non è attivo o non riguarda questa persona. */
+    public static function accountGoogle(User $u): ?string
+    {
+        $google = once(fn () => Applicazione::firstWhere(['tipo' => 'google', 'attiva' => true]));
+
+        return $google && ! $google->rifiuto($u) ? $u->account_scuola : null;
+    }
+
+    /** Avviso per chi crea una password nuova a una persona. */
+    public static function avvisoGoogle(User $u): ?string
+    {
+        $account = self::accountGoogle($u);
+
+        return $account ? "La password nuova vale anche per l'account Google $account." : null;
+    }
+
+    /** Domanda da confermare prima di sostituire la password di una persona. */
+    public static function conferma(User $u): string
+    {
+        return trim('Generare una nuova password? Quella di adesso smette di funzionare. '.self::avvisoGoogle($u));
     }
 
     /**

@@ -54,7 +54,7 @@ class UtenteController extends Controller
             Docente::whereKey($docente)->update(['user_id' => $utente->id]);
         }
 
-        return back()->with('credenziali', [$utente->username, $password]);
+        return back()->with('credenziali', [$utente->username, $password, Credenziali::accountGoogle($utente)]);
     }
 
     /** Nomina o revoca di un vicedirigente tra i docenti già in anagrafica. */
@@ -84,7 +84,7 @@ class UtenteController extends Controller
         $utente->update(['password' => $password, 'cambio_password' => true, 'remember_token' => Str::random(60)]);
         DB::table('sessions')->where('user_id', $utente->id)->delete();
 
-        return back()->with('credenziali', [$utente->username, $password]);
+        return back()->with('credenziali', [$utente->username, $password, Credenziali::accountGoogle($utente)]);
     }
 
     /** Crea l'utenza per una scheda anagrafica che ne è priva. */
@@ -98,6 +98,6 @@ class UtenteController extends Controller
         abort_if($persona->user_id, 422, 'Utenza già presente.');
         [$utente, $password] = $credenziali->genera($persona);
 
-        return back()->with('credenziali', [$utente->username, $password]);
+        return back()->with('credenziali', [$utente->username, $password, Credenziali::accountGoogle($utente)]);
     }
 }

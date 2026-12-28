@@ -165,9 +165,17 @@ class LettereCredenziali
         }
     }
 
+    /** Riga con l'account Google, se ci si entra con la password del registro. */
+    private static function google(User $u): string
+    {
+        $account = Credenziali::accountGoogle($u);
+
+        return $account ? '<tr><th>Account Google</th><td><strong>'.e($account).'</strong><br>Si entra con il nome utente e la password del registro.</td></tr>' : '';
+    }
+
     private function testo(User $u, array $figli, string $password): string
     {
-        $tabella = new HtmlString('<table><tbody><tr><th>Indirizzo</th><td>'.e(route('login')).'</td></tr><tr><th>Nome utente</th><td><strong>'.e($u->username).'</strong></td></tr><tr><th>Password provvisoria</th><td><strong>'.e($password).'</strong></td></tr></tbody></table>');
+        $tabella = new HtmlString('<table><tbody><tr><th>Indirizzo</th><td>'.e(route('login')).'</td></tr><tr><th>Nome utente</th><td><strong>'.e($u->username).'</strong></td></tr><tr><th>Password provvisoria</th><td><strong>'.e($password).'</strong></td></tr>'.self::google($u).'</tbody></table>');
         $modello = once(fn () => Modello::predefinito('lettera_credenziali')->testo);
         // Se la scuola toglie i segnaposto dal modello, la lettera non deve restare senza credenziali.
         if (! str_contains($modello, '[credenziali]') && ! (str_contains($modello, '[password]') && str_contains($modello, '[utente]'))) {
@@ -176,7 +184,7 @@ class LettereCredenziali
 
         return Segnaposto::applica($modello, [
             'nominativo' => $u->nominativo, 'ruolo' => mb_strtolower($u->ruolo->etichetta()), 'studenti' => implode('; ', $figli), 'indirizzo' => route('login'),
-            'utente' => $u->username, 'password' => $password, 'credenziali' => $tabella,
+            'utente' => $u->username, 'password' => $password, 'google' => (string) Credenziali::accountGoogle($u), 'credenziali' => $tabella,
         ]);
     }
 

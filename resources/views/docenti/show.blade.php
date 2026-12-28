@@ -9,7 +9,7 @@
         </dl></x-scheda>
         <x-scheda titolo="Utenza">
             @if ($docente->user) Nome utente <code>{{ $docente->user->username }}</code> ({{ $docente->user->ruolo->etichetta() }})
-                <div class="mt-3 d-flex gap-2"><x-azione :url="route('utenti.reimposta', $docente->user)" conferma="Generare una nuova password?">Nuova password</x-azione>
+                <div class="mt-3 d-flex gap-2"><x-azione :url="route('utenti.reimposta', $docente->user)" :conferma="\App\Services\Credenziali::conferma($docente->user)">Nuova password</x-azione>
                 @if (auth()->user()->dirigente())
                     @if ($docente->user->ruolo->value === 'docente')<x-azione :url="route('utenti.ruolo', $docente->user)" :dati="['ruolo' => 'vicedirigente']" conferma="Nominare vicedirigente?">Nomina vicedirigente</x-azione>
                     @else<x-azione :url="route('utenti.ruolo', $docente->user)" :dati="['ruolo' => 'docente']" conferma="Revocare l'incarico?">Revoca incarico</x-azione>@endif

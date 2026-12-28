@@ -66,7 +66,7 @@
             </x-scheda>
             @if ($gestione)
                 <x-scheda titolo="Utenza dello studente">
-                    @if ($alunno->user) Nome utente <code>{{ $alunno->user->username }}</code> <x-azione :url="route('utenti.reimposta', $alunno->user)" conferma="Generare una nuova password?">Nuova password</x-azione>
+                    @if ($alunno->user) Nome utente <code>{{ $alunno->user->username }}</code> <x-azione :url="route('utenti.reimposta', $alunno->user)" :conferma="\App\Services\Credenziali::conferma($alunno->user)">Nuova password</x-azione>
                     @else <x-azione :url="route('utenti.crea', ['alunno', $alunno->id])">Crea utenza</x-azione> @endif
                 </x-scheda>
             @endif

@@ -138,6 +138,8 @@ I dati dimostrativi non si caricano con `APP_ENV=production`.
 
 Le nuove utenze di docenti e studenti sono `nome.cognome`, quelle dei genitori `gen1.nome.cognome` e `gen2.nome.cognome` del figlio (il maggiore, se sono più di uno); per gli omonimi si aggiunge un numero (`mario.rossi`, `mario.rossi2`). Per uniformare quelle esistenti: `php artisan registro:nomi-utente` (con `--prova` mostra soltanto le modifiche).
 
+Da **Anagrafiche > Lettere con le credenziali** segreteria e dirigenza stampano o mandano per email, per molte classi insieme, il nome utente e una password provvisoria. Se si entra in Google dal registro, la lettera riporta anche l'account Google.
+
 Al posto del nome utente si possono scrivere l'email o il codice fiscale. Chi ha più utenze con lo stesso codice fiscale, per esempio docente e genitore, passa dall'una all'altra dal menu personale.
 
 L'accesso con SPID, CIE o CNS confronta solo il codice fiscale con quello in anagrafica. Come attivarli: [guida a SPID, CIE e CNS](guide/spid-cie-cns.md).
@@ -160,11 +162,12 @@ L'impostazione sulla firma in sostituzione, attiva all'inizio, permette a ogni d
 La prima riga contiene i nomi delle colonne; sono obbligatorie `Cognome` e `Nome`. La pagina di importazione elenca le altre colonne riconosciute. Un codice fiscale già presente aggiorna la scheda esistente.
 
 ## Moduli del registro
-Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti accendono o spengono, uno per uno: registro elettronico, orario, sostituzioni, protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni. All'inizio sono tutti accesi.
+Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti attivano o disattivano, uno per uno: registro elettronico, orario, sostituzioni, protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni. Durante l'installazione si sceglie quali usare.
 
-- Prima di spegnere, una finestra elenca che cosa cambia. I dati restano e si ritrovano riaccendendo.
+- Prima di disattivare, una finestra elenca che cosa cambia. I dati restano e si ritrovano riattivando.
+- Sostituzioni richiede Orario; Classe virtuale richiede Registro elettronico.
 - Senza il protocollo i documenti nuovi non prendono numero né timbro. Per i pulsanti *Albo online* e *Amministrazione trasparente* si scrivono gli indirizzi del servizio esterno in **Sito web > Dal registro al sito**.
-- Le elezioni non si possono spegnere mentre una votazione è in corso.
+- Le elezioni non si possono disattivare mentre una votazione è in corso.
 
 ## Orario automatico
 
