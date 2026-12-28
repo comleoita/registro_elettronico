@@ -81,12 +81,12 @@ class AttesaController extends Controller
         $d = $attesa->dati['documenti'][$n] ?? abort(404);
         abort_unless($d['mime'] === 'message/rfc822', 404);
 
-        return self::eml(app(ArchivioProtocollo::class)->leggi($d['percorso'], $d['sha256']), route('protocollo.attese.file', [$attesa, $n]));
+        return self::eml(app(ArchivioProtocollo::class)->leggi($d['percorso'], $d['sha256']), route('protocollo.attese.file', [$attesa, $n]), ($attesa->dati['mezzo'] ?? '') !== 'email');
     }
 
-    public static function eml(string $file, string $scarica)
+    public static function eml(string $file, string $scarica, bool $busta = true)
     {
-        $m = rescue(fn () => PostaProtocollo::leggi($file)) ?? abort(422, 'Il messaggio non si può leggere: scarica il file.');
+        $m = rescue(fn () => PostaProtocollo::leggi($file, $busta)) ?? abort(422, 'Il messaggio non si può leggere: scarica il file.');
 
         return view('protocollo.eml', ['m' => $m, 'scarica' => $scarica, 'sha256' => hash('sha256', $file)]);
     }

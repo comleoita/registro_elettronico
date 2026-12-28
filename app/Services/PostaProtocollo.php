@@ -45,7 +45,7 @@ class PostaProtocollo
             return $gia;
         }
         try {
-            $m = self::leggi($eml);
+            $m = self::leggi($eml, $casella !== 'peo');
         } catch (Throwable $e) {
             // Un messaggio malformato non blocca gli altri: si conserva intero e i dati li scrive la segreteria.
             report($e);
@@ -57,7 +57,7 @@ class PostaProtocollo
 
         $a = $this->crea(hash('sha256', 'posta|'.($m['id'] ?: $eml)), $m['oggetto'] ?: 'Messaggio senza oggetto', $documenti, array_filter([
             'corrispondenti' => [['ruolo' => 'mittente', 'tipo' => $m['email'] ? 'ente' : 'anonimo', 'nome' => $m['mittente'] ?: 'Mittente sconosciuto', 'recapito' => $m['email']]],
-            'mezzo' => $m['pec'] ? 'pec' : 'email', 'arrivata_il' => $m['data'], 'testo' => Str::limit($m['testo'], 20000), 'tipo_documento' => $m['pec'] ? 'PEC' : 'Email', 'posta' => $posta,
+            'mezzo' => $m['pec'] ? 'pec' : 'email', 'arrivata_il' => $m['data'], 'testo' => Str::limit($m['testo'], 20000), 'tipo_documento' => $m['pec'] ? ($casella ? 'PEC' : 'PEC da verificare') : 'Email', 'posta' => $posta,
             'risponde_a' => PostaProtocollata::aCosaRisponde($m['riferimenti'])?->id,
         ]), hash('sha256', $eml));
         if ($a->wasRecentlyCreated) {
@@ -103,14 +103,18 @@ class PostaProtocollo
     }
 
     /** @return array{id: ?string, id_originale: ?string, rispondi: bool, riferimenti: list<string>, mittente: string, email: ?string, a: string, oggetto: string, data: ?string, testo: string, pec: bool, allegati: list<array{nome: string, mime: string, contenuto: string}>} */
-    public static function leggi(string $eml): array
+    public static function leggi(string $eml, bool $busta = true): array
     {
+        $apri = $busta;
         $m = $busta = Message::from($eml, false);
         $id = $m->getHeaderValue(HeaderConsts::MESSAGE_ID);
         $data = $m->getHeader(HeaderConsts::DATE)?->getDateTime();
         // La PEC chiude il messaggio originale in una busta firmata dal gestore: mittente e oggetto veri sono dentro.
-        $pec = (bool) ($m->getHeaderValue('X-Trasporto') || $m->getHeaderValue('X-Ricevuta'));
-        if ($pec) {
+        // Le intestazioni le può scrivere chiunque: valgono solo per ciò che arriva dalla casella PEC o carica la scuola.
+        $trasporto = strtolower(trim((string) $m->getHeaderValue('X-Trasporto')));
+        $chiusa = $apri && ($trasporto !== '' || $m->getHeaderValue('X-Ricevuta'));
+        $pec = $chiusa && $trasporto !== 'errore'; // "errore": email ordinaria arrivata alla casella PEC.
+        if ($chiusa) {
             foreach ($m->getAllAttachmentParts() as $p) {
                 if (in_array(strtolower((string) $p->getContentType()), ['message/rfc822'], true) || strtolower((string) $p->getFilename()) === 'postacert.eml') {
                     $dentro = $p->getBinaryContentStream()?->getContents();

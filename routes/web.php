@@ -24,7 +24,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
         Route::put('istituto', 'salvaIstituto');
     });
     Route::get('password', [C\AccessoController::class, 'modificaPassword'])->name('password.modifica');
-    Route::put('password', [C\AccessoController::class, 'aggiornaPassword'])->name('password.aggiorna');
+    Route::put('password', [C\AccessoController::class, 'aggiornaPassword'])->middleware('throttle:10,1')->name('password.aggiorna');
     Route::get('allegati/{allegato}', C\AllegatoController::class)->name('allegati.scarica');
 
     // Circolari e comunicazioni: lettura per tutti i destinatari, gestione per il personale.

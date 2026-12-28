@@ -11,6 +11,7 @@ use App\Services\AvvisiAgenda;
 use App\Services\Cns;
 use App\Services\DueFattori;
 use App\Services\IdentitaPropria;
+use App\Services\Notifiche;
 use App\Services\OpenId;
 use App\Services\Posta;
 use App\Services\Telegram;
@@ -135,6 +136,8 @@ class ServiziController extends Controller
         $dati = $request->validate(['ruoli' => 'nullable|array', 'ruoli.*' => Rule::enum(Ruolo::class)]);
         Impostazione::scrivi('due_fattori_ruoli', implode(',', $dati['ruoli'] ?? []));
         Impostazione::scrivi('due_fattori_non_con_spid', $request->boolean('non_con_spid') ? '1' : '0');
+
+        app(Notifiche::class)->cambiatoDaAltri($request->user(), 'codice temporaneo', route('impostazioni.accessi'));
 
         return $this->salvate('codice temporaneo');
     }

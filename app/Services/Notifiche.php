@@ -61,6 +61,14 @@ class Notifiche
         }, ARRAY_FILTER_USE_BOTH));
     }
 
+    /** Posta e regole di accesso toccano anche l'utenza del dirigente: se le cambia un altro, lo viene a sapere. */
+    public function cambiatoDaAltri(User $autore, string $cosa, string $url): void
+    {
+        if (! $autore->dirigente()) {
+            $this->invia(User::where(['ruolo' => 'dirigente', 'attivo' => true])->pluck('id'), 'accesso', "Impostazioni cambiate: $cosa", "Le ha modificate {$autore->nominativo}.", $url);
+        }
+    }
+
     /**
      * L'avviso compare subito nel registro; email e Telegram partono dalla coda, dopo la risposta all'utente.
      * Un errore qui non interrompe mai l'azione che ha generato l'avviso.

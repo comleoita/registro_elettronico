@@ -9,6 +9,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 - La firma digitale è un modulo da attivare o disattivare e usa il pacchetto indipendente `firma-tessera`: firma nel PDF anche dei file di Word, Chrome ed Edge, che prima diventavano `.p7m`.
 - Firma elettronica qualificata dei documenti protocollati, uno o molti insieme: con la tessera, tramite un piccolo programma per Windows, oppure caricando il file già firmato. Il registro controlla documento, certificato, certificatore e revoca.
 - Circolari: a scelta della dirigenza vanno in coda per la firma digitale del dirigente e si pubblicano da sole appena firmate.
+- Sicurezza: regole più severe sui dati con cui si entra e sulle impostazioni di accesso, che ora cambia solo il dirigente; controlli più rigidi sulla posta in arrivo e sui file scaricati da altri siti.
 - Chi cambia classe durante l'anno porta con sé voti, assenze e note; lo scrutinio e la famiglia li vedono tutti insieme.
 - Dopo la chiusura dello scrutinio lezioni, presenze e note di quel periodo non si modificano più, se non dal dirigente.
 - Credito scolastico: gli anni precedenti e il totale del triennio in scrutinio, tabellone, verbale e pagella. Quelli di altre scuole si scrivono nella scheda dello studente.

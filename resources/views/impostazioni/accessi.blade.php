@@ -14,6 +14,8 @@
 
     @can('dirigente')<x-scheda titolo="Google e altri servizi"><p>Accesso con Google: {{ ['no' => 'non attivo', 'google' => 'nel registro si entra anche con l\'account Google', 'registro' => 'in Google si entra con le credenziali del registro'][$modoGoogle] }}.</p><a class="btn btn-outline-primary btn-sm" href="{{ route('impostazioni.google') }}">Google Workspace</a> <a class="btn btn-outline-primary btn-sm" href="{{ route('impostazioni.servizi.index') }}">WordPress e altri siti</a></x-scheda> @endcan
 
+    @cannot('dirigente')<p>Google, SPID, CIE e CNS si configurano solo dall'utenza del dirigente scolastico.</p>@endcannot
+    @can('dirigente')
     <x-scheda titolo="SPID e CIE con il gateway del Ministero">
         <p>È la strada più semplice. Passa dal Gateway delle Identità del Ministero, riservato alle scuole statali sede di direttivo. Il dirigente aderisce dal SIDI, in Gestione Aggregazione Scuola, poi in Gestione Client crea un client e ne riporta qui i dati. Si confronta solo il codice fiscale: entra chi ha lo stesso codice nella propria utenza o scheda. Chi ha più utenze, per esempio docente e genitore, sceglie quale usare.</p>
         <form method="post" action="{{ route('impostazioni.accessi.fornitore', 'spid') }}" autocomplete="off">@csrf @method('put')<div class="row">
@@ -44,4 +46,5 @@
             <x-spunta nome="cns_attivo" etichetta="Mostra questo accesso nella pagina di ingresso" :valore="$cns" col="col-12" />
         </div><button class="btn btn-primary btn-sm">Salva</button></form>
     </x-scheda>
+    @endcan
 </x-layout>

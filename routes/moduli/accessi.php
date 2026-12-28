@@ -75,9 +75,9 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::put('notifiche/telegram', 'salvaTelegram')->name('notifiche.telegram');
             Route::get('accessi', 'accessi')->name('accessi');
             Route::put('accessi/codice', 'salvaCodice')->name('accessi.codice');
-            Route::put('accessi/propria', 'salvaPropria')->name('accessi.propria');
-            Route::put('accessi/cns', 'salvaCns')->name('accessi.cns');
-            Route::put('accessi/{fornitore}', 'salvaFornitore')->whereIn('fornitore', ['google', 'spid'])->name('accessi.fornitore');
+            Route::put('accessi/propria', 'salvaPropria')->middleware('can:dirigente')->name('accessi.propria');
+            Route::put('accessi/cns', 'salvaCns')->middleware('can:dirigente')->name('accessi.cns');
+            Route::put('accessi/{fornitore}', 'salvaFornitore')->whereIn('fornitore', ['google', 'spid'])->middleware('can:dirigente')->name('accessi.fornitore');
             Route::middleware('throttle:10,1')->group(function () {
                 Route::post('notifiche/telegram/prova', 'provaTelegram')->name('notifiche.provaTelegram');
                 Route::post('accessi/{fornitore}/prova', 'provaFornitore')->whereIn('fornitore', ['google', 'spid'])->name('accessi.prova');
