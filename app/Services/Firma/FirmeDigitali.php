@@ -96,13 +96,16 @@ class FirmeDigitali
         return Firma::ultima($f->documento)?->nome ?? "prot-{$r->progressivo}-{$r->anno}-".$f->documento->nome;
     }
 
-    /** @return array{formato: string, file: string} ciò che il programma del computer deve firmare */
-    public function prepara(Firma $f, int $quando): array
+    /**
+     * @param  string  $nome  della persona, dal certificato della tessera
+     * @return array{formato: string, file: string} ciò che il programma del computer deve firmare
+     */
+    public function prepara(Firma $f, string $nome, int $quando): array
     {
         $file = $this->attuale($f);
         if (str_starts_with($file, '%PDF')) {
             try {
-                return ['formato' => 'pades', 'file' => PdfFirma::prepara($file, trim("{$f->user->nome} {$f->user->cognome}"), 'Protocollo '.$f->documento->registrazione->numero_completo, $quando)];
+                return ['formato' => 'pades', 'file' => PdfFirma::prepara($file, $nome, 'Protocollo '.$f->documento->registrazione->numero_completo, $quando)];
             } catch (RuntimeException) {
                 // PDF con una struttura che non si può completare senza riscriverlo: si firma in formato .p7m.
             }
@@ -114,9 +117,18 @@ class FirmeDigitali
     /** La firma fatta dal programma torna nel documento, che poi si controlla come qualsiasi altro. */
     public function completa(Firma $f, string $cms, int $quando): void
     {
-        $p = $this->prepara($f, $quando);
+        $nome = VerificaFirma::nome(Der::pem($this->certificato($cms)));
+        $p = $this->prepara($f, $nome, $quando);
         $file = $p['formato'] === 'pades' ? PdfFirma::inserisci($p['file'], $cms) : $this->avvolgi($cms, $p['file']);
-        $this->accetta($f, $file, 'tessera');
+        $this->accetta($f, $file, 'tessera', $nome);
+    }
+
+    /** Certificato che il programma ha messo nella firma, in DER. */
+    private function certificato(string $cms): string
+    {
+        $parti = Der::leggi(Der::leggi($cms)->figli()[1]->valore)->figli();
+
+        return ($parti[3] ?? null)?->tipo === 0xA0 ? $parti[3]->figli()[0]->tutto : throw new RuntimeException('Nella firma manca il certificato.');
     }
 
     /** Da firma staccata a file .p7m che contiene il documento. */
@@ -130,9 +142,9 @@ class FirmeDigitali
     }
 
     /** Controlla tutto e conserva la versione firmata. */
-    public function accetta(Firma $f, string $file, string $modo): void
+    public function accetta(Firma $f, string $file, string $modo, ?string $nomeScritto = null): void
     {
-        Cache::lock("firma-documento-{$f->documento_id}", 90)->block(30, function () use ($f, $file, $modo) {
+        Cache::lock("firma-documento-{$f->documento_id}", 90)->block(30, function () use ($f, $file, $modo, $nomeScritto) {
             $f->refresh();
             if ($f->stato !== 'da_firmare' || $f->documento->registrazione->annullata_il) {
                 throw new RuntimeException('Questo documento non è più da firmare.');
@@ -162,6 +174,9 @@ class FirmeDigitali
                 $nome .= '.p7m';
             }
             $c = $this->mia($f, $firme);
+            if ($nomeScritto !== null && $c['nome'] !== $nomeScritto) {
+                throw new RuntimeException('Il nome scritto sul documento non è quello del certificato.');
+            }
             $percorso = $this->archivio->scrivi($file);
             $f->update(['stato' => 'firmata', 'formato' => $formato, 'modo' => $modo, 'nome' => mb_substr($nome, -200), 'percorso' => $percorso, 'sha256' => hash('sha256', $file), 'dimensione' => strlen($file), 'certificato' => $c, 'firmata_il' => now()]);
             LogAttivita::scrivi('firma_digitale', $f->documento->registrazione, ['numero' => $f->documento->registrazione->numero_completo, 'formato' => $formato, 'modo' => $modo]);

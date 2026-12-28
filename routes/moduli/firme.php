@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 Route::withoutMiddleware('web')->middleware(['modulo:protocollo', 'throttle:300,1'])->controller(C\FirmaComputerController::class)->prefix('firma-pc')->group(function () {
     Route::get('/', 'elenco')->name('firme.pc');
     Route::get('{id}', 'documento')->whereNumber('id');
+    Route::post('{id}/prepara', 'prepara')->whereNumber('id');
     Route::post('{id}', 'firma')->whereNumber('id');
 });
 

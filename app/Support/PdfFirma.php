@@ -129,7 +129,7 @@ class PdfFirma
         $segno = str_repeat('*', 40);
         $oggetti = [
             $firma => '<</Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached /ByteRange ['.$segno.'] /Contents <'.str_repeat('0', self::POSTO * 2).'> /Name '.self::testo($nome).' /Reason '.self::testo($motivo).' /M (D:'.gmdate('YmdHis', $quando).'Z)>>',
-            $campo => "<</Type /Annot /Subtype /Widget /FT /Sig /T (Firma$campo) /V $firma 0 R /P $np 0 R /Rect [$riquadro] /AP <</N ".($campo + 1).' 0 R>> /F 132>>',
+            $campo => '<</Type /Annot /Subtype /Widget /FT /Sig /T '.self::testo("Firma $campo - ".str_replace('.', '', $nome)).' /TU '.self::testo(self::SCRITTA[0].mb_strtoupper($nome).self::SCRITTA[1])." /V $firma 0 R /P $np 0 R /Rect [$riquadro] /AP <</N ".($campo + 1).' 0 R>> /F 132>>',
             $np => $pagina, $radice => $catalogo,
             $campo + 1 => $aspetto,
         ];

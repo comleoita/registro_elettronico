@@ -53,6 +53,14 @@ class VerificaFirma
         }
     }
 
+    /** Nome e cognome scritti nel certificato di firma. */
+    public static function nome(string $pem): string
+    {
+        $s = array_map(fn ($v) => is_array($v) ? end($v) : $v, openssl_x509_parse($pem)['subject'] ?? throw new RuntimeException('Il certificato della tessera non si legge.'));
+
+        return trim(($s['GN'] ?? '').' '.($s['SN'] ?? '')) ?: ($s['CN'] ?? '');
+    }
+
     private function certificato(string $pem): array
     {
         $c = openssl_x509_parse($pem);
@@ -63,7 +71,7 @@ class VerificaFirma
         $qualificato = str_contains($der, "\x04\x00\x8e\x46\x01\x01") && str_contains($der, "\x04\x00\x8e\x46\x01\x04");
 
         return [
-            'nome' => trim(($s['GN'] ?? '').' '.($s['SN'] ?? '')) ?: ($s['CN'] ?? ''),
+            'nome' => self::nome($pem),
             'fiscale' => preg_match('/[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]/', strtoupper(($s['serialNumber'] ?? '').' '.($s['dnQualifier'] ?? '')), $m) ? $m[0] : null,
             'certificatore' => is_array($n = $c['issuer']['O'] ?? $c['issuer']['CN'] ?? '') ? end($n) : $n,
             'seriale' => $c['serialNumberHex'],

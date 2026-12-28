@@ -15,7 +15,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Firma del registro elettronico")]
 [assembly: AssemblyProduct("Registro elettronico")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
 
 namespace FirmaRegistro
 {
@@ -70,7 +70,7 @@ namespace FirmaRegistro
 
     class Voce
     {
-        public int Id; public string Nome, Protocollo, Oggetto, Formato; public byte[] File; public bool Firmato;
+        public int Id; public string Nome, Protocollo, Oggetto; public byte[] File; public bool Firmato;
     }
 
     /// <summary>Dialogo con il registro: si collega solo al sito che ha aperto il programma, con un codice che scade.</summary>
@@ -103,6 +103,7 @@ namespace FirmaRegistro
             r.AllowAutoRedirect = false;
             r.Accept = "application/json";
             r.Timeout = 60000;
+            r.Headers["X-Programma"] = "2";
             r.Headers["Authorization"] = "Bearer " + codice;
             try
             {
@@ -148,15 +149,17 @@ namespace FirmaRegistro
                 Documenti.Add(new Voce { Id = Convert.ToInt32(x["id"]), Nome = Convert.ToString(x["nome"]), Protocollo = Convert.ToString(x["protocollo"]), Oggetto = Convert.ToString(x["oggetto"]) });
         }
 
-        /// <summary>Si firma esattamente il file che si può aprire: si scarica una volta sola.</summary>
-        public void Scarica(Voce v) { if (v.File == null) v.File = Chiama("/" + v.Id, null, out v.Formato); }
+        public void Scarica(Voce v) { string f; if (v.File == null) v.File = Chiama("/" + v.Id, null, out f); }
 
         public void Firma(Voce v, Tessera t)
         {
             Scarica(v);
-            bool pdf = v.Formato == "pades";
             string f;
-            Chiama("/" + v.Id, Cms.Firma(pdf ? Cms.DaFirmare(v.File) : v.File, t, !pdf), out f);
+            // Il registro aggiunge in fondo il campo firma con il nome del certificato: il documento deve restare quello che si può aprire.
+            byte[] pronto = Chiama("/" + v.Id + "/prepara", t.Certificato.RawData, out f);
+            bool pdf = f == "pades";
+            if (pronto.Length < v.File.Length || (!pdf && pronto.Length != v.File.Length) || !v.File.SequenceEqual(pronto.Take(v.File.Length))) throw new Exception("Il documento è cambiato: riparti dal registro.");
+            Chiama("/" + v.Id, Cms.Firma(pdf ? Cms.DaFirmare(pronto) : pronto, t, !pdf), out f);
             v.Firmato = true;
         }
     }

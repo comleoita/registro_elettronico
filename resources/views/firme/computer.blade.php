@@ -6,7 +6,7 @@
             <p class="mt-3 mb-0" role="status">Quando avrai firmato, questa pagina si aggiorna da sola.</p>
         </x-scheda>
         <x-scheda titolo="Non succede nulla?">
-            <p>La prima volta serve il programma, per Windows: scaricalo, aprilo e premi "Installa". Poi torna qui.</p>
+            <p>La prima volta, e quando esce una versione nuova, serve il programma per Windows: scaricalo, aprilo e premi OK. Poi torna qui.</p>
             <a class="btn btn-outline-primary btn-sm" href="{{ asset('programmi/FirmaRegistro.exe') }}" download>Scarica il programma</a>
         </x-scheda>
     </div>

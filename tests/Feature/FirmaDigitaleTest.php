@@ -11,6 +11,7 @@ use App\Services\Firma\Revoca;
 use App\Services\Firma\VerificaFirma;
 use App\Services\Protocollo;
 use App\Services\Segnatura;
+use App\Support\Der;
 use App\Support\PdfFirma;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\UploadedFile;
@@ -187,16 +188,22 @@ class FirmaDigitaleTest extends TestCase
         $this->app['auth']->forgetGuards();
         $h = ['Authorization' => 'Bearer '.$q['c']];
         $this->getJson('/firma-pc')->assertUnauthorized();
+        $this->getJson('/firma-pc', $h)->assertStatus(426);
+        $h['X-Programma'] = '2';
         $this->getJson('/firma-pc', $h)->assertOk()->assertJsonPath('fiscale', self::FISCALE)->assertJsonCount(2, 'documenti');
         $chi = $this->persona();
         foreach ([[$pdf, 'pades'], [$testo, 'cades']] as [$f, $formato]) {
-            $r = $this->get("/firma-pc/{$f->id}", $h)->assertOk()->assertHeader('X-Formato', $formato);
-            $file = $r->getContent();
+            $prima = $this->get("/firma-pc/{$f->id}", $h)->assertOk()->getContent();
+            $file = $this->call('POST', "/firma-pc/{$f->id}/prepara", server: $this->transformHeadersToServerVars($h), content: Der::daPem($chi[0]))->assertOk()->assertHeader('X-Formato', $formato)->getContent();
+            $this->assertStringStartsWith($prima, $file);
             $dati = $formato === 'pades' ? PdfFirma::ultima($file)['contenuto'] : $file;
             $this->call('POST', "/firma-pc/{$f->id}", server: $this->transformHeadersToServerVars($h), content: $this->cms($dati, $chi))->assertOk();
             $this->assertSame(['firmata', $formato, 'tessera'], array_values($f->fresh()->only(['stato', 'formato', 'modo'])));
         }
         $this->assertSame('Testo semplice', app(VerificaFirma::class)->p7m($testo->fresh()->contenuto())['contenuto']);
+        // Sul documento c'è il nome del certificato, non quello dell'account.
+        $this->assertNotSame('Mario Rossi', trim("{$this->dirigente->nome} {$this->dirigente->cognome}"));
+        $this->assertStringContainsString('digitalmente da MARIO ROSSI ai sensi', $pdf->fresh()->contenuto());
         $altra = $this->chiedi($this->registra());
         $this->get("/firma-pc/{$altra->id}", $h)->assertForbidden();
     }

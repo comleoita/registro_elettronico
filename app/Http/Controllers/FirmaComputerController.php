@@ -4,17 +4,27 @@ namespace App\Http\Controllers;
 
 use App\Models\Protocollo\Firma;
 use App\Services\Firma\FirmeDigitali;
+use App\Services\Firma\VerificaFirma;
+use App\Support\Der;
 use Illuminate\Http\Request;
 use RuntimeException;
 
 /** Dialogo con il programma di firma: senza sessione, solo con il codice breve creato dal registro. */
 class FirmaComputerController extends Controller
 {
+    /** Versione minima del programma, da alzare quando cambia il dialogo. */
+    private const VERSIONE = 2;
+
     public function __construct(private FirmeDigitali $firme) {}
+
+    private const FILE = ['Content-Type' => 'application/octet-stream', 'Cache-Control' => 'no-store'];
 
     public function elenco(Request $request)
     {
         $s = $this->firme->sessione($request->bearerToken());
+        if ((int) $request->header('X-Programma') < self::VERSIONE) {
+            return response()->json(['messaggio' => 'C\'è una versione nuova del programma di firma. Scaricala dal registro, aprila e premi OK per installarla.'], 426);
+        }
 
         return response()->json([
             'scuola' => impostazione('istituto_nome', 'Registro elettronico'), 'persona' => $s['utente']->nominativo, 'fiscale' => $s['utente']->fiscale(),
@@ -24,10 +34,20 @@ class FirmaComputerController extends Controller
 
     public function documento(Request $request, int $id)
     {
-        [$firma, $quando] = $this->permesso($request, $id);
-        $p = $this->firme->prepara($firma, $quando);
+        return response($this->firme->attuale($this->permesso($request, $id)[0]), 200, self::FILE);
+    }
 
-        return response($p['file'], 200, ['Content-Type' => 'application/octet-stream', 'X-Formato' => $p['formato'], 'Cache-Control' => 'no-store']);
+    /** Riceve il certificato della tessera e restituisce il documento con il campo firma intestato a quella persona. */
+    public function prepara(Request $request, int $id)
+    {
+        [$firma, $quando] = $this->permesso($request, $id);
+        try {
+            $p = $this->firme->prepara($firma, VerificaFirma::nome(Der::pem($request->getContent())), $quando);
+        } catch (RuntimeException $e) {
+            return response()->json(['messaggio' => $e->getMessage()], 422);
+        }
+
+        return response($p['file'], 200, self::FILE + ['X-Formato' => $p['formato']]);
     }
 
     public function firma(Request $request, int $id)
