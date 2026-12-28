@@ -20,6 +20,7 @@ Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, prot
 Guide con le schermate:
 
 - **[Orario](orario.md)**: da aule e disponibilità alla generazione automatica, fino alle stampe.
+- **[Aule e spazi](aule.md)**: disegno della scuola, capienza, disposizione delle classi, aule per materia (DADA) e piante da stampare.
 - **[Sito della scuola](sito-web.md)**: contenuti, dati presi dal registro, albo online e minisiti.
 - **[Importare da LAMPSchool](lampschool.md)**: dal file SQL o dal database, con anteprima e doppia conferma.
 - **[Scuola-lavoro, ex PCTO](scuola-lavoro.md)**: ore e percentuali per classe, convenzioni, percorsi in azienda e ore automatiche dalle attività.
@@ -35,6 +36,7 @@ Guide con le schermate:
 - **[Importazione da LAMPSchool](lampschool.md)**: un anno alla volta, dal file SQL o dal database, con anteprima, scelte da confermare e doppia conferma prima di sostituire i dati.
 - **Cattedre** controllate con le classi di concorso del Ministero.
 - **[Orario automatico](orario.md)**: genera l'orario da cattedre, vincoli, aule, laboratori e palestre con capienza. Consultazione aperta a tutti, ricerca e stampe per classe, docente e aula.
+- **[Aule e spazi](aule.md)**: disegno dei piani, anche sopra la mappa catastale dell'Agenzia delle Entrate, capienza proposta e confermata dalla scuola, ricerca "Dove si trova" per il registro e per il sito, disposizione automatica delle classi con regole personalizzate, aule per materia (DADA) collegate all'orario, piante in A4 e A3.
 - **Docenti a tempo determinato**: contratti, scadenze, accesso consentito solo durante il contratto.
 - **Assenze e supplenze**: assenze dei docenti e supplenze su cattedra per un periodo.
 - **Ore a disposizione**: compaiono nell'orario del docente come DISPOSIZIONE (D).
@@ -166,7 +168,7 @@ L'impostazione sulla firma in sostituzione, attiva all'inizio, permette a ogni d
 La prima riga contiene i nomi delle colonne; sono obbligatorie `Cognome` e `Nome`. La pagina di importazione elenca le altre colonne riconosciute. Un codice fiscale già presente aggiorna la scheda esistente.
 
 ## Moduli del registro
-Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti attivano o disattivano, uno per uno: registro elettronico, orario, sostituzioni, protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni. Durante l'installazione si sceglie quali usare.
+Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti attivano o disattivano, uno per uno: registro elettronico, orario, sostituzioni, CAD e disposizione aule, protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni. Durante l'installazione si sceglie quali usare.
 
 - Prima di disattivare, una finestra elenca che cosa cambia. I dati restano e si ritrovano riattivando.
 - Sostituzioni richiede Orario; Classe virtuale richiede Registro elettronico.
@@ -298,6 +300,10 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | SPID e CIE installati a scuola | Un server pubblico e l'accreditamento presso AgID e Ministero dell'Interno |
 | CNS | Una carta, un lettore e un server web che chiede il certificato |
 | [Importazione da LAMPSchool](lampschool.md) | I dati di una vera scuola: è stata provata con lo schema originale della versione 2026.2 e dati inventati |
+| [Aule e spazi](aule.md): disegno | L'uso da parte di chi lavora in una scuola; il tocco con due dita su telefoni e tablet veri |
+| Aule e spazi: mappa catastale | Molte zone d'Italia: il servizio dell'Agenzia delle Entrate è stato provato solo in pochi punti e può essere fermo |
+| Aule e spazi: disposizione e DADA | Un vero inizio d'anno. Finora solo prove con 46 classi inventate; la capienza proposta va sempre verificata con chi si occupa della sicurezza |
+| Aule e spazi: piante da stampare | Una vera stampante A3 |
 | Istituti comprensivi | Un anno di lavoro in una vera scuola con più plessi |
 | Google Workspace: account e gruppi | Un vero dominio Google Workspace: finora solo risposte simulate |
 | Installazione guidata | Un server Linux e MySQL: provata su Windows con SQLite e MariaDB |

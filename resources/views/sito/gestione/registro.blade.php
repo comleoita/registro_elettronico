@@ -6,7 +6,7 @@
             <div class="row">@foreach ($indirizzi as $k => [$nome, $url, $atti])<x-campo :nome="'esterni['.$k.']'" :etichetta="$nome" tipo="url" :valore="$url" placeholder="https://" maxlength="500" :aiuto="$url ? null : ($atti ? 'Finché è vuoto il sito mostra gli atti già pubblicati dal registro: '.$atti.'.' : 'Finché è vuoto la pagina del sito resta senza atti.')" />@endforeach</div>
         </x-scheda>@endif
         <x-scheda titolo="Che cosa mostra il sito">
-            @foreach ($parti as $k => [$nome, $aiuto, $si])@continue(in_array($k, ['libri', 'orario'], true) && ! modulo($k))<div class="riga-ordinabile"><div class="flex-grow-1"><strong>{{ $nome }}</strong><br><span class="small text-secondary">{{ $aiuto }}@if ($k === 'circolari') Ora sono {{ $circolari }}.@elseif ($k === 'attivita') Ora sono {{ $attivita }}.@endif</span></div><x-spunta :nome="'parti['.$k.']'" etichetta="Mostra" :valore="$si" col="" :aria-label="'Mostra '.$nome" /></div>@endforeach
+            @foreach ($parti as $k => [$nome, $aiuto, $si])@continue(in_array($k, \App\Services\Sito::CON_MODULO, true) && ! modulo($k))<div class="riga-ordinabile"><div class="flex-grow-1"><strong>{{ $nome }}</strong><br><span class="small text-secondary">{{ $aiuto }}@if ($k === 'circolari') Ora sono {{ $circolari }}.@elseif ($k === 'attivita') Ora sono {{ $attivita }}.@endif</span></div><x-spunta :nome="'parti['.$k.']'" etichetta="Mostra" :valore="$si" col="" :aria-label="'Mostra '.$nome" /></div>@endforeach
             <button class="btn btn-primary mt-4">Salva</button>
         </x-scheda>
     </form>

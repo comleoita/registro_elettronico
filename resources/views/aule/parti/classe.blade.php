@@ -1,0 +1,3 @@
+@php($note = $esito['classi'][$c->id] ?? [])
+<{{ $modifica ? 'button' : 'div' }} @class(['classe-mossa', 'male' => collect($note)->contains('obbligatoria', true), 'cosi' => $note && ! collect($note)->contains('obbligatoria', true)]) @if ($modifica) type="button" draggable="true" aria-pressed="false" data-classe="{{ $c->id }}" data-nome="{{ $c->nome }}" @endif>{{ $c->nome }} <small>{{ $d->alunni($c->id) }} alunni{{ in_array($c->id, $bloccate) ? ', bloccata' : '' }}</small></{{ $modifica ? 'button' : 'div' }}>
+@if ($note)<ul class="perche">@foreach ($note as $n)<li>{{ $n['obbligatoria'] ? 'Obbligatoria: ' : '' }}{{ $n['obbligatoria'] ? $n['testo'] : ucfirst($n['testo']) }}</li>@endforeach</ul>@endif

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Aule\Edificio;
 use App\Models\Docente;
 use App\Models\LogAttivita;
 use App\Models\OraLezione;
@@ -56,6 +57,7 @@ class PlessoController extends Controller
         if ($plesso->classi()->exists() || $plesso->aule()->exists()) {
             return back()->withErrors('Il plesso ha classi o aule, anche di altri anni: non si può eliminare.');
         }
+        Edificio::where('sede', $plesso->nome)->update(['sede' => null]);
         $plesso->delete();
 
         return $this->fatto('Plesso eliminato.');
