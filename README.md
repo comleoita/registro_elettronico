@@ -307,7 +307,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | Importazione da LAMPSchool | I dati di una vera scuola: è stata provata con lo schema originale della versione 2026.2 e dati inventati |
 | Istituti comprensivi | Un anno di lavoro in una vera scuola con più plessi |
 | Google Workspace: account e gruppi | Un vero dominio Google Workspace: finora solo risposte simulate |
-| Installazione guidata | MySQL e un server Linux: provata solo su Windows con SQLite |
+| Installazione guidata | Un server Linux e MySQL: provata su Windows con SQLite e MariaDB |
 | Classe virtuale | Classi vere, telefoni e molte consegne insieme |
 | Prove di recupero | Un'intera scuola con gli scrutini finali chiusi |
 | Libri di testo | Un ciclo intero di adozioni, con consigli, collegio e consiglio di istituto. L'importazione è stata provata con i dati di una sola regione; l'invio all'AIE non c'è |
@@ -320,7 +320,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | Seduta a distanza | Una vera videochiamata |
 | Elezioni online | Una votazione completa con persone vere e molti votanti insieme; la stampa dei codici su una vera stampante termica; un vero lettore di codici a barre |
 | Minisiti su un dominio proprio | DNS, server web e certificato HTTPS reali |
-| MySQL e MariaDB | L'uso quotidiano e l'installazione guidata. I test sono stati eseguiti su MariaDB 10.4, non su MySQL |
+| MySQL e MariaDB | L'uso quotidiano. I test sono stati eseguiti su MariaDB 10.4, non su MySQL |
 | Firma digitale qualificata | Tessere di altri fornitori e la firma remota: finora certificati di prova. Il programma per Windows non ha una firma dell'autore, quindi Windows può mostrare un avviso |
 | Uso con molte persone insieme | Prove di carico; finora solo 1000 studenti inventati e pochi utenti alla volta |
 | Installazione in produzione | Un server Linux con Apache o Nginx: lo sviluppo è avvenuto su Windows |
