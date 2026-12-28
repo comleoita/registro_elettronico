@@ -24,6 +24,7 @@ Guide con le schermate:
 
 - **[Orario](orario.md)**: da aule e disponibilità alla generazione automatica, fino alle stampe.
 - **[Sito della scuola](sito-web.md)**: contenuti, dati presi dal registro, albo online e minisiti.
+- **[Importare da LAMPSchool](lampschool.md)**: dal file SQL o dal database, con anteprima e doppia conferma.
 - **[Scuola-lavoro, ex PCTO](scuola-lavoro.md)**: ore e percentuali per classe, convenzioni, percorsi in azienda e ore automatiche dalle attività.
 - **[API per un'app](api.md)**: funzioni per famiglie, docenti e dirigenza con gli stessi permessi delle pagine, accesso dal browser e dispositivi scollegabili. Spente finché il dirigente non le accende.
 - **[Elezioni](elezioni.md)**: dalla preparazione al seggio, fino ai decreti di nomina.
@@ -34,7 +35,7 @@ Guide con le schermate:
 - **Anagrafiche** di studenti, genitori e docenti: importazione da CSV ed Excel con anteprima, esportazione in PDF intestato, CSV ed Excel.
 - **Classi e indirizzi**: elenco degli indirizzi con il quadro orario di ogni anno, le materie e le classi di concorso. Le materie della classe derivano dall'indirizzo e dall'anno.
 - **Istituti comprensivi e plessi**: ordini di scuola diversi nello stesso registro, con indirizzi, materie, voti o giudizi e pagelle dell'ordine di ogni classe; per ogni plesso codice, orario delle lezioni e responsabile. Un docente può lavorare in più plessi. La scuola dell'infanzia non è compresa.
-- **Importazione da LAMPSchool**: un anno alla volta, dal file SQL o dal database, con anteprima, scelte da confermare e doppia conferma prima di sostituire i dati.
+- **[Importazione da LAMPSchool](lampschool.md)**: un anno alla volta, dal file SQL o dal database, con anteprima, scelte da confermare e doppia conferma prima di sostituire i dati.
 - **Cattedre** controllate con le classi di concorso del Ministero.
 - **[Orario automatico](orario.md)**: genera l'orario da cattedre, vincoli, aule, laboratori e palestre con capienza. Consultazione aperta a tutti, ricerca e stampe per classe, docente e aula.
 - **Docenti a tempo determinato**: contratti, scadenze, accesso consentito solo durante il contratto.
@@ -313,7 +314,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | SPID, CIE ed eIDAS | Il Gateway delle Identità del Ministero, con le credenziali di una scuola |
 | SPID e CIE installati a scuola | Un server pubblico e l'accreditamento presso AgID e Ministero dell'Interno |
 | CNS | Una carta, un lettore e un server web che chiede il certificato |
-| Importazione da LAMPSchool | I dati di una vera scuola: è stata provata con lo schema originale della versione 2026.2 e dati inventati |
+| [Importazione da LAMPSchool](lampschool.md) | I dati di una vera scuola: è stata provata con lo schema originale della versione 2026.2 e dati inventati |
 | Istituti comprensivi | Un anno di lavoro in una vera scuola con più plessi |
 | Google Workspace: account e gruppi | Un vero dominio Google Workspace: finora solo risposte simulate |
 | Installazione guidata | Un server Linux e MySQL: provata su Windows con SQLite e MariaDB |
