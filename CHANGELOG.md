@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Indirizzo email riservato alle comunicazioni del registro, con un server SMTP o creato e usato da solo in Google Workspace.
 - Modelli dei documenti: se ne possono avere più di uno per ogni documento e scegliere quale usare; dall'editor si apre il PDF con dati inventati.
 - Gli avvisi si segnano come letti da soli quando si apre la pagina a cui portano o vi si completa l'attività; riunioni e supplenze passate si spengono ogni notte.
 - Firma digitale con la tessera: in sviluppo nel ramo `firma-digitale`, non compresa in questa versione. [Guida e rischi](firma.md).

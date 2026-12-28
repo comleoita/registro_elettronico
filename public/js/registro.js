@@ -844,6 +844,18 @@ document.querySelectorAll('[data-svela]').forEach((box) => {
     box.addEventListener('change', aggiorna);
     aggiorna();
 });
+// Una spunta che mostra o nasconde i campi collegati, e una scelta che mostra solo i suoi.
+document.querySelectorAll('[data-accende]').forEach((spunta) => {
+    const campi = document.querySelector(spunta.dataset.accende);
+    const scelta = campi.querySelector('select[name$="[modo]"]');
+    const aggiorna = () => {
+        campi.hidden = !spunta.checked;
+        campi.querySelectorAll('[data-se]').forEach((p) => { p.hidden = p.dataset.se !== (scelta?.value ?? 'smtp'); });
+    };
+    spunta.addEventListener('change', aggiorna);
+    scelta?.addEventListener('change', aggiorna);
+    aggiorna();
+});
 // "Aggiungi annuncio" apre il riquadro anche se la pagina è già aperta.
 const apriAnnuncio = () => {
     const nuovo = window.location.hash === '#nuovo-annuncio' && document.querySelector('#nuovo-annuncio');

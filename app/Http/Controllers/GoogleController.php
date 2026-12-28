@@ -14,6 +14,7 @@ use App\Services\Google\Directory;
 use App\Support\Segreti;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -73,7 +74,7 @@ class GoogleController extends Controller
         foreach (['google_crea', 'google_sposta', 'google_ogni_notte'] as $k) {
             Impostazione::scrivi($k, $request->boolean($k) ? '1' : '0');
         }
-        Cache::forget('google.token');
+        Cache::forever('google.versione', Str::random(8)); // Cambiati i dati, serve un accesso nuovo.
         LogAttivita::scrivi('sicurezza', null, ['evento' => 'collegamento con la directory di Google modificato']);
 
         return $this->fatto('Collegamento salvato. Ora calcola le differenze: non viene modificato nulla.');
