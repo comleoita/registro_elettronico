@@ -79,11 +79,11 @@ class LettereCredenziali
     }
 
     /** PDF con una lettera per pagina. Le password cambiano solo quando il PDF è pronto. */
-    public function stampa(Collection $righe, ?User $autore): string
+    public function stampa(Collection $righe, ?User $autore, ?int $modello = null): string
     {
         $this->utenze($righe);
         $lettere = $righe->map(fn ($r) => ['riga' => $r, 'password' => $this->credenziali->temporanea()]);
-        $pdf = $this->pdf($lettere->map(fn ($l) => $this->testo($l['riga']->persona->user, $l['riga']->figli->all(), $l['password'])));
+        $pdf = $this->pdf($lettere->map(fn ($l) => $this->testo($l['riga']->persona->user, $l['riga']->figli->all(), $l['password'], $modello)));
         $cifrate = $lettere->map(fn ($l) => $l + ['cifrata' => $this->credenziali->cifra($l['password'])]);
         DB::transaction(function () use ($cifrate, $autore) {
             foreach ($cifrate as $l) {
@@ -97,16 +97,16 @@ class LettereCredenziali
     }
 
     /** Mette in partenza le email; la password nasce solo al momento dell'invio. @return int quante */
-    public function spedisci(Collection $righe, bool $ancheEntrati, ?User $autore): int
+    public function spedisci(Collection $righe, bool $ancheEntrati, ?User $autore, ?int $modello = null): int
     {
         $righe = $righe->filter(fn ($r) => $r->indirizzi)->values();
         $this->utenze($righe);
-        $consegne = DB::transaction(function () use ($righe, $ancheEntrati, $autore) {
+        $consegne = DB::transaction(function () use ($righe, $ancheEntrati, $autore, $modello) {
             LogAttivita::scrivi('credenziali', null, ['lettere inviate per email' => $righe->count()]);
 
             return $righe->map(fn ($r) => ConsegnaCredenziali::create([
                 'user_id' => $r->persona->user->id, 'autore_id' => $autore?->id, 'modo' => 'email', 'stato' => 'in_coda',
-                'classe' => $r->classe, 'indirizzi' => $r->indirizzi, 'anche_entrati' => $ancheEntrati,
+                'classe' => $r->classe, 'indirizzi' => $r->indirizzi, 'anche_entrati' => $ancheEntrati, 'modello_id' => $modello,
             ]));
         });
         $consegne->each(fn ($c, $i) => InviaCredenziali::dispatch($c->id)->delay(now()->addMinutes(intdiv($i, self::AL_MINUTO))));
@@ -128,7 +128,7 @@ class LettereCredenziali
         }
         $figli = ($u->alunno ? collect([$u->alunno]) : $u->genitore?->alunni ?? collect())->filter->classe->map(fn ($a) => $a->nominativo.', classe '.$a->classe->nome)->all();
         $password = $this->credenziali->temporanea();
-        $pdf = $this->pdf(collect([$this->testo($u, $figli, $password)]));
+        $pdf = $this->pdf(collect([$this->testo($u, $figli, $password, $c->modello_id)]));
         $falliti = [];
         foreach ($c->indirizzi as $email) {
             try {
@@ -173,10 +173,10 @@ class LettereCredenziali
         return $account ? '<tr><th>Account Google</th><td><strong>'.e($account).'</strong><br>Si entra con il nome utente e la password del registro.</td></tr>' : '';
     }
 
-    private function testo(User $u, array $figli, string $password): string
+    private function testo(User $u, array $figli, string $password, ?int $id = null): string
     {
         $tabella = new HtmlString('<table><tbody><tr><th>Indirizzo</th><td>'.e(route('login')).'</td></tr><tr><th>Nome utente</th><td><strong>'.e($u->username).'</strong></td></tr><tr><th>Password provvisoria</th><td><strong>'.e($password).'</strong></td></tr>'.self::google($u).'</tbody></table>');
-        $modello = once(fn () => Modello::predefinito('lettera_credenziali')->testo);
+        $modello = once(fn () => Modello::scelto('lettera_credenziali', $id)->testo);
         // Se la scuola toglie i segnaposto dal modello, la lettera non deve restare senza credenziali.
         if (! str_contains($modello, '[credenziali]') && ! (str_contains($modello, '[password]') && str_contains($modello, '[utente]'))) {
             $modello .= '<p>[credenziali]</p>';

@@ -134,6 +134,8 @@ Route::middleware(['auth', 'utente'])->group(function () {
         Route::get('{modello}', 'edit')->name('edit');
         Route::put('{modello}', 'update')->name('update');
         Route::post('{modello}/duplica', 'duplica')->name('duplica');
+        Route::post('{modello}/principale', 'principale')->name('principale');
+        Route::post('{modello}/anteprima', 'anteprima')->name('anteprima');
         Route::post('{modello}/ripristina', 'ripristina')->name('ripristina');
         Route::delete('{modello}', 'destroy')->name('destroy');
     });

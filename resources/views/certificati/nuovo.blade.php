@@ -4,6 +4,7 @@
     <form class="row align-items-end">@foreach ($chi as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
         <x-scelta nome="tipo" etichetta="Certificato" :opzioni="$tipi" :valore="$tipo" col="col-md-7" data-invia />
         @if (in_array($tipo, ['iscrizione', 'frequenza', 'esito'], true) && $iscrizioni->isNotEmpty())<x-scelta nome="iscrizione" etichetta="Anno e classe" :opzioni="$iscrizioni->mapWithKeys(fn ($i) => [$i->id => $i->classe->annoScolastico->nome.', '.$i->classe->nome])" :valore="$iscrizione?->id" col="col-md-5" data-invia />@endif
+        <x-modello :tipo="'certificato_'.$tipo" :valore="request('modello_id')" col="col-md-7" data-invia />
     </form>
     @if ($gia)<div class="alert alert-warning">È già stato rilasciato un certificato sostitutivo, il n. {{ $gia->numero_completo }} del {{ $gia->emesso_il->format('d/m/Y') }}.</div>@endif
     @if ($senzaScrutinio)<div class="alert alert-info">Per questa classe non c'è uno scrutinio finale chiuso e pubblicato: voti e risultato vanno scritti a mano.</div>@endif

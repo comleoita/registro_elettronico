@@ -26,7 +26,7 @@ class DecretiIncarico
             default => "Vale per l'anno scolastico {$i->annoScolastico->nome}.",
         };
 
-        return Segnaposto::applica(Modello::predefinito('decreto_incarico')->testo, [
+        return Segnaposto::applica(Modello::scelto('decreto_incarico', $i->modello_id)->testo, [
             'nominativo' => $i->user->nominativo, 'incarico' => $i->nome.($i->classe ? " {$i->classe->nome}" : ''), 'classe' => $i->classe?->nome,
             'decorrenza' => $i->dal->format('d/m/Y'), 'durata' => $durata, 'note' => $i->note, 'anno_scolastico' => $i->annoScolastico->nome, 'oggi' => ($i->decreto_il ?? now())->format('d/m/Y'),
         ]);

@@ -44,24 +44,24 @@ class ConvenzioniFsl
     }
 
     /** @param bool $soloFile  la convenzione è già firmata: non serve un testo, si carica il file */
-    public function crea(Struttura $s, string $dal, string $al, ?User $autore, bool $soloFile = false): Convenzione
+    public function crea(Struttura $s, string $dal, string $al, ?User $autore, bool $soloFile = false, ?int $modello = null): Convenzione
     {
-        return DB::transaction(function () use ($s, $dal, $al, $autore, $soloFile) {
+        return DB::transaction(function () use ($s, $dal, $al, $autore, $soloFile, $modello) {
             $c = Convenzione::create(['struttura_id' => $s->id, 'codice' => self::codice('fsl_convenzioni', 'CONV'), 'dal' => $dal, 'al' => $al, 'autore_id' => $autore?->id]);
             if (! $soloFile) {
-                $c->update(['testo' => $this->testo($c)]);
+                $c->update(['testo' => $this->testo($c, $modello)]);
             }
 
             return $c;
         });
     }
 
-    public function testo(Convenzione $c): string
+    public function testo(Convenzione $c, ?int $modello = null): string
     {
         $s = $c->struttura;
         $vuoto = fn (?string $v) => trim((string) $v) !== '' ? $v : '____________________';
 
-        return Segnaposto::applica(Modello::predefinito('convenzione_fsl')->testo, ['codice' => $c->codice, 'struttura' => $s->nome, 'sede' => $vuoto($s->sede), 'codice_fiscale' => $vuoto($s->codice_fiscale), 'rappresentante' => $vuoto($s->rappresentante),
+        return Segnaposto::applica(Modello::scelto('convenzione_fsl', $modello)->testo, ['codice' => $c->codice, 'struttura' => $s->nome, 'sede' => $vuoto($s->sede), 'codice_fiscale' => $vuoto($s->codice_fiscale), 'rappresentante' => $vuoto($s->rappresentante),
             'referente' => $vuoto($s->referente), 'posti' => $vuoto((string) $s->posti), 'dal' => $c->dal->format('d/m/Y'), 'al' => $c->al->format('d/m/Y')]);
     }
 
@@ -131,7 +131,7 @@ class ConvenzioniFsl
         $s = $p->convenzione->struttura;
         $righe = ['Struttura ospitante' => $s->nome.($s->sede ? ", {$s->sede}" : ''), 'Titolo' => $p->titolo, 'Periodo' => 'dal '.$p->dal->format('d/m/Y').' al '.$p->al->format('d/m/Y'), 'Giorni e orario' => $p->orario,
             'Ore previste' => (string) $p->ore_previste, 'Tutor interno (scuola)' => $p->tutor?->nominativo, 'Tutor esterno (struttura)' => $p->tutor_esterno];
-        $p->update(['patto' => Segnaposto::applica(Modello::predefinito('patto_fsl')->testo, [
+        $p->update(['patto' => Segnaposto::applica(Modello::scelto('patto_fsl', $p->modello_id)->testo, [
             'codice' => $p->codice, 'convenzione' => $p->convenzione->codice, 'alunno' => $a->nominativo, 'classe' => $a->classe?->nome_completo,
             'nascita' => $a->data_nascita ? ($a->luogo_nascita ? "nascita: {$a->luogo_nascita}, " : 'nascita: ').$a->data_nascita->format('d/m/Y') : 'nascita: ____________________',
             'dati' => new HtmlString('<table><tbody>'.collect($righe)->filter()->map(fn ($v, $k) => '<tr><th>'.e($k).'</th><td>'.e($v).'</td></tr>')->join('').'</tbody></table>'),

@@ -31,6 +31,7 @@
         <details class="scheda pannello" @if ($errors->any()) open @endif><summary class="h5 mb-0">Altre scelte</summary><div class="pt-4"><div class="row">
             @if (! $classe)<x-campo nome="liste_dal" etichetta="Candidature dal" tipo="datetime-local" :valore="$ora($e->liste_dal)" aiuto="Vuoto: dalle 9 del ventesimo giorno prima del voto." /><x-campo nome="liste_fino" etichetta="Candidature fino al" tipo="datetime-local" :valore="$ora($e->liste_fino)" aiuto="Vuoto: fino alle 12 del quindicesimo giorno prima." />@endif
             <x-campo nome="regolamento" etichetta="Regolamento o delibera sul voto elettronico" :valore="$e->regolamento" maxlength="300" col="col-12" aiuto="Esempio: Regolamento di istituto, art. 12, delibera n. 5 del 10/09/2026. Compare nel manifesto e nel verbale." />
+            @foreach (\App\Models\Elezioni\Elezione::MODELLI as $m)<x-modello :tipo="$m" :nome="'modelli['.$m.']'" :etichetta="'Modello: '.mb_strtolower(\App\Models\Modello::TIPI[$m][0])" :valore="$e->modelli[$m] ?? null" />@endforeach
             <x-spunta nome="suppletiva" etichetta="Elezioni suppletive: chi è già in carica resta" :valore="$e->suppletiva" col="col-12" />
         </div></div></details>
         <button class="btn btn-primary">{{ $e->exists ? 'Salva' : 'Continua' }}</button>

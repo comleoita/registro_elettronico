@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Classe;
 use App\Models\ConsegnaCredenziali;
 use App\Models\LogAttivita;
+use App\Models\Modello;
 use App\Models\Sso\Applicazione;
 use App\Services\Credenziali;
 use App\Services\LettereCredenziali;
@@ -32,6 +33,11 @@ class LetteraCredenzialiController extends Controller
         return ['chi' => $dati['chi'] ?? 'genitori', 'classi' => array_map('intval', $dati['classi'] ?? []), 'quali' => $dati['quali'] ?? 'mancanti'];
     }
 
+    private function modello(Request $request): ?int
+    {
+        return $request->integer('modello_id') ? Modello::scelto('lettera_credenziali', $request->integer('modello_id'))->id : null;
+    }
+
     public function index(Request $request, Posta $posta)
     {
         $scelta = $this->scelta($request);
@@ -40,7 +46,7 @@ class LetteraCredenzialiController extends Controller
 
         return view('utenti.lettere', $scelta + [
             'elenco' => (new LengthAwarePaginator($righe->forPage($pagina, 30), $righe->count(), 30, $pagina, ['path' => route('utenti.lettere')]))->withQueryString(),
-            'scelta' => $scelta, 'totale' => $righe->count(), 'conEmail' => $n = $righe->filter(fn ($r) => $r->indirizzi)->count(), 'senzaEmail' => $righe->count() - $n,
+            'scelta' => $scelta, 'modello' => $this->modello($request), 'totale' => $righe->count(), 'conEmail' => $n = $righe->filter(fn ($r) => $r->indirizzi)->count(), 'senzaEmail' => $righe->count() - $n,
             'google' => Applicazione::googleAttiva() ? $righe->filter(fn ($r) => $r->persona->user && Credenziali::accountGoogle($r->persona->user))->count() : null,
             'massimo' => self::MASSIMO, 'posta' => $posta->attiva(),
             'tutte' => Classe::correnti()->get()->sortBy([['anno', 'asc'], ['sezione', 'asc']])->pluck('nome', 'id'),
@@ -62,7 +68,7 @@ class LetteraCredenzialiController extends Controller
         set_time_limit(600);
         ini_set('memory_limit', '1024M');
 
-        return response($this->lettere->stampa($righe, $request->user()), 200, [
+        return response($this->lettere->stampa($righe, $request->user(), $this->modello($request)), 200, [
             'Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="credenziali-'.$scelta['chi'].'-'.now()->format('Y-m-d-Hi').'.pdf"', 'Cache-Control' => 'no-store, private',
         ]);
     }
@@ -72,7 +78,7 @@ class LetteraCredenzialiController extends Controller
         abort_unless($posta->attiva(), 422, 'Prima va configurata la posta in uscita.');
         $scelta = $this->scelta($request);
         set_time_limit(600);
-        $n = $this->lettere->spedisci($this->lettere->destinatari(...$scelta), $scelta['quali'] === 'tutti', $request->user());
+        $n = $this->lettere->spedisci($this->lettere->destinatari(...$scelta), $scelta['quali'] === 'tutti', $request->user(), $this->modello($request));
         if (! $n) {
             return back()->withErrors('Nessuna email da inviare con questa scelta.');
         }

@@ -21,6 +21,9 @@ class Elezione extends Model
     /** Fasi nell'ordine in cui si svolgono: quella attuale dipende anche dall'orologio. */
     public const FASI = ['bozza' => 'Prepara', 'candidature' => 'Prima del voto', 'voto' => 'Voto', 'da_scrutinare' => 'Scrutinio', 'scrutinata' => 'Proclamazione', 'proclamata' => 'Conclusa'];
 
+    /** Documenti che si possono scrivere con un modello diverso da quello principale. */
+    public const MODELLI = ['manifesto_elezione', 'manifesto_eletti', 'verbale_elezione', 'decreto_elezione'];
+
     protected $table = 'elezioni';
 
     protected $guarded = ['id'];
@@ -31,7 +34,7 @@ class Elezione extends Model
 
     protected function casts(): array
     {
-        return ['apre' => 'datetime', 'chiude' => 'datetime', 'liste_dal' => 'datetime', 'liste_fino' => 'datetime', 'indetta_il' => 'datetime', 'manifesto_il' => 'datetime', 'aperta_il' => 'datetime', 'scrutinata_il' => 'datetime', 'proclamata_il' => 'datetime', 'schede_eliminate_il' => 'datetime', 'suppletiva' => 'boolean', 'chiede_documento' => 'boolean', 'chiave_segreta' => 'encrypted', 'seggio' => 'array'];
+        return ['modelli' => 'array', 'apre' => 'datetime', 'chiude' => 'datetime', 'liste_dal' => 'datetime', 'liste_fino' => 'datetime', 'indetta_il' => 'datetime', 'manifesto_il' => 'datetime', 'aperta_il' => 'datetime', 'scrutinata_il' => 'datetime', 'proclamata_il' => 'datetime', 'schede_eliminate_il' => 'datetime', 'suppletiva' => 'boolean', 'chiede_documento' => 'boolean', 'chiave_segreta' => 'encrypted', 'seggio' => 'array'];
     }
 
     public function datiPerLog(array $dati): array

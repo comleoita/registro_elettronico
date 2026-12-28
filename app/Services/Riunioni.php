@@ -139,7 +139,7 @@ class Riunioni
 
     public function delibera(Delibera $d): string
     {
-        return Segnaposto::applica(Modello::predefinito('delibera')->testo, ['numero' => $d->numero, 'oggetto' => $d->oggetto, 'testo' => new HtmlString($d->testo), 'favorevoli' => (string) $d->favorevoli, 'contrari' => (string) $d->contrari, 'astenuti' => (string) $d->astenuti, 'esito' => $d->approvata ? 'approvata' : 'respinta'] + $this->valori($d->riunione));
+        return Segnaposto::applica(Modello::scelto('delibera', $d->modello_id)->testo, ['numero' => $d->numero, 'oggetto' => $d->oggetto, 'testo' => new HtmlString($d->testo), 'favorevoli' => (string) $d->favorevoli, 'contrari' => (string) $d->contrari, 'astenuti' => (string) $d->astenuti, 'esito' => $d->approvata ? 'approvata' : 'respinta'] + $this->valori($d->riunione));
     }
 
     /** Inserisce i dati della riunione in un messaggio di convocazione. */

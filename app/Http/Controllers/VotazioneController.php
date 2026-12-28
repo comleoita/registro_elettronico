@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Delibera;
+use App\Models\Modello;
 use App\Models\Riunione;
 use App\Models\Votazione;
 use App\Services\Azioni\Votazioni;
@@ -153,7 +154,7 @@ class VotazioneController extends Controller
     {
         return $request->validate([
             'oggetto' => 'required|string|max:300', 'testo' => ['required', 'string', 'max:100000', fn ($a, $v, $no) => TestoFormattato::vuoto($v) ? $no('Scrivi il testo della delibera.') : null],
-            'punto_id' => ['nullable', Rule::exists('riunione_punti', 'id')->where('riunione_id', $r->id)], 'favorevoli' => 'required|integer|between:0,1000', 'contrari' => 'required|integer|between:0,1000', 'astenuti' => 'required|integer|between:0,1000',
+            'punto_id' => ['nullable', Rule::exists('riunione_punti', 'id')->where('riunione_id', $r->id)], 'favorevoli' => 'required|integer|between:0,1000', 'contrari' => 'required|integer|between:0,1000', 'astenuti' => 'required|integer|between:0,1000', 'modello_id' => Modello::regola('delibera'),
         ]) + ['approvata' => (int) $request->input('favorevoli') > (int) $request->input('contrari')];
     }
 

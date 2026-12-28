@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AnnoScolastico;
 use App\Models\Classe;
 use App\Models\Incarico;
+use App\Models\Modello;
 use App\Models\Protocollo\Regola;
 use App\Models\User;
 use App\Services\DecretiIncarico;
@@ -95,7 +96,7 @@ class IncaricoController extends Controller
     {
         abort_unless(anno_corrente(), 422, 'Definire prima l\'anno scolastico corrente.');
         $tipi = $this->tipi($request->user());
-        $dati = $request->validate(['tipo' => ['required', Rule::in(array_keys(Incarico::TIPI))], 'titolo' => 'exclude_unless:tipo,altro|required|string|max:150', 'classe_id' => 'nullable|integer', 'persone' => 'required|array|max:20', 'persone.*' => 'integer', 'dal' => 'required|date', 'al' => 'nullable|date|after_or_equal:dal', 'note' => 'nullable|string|max:200'], ['persone.required' => 'Scegli almeno una persona.', 'titolo.required' => 'Scrivi il nome dell\'incarico.']);
+        $dati = $request->validate(['tipo' => ['required', Rule::in(array_keys(Incarico::TIPI))], 'titolo' => 'exclude_unless:tipo,altro|required|string|max:150', 'classe_id' => 'nullable|integer', 'persone' => 'required|array|max:20', 'persone.*' => 'integer', 'dal' => 'required|date', 'al' => 'nullable|date|after_or_equal:dal', 'note' => 'nullable|string|max:200', 'modello_id' => Modello::regola('decreto_incarico')], ['persone.required' => 'Scegli almeno una persona.', 'titolo.required' => 'Scrivi il nome dell\'incarico.']);
         $this->consenti(isset($tipi[$dati['tipo']]));
         $classe = null;
         if (Incarico::TIPI[$dati['tipo']][2]) {
@@ -112,7 +113,7 @@ class IncaricoController extends Controller
         if ($gia) {
             return back()->withInput()->withErrors("{$gia->user->nominativo} ha già questo incarico.");
         }
-        $nuovi = DB::transaction(fn () => $utenti->map(fn ($x) => Incarico::create(['anno_scolastico_id' => anno_corrente()->id, 'tipo' => $dati['tipo'], 'titolo' => $dati['titolo'] ?? null, 'user_id' => $x->id, 'classe_id' => $classe?->id, 'dal' => $dati['dal'], 'al' => $dati['al'] ?? null, 'note' => $dati['note'] ?? null, 'autore_id' => $request->user()->id])));
+        $nuovi = DB::transaction(fn () => $utenti->map(fn ($x) => Incarico::create(['anno_scolastico_id' => anno_corrente()->id, 'tipo' => $dati['tipo'], 'titolo' => $dati['titolo'] ?? null, 'user_id' => $x->id, 'classe_id' => $classe?->id, 'dal' => $dati['dal'], 'al' => $dati['al'] ?? null, 'note' => $dati['note'] ?? null, 'modello_id' => $dati['modello_id'] ?? null, 'autore_id' => $request->user()->id])));
         $esito = $decreti->emetti($nuovi, $request->boolean('invia'), $request->boolean('protocolla'));
         $previsti = $classe ? (Incarico::PREVISTI[$classe->ordine][$dati['tipo']] ?? null) : null;
         $ora = $classe ? Incarico::attivi()->where('tipo', $dati['tipo'])->where('classe_id', $classe->id)->count() : 0;
@@ -125,6 +126,7 @@ class IncaricoController extends Controller
     {
         $this->autorizza($request, $incarico);
         abort_if($incarico->nomina_id, 422, 'Chi è stato eletto ha già il decreto delle elezioni.');
+        $incarico->update($request->validate(['modello_id' => Modello::regola('decreto_incarico')]));
 
         return $this->fatto('Decreto pronto.'.$decreti->emetti(collect([$incarico]), $request->boolean('invia'), $request->boolean('protocolla')));
     }

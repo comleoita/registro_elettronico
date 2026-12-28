@@ -8,6 +8,7 @@ use App\Models\Fsl\Convenzione;
 use App\Models\Fsl\Documento;
 use App\Models\Fsl\Giornata;
 use App\Models\Fsl\Percorso;
+use App\Models\Modello;
 use App\Services\Azioni\Formazione;
 use App\Services\ConvenzioniFsl;
 use App\Services\Notifiche;
@@ -53,7 +54,7 @@ class PercorsoFslController extends Controller
     private function regole(): array
     {
         return ['titolo' => 'required|string|max:160', 'tutor_id' => ['required', Rule::exists('docenti', 'id')->where('attivo', true)], 'tutor_esterno' => 'required|string|max:120', 'dal' => 'required|date', 'al' => 'required|date|after_or_equal:dal',
-            'ore_previste' => 'required|integer|between:1,600', 'orario' => 'nullable|string|max:200', 'attivita' => 'nullable|string|max:3000'];
+            'ore_previste' => 'required|integer|between:1,600', 'orario' => 'nullable|string|max:200', 'attivita' => 'nullable|string|max:3000', 'modello_id' => Modello::regola('patto_fsl')];
     }
 
     private function nellaConvenzione(Convenzione $c, array $dati): void

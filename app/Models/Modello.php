@@ -5,10 +5,13 @@ namespace App\Models;
 use App\Casts\Formattato;
 use App\Models\Concerns\ConVersioni;
 use App\Models\Concerns\Tracciabile;
+use App\Models\Elezioni\Elezione;
+use App\Models\Fsl\Percorso;
 use App\Support\TestoFormattato;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Validation\Rule;
 
 /** Modello di documento: quelli generali li modifica il dirigente, quello di un'attività il docente referente. */
 class Modello extends Model
@@ -62,7 +65,7 @@ class Modello extends Model
 
     protected function casts(): array
     {
-        return ['testo' => Formattato::class, 'di_sistema' => 'boolean'];
+        return ['testo' => Formattato::class, 'di_sistema' => 'boolean', 'principale' => 'boolean'];
     }
 
     /** Carica i testi forniti con il programma, senza toccare quelli già presenti. */
@@ -78,12 +81,24 @@ class Modello extends Model
 
     public function scopeGenerali(Builder $q, ?string $tipo = null): void
     {
-        $q->whereNull('attivita_id')->when($tipo, fn ($w) => $w->where('tipo', $tipo))->orderByDesc('di_sistema')->orderBy('nome');
+        $q->whereNull('attivita_id')->when($tipo, fn ($w) => $w->where('tipo', $tipo))->orderByDesc('principale')->orderByDesc('di_sistema')->orderBy('nome');
     }
 
     public static function predefinito(string $tipo): self
     {
         return self::generali($tipo)->firstOrFail();
+    }
+
+    /** Il modello indicato, se vale per questo tipo di documento; altrimenti quello principale. */
+    public static function scelto(string $tipo, int|string|null $id): self
+    {
+        return ($id ? self::generali($tipo)->find((int) $id) : null) ?? self::predefinito($tipo);
+    }
+
+    /** @return list<mixed> regola per il campo con cui si sceglie il modello */
+    public static function regola(string $tipo): array
+    {
+        return ['nullable', 'integer', Rule::exists('modelli', 'id')->where('tipo', $tipo)->whereNull('attivita_id')];
     }
 
     public static function segnaposto(string $tipo): array
@@ -98,7 +113,9 @@ class Modello extends Model
 
     public function inUso(): bool
     {
-        return Attivita::where('modello_id', $this->id)->exists() || TipoRiunione::where('modello_convocazione_id', $this->id)->orWhere('modello_verbale_id', $this->id)->exists();
+        return Attivita::where('modello_id', $this->id)->exists() || TipoRiunione::where('modello_convocazione_id', $this->id)->orWhere('modello_verbale_id', $this->id)->exists()
+            || Delibera::where('modello_id', $this->id)->exists() || Incarico::where('modello_id', $this->id)->exists() || Percorso::where('modello_id', $this->id)->exists()
+            || ConsegnaCredenziali::where('modello_id', $this->id)->where('stato', 'in_coda')->exists() || Elezione::where("modelli->{$this->tipo}", $this->id)->exists();
     }
 
     public function datiPerLog(array $dati): array

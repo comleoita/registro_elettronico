@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Fsl\Convenzione;
 use App\Models\Fsl\Documento;
 use App\Models\Fsl\Struttura;
+use App\Models\Modello;
 use App\Services\ConvenzioniFsl;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -67,8 +68,8 @@ class ConvenzioneFslController extends Controller
     public function store(Request $request, Struttura $struttura)
     {
         $this->gestore($request);
-        $dati = $request->validate(['dal' => 'required|date', 'al' => 'required|date|after:dal']);
-        $c = $this->servizio->crea($struttura, $dati['dal'], $dati['al'], $request->user(), $request->boolean('gia_firmata'));
+        $dati = $request->validate(['dal' => 'required|date', 'al' => 'required|date|after:dal', 'modello_id' => Modello::regola('convenzione_fsl')]);
+        $c = $this->servizio->crea($struttura, $dati['dal'], $dati['al'], $request->user(), $request->boolean('gia_firmata'), $dati['modello_id'] ?? null);
 
         return $this->fatto($c->testo ? 'Bozza pronta: controlla il testo e prepara la stampa.' : 'Convenzione registrata: ora carica il file firmato.', 'scuola-lavoro.convenzioni.show', $c);
     }
@@ -90,11 +91,12 @@ class ConvenzioneFslController extends Controller
         $this->gestore($request);
         $this->inBozza($convenzione);
         $dati = $request->validate(['dal' => 'required|date', 'al' => 'required|date|after:dal', 'testo' => 'required|string|max:200000']);
+        $modello = $request->validate(['modello_id' => Modello::regola('convenzione_fsl')])['modello_id'] ?? null;
         $prima = [$convenzione->dal->format('Y-m-d'), $convenzione->al->format('Y-m-d')];
         $convenzione->update($dati);
         $cambiate = $prima !== [$convenzione->dal->format('Y-m-d'), $convenzione->al->format('Y-m-d')];
         if ($request->boolean('ricomponi')) {
-            $convenzione->update(['testo' => $this->servizio->testo($convenzione)]);
+            $convenzione->update(['testo' => $this->servizio->testo($convenzione, $modello)]);
         }
 
         return $this->fatto('Bozza salvata.'.($cambiate && ! $request->boolean('ricomponi') ? ' Le date sono cambiate: controlla che il testo dica lo stesso.' : ''));
