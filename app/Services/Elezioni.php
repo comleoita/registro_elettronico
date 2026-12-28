@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Ruolo;
+use App\Models\Avviso;
 use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\Elezioni\Candidato;
@@ -298,6 +299,11 @@ class Elezioni
         }
         $this->apriPronte();
 
+        return $this->votiMancanti($u);
+    }
+
+    private function votiMancanti(User $u): Collection
+    {
         return Elettore::di($u)->where('ha_votato', false)->whereHas('collegio.elezione', fn ($q) => $q->where('stato', 'indetta')->whereNotNull('aperta_il')->where('apre', '<=', now())->where('chiude', '>', now()))
             ->with(['collegio.elezione', 'collegio.classe'])->get()->filter(fn ($x) => $this->siVota($x->collegio))->values();
     }
@@ -349,7 +355,7 @@ class Elezioni
         $voto = $this->leggi($c, $scelta);
         sort($voto['p']);
 
-        return DB::transaction(function () use ($x, $c, $voto) {
+        $fatto = DB::transaction(function () use ($x, $c, $voto) {
             // Prima la scrittura: la riga dell'elettore resta bloccata e solo una richiesta può cambiarla.
             if (! Elettore::whereKey($x->id)->where('ha_votato', false)->whereNull('escluso')->toBase()->update(['ha_votato' => true, 'codice' => null, 'codice_scade' => null])) {
                 return false;
@@ -363,6 +369,12 @@ class Elezioni
 
             return true;
         });
+        // Anche chi vota a scuola non ha più nulla da fare: l'avviso si spegne, senza ricordare quando.
+        if ($fatto && $x->user_id && ($u = User::find($x->user_id)) && $this->votiMancanti($u)->isEmpty()) {
+            rescue(fn () => Avviso::visti($u, [route('elezioni.index', absolute: false)]));
+        }
+
+        return $fatto;
     }
 
     /**

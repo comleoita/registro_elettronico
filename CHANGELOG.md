@@ -9,6 +9,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 - La firma digitale è un modulo da attivare o disattivare e usa il pacchetto indipendente `firma-tessera`: firma nel PDF anche dei file di Word, Chrome ed Edge, che prima diventavano `.p7m`.
 - Firma elettronica qualificata dei documenti protocollati, uno o molti insieme: con la tessera, tramite un piccolo programma per Windows, oppure caricando il file già firmato. Il registro controlla documento, certificato, certificatore e revoca.
 - Circolari: a scelta della dirigenza vanno in coda per la firma digitale del dirigente e si pubblicano da sole appena firmate.
+- Gli avvisi si segnano come letti da soli quando si apre la pagina a cui portano o vi si completa l'attività; riunioni e supplenze passate si spengono ogni notte.
 - Aggiornata `league/commonmark`, che chiude una vulnerabilità segnalata.
 - Su MySQL e MariaDB corretti il registro delle attività e la numerazione con più uffici insieme.
 - Istituti comprensivi e omnicomprensivi: ordini di scuola e plessi, con codice, orario e responsabile propri.

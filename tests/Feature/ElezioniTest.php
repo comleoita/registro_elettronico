@@ -181,6 +181,8 @@ class ElezioniTest extends TestCase
         $c = $e->collegi->first();
         $log = LogAttivita::count();
         $candidato = $this->candidato($c, 'studente12');
+        $avvisi = Avviso::whereIn('user_id', array_map(fn ($n) => $this->utente("studente$n")->id, range(1, 6)))->where('titolo', 'Si vota: Prova');
+        $this->assertSame(6, $avvisi->clone()->toBase()->update(['created_at' => now()->subHour()]));
         foreach (range(1, 6) as $n) {
             $x = $this->elettore($c, "studente$n");
             $this->da("studente$n")->get(route('elezioni.vota', $x))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
@@ -190,6 +192,8 @@ class ElezioniTest extends TestCase
             $this->assertArrayNotHasKey('_old_input', session()->all());
         }
         $this->assertSame($log, LogAttivita::count());
+        // L'avviso si spegne, ma senza l'ora del voto.
+        $this->assertCount(6, $avvisi->clone()->whereColumn('letto_il', 'created_at')->get());
         // L'urna ha solo identificativo casuale, elenco e busta chiusa: niente date, elettori o numeri d'ordine.
         $this->assertSame(['id', 'collegio_id', 'busta'], Schema::getColumnListing('elezioni_schede'));
         $this->assertEmpty(array_intersect(Schema::getColumnListing('elezioni_elettori'), ['created_at', 'updated_at', 'votato_il']));

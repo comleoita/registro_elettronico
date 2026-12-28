@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Ruolo;
+use App\Models\Avviso;
 use App\Models\Delibera;
 use App\Models\LogAttivita;
 use App\Models\Protocollo\Documento;
@@ -36,6 +37,19 @@ class FirmeProtocollo
         Event::listen(fn (DocumentoFirmato $e) => app(self::class)->firmata($e->firma));
         Event::listen(fn (FirmaRifiutata $e) => app(self::class)->rifiutata($e->firma));
         Event::listen(fn (FirmaTolta $e) => app(CircolariDaFirmare::class)->senzaFirma($e->firma));
+        foreach ([DocumentoFirmato::class, FirmaRifiutata::class, FirmaTolta::class] as $evento) {
+            Event::listen($evento, fn ($e) => rescue(fn () => self::spegniAvvisi([$e->firma->firmatario_id])));
+        }
+    }
+
+    /** Chi non ha più documenti da firmare non deve vedere ancora l'avviso, anche se ha firmato dal programma. @param iterable<int> $persone */
+    private static function spegniAvvisi(iterable $persone): void
+    {
+        foreach (User::whereKey(collect($persone)->unique()->all())->get() as $u) {
+            if (! Firma::where('firmatario_id', $u->id)->where('stato', 'da_firmare')->exists()) {
+                Avviso::visti($u, [route('firma-tessera.elenco', absolute: false)]);
+            }
+        }
     }
 
     public static function registrazione(Firma $f): ?Registrazione
@@ -98,7 +112,9 @@ class FirmeProtocollo
     /** Un atto annullato non si firma più. */
     public function annullato(Registrazione $r): void
     {
-        self::diProtocolli([$r->id])->where('stato', 'da_firmare')->update(['stato' => 'tolta']);
+        $firme = self::diProtocolli([$r->id])->where('stato', 'da_firmare')->get();
+        Firma::whereKey($firme->modelKeys())->update(['stato' => 'tolta']);
+        self::spegniAvvisi($firme->pluck('firmatario_id'));
     }
 
     /** Firme sui documenti di questi protocolli. @param iterable<int> $id */

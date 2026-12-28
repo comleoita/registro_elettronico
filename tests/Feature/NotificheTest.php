@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class NotificheTest extends TestCase
@@ -399,5 +400,73 @@ class NotificheTest extends TestCase
         $this->artisan('registro:notifiche', ['--pulizia' => true]);
         $this->assertSame(1, Avviso::count());
         $this->assertTrue(class_exists(InviaRiepilogo::class));
+    }
+
+    private function avviso(User $u, string $url, string $evento = 'altro', string $titolo = 'Prova', ?string $creato = null): Avviso
+    {
+        return Avviso::create(['user_id' => $u->id, 'evento' => $evento, 'titolo' => $titolo, 'url' => $url, 'lotto' => 'prova', 'created_at' => $creato ?? now()]);
+    }
+
+    public function test_aprire_la_pagina_spegne_i_suoi_avvisi(): void
+    {
+        $u = $this->come('dirigente');
+        $r = Riunione::firstOrFail();
+        $pagina = $this->avviso($u, "/riunioni/{$r->id}", 'riunione');
+        $elenco = $this->avviso($u, '/circolari');
+        $casa = $this->avviso($u, '/', 'sostituzione');
+        $altrui = $this->avviso($this->utente('segreteria'), "/riunioni/{$r->id}", 'riunione');
+
+        // Pagine che non c'entrano, la pagina iniziale e le richieste in sottofondo non contano.
+        $this->get('/')->assertOk();
+        $this->get('/riunioni')->assertOk();
+        $this->get('/circolari/nuova')->assertOk();
+        $this->getJson("/riunioni/{$r->id}");
+        $this->assertSame(3, Avviso::where('user_id', $u->id)->whereNull('letto_il')->count());
+
+        // Il numero nella testata è giusto già nella pagina che si apre.
+        $this->get("/riunioni/{$r->id}")->assertOk()->assertSee('Avvisi: 2 da leggere');
+        $this->assertNotNull($pagina->refresh()->letto_il);
+        $this->get('/circolari?pagina=1')->assertOk();
+        $this->assertNotNull($elenco->refresh()->letto_il);
+        $this->assertNull($casa->refresh()->letto_il);
+        $this->assertNull($altrui->refresh()->letto_il);
+    }
+
+    public function test_completare_l_attivita_spegne_l_avviso_ma_un_errore_no(): void
+    {
+        Route::middleware('web')->post('/prova/{id}/fatto', fn () => request('ok') ? back() : back()->withErrors(['x' => 'No']));
+        $a = $this->avviso($this->come('dirigente'), '/prova/7');
+        $this->post('/prova/7/fatto');
+        $this->assertNull($a->refresh()->letto_il);
+        $this->flushSession();
+        $this->come('dirigente');
+        $this->post('/prova/7/fatto', ['ok' => 1]);
+        $this->assertNotNull($a->refresh()->letto_il);
+    }
+
+    public function test_gli_avvisi_delle_elezioni_non_dicono_quando_si_e_votato(): void
+    {
+        $a = $this->avviso($u = $this->utente('dirigente'), '/elezioni', 'elezione', creato: '2026-10-01 08:00:00');
+        Avviso::segnaLetti($u, '/elezioni');
+        $this->assertSame('2026-10-01 08:00:00', $a->refresh()->letto_il->format('Y-m-d H:i:s'));
+    }
+
+    public function test_riunioni_e_supplenze_passate_si_spengono_da_sole(): void
+    {
+        $u = $this->utente('dirigente');
+        $r = Riunione::firstOrFail();
+        $r->newQuery()->whereKey($r->id)->update(['data' => today()->subDay()->format('Y-m-d')]);
+        $futura = Riunione::whereKeyNot($r->id)->firstOrFail();
+        $futura->newQuery()->whereKey($futura->id)->update(['data' => today()->addDay()->format('Y-m-d')]);
+        $ieri = now()->subDays(2)->format('Y-m-d H:i:s');
+        $spenti = [$this->avviso($u, "/riunioni/{$r->id}", 'riunione', 'Convocazione', $ieri), $this->avviso($u, '/', 'sostituzione', 'Sostituzioni del '.today()->subDay()->format('d/m/Y'), $ieri)];
+        $accesi = [$this->avviso($u, "/riunioni/{$futura->id}", 'riunione', 'Convocazione', $ieri), $this->avviso($u, '/', 'sostituzione', 'Sostituzioni del '.today()->format('d/m/Y'), $ieri)];
+        $this->artisan('registro:notifiche --pulizia')->assertSuccessful();
+        foreach ($spenti as $a) {
+            $this->assertNotNull($a->refresh()->letto_il);
+        }
+        foreach ($accesi as $a) {
+            $this->assertNull($a->refresh()->letto_il);
+        }
     }
 }

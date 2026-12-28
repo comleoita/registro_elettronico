@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Avviso;
 use App\Models\Circolare;
 use App\Models\Protocollo\Registrazione;
 use App\Models\Protocollo\Regola;
@@ -230,7 +231,11 @@ class FirmaDigitaleTest extends TestCase
         $h['X-Firma-Protocollo'] = '1';
         $this->getJson('/firme/programma', $h)->assertOk()->assertJsonPath('fiscale', self::FISCALE)->assertJsonCount(2, 'documenti');
         $chi = $this->persona();
+        $avvisi = fn () => Avviso::where('user_id', $this->dirigente->id)->where('url', '/firme')->whereNull('letto_il')->count();
+        Avviso::where('url', '/firme')->update(['letto_il' => null]);
+        $this->assertSame(2, $avvisi());
         foreach ([[$pdf, 'pades'], [$testo, 'cades']] as [$f, $formato]) {
+            $this->assertSame(2, $avvisi(), 'Finché resta un documento da firmare gli avvisi restano');
             $prima = $this->get("/firme/programma/{$f->id}", $h)->assertOk()->getContent();
             $file = $this->call('POST', "/firme/programma/{$f->id}/prepara", server: $this->transformHeadersToServerVars($h), content: Der::daPem($chi[0]))->assertOk()->assertHeader('X-Formato', $formato)->getContent();
             $this->assertStringStartsWith($prima, $file);
@@ -238,6 +243,7 @@ class FirmaDigitaleTest extends TestCase
             $this->call('POST', "/firme/programma/{$f->id}", server: $this->transformHeadersToServerVars($h), content: $this->cms($dati, $chi))->assertOk();
             $this->assertSame(['firmata', $formato, 'tessera'], array_values($f->fresh()->only(['stato', 'formato', 'modo'])));
         }
+        $this->assertSame(0, $avvisi(), 'Firmato tutto dal programma, gli avvisi si spengono');
         $this->assertSame('Testo semplice', app(VerificaFirma::class)->p7m($testo->fresh()->contenuto())['contenuto']);
         // Sul documento c'è il nome del certificato, non quello dell'account.
         $this->assertNotSame('Mario Rossi', trim("{$this->dirigente->nome} {$this->dirigente->cognome}"));
