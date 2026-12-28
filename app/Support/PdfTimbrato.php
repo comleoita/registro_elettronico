@@ -16,8 +16,9 @@ class PdfTimbrato extends Fpdi
     /**
      * @param  array{posizione: string, corpo: float, colore: string, distanza: int, cornice: bool, pagine: string}|null  $timbro
      * @param  array{testo: string, codici: list<string>}|null  $glifo
+     * @param  int  $firme  righe da lasciare libere in fondo all'ultima pagina per chi firma digitalmente
      */
-    public static function crea(string $file, ?string $riga, ?array $timbro, ?array $glifo = null): string
+    public static function crea(string $file, ?string $riga, ?array $timbro, ?array $glifo = null, int $firme = 0): string
     {
         $pdf = new self;
         $pdf->SetAutoPageBreak(false);
@@ -27,11 +28,13 @@ class PdfTimbrato extends Fpdi
             $p = $pdf->importPage($n);
             ['width' => $w, 'height' => $h, 'orientation' => $o] = $pdf->getTemplateSize($p);
             $pdf->AddPage($o, [$w, $h]);
-            if ($glifo && $n === $pagine) {
+            if (($glifo || $firme) && $n === $pagine) {
+                $fondo = $firme ? 6 + 3 * $firme : 0;
                 // La pagina si riduce un poco: così i codici non coprono mai il testo.
-                $f = ($h - self::FASCIA) / $h;
+                $su = $glifo ? max(0, $fondo - 9) : 0;
+                $f = ($h - ($glifo ? self::FASCIA + $su : $fondo)) / $h;
                 $pdf->useTemplate($p, $w * (1 - $f) / 2, 0, $w * $f, $h * $f);
-                $pdf->codici($glifo, $w, $h);
+                $glifo && $pdf->codici($glifo, $w, $h - $su);
             } else {
                 $pdf->useTemplate($p);
             }

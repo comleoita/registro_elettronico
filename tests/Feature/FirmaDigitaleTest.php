@@ -173,6 +173,7 @@ class FirmaDigitaleTest extends TestCase
         $this->carica($g, $this->firmaPdf($primo, $this->persona('VRDLGU80A01H501X')))->assertSessionHasNoErrors();
         $this->assertStringStartsWith($primo, $g->fresh()->contenuto());
         $this->assertSame(2, substr_count($g->fresh()->contenuto(), '/ByteRange'));
+        $this->assertSame(2, substr_count($g->fresh()->contenuto(), '(Documento informatico firmato digitalmente da MARIO ROSSI ai sensi del D.Lgs 82/2005 s.m.i. e norme collegate)'));
     }
 
     public function test_programma_sul_computer_firma_pdf_e_altri_file(): void

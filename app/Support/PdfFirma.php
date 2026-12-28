@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use FPDF;
 use RuntimeException;
 
 /**
@@ -10,6 +11,9 @@ use RuntimeException;
  */
 class PdfFirma
 {
+    /** Scritta visibile in fondo all'ultima pagina, una riga per ogni firma. */
+    private const SCRITTA = ['Documento informatico firmato digitalmente da ', ' ai sensi del D.Lgs 82/2005 s.m.i. e norme collegate'];
+
     /** Spazio per la firma, in byte. */
     private const POSTO = 15000;
 
@@ -100,9 +104,18 @@ class PdfFirma
             $catalogo = self::aggiungi($catalogo, "\n/AcroForm <</Fields [$campo 0 R] /SigFlags 3>>\n");
         }
         $np = self::riferimento($catalogo, 'Pages');
-        for ($i = 0; ! preg_match('/\/Type\s*\/Page\b(?!s)/', $pagina = $f->oggetto($np)); $i++) {
-            $i < 20 || throw new RuntimeException('Pagine del PDF non riconosciute.');
-            $np = self::riferimento($pagina, 'Kids');
+        $misure = null;
+        for ($i = 0; ; $i++) {
+            $pagina = $f->oggetto($np);
+            // Le misure possono essere scritte sulla pagina oppure su un gruppo di pagine che la contiene.
+            $misure = preg_match('/\/MediaBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/', $pagina, $m) ? array_map(floatval(...), array_slice($m, 1)) : $misure;
+            if (preg_match('/\/Type\s*\/Page\b(?!s)/', $pagina)) {
+                break;
+            }
+            if ($i >= 20 || ! preg_match('/\/Kids\s*\[[^\]]*?(\d+) 0 R\s*\]/', $pagina, $m)) {
+                throw new RuntimeException('Pagine del PDF non riconosciute.');
+            }
+            $np = (int) $m[1];
         }
         if (preg_match('/\/Annots\s*\[([^\]]*)\]/', $pagina, $a)) {
             $pagina = str_replace($a[0], "/Annots [{$a[1]} $campo 0 R]", $pagina);
@@ -112,11 +125,13 @@ class PdfFirma
             $pagina = self::aggiungi($pagina, "\n/Annots [$campo 0 R]\n");
         }
 
+        [$riquadro, $aspetto] = self::scritta($nome, $misure ?? [0, 0, 595.28, 841.89], substr_count($pdf, '('.self::SCRITTA[0]));
         $segno = str_repeat('*', 40);
         $oggetti = [
             $firma => '<</Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached /ByteRange ['.$segno.'] /Contents <'.str_repeat('0', self::POSTO * 2).'> /Name '.self::testo($nome).' /Reason '.self::testo($motivo).' /M (D:'.gmdate('YmdHis', $quando).'Z)>>',
-            $campo => "<</Type /Annot /Subtype /Widget /FT /Sig /T (Firma$campo) /V $firma 0 R /P $np 0 R /Rect [0 0 0 0] /F 132>>",
+            $campo => "<</Type /Annot /Subtype /Widget /FT /Sig /T (Firma$campo) /V $firma 0 R /P $np 0 R /Rect [$riquadro] /AP <</N ".($campo + 1).' 0 R>> /F 132>>',
             $np => $pagina, $radice => $catalogo,
+            $campo + 1 => $aspetto,
         ];
         ksort($oggetti);
         $file = str_ends_with($pdf, "\n") ? $pdf : "$pdf\n";
@@ -127,12 +142,34 @@ class PdfFirma
         }
         $xref = strlen($file);
         $info = preg_match('/\/Info \d+ 0 R/', $f->coda, $m) ? $m[0] : '';
-        $file .= "xref\n{$indice}trailer\n<</Size ".($campo + 1)." /Root $radice 0 R $info /Prev {$f->ultimo}>>\nstartxref\n$xref\n%%EOF\n";
+        $file .= "xref\n{$indice}trailer\n<</Size ".($campo + 2)." /Root $radice 0 R $info /Prev {$f->ultimo}>>\nstartxref\n$xref\n%%EOF\n";
 
         $da = strpos($file, '/Contents <'.str_repeat('0', 64), strlen($pdf)) + 10;
         $a = $da + self::POSTO * 2 + 2;
 
         return str_replace("[$segno]", '['.str_pad("0 $da $a ".(strlen($file) - $a), 40).']', $file);
+    }
+
+    /**
+     * @param  list<float>  $misure  della pagina
+     * @return array{0: string, 1: string} posizione sulla pagina e disegno della scritta
+     */
+    private static function scritta(string $nome, array $misure, int $gia): array
+    {
+        $t = iconv('UTF-8', 'windows-1252//TRANSLIT//IGNORE', self::SCRITTA[0].mb_strtoupper($nome).self::SCRITTA[1]);
+        $w = $misure[2] - $misure[0];
+        $metro = new FPDF('P', 'pt');
+        $metro->SetFont('Times', '', 10);
+        $lunga = $metro->GetStringWidth($t) / 10;
+        $corpo = min(8.5, ($w - 40) / $lunga);
+        $x = $misure[0] + ($w - $lunga * $corpo) / 2;
+        $y = $misure[1] + 13 + 8.5 * $gia;
+        $disegno = sprintf('BT /F1 %.2F Tf 0 g 0 2 Td (%s) Tj ET', $corpo, strtr($t, ['\\' => '\\\\', '(' => '\\(', ')' => '\\)']));
+
+        return [
+            sprintf('%.2F %.2F %.2F %.2F', $x, $y, $x + $lunga * $corpo, $y + 8.5),
+            sprintf('<</Type /XObject /Subtype /Form /BBox [0 0 %.2F 8.5] /Resources <</Font <</F1 <</Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding>>>>>> /Length %d>>', $lunga * $corpo, strlen($disegno))."\nstream\n$disegno\nendstream",
+        ];
     }
 
     public static function inserisci(string $pronto, string $cms): string

@@ -34,25 +34,25 @@ class Segnatura
     }
 
     /** Copia del PDF con timbro e contrassegno; null se il file non si può timbrare senza rovinarlo. L'originale non cambia mai. */
-    public function timbra(Documento $d): ?string
+    public function timbra(Documento $d, int $firme = 0): ?string
     {
         // Dopo la firma digitale vale quella copia: il timbro c'è già e non si tocca più nulla.
         if ($d->pdf() && ($f = Firma::ultima($d))) {
             return $f->formato === 'pades' ? $f->contenuto() : $f->base();
         }
 
-        return $d->pdf() ? $this->applica($d->contenuto(), $d->registrazione, Contrassegno::attivo() ? app(Contrassegno::class)->per($d) : null) : null;
+        return $d->pdf() ? $this->applica($d->contenuto(), $d->registrazione, Contrassegno::attivo() ? app(Contrassegno::class)->per($d) : null, $firme) : null;
     }
 
     /** @param array{testo: string, codici: list<string>}|null $glifo */
-    public function applica(string $file, Registrazione $r, ?array $glifo = null): ?string
+    public function applica(string $file, Registrazione $r, ?array $glifo = null, int $firme = 0): ?string
     {
         // Un PDF firmato perderebbe la validità della firma.
         if (preg_match('#/ByteRange\s*\[#', $file)) {
             return null;
         }
         try {
-            return PdfTimbrato::crea($file, self::latino($this->riga($r)), self::timbro(), $glifo);
+            return PdfTimbrato::crea($file, self::latino($this->riga($r)), self::timbro(), $glifo, $firme);
         } catch (Throwable) {
             return null; // PDF protetto o con una struttura che non si riesce a leggere: resta il foglio di segnatura.
         }

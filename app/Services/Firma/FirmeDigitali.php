@@ -47,7 +47,8 @@ class FirmeDigitali
             if ($prima = $gia->first()) {
                 $base = $prima->only(['base_percorso', 'base_sha256']);
             } else {
-                $file = $this->segnatura->timbra($d) ?? $d->contenuto();
+                // In fondo resta il posto per i nomi, anche per chi si aggiunge dopo.
+                $file = $this->segnatura->timbra($d, max(2, $mancano->count())) ?? $d->contenuto();
                 $base = ['base_percorso' => $this->archivio->scrivi($file), 'base_sha256' => hash('sha256', $file)];
             }
 
@@ -101,7 +102,7 @@ class FirmeDigitali
         $file = $this->attuale($f);
         if (str_starts_with($file, '%PDF')) {
             try {
-                return ['formato' => 'pades', 'file' => PdfFirma::prepara($file, $f->user->nominativo, 'Protocollo '.$f->documento->registrazione->numero_completo, $quando)];
+                return ['formato' => 'pades', 'file' => PdfFirma::prepara($file, trim("{$f->user->nome} {$f->user->cognome}"), 'Protocollo '.$f->documento->registrazione->numero_completo, $quando)];
             } catch (RuntimeException) {
                 // PDF con una struttura che non si può completare senza riscriverlo: si firma in formato .p7m.
             }

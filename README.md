@@ -224,7 +224,7 @@ I documenti protocollati si possono firmare con la firma elettronica qualificata
 2. Chi firma trova tutto in **Firma digitale**. Con **Firma con la tessera** si apre un piccolo programma per Windows, che mostra i documenti scelti e li firma insieme. Con la firma remota o un altro programma si scarica il file, si firma e si preme **Carica firmato**.
 3. Il registro accetta la firma solo se il documento è proprio quello, il certificato è qualificato e nell'elenco ufficiale di AgID, il codice fiscale è quello dell'account e il certificato non risulta scaduto o revocato. Se il servizio di revoca non risponde, accanto alla firma compare "Revoca non controllata".
 
-Il timbro di protocollo si mette prima della firma. L'originale resta com'era e la copia firmata si conserva accanto. Il PIN si scrive solo sul computer di chi firma: il registro non lo riceve mai. La tessera deve contenere un certificato di firma: quello della sola CNS serve per l'accesso.
+In fondo all'ultima pagina compare "Documento informatico firmato digitalmente da NOME COGNOME ai sensi del D.Lgs 82/2005 s.m.i. e norme collegate", una riga per ogni firma fatta con la tessera dal registro. Il timbro di protocollo si mette prima della firma. L'originale resta com'era e la copia firmata si conserva accanto. Il PIN si scrive solo sul computer di chi firma: il registro non lo riceve mai. La tessera deve contenere un certificato di firma: quello della sola CNS serve per l'accesso.
 
 Il programma è in `programmi/firma`; si ricompila con `compila.ps1`, senza installare altro.
 
@@ -321,7 +321,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | Elezioni online | Una votazione completa con persone vere e molti votanti insieme; la stampa dei codici su una vera stampante termica; un vero lettore di codici a barre |
 | Minisiti su un dominio proprio | DNS, server web e certificato HTTPS reali |
 | MySQL e MariaDB | L'uso quotidiano. I test sono stati eseguiti su MariaDB 10.4, non su MySQL |
-| Firma digitale qualificata | Tessere di altri fornitori e la firma remota: finora certificati di prova. Il programma per Windows non ha una firma dell'autore, quindi Windows può mostrare un avviso |
+| Firma digitale qualificata | Tessere di altri fornitori, la firma remota e molti documenti insieme con una vera tessera: provata con una tessera InfoCamere e con certificati di prova. Il programma per Windows non ha una firma dell'autore, quindi Windows può mostrare un avviso |
 | Uso con molte persone insieme | Prove di carico; finora solo 1000 studenti inventati e pochi utenti alla volta |
 | Installazione in produzione | Un server Linux con Apache o Nginx: lo sviluppo è avvenuto su Windows |
 
