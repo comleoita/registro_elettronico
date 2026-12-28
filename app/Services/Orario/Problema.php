@@ -9,6 +9,7 @@ use App\Models\Impostazione;
 use App\Models\Indisponibilita;
 use App\Models\Iscrizione;
 use App\Models\OraLezione;
+use App\Services\Aule\Ambienti;
 use Illuminate\Support\Collection;
 
 /** Traduce cattedre, locali e vincoli della scuola nelle attività da collocare, e controlla prima che i conti tornino. */
@@ -34,6 +35,9 @@ class Problema
     /** Cattedre che affiancano la classe senza occuparla: sostegno, potenziamento, compresenze senza titolare. */
     public Collection $affiancate;
 
+    /** Aule dedicate alle materie: vuoto se la scuola non le usa, e allora nulla cambia. */
+    public Ambienti $ambienti;
+
     private array $no = [];
 
     private array $evita = [];
@@ -54,6 +58,10 @@ class Problema
         $this->cattedre = Cattedra::with(['docente', 'classe', 'materia', 'alunniSeguiti'])->whereIn('classe_id', $this->classi->keys())
             ->where(fn ($q) => $q->whereNull('al')->orWhere('al', '>=', $oggi))->orderBy('id')->get()
             ->reject(fn ($c) => $c->materia->tipo === 'civica')->keyBy('id');
+        $this->ambienti = new Ambienti;
+        if (! $this->ambienti->vuoti()) {
+            $this->classi->loadMissing(['indirizzoStudio', 'gruppi.indirizzoStudio']);
+        }
         foreach (Indisponibilita::all() as $i) {
             $g = array_search((int) $i->giorno, $this->giorni, true);
             $o = array_search((int) $i->ora, $this->ore, true);
@@ -326,13 +334,23 @@ class Problema
                 $candidate = [];
             } elseif (isset($speciali[$m->id])) {
                 $candidate = $this->localiPer($m)->keys()->all();
+            } elseif ($ambienti = $this->ambienti->per($m->materia_id, $classe)) {
+                // Prima le aule della materia; quella della classe solo se la scuola lo permette e nessun altro gruppo la usa.
+                $casa = Ambienti::ripiego() && ! isset($usate[$m->classe_id]) && isset($this->aule[$classe->aula_id]) && ! in_array($classe->aula_id, $ambienti, true) ? [$classe->aula_id] : [];
+                if ($casa) {
+                    $usate[$m->classe_id] = true;
+                }
+                $stanze[$n] = ['candidate' => [...$ambienti, ...$casa], 'alunni' => $alunni, 'ambienti' => $ambienti];
+
+                continue;
             } elseif (! isset($usate[$m->classe_id])) {
                 $candidate = isset($this->aule[$classe->aula_id]) ? [$classe->aula_id] : [];
                 $usate[$m->classe_id] = true;
             } else {
                 // Gruppi in parallelo della stessa classe: serve un'altra aula libera.
                 // Prima quelle che non sono di nessuna classe, così il gruppo non cambia aula ogni ora.
-                $candidate = $this->aule->filter(fn ($a) => $a->tipo === 'aula' && $a->id !== $classe->aula_id && $this->stessaSede($a->sede, $classe->sede))
+                $dedicate = $this->ambienti->aule();
+                $candidate = $this->aule->filter(fn ($a) => $a->tipo === 'aula' && $a->id !== $classe->aula_id && ! in_array($a->id, $dedicate, true) && $this->stessaSede($a->sede, $classe->sede))
                     ->sortBy(fn ($a) => $this->classi->contains('aula_id', $a->id))->keys()->all();
             }
             $stanze[$n] = ['candidate' => $candidate, 'alunni' => $alunni];
@@ -476,7 +494,7 @@ class Problema
                 if ($s['candidate'] && ! $adatte) {
                     $e["posti-$m->id"] = ['errore', "{$m->classe->nome}, {$m->materia->nome}: nessun locale adatto ha posto per {$s['alunni']} alunni."];
                 }
-                if (count($s['candidate']) && $this->aule[$s['candidate'][0]]->tipo !== 'aula') {
+                if (empty($s['ambienti']) && count($s['candidate']) && $this->aule[$s['candidate'][0]]->tipo !== 'aula') {
                     sort($s['candidate']);
                     $perLocali[implode(',', $s['candidate'])] = ($perLocali[implode(',', $s['candidate'])] ?? 0) + $a['durata'];
                 }
@@ -494,7 +512,7 @@ class Problema
             if ($c->articolata() && $c->gruppi->map(fn ($g) => $diGruppo[$g->nome] ?? 0)->unique()->count() > 1) {
                 $e[] = ['avviso', "{$c->nome}: i gruppi hanno un numero diverso di ore separate (".$c->gruppi->map(fn ($g) => $g->nome.' '.($diGruppo[$g->nome] ?? 0))->join(', ').'). Nelle ore in più gli altri studenti restano senza lezione: il calcolo le mette, se può, a fine giornata.'];
             }
-            if ($this->aule->isNotEmpty() && ! $c->aula_id) {
+            if ($this->aule->isNotEmpty() && ! $c->aula_id && $this->serveAulaFissa($c->id)) {
                 $e[] = ['avviso', "{$c->nome}: aula non assegnata."];
             }
         }
@@ -515,6 +533,7 @@ class Problema
                 $e[] = ['errore', $locali->pluck('nome')->join(', ').": servono $ore ore ma la capienza è $capienza."];
             }
         }
+        array_push($e, ...$this->controlliAmbienti());
         foreach ($this->cattedre->whereNotNull('blocchi') as $c) {
             if (array_sum(array_map('intval', preg_split('/\D+/', $c->blocchi))) !== $c->ore_settimanali) {
                 $e[] = ['avviso', "{$c->classe->nome}, {$c->materia->nome}: la suddivisione {$c->blocchi} non corrisponde a {$c->ore_settimanali} ore e viene ignorata."];
@@ -522,5 +541,100 @@ class Problema
         }
 
         return array_values($e);
+    }
+
+    /** Una classe che fa tutte le ore nelle aule delle materie non ha bisogno di un'aula fissa. */
+    private function serveAulaFissa(int $classe): bool
+    {
+        if ($this->ambienti->vuoti()) {
+            return true;
+        }
+        foreach ($this->attivita as $a) {
+            foreach (in_array($classe, $a['classi'], true) ? $a['cattedre'] : [] as $n => $k) {
+                if ($this->cattedre[$k]->classe_id === $classe && $this->cattedre[$k]->tipo !== 'compresenza' && ! $a['stanze'][$n]['candidate']) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Ore da fare nelle aule per materia e ore in cui quelle aule sono libere, per ogni insieme di aule.
+     *
+     * @return list<array{aule: list<int>, materie: list<string>, ore: int, capienza: int, utili: int, minimo: int}>
+     */
+    public function caricoAmbienti(): array
+    {
+        $gruppi = [];
+        foreach ($this->attivita as $a) {
+            foreach ($a['stanze'] as $n => $s) {
+                if (! empty($s['ambienti'])) {
+                    $adatte = array_values(array_filter($s['ambienti'], fn ($id) => $this->aule[$id]->posti === null || $this->aule[$id]->posti >= $s['alunni']));
+                    sort($adatte);
+                    $k = implode(',', $adatte);
+                    $gruppi[$k]['aule'] = $adatte;
+                    $gruppi[$k]['ore'] = ($gruppi[$k]['ore'] ?? 0) + $a['durata'];
+                    $gruppi[$k]['materie'][$this->cattedre[$a['cattedre'][$n]]->materia->nome] = true;
+                }
+            }
+        }
+        // Aule condivise da gruppi diversi si guardano anche tutte insieme.
+        $insiemi = array_column($gruppi, 'aule');
+        foreach ($insiemi as $x) {
+            do {
+                $prima = count($x);
+                foreach (array_column($gruppi, 'aule') as $y) {
+                    $x = array_intersect($x, $y) ? array_values(array_unique([...$x, ...$y])) : $x;
+                }
+            } while (count($x) > $prima);
+            sort($x);
+            $insiemi[] = $x;
+        }
+        // Ore in cui almeno una classe è a scuola: le altre non servono, anche se l'aula è libera.
+        $utili = $possibili = [];
+        foreach ($this->spaziClassi(0) as $spazi) {
+            $utili += $spazi;
+        }
+        foreach ($this->classi->keys() as $c) {
+            foreach (array_keys($this->giorni) as $g) {
+                $possibili += array_fill_keys($this->liberiClasse($c, $g), true);
+            }
+        }
+        $libere = fn (array $aule, array $spazi) => array_sum(array_map(fn ($id) => $this->aule[$id]->classi_insieme * count(array_diff_key($spazi, $this->no['aula'][$id] ?? [])), $aule));
+        $r = [];
+        foreach (collect($insiemi)->unique(fn ($x) => implode(',', $x)) as $aule) {
+            $dentro = array_filter($gruppi, fn ($g) => ! array_diff($g['aule'], $aule));
+            $ore = array_sum(array_column($dentro, 'ore'));
+            $r[] = ['aule' => $aule, 'materie' => array_keys(array_merge(...array_values(array_column($dentro, 'materie')))), 'ore' => $ore, 'capienza' => $libere($aule, $possibili), 'utili' => $libere($aule, $utili), 'minimo' => (int) ceil($ore / max(1, count($utili)))];
+        }
+
+        return $r;
+    }
+
+    private function controlliAmbienti(): array
+    {
+        if ($this->ambienti->vuoti()) {
+            return [];
+        }
+        $e = [];
+        foreach ($this->caricoAmbienti() as $g) {
+            $nomi = $this->aule->only($g['aule'])->pluck('nome')->join(', ');
+            $materie = implode(', ', $g['materie']);
+            if (! $g['aule']) {
+                $e[] = [Ambienti::ripiego() ? 'avviso' : 'errore', "$materie: le aule dedicate sono troppo piccole per alcune classi ({$g['ore']} ore)."];
+            } elseif ($g['ore'] > $g['capienza']) {
+                $e[] = [Ambienti::ripiego() ? 'avviso' : 'errore', "$materie: servono {$g['ore']} ore in $nomi, ma ce ne sono {$g['capienza']}. ".(Ambienti::ripiego() ? 'Le ore in più si fanno nell\'aula della classe.' : "Servono almeno {$g['minimo']} aule.")];
+            } elseif ($g['ore'] > 0.85 * $g['utili']) {
+                $e[] = ['avviso', "$materie: $nomi quasi sempre occupate ({$g['ore']} ore su {$g['utili']}). Con un'aula in più l'orario viene meglio."];
+            }
+        }
+        $dedicate = $this->ambienti->aule();
+        foreach ($this->classi->filter(fn ($c) => in_array($c->aula_id, $dedicate, true)) as $c) {
+            $e[] = ['avviso', "{$c->nome}: la sua aula, {$this->aule[$c->aula_id]->nome}, è dedicata a una materia. Le aule dedicate non sono l'aula fissa di una classe."];
+        }
+
+        return $e;
     }
 }

@@ -2,6 +2,7 @@
 <x-layout titolo="Disposizione delle classi" :percorso="['Aule e spazi' => route('aule.index')]">
     <link rel="stylesheet" href="{{ risorsa('css/aule.css') }}">
     <p>Il registro propone un'aula per ogni classe seguendo le tue regole. Poi la ritocchi trascinando le classi: vale solo quando la confermi.</p>
+    @if ($d->itineranti()->isNotEmpty())<p>Fanno lezione solo nelle <a href="{{ route('aule.dada') }}">aule per materia</a>, quindi qui non compaiono: {{ $d->itineranti()->pluck('nome')->join(', ', ' e ') }}.</p>@endif
     <x-scheda titolo="Proposte">
         @foreach ($proposte as $p)<div class="regola"><span><a href="{{ route('aule.disposizione.proposta', $p) }}"><strong>{{ $p->nome }}</strong></a>@if ($p->confermata_il) <span class="badge bg-success">In uso</span>@endif<br><small>{{ $p->autore?->nome_completo }}{{ $p->confermata_il ? ', confermata il '.$p->confermata_il->format('d/m/Y') : '' }}</small></span>
             @unless ($p->confermata_il)<x-azione :url="route('aule.disposizione.elimina', $p)" metodo="delete" conferma="Eliminare questa proposta?" classe="btn btn-outline-danger btn-xs">Elimina</x-azione>@endunless</div>@endforeach

@@ -20,16 +20,22 @@ class Generatore
         $rotazione = $stessa ? $prima['rotazione'] : random_int(0, 5);
         $inizio = microtime(true);
         $r = (new Risolutore($problema->dati($rotazione)))->risolvi($secondi, null, $stessa ? $prima['posti'] : []);
+        $spostamenti = [];
+        if (! $problema->ambienti->vuoti()) {
+            $stanze = (new Stanze($problema))->riordina($r['posti'], $r['stanze'], $problema->dati($rotazione)['aulaNo']);
+            $r['stanze'] = $stanze['stanze'];
+            $spostamenti = ['dada' => ['metri' => $stanze['metri'], 'ripiego' => $this->fuoriAmbiente($problema, $r)]];
+        }
         $righe = $this->righe($problema, $r);
         $affiancate = $this->affianca($problema, $righe);
         $mancanti = array_map(fn ($a) => $this->descrivi($problema, $problema->attivita[$a]), $r['mancanti']);
 
-        return DB::transaction(function () use ($riprendi, $nome, $autore, $righe, $r, $problema, $rotazione, $inizio, $mancanti, $affiancate) {
+        return DB::transaction(function () use ($riprendi, $nome, $autore, $righe, $r, $problema, $rotazione, $inizio, $mancanti, $affiancate, $spostamenti) {
             $v = $riprendi ?? new OrarioVersione(['anno_scolastico_id' => anno_corrente()->id, 'nome' => $nome, 'autore_id' => $autore]);
             $v->fill(['pubblicata_il' => null, 'esito' => [
                 'mancanti' => array_merge($mancanti, $affiancate), 'buche' => $r['buche'], 'collocate' => count($righe), 'secondi' => round(microtime(true) - $inizio, 1),
                 'impronta' => $problema->impronta(), 'rotazione' => $rotazione, 'posti' => $r['posti'],
-            ]])->save();
+            ] + $spostamenti])->save();
             $v->lezioni()->delete();
             foreach (array_chunk($righe, 200) as $parte) {
                 OrarioBozza::insert(array_map(fn ($x) => $x + ['versione_id' => $v->id], $parte));
@@ -37,6 +43,19 @@ class Generatore
 
             return $v;
         });
+    }
+
+    /** Ore finite nell'aula della classe perché quelle della materia erano piene. */
+    private function fuoriAmbiente(Problema $p, array $r): int
+    {
+        $n = 0;
+        foreach ($p->attivita as $a => $x) {
+            foreach ($x['stanze'] as $m => $s) {
+                $n += ! empty($s['ambienti']) && isset($r['stanze'][$a][$m]) && ! in_array($r['stanze'][$a][$m], $s['ambienti'], true) ? $x['durata'] : 0;
+            }
+        }
+
+        return $n;
     }
 
     private function righe(Problema $p, array $r): array
@@ -168,6 +187,7 @@ class Generatore
         $della = fn (array $x) => $tutte->filter(fn ($l) => $l->cattedra->classe_id === $classe && [$l->giorno, $l->ora] == $x);
         $errori = [];
         $mosse = [[$della($da), $a], [$della($a), $da]];
+        $aule = [];
         $mosseIds = $mosse[0][0]->concat($mosse[1][0])->pluck('id')->all();
         foreach ($mosse as [$righe, $verso]) {
             $s = $spazio($verso);
@@ -185,19 +205,31 @@ class Generatore
                 if ($l->aulaAssegnata && $l->cattedra->tipo !== 'compresenza') {
                     $dentro = $altre->where('aula_id', $l->aula_id)->unique(fn ($q) => $q->cattedra->classe_id.'-'.$q->cattedra->gruppo_id)->count();
                     if ($dentro >= $l->aulaAssegnata->classi_insieme || isset($dati['aulaNo'][$l->aula_id][$s])) {
+                        // Con le aule per materia va bene anche un'altra aula libera della stessa materia.
+                        $ambienti = $problema->ambienti->per($l->cattedra->materia_id, $problema->classi[$classe]);
+                        $libera = in_array($l->aula_id, $ambienti, true) ? collect($ambienti)->first(fn ($q) => ! $altre->contains('aula_id', $q) && ! $righe->contains('aula_id', $q) && ! in_array($q, $aule[$s] ?? [], true) && ! isset($dati['aulaNo'][$q][$s])
+                            && ($problema->aule[$q]->posti === null || $problema->aule[$q]->posti >= $problema->classi[$classe]->iscrizioni_count)) : null;
+                        if ($libera) {
+                            $aule[$s][$l->aula_id] = $libera;
+
+                            continue;
+                        }
                         $errori[] = "{$l->aulaAssegnata->nome} a quell'ora è occupata.";
                     }
                 }
             }
         }
         if (! $errori) {
-            DB::transaction(function () use ($mosse) {
+            DB::transaction(function () use ($mosse, $aule, $spazio) {
                 // Passaggio per un giorno inesistente: evita di urtare il vincolo di unicità durante lo scambio.
                 foreach ($mosse as [$righe]) {
                     OrarioBozza::whereIn('id', $righe->pluck('id'))->update(['giorno' => 0]);
                 }
                 foreach ($mosse as [$righe, $verso]) {
                     OrarioBozza::whereIn('id', $righe->pluck('id'))->update(['giorno' => $verso[0], 'ora' => $verso[1]]);
+                    foreach ($aule[$spazio($verso)] ?? [] as $da => $nuova) {
+                        OrarioBozza::whereIn('id', $righe->pluck('id'))->where('aula_id', $da)->update(['aula_id' => $nuova]);
+                    }
                 }
             });
         }

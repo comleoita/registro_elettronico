@@ -22,6 +22,12 @@ Route::middleware(['auth', 'utente', 'modulo:aule'])->prefix('aule')->name('aule
             Route::get('planimetrie', 'piante')->middleware('throttle:20,1')->name('.piante');
             Route::get('elenco', 'elenco')->middleware('throttle:20,1')->name('.elenco');
         });
+        Route::controller(A\DadaController::class)->middleware('modulo:orario')->prefix('materie')->name('dada')->group(function () {
+            Route::get('/', 'index');
+            Route::put('/', 'attiva')->name('.attiva');
+            Route::post('/', 'salva')->name('.salva');
+            Route::delete('{aula}', 'elimina')->name('.elimina');
+        });
         Route::controller(A\DisposizioneController::class)->prefix('disposizione')->name('disposizione')->group(function () {
             Route::get('/', 'index');
             Route::post('regole', 'creaRegola')->name('.regola.crea');

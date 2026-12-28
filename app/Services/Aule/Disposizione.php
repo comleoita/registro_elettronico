@@ -24,6 +24,9 @@ class Disposizione
     /** @var Collection<int, Aula> */
     private Collection $aule;
 
+    /** Classi che si spostano nelle aule per materia: non hanno un'aula fissa. */
+    private Collection $itineranti;
+
     private Collection $regole;
 
     private Collection $alunni;
@@ -37,8 +40,12 @@ class Disposizione
 
     public function __construct()
     {
-        $this->classi = Selezione::classi();
-        $this->aule = self::disponibili();
+        $tutte = Selezione::classi();
+        $ambienti = new Ambienti;
+        $itineranti = $ambienti->senzaAulaFissa($tutte);
+        $this->itineranti = $tutte->only($itineranti)->keyBy('id');
+        $this->classi = $tutte->except($itineranti)->keyBy('id');
+        $this->aule = self::disponibili()->except($ambienti->aule())->keyBy('id');
         $this->regole = Regola::where('attiva', true)->orderByDesc('obbligatoria')->orderByDesc('peso')->orderBy('id')->get();
         $this->alunni = Capienza::alunni();
         $tutte = Aula::where('attiva', true)->with(['spazio.piano.spazi', 'spazio.piano.edificio'])->get()->keyBy('id');
@@ -54,6 +61,11 @@ class Disposizione
     public static function disponibili(): Collection
     {
         return Aula::where('attiva', true)->where('tipo', 'aula')->with(['spazio.piano.spazi.aula', 'spazio.piano.edificio'])->get()->sort(fn ($a, $b) => strnatcasecmp($a->nome, $b->nome))->keyBy('id');
+    }
+
+    public function itineranti(): Collection
+    {
+        return $this->itineranti;
     }
 
     public function classi(): Collection
