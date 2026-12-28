@@ -82,9 +82,9 @@ Una firma viene accettata solo se:
 
 | Parte | Stato |
 |---|---|
-| Tessera vera | Provata con una tessera InfoCamere e una versione precedente del programma. La versione attuale ha firmato solo con certificati di prova |
+| Tessera vera | Provata solo con una tessera InfoCamere, anche con la versione attuale del programma |
 | Tessere di altri fornitori | Mai provate |
-| Molti documenti insieme | Mai provati con una vera tessera, che potrebbe chiedere il PIN ogni volta |
+| Molti documenti insieme | Provati solo con la stessa tessera InfoCamere: altre tessere potrebbero chiedere il PIN ogni volta |
 | Firma remota | Mai provata |
 | Verifica con strumenti ufficiali e Adobe Acrobat | Da fare |
 | Server Linux | Lo sviluppo è avvenuto su Windows |
