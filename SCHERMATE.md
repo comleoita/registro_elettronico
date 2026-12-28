@@ -53,6 +53,11 @@ Dal telefono, con un solo accesso per tutti i figli.
 ### Timbro sui PDF
 ![Scelta di posizione, grandezza e colore del timbro con esempio](.github/schermate/timbro.jpg)
 
+### Firma digitale (in sviluppo)
+Non è nella versione principale e potrebbe avere seri problemi di sicurezza: [guida e rischi](firma.md).
+
+![Elenco dei documenti da firmare](.github/schermate/firma-elenco.jpg)
+
 ### Elezioni
 ![Risultato delle elezioni dei consigli di classe](.github/schermate/elezioni.jpg)
 
