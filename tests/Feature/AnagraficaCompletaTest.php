@@ -45,6 +45,12 @@ class AnagraficaCompletaTest extends TestCase
         $this->assertSame('1915-01-01', CodiceFiscale::dati($quindici, CodiceFiscale::ETA_ADULTI)['data_nascita']);
         // Il nome del comune è quello che aveva alla nascita.
         $this->assertSame('Abano', CodiceFiscale::dati(CodiceFiscale::calcola('Rossi', 'Mario', 'M', '1920-01-01', 'A001'), 50)['luogo_nascita']);
+        // Nati all'estero: lo Stato al posto del comune. Se il codice non è in elenco il luogo resta da scrivere.
+        foreach (['Z129' => 'Romania', 'Z404' => "Stati Uniti d'America", 'Z330' => 'Marocco'] as $codice => $stato) {
+            $estero = CodiceFiscale::dati(CodiceFiscale::calcola('Popa', 'Ana', 'F', '2010-01-01', $codice));
+            $this->assertSame([$stato, 'EE'], [$estero['luogo_nascita'], $estero['provincia_nascita']]);
+        }
+        $this->assertNull(CodiceFiscale::dati(CodiceFiscale::calcola('Popa', 'Ana', 'F', '2010-01-01', 'Z118'))['luogo_nascita']);
         $this->assertTrue(CodiceFiscale::valido('12345678903'));
         $this->assertFalse(CodiceFiscale::valido('12345678901'));
         $this->assertNull(CodiceFiscale::dati('12345678903'));

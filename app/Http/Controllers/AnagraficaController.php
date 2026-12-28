@@ -78,7 +78,7 @@ class AnagraficaController extends Controller
         $note = array_filter([
             ! empty($d['cognome']) && ! empty($d['nome']) && ! CodiceFiscale::corrisponde($cf, $d['cognome'], $d['nome']) ? 'Attenzione: non corrisponde a cognome e nome.' : null,
             $dati['omocodia'] ? 'Codice con omocodia, riconosciuto.' : null,
-            $dati['luogo_nascita'] ? null : (str_starts_with($dati['belfiore'], 'Z') ? 'Persona nata all\'estero: scrivi a mano il luogo di nascita.' : 'Comune di nascita non riconosciuto: scrivilo a mano.'),
+            $dati['luogo_nascita'] ? null : (str_starts_with($dati['belfiore'], 'Z') ? 'Questo Stato estero non è in elenco: scrivi a mano il luogo di nascita.' : 'Comune di nascita non riconosciuto: scrivilo a mano.'),
         ]);
 
         return ['valido' => true, 'dati' => array_filter(array_intersect_key($dati, array_flip(['sesso', 'data_nascita', 'luogo_nascita', 'provincia_nascita']))), 'messaggio' => implode(' ', $note) ?: 'Codice corretto.'];

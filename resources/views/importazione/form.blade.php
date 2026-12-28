@@ -8,7 +8,7 @@
         </form>
     </x-scheda>
     <x-scheda titolo="Colonne riconosciute">
-        <p>Obbligatorie: cognome e nome. Chi ha un codice fiscale già presente viene aggiornato, gli altri vengono creati.</p>
+        <p>Obbligatorie: cognome, nome e codice fiscale. Sesso, data e luogo di nascita, se mancano, si ricavano dal codice fiscale. Chi ha un codice fiscale già presente viene aggiornato, gli altri vengono creati.</p>
         <p class="mb-0">{{ collect($campi)->map(fn ($c) => $c[0])->join(', ') }}.</p>
     </x-scheda>
 </x-layout>

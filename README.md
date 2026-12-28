@@ -34,7 +34,7 @@ Guide con le schermate:
 ## Funzioni
 
 - **Anagrafiche** di studenti, genitori e docenti: importazione da CSV ed Excel con anteprima, esportazione in PDF intestato, CSV ed Excel. Dirigenza e segreteria aprono per ogni persona, personale compreso, una scheda con foto, dati, residenza e contatti; per gli studenti anche quelli dei genitori.
-- **Codice fiscale** obbligatorio per tutti: il registro lo controlla, riconosce i casi di omocodia e ne ricava sesso, data e luogo di nascita. I comuni vengono dall'[archivio storico dell'ANPR](https://www.anagrafenazionale.interno.it/).
+- **Codice fiscale** obbligatorio per tutti: il registro lo controlla, riconosce i casi di omocodia e ne ricava sesso, data e luogo di nascita. I comuni e gli Stati esteri vengono dalle [tabelle dell'ANPR](https://www.anagrafenazionale.interno.it/).
 - **Classi e indirizzi**: elenco degli indirizzi con il quadro orario di ogni anno, le materie e le classi di concorso. Le materie della classe derivano dall'indirizzo e dall'anno.
 - **Istituti comprensivi e plessi**: ordini di scuola diversi nello stesso registro, con indirizzi, materie, voti o giudizi e pagelle dell'ordine di ogni classe; per ogni plesso codice, orario delle lezioni e responsabile. Un docente può lavorare in più plessi. La scuola dell'infanzia non è compresa.
 - **[Importazione da LAMPSchool](lampschool.md)**: un anno alla volta, dal file SQL o dal database, con anteprima, scelte da confermare e doppia conferma prima di sostituire i dati.
@@ -419,7 +419,8 @@ Questo progetto deve molto al lavoro di altri.
 
 **Dati**
 
-- [Archivio storico dei comuni](https://www.anagrafenazionale.interno.it/wp-content/uploads/ANPR_archivio_comuni.csv) dell'Anagrafe Nazionale della Popolazione Residente, Ministero dell'Interno, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.it). In `database/dati/comuni.csv` c'è una versione ridotta a codice catastale, nome, provincia e date. Non contiene gli Stati esteri: per chi è nato all'estero il luogo si scrive a mano.
+- [Archivio storico dei comuni](https://www.anagrafenazionale.interno.it/wp-content/uploads/ANPR_archivio_comuni.csv) dell'Anagrafe Nazionale della Popolazione Residente, Ministero dell'Interno, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.it). In `database/dati/comuni.csv` c'è una versione ridotta a codice catastale, nome, provincia e date.
+- [Tabella degli Stati esteri](https://www.anagrafenazionale.interno.it/area-tecnica/tabelle-di-decodifica/) dell'Anagrafe Nazionale della Popolazione Residente, Ministero dell'Interno. In `database/dati/stati.csv` ci sono solo codice e nome. Mancano gli Stati che non esistono più, come Jugoslavia e URSS: per loro il luogo di nascita si scrive a mano.
 
 Da LAMPSchool, giua@school e FET non è stato copiato codice. Nessuno di questi progetti è affiliato al nostro o ne risponde.
 

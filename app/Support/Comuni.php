@@ -3,17 +3,28 @@
 namespace App\Support;
 
 /**
- * Comuni italiani, anche soppressi, con il codice catastale usato nel codice fiscale.
- * Dati: Archivio storico dei comuni dell'ANPR, Ministero dell'Interno, licenza CC BY 4.0 (vedi README).
+ * Comuni italiani, anche soppressi, e Stati esteri con il codice catastale usato nel codice fiscale.
+ * Dati: archivio dei comuni e tabella degli Stati esteri dell'ANPR, Ministero dell'Interno (vedi README).
  */
 class Comuni
 {
     /** @var array<string, list<array{string, string, string, string}>>|null */
     private static ?array $elenco = null;
 
-    /** @return array{nome: string, provincia: string}|null il comune con il nome che aveva in quella data */
+    /** Provincia convenzionale di chi è nato all'estero. */
+    public const ESTERO = 'EE';
+
+    /** @var array<string, string>|null */
+    private static ?array $stati = null;
+
+    /** @return array{nome: string, provincia: string}|null il comune con il nome che aveva in quella data, o lo Stato estero */
     public static function trova(string $codice, string $data): ?array
     {
+        if ($codice[0] === 'Z') {
+            $stato = self::stati()[$codice] ?? null;
+
+            return $stato ? ['nome' => self::nome($stato), 'provincia' => self::ESTERO] : null;
+        }
         $righe = self::elenco()[$codice] ?? [];
         foreach ($righe as $r) {
             if ($data >= $r[2] && $data <= $r[3]) {
@@ -23,6 +34,20 @@ class Comuni
         $r = end($righe);
 
         return $r ? ['nome' => self::nome($r[0]), 'provincia' => $r[1]] : null;
+    }
+
+    /** Mancano gli Stati che non esistono più, come Jugoslavia e URSS: per loro il luogo si scrive a mano. */
+    private static function stati(): array
+    {
+        if (self::$stati === null) {
+            self::$stati = [];
+            foreach (array_slice(file(database_path('dati/stati.csv'), FILE_IGNORE_NEW_LINES), 1) as $riga) {
+                [$codice, $nome] = explode(';', $riga);
+                self::$stati[$codice] = $nome;
+            }
+        }
+
+        return self::$stati;
     }
 
     private static function elenco(): array
