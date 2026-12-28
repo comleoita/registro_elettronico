@@ -12,6 +12,8 @@ use App\Models\Materia;
 use App\Models\OraLezione;
 use App\Models\Plesso;
 use App\Services\DestinatariCircolare;
+use App\Services\Orario\Generatore;
+use App\Services\Orario\Problema;
 use App\Support\TipoScuola;
 use Tests\TestCase;
 
@@ -94,5 +96,55 @@ class PlessiTest extends TestCase
     {
         Aula::create(['nome' => 'Palestra nuova', 'tipo' => 'palestra', 'sede' => 'Via Roma', 'classi_insieme' => 1]);
         $this->assertTrue(Plesso::where('nome', 'Via Roma')->exists());
+    }
+
+    /** Liceo e professionale: la 1ª e la 5ª in due plessi, con gli stessi docenti. */
+    private function liceoEProfessionale(array $professionale = []): array
+    {
+        $l = Plesso::create(['nome' => 'Liceo']);
+        $p = Plesso::create(['nome' => 'Professionale'] + $professionale);
+        Classe::correnti()->where('anno', '!=', 5)->update(['sede' => 'Liceo']);
+        Classe::correnti()->where('anno', 5)->update(['sede' => 'Professionale']);
+
+        return [$l, $p];
+    }
+
+    public function test_nello_stesso_edificio_i_docenti_passano_da_un_plesso_all_altro_senza_ora_libera(): void
+    {
+        [$l, $p] = $this->liceoEProfessionale();
+        $this->assertGreaterThan(1, count(array_unique(array_column((new Problema)->attivita, 'sede'))));
+        $this->assertFalse(Plesso::vicini('Liceo', 'Professionale'));
+        $this->come('segreteria');
+        $this->put("/impostazioni/plessi/{$p->id}", ['nome' => 'Professionale', 'stesso_edificio_id' => $p->id])->assertSessionHasErrors('stesso_edificio_id');
+        $this->put("/impostazioni/plessi/{$p->id}", ['nome' => 'Professionale', 'stesso_edificio_id' => $l->id])->assertSessionHasNoErrors();
+        $this->get('/impostazioni/plessi')->assertOk()->assertSee('Nello stesso edificio o cortile di');
+        $this->assertTrue(Plesso::vicini('Professionale', 'Liceo'));
+        $this->assertCount(1, array_unique(array_column((new Problema)->attivita, 'sede')));
+        // Anche un locale dell'altro plesso va bene.
+        Aula::where('tipo', 'palestra')->update(['sede' => 'Liceo']);
+        $motoria = Cattedra::whereRelation('materia', 'sigla', 'MOT')->whereRelation('classe', 'anno', 5)->first();
+        $this->assertTrue((new Problema)->localiPer($motoria)->isNotEmpty());
+    }
+
+    public function test_ore_con_orari_diversi_non_si_accavallano_per_lo_stesso_docente(): void
+    {
+        // Il professionale comincia mezz'ora dopo: la sua 1ª ora cade a cavallo fra 1ª e 2ª del liceo.
+        $ore = OraLezione::orderBy('numero')->get()->map(fn ($o) => ['inizio' => date('H:i', strtotime($o->inizio) + 1800), 'fine' => date('H:i', strtotime($o->fine) + 1800)])->all();
+        [$l, $p] = $this->liceoEProfessionale(['ore' => $ore]);
+        $p->update(['stesso_edificio_id' => $l->id]);
+        $this->assertTrue(Plesso::accavalla('Professionale', 1, 'Liceo', 2));
+        $this->assertFalse(Plesso::accavalla('Professionale', 2, 'Liceo', 1));
+        $this->assertFalse(Plesso::accavalla('Liceo', 1, 'Liceo', 2));
+        $v = app(Generatore::class)->genera('Prova', 10);
+        $lezioni = $v->lezioni()->with('cattedra.classe')->get();
+        $this->assertGreaterThan(50, $lezioni->count());
+        $urti = 0;
+        foreach ($lezioni->groupBy(fn ($x) => $x->giorno.'-'.$x->cattedra->docente_id) as $giorno) {
+            foreach ($giorno as $a) {
+                $urti += $giorno->filter(fn ($b) => $b->id !== $a->id && Plesso::accavalla($a->cattedra->classe->sede, $a->ora, $b->cattedra->classe->sede, $b->ora))->count();
+            }
+        }
+        $this->assertSame(0, $urti);
+        $this->assertTrue($lezioni->groupBy('cattedra.docente_id')->contains(fn ($x) => $x->pluck('cattedra.classe.sede')->unique()->count() > 1), 'Nessun docente lavora in tutti e due i plessi');
     }
 }

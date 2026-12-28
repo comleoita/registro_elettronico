@@ -16,6 +16,8 @@ return [
         'esito_gita' => ['breve' => 'risposta', 'nome' => 'Risposte alle richieste di gita', 'quando' => 'quando si decide', 'verso' => 'uscita', 'voce' => 'IV.6', 'modo' => 'automatico', 'conservazione' => 6],
         'richiesta_famiglia' => ['breve' => 'richiesta', 'nome' => 'Richieste di famiglie e studenti', 'quando' => 'quando arrivano', 'verso' => 'entrata', 'voce' => 'V.4', 'modo' => 'automatico', 'conservazione' => null],
         'esito_famiglia' => ['breve' => 'risposta', 'nome' => 'Risposte a famiglie e studenti', 'quando' => 'quando si decide', 'verso' => 'uscita', 'voce' => 'V.4', 'modo' => 'automatico', 'conservazione' => null],
+        'richiesta_assemblea' => ['breve' => 'richiesta', 'nome' => 'Richieste di assemblea degli studenti', 'quando' => 'quando arrivano', 'verso' => 'entrata', 'voce' => 'II.8', 'modo' => 'automatico', 'conservazione' => 6],
+        'esito_assemblea' => ['breve' => 'risposta', 'nome' => 'Risposte alle richieste di assemblea', 'quando' => 'quando si decide', 'verso' => 'uscita', 'voce' => 'II.8', 'modo' => 'automatico', 'conservazione' => 6],
         'evacuazione' => ['nome' => 'Verbali delle prove di evacuazione', 'quando' => 'quando arrivano', 'verso' => 'interno', 'voce' => 'VI.9', 'modo' => 'proposta', 'conservazione' => null],
         'autorizzazione' => ['nome' => 'Autorizzazioni per uscite e iniziative', 'quando' => 'alla pubblicazione', 'verso' => 'uscita', 'voce' => 'IV.6', 'modo' => 'automatico', 'conservazione' => 6],
         'documento_maggio' => ['nome' => 'Documento del 15 maggio', 'quando' => 'all\'approvazione', 'verso' => 'interno', 'voce' => 'IV.5', 'modo' => 'automatico', 'conservazione' => 9999],

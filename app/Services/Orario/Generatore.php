@@ -2,9 +2,11 @@
 
 namespace App\Services\Orario;
 
+use App\Models\Cattedra;
 use App\Models\OrarioBozza;
 use App\Models\OrarioLezione;
 use App\Models\OrarioVersione;
+use App\Models\Plesso;
 use App\Services\Disposizioni;
 use Illuminate\Support\Facades\DB;
 
@@ -22,7 +24,8 @@ class Generatore
         $r = (new Risolutore($problema->dati($rotazione)))->risolvi($secondi, null, $stessa ? $prima['posti'] : []);
         $spostamenti = [];
         if (! $problema->ambienti->vuoti()) {
-            $stanze = (new Stanze($problema))->riordina($r['posti'], $r['stanze'], $problema->dati($rotazione)['aulaNo']);
+            // Se i plessi hanno orari delle ore diversi si tengono le aule già trovate, che non si accavallano.
+            $stanze = $problema->urti() ? ['stanze' => $r['stanze'], 'metri' => null] : (new Stanze($problema))->riordina($r['posti'], $r['stanze'], $problema->dati($rotazione)['aulaNo']);
             $r['stanze'] = $stanze['stanze'];
             $spostamenti = ['dada' => ['metri' => $stanze['metri'], 'ripiego' => $this->fuoriAmbiente($problema, $r)]];
         }
@@ -94,8 +97,10 @@ class Generatore
         foreach ($righe as $r) {
             $c = $p->cattedre[$r['cattedra_id']];
             $classe[$c->classe_id][$indice($r)][] = [$c, $r['aula_id']];
-            $docente[$c->docente_id][$indice($r)] = true;
+            $docente[$c->docente_id][$indice($r)] = $c->classe_id;
         }
+        $urta = fn (Cattedra $c, int $s) => $dati['urti'] && collect($docente[$c->docente_id] ?? [])->contains(fn ($classe, $q) => intdiv($q, $n) === intdiv($s, $n)
+            && Plesso::accavalla($p->classi[$c->classe_id]->sede, $p->ore[$s % $n], $p->classi[$classe]->sede, $p->ore[$q % $n]));
         $mancanti = [];
         foreach ($p->affiancate as $c) {
             // Il sostegno sta dove hanno lezione gli alunni seguiti: nelle classi articolate conta il loro gruppo.
@@ -114,7 +119,7 @@ class Generatore
                 foreach ($spazi as $s => $aula) {
                     $g = intdiv($s, $n);
                     $oggi = count(array_filter(array_keys($docente[$c->docente_id] ?? []), fn ($q) => intdiv($q, $n) === $g));
-                    if (isset($docente[$c->docente_id][$s]) || isset($dati['docenteNo'][$c->docente_id][$s]) || $oggi >= $dati['docenti'][$c->docente_id]['max']) {
+                    if (isset($docente[$c->docente_id][$s]) || $urta($c, $s) || isset($dati['docenteNo'][$c->docente_id][$s]) || $oggi >= $dati['docenti'][$c->docente_id]['max']) {
                         continue;
                     }
                     $vicino = isset($docente[$c->docente_id][$s - 1]) || isset($docente[$c->docente_id][$s + 1]);
@@ -129,7 +134,7 @@ class Generatore
                 }
                 [, $s, $aula] = $meglio;
                 $perGiorno[intdiv($s, $n)] = ($perGiorno[intdiv($s, $n)] ?? 0) + 1;
-                $docente[$c->docente_id][$s] = true;
+                $docente[$c->docente_id][$s] = $c->classe_id;
                 $righe[] = ['cattedra_id' => $c->id, 'giorno' => $p->giorni[intdiv($s, $n)], 'ora' => $p->ore[$s % $n], 'aula_id' => $aula, 'bloccata' => false];
             }
         }
@@ -197,7 +202,8 @@ class Generatore
                 if ($l->bloccata) {
                     $errori[] = "L'ora di {$d->nominativo} è bloccata.";
                 }
-                if ($x = $altre->first(fn ($q) => $q->cattedra->docente_id === $d->id)) {
+                $accavalla = fn ($q) => $q->giorno === (int) $verso[0] && ! in_array($q->id, $mosseIds, true) && Plesso::accavalla($l->cattedra->classe->sede, (int) $verso[1], $q->cattedra->classe->sede, $q->ora);
+                if ($x = $tutte->first(fn ($q) => $q->cattedra->docente_id === $d->id && $accavalla($q))) {
                     $errori[] = "{$d->nominativo} a quell'ora è in {$x->cattedra->classe->nome}.";
                 } elseif (isset($dati['docenteNo'][$d->id][$s])) {
                     $errori[] = "{$d->nominativo} a quell'ora non è disponibile.";

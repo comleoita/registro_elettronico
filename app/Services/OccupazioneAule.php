@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Aula;
 use App\Models\Chiusura;
+use App\Models\Classe;
 use App\Models\Incontro;
 use App\Models\OraLezione;
 use App\Models\OrarioLezione;
+use App\Models\Plesso;
 use App\Models\Riunione;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -51,6 +53,15 @@ class OccupazioneAule
         return collect($this->fonti())->flatMap(fn ($f) => $f[2]($f[0]::query())->where('aula_id', $aula)->where('data', '>=', today()->format('Y-m-d'))->orderBy('data')->limit(20)->get()
             ->map(fn ($x) => ['data' => $x->data, 'inizio' => $x->inizio, 'fine' => $x->fine, 'cosa' => $f[1]($x)]))
             ->sortBy(fn ($x) => $x['data']->format('Y-m-d').$x['inizio'])->take(20)->values();
+    }
+
+    /** Aule del plesso senza lezioni a quell'ora della settimana e con abbastanza posti. @return Collection<int, string> */
+    public function libere(Classe $classe, int $giorno, int $ora, int $alunni): Collection
+    {
+        $piene = OrarioLezione::correnti()->where(['giorno' => $giorno, 'ora' => $ora])->with('cattedra.classe')->get()->map(fn ($l) => $l->aula_id ?? $l->cattedra->classe->aula_id)->push($classe->aula_id)->all();
+
+        return Aula::where('attiva', true)->where('tipo', 'aula')->whereNotIn('id', array_filter($piene))->where(fn ($q) => $q->whereNull('posti')->orWhere('posti', '>=', $alunni))->orderBy('nome')->get()
+            ->filter(fn ($a) => Plesso::vicini($a->sede, $classe->sede))->pluck('nome')->values();
     }
 
     private function fonti(): array

@@ -1237,3 +1237,26 @@ document.addEventListener('toggle', (e) => { if (e.target.matches?.('.rispondi[o
         if (aperto) aggiorna(aperto);
     });
 }
+
+/* ---------- Richiesta di assemblea: chi ha lezione nelle ore scelte ---------- */
+document.querySelectorAll('form[data-assemblea]').forEach((form) => {
+    const orario = JSON.parse(form.dataset.assemblea);
+    const { per, data, ora, durata, consenso } = form.elements;
+    const aggiorna = () => {
+        const istituto = per.value === 'istituto';
+        form.querySelector('[data-solo-istituto]').hidden = !istituto;
+        form.querySelector(`label[for="${consenso.id}"]`).textContent = istituto ? consenso.dataset.istituto : consenso.dataset.classe;
+        [...durata.options].forEach((o) => { o.hidden = o.disabled = !istituto && Number(o.value) > 2; });
+        if (durata.selectedOptions[0]?.disabled) durata.value = '2';
+        const testo = form.querySelector('[data-docenti]');
+        testo.textContent = '';
+        const giorni = orario[per.value];
+        if (istituto || !data.value || !ora.value || !giorni || !Object.keys(giorni).length) return;
+        const giorno = new Date(`${data.value}T12:00`).getDay() || 7;
+        const nomi = new Set();
+        for (let n = 0; n < Number(durata.value); n++) (giorni[giorno]?.[Number(ora.value) + n] ?? []).forEach((x) => nomi.add(x));
+        testo.textContent = nomi.size ? `In quelle ore: ${[...nomi].join(', ')}.` : 'In quelle ore la classe non ha lezione.';
+    };
+    form.addEventListener('change', aggiorna);
+    aggiorna();
+});

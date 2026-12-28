@@ -9,6 +9,7 @@ use App\Models\Impostazione;
 use App\Models\Indisponibilita;
 use App\Models\Iscrizione;
 use App\Models\OraLezione;
+use App\Models\Plesso;
 use App\Services\Aule\Ambienti;
 use Illuminate\Support\Collection;
 
@@ -135,7 +136,7 @@ class Problema
 
     private function stessaSede(?string $a, ?string $b): bool
     {
-        return ! $a || ! $b || $a === $b;
+        return Plesso::vicini($a, $b);
     }
 
     /** Cattedre con la stessa chiave si svolgono insieme: codice scelto dalla scuola, oppure ora di religione della classe. */
@@ -321,37 +322,63 @@ class Problema
         $this->articola($pezzi, $bloccate, $fisse);
     }
 
+    /**
+     * Quando una classe si divide, chi resta nella sua aula: il gruppo con più studenti, salvo che la scuola gliene abbia scelta un'altra.
+     *
+     * @param  list<Cattedra>  $membri
+     * @return array<int, int> classe => posizione in $membri
+     */
+    private function inAula(array $membri, array $speciali, \Closure $quanti): array
+    {
+        $voti = [];
+        foreach ($membri as $n => $m) {
+            $classe = $this->classi[$m->classe_id];
+            if ($m->tipo === 'compresenza' || isset($speciali[$m->id])) {
+                continue;
+            }
+            $ambienti = $this->ambienti->per($m->materia_id, $classe);
+            if ($ambienti && (! Ambienti::ripiego() || in_array($classe->aula_id, $ambienti, true))) {
+                continue;
+            }
+            $altrove = $m->gruppo_id && $classe->gruppi->firstWhere('id', $m->gruppo_id)?->aula_id;
+            $voto = [(bool) $ambienti, $altrove, -$quanti($m), $m->gruppo_id ?? 0, $n];
+            if (! isset($voti[$m->classe_id]) || $voto < $voti[$m->classe_id]) {
+                $voti[$m->classe_id] = $voto;
+            }
+        }
+
+        return array_map(fn ($v) => $v[4], $voti);
+    }
+
     /** @param list<Cattedra> $membri */
     private function attivita(array $membri, int $durata, array $speciali): array
     {
         $stanze = [];
         $perClasse = array_count_values(array_map(fn ($m) => $m->classe_id, array_filter($membri, fn ($m) => $m->tipo !== 'compresenza')));
-        $usate = [];
+        $quanti = fn (Cattedra $m) => $this->perGruppo[$m->gruppo_id ?? 0] ?? (int) ceil($this->classi[$m->classe_id]->iscrizioni_count / max(1, $perClasse[$m->classe_id] ?? 1));
+        $resta = $this->inAula($membri, $speciali, $quanti);
         foreach ($membri as $n => $m) {
             $classe = $this->classi[$m->classe_id];
-            $alunni = $this->perGruppo[$m->gruppo_id ?? 0] ?? (int) ceil($classe->iscrizioni_count / max(1, $perClasse[$m->classe_id] ?? 1));
+            $alunni = $quanti($m);
             if ($m->tipo === 'compresenza') {
                 $candidate = [];
             } elseif (isset($speciali[$m->id])) {
                 $candidate = $this->localiPer($m)->keys()->all();
             } elseif ($ambienti = $this->ambienti->per($m->materia_id, $classe)) {
                 // Prima le aule della materia; quella della classe solo se la scuola lo permette e nessun altro gruppo la usa.
-                $casa = Ambienti::ripiego() && ! isset($usate[$m->classe_id]) && isset($this->aule[$classe->aula_id]) && ! in_array($classe->aula_id, $ambienti, true) ? [$classe->aula_id] : [];
-                if ($casa) {
-                    $usate[$m->classe_id] = true;
-                }
+                $casa = ($resta[$m->classe_id] ?? null) === $n && isset($this->aule[$classe->aula_id]) ? [$classe->aula_id] : [];
                 $stanze[$n] = ['candidate' => [...$ambienti, ...$casa], 'alunni' => $alunni, 'ambienti' => $ambienti];
 
                 continue;
-            } elseif (! isset($usate[$m->classe_id])) {
+            } elseif (($resta[$m->classe_id] ?? null) === $n) {
                 $candidate = isset($this->aule[$classe->aula_id]) ? [$classe->aula_id] : [];
-                $usate[$m->classe_id] = true;
             } else {
                 // Gruppi in parallelo della stessa classe: serve un'altra aula libera.
-                // Prima quelle che non sono di nessuna classe, così il gruppo non cambia aula ogni ora.
+                // Prima quella scelta per il gruppo, poi quelle che non sono di nessuna classe, così non cambia aula ogni ora.
                 $dedicate = $this->ambienti->aule();
+                $scelta = $classe->gruppi->firstWhere('id', $m->gruppo_id)?->aula_id;
                 $candidate = $this->aule->filter(fn ($a) => $a->tipo === 'aula' && $a->id !== $classe->aula_id && ! in_array($a->id, $dedicate, true) && $this->stessaSede($a->sede, $classe->sede))
-                    ->sortBy(fn ($a) => $this->classi->contains('aula_id', $a->id))->keys()->all();
+                    ->sortBy(fn ($a) => $a->id === $scelta ? 0 : ($this->classi->contains('aula_id', $a->id) ? 2 : 1))->keys()->all();
             }
             $stanze[$n] = ['candidate' => $candidate, 'alunni' => $alunni];
         }
@@ -362,7 +389,8 @@ class Problema
             'classi' => array_values(array_unique(array_map(fn ($m) => $m->classe_id, $membri))),
             'cattedre' => array_map(fn ($m) => $m->id, $membri),
             'stanze' => $stanze,
-            'sede' => $this->classi[$membri[0]->classe_id]->sede,
+            'sede' => Plesso::luogo($this->classi[$membri[0]->classe_id]->sede),
+            'orologio' => Plesso::orologio($this->classi[$membri[0]->classe_id]->sede),
         ];
     }
 
@@ -393,8 +421,32 @@ class Problema
             'attivita' => $this->attivita, 'giorni' => count($this->giorni), 'ore' => $n,
             'classeOk' => $this->spaziClassi($rotazione), 'docenteNo' => $docenteNo, 'docenteEvita' => $docenteEvita, 'aulaNo' => $this->no['aula'] ?? [],
             'aule' => $this->aule->map(fn ($a) => [$a->posti, $a->classi_insieme])->all(), 'docenti' => $docenti,
-            'maxCattedra' => array_map(fn ($b) => (int) ceil($b / count($this->giorni)), $maxCattedra), 'cambioSede' => (bool) $this->regole['cambio_sede'],
+            'maxCattedra' => array_map(fn ($b) => (int) ceil($b / count($this->giorni)), $maxCattedra), 'cambioSede' => (bool) $this->regole['cambio_sede'], 'urti' => $this->urti(),
         ];
+    }
+
+    /**
+     * Ore diverse che cadono nello stesso momento, se i plessi hanno scansioni orarie proprie. Vuoto se l'orario delle ore è uno solo.
+     *
+     * @return array<string, array<string, array<int, array<int, true>>>> orologio => altro orologio => posizione dell'ora => posizioni che si accavallano
+     */
+    public function urti(): array
+    {
+        $orologi = $this->classi->map(fn ($c) => Plesso::orologio($c->sede))->unique()->values();
+        $urti = [];
+        foreach ($orologi as $a) {
+            foreach ($orologi as $b) {
+                foreach ($a === $b ? [] : $this->ore as $i => $x) {
+                    foreach ($this->ore as $j => $y) {
+                        if ($i !== $j && Plesso::accavalla($a, $x, $b, $y)) {
+                            $urti[$a][$b][$i][$j] = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $urti;
     }
 
     /** Le classi entrano alla prima ora e non hanno buchi: si fissa quante ore fare ogni giorno e si riempiono tutte. */

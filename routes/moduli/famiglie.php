@@ -57,6 +57,16 @@ Route::middleware(['auth', 'utente'])->prefix('moduli')->name('moduli.')->group(
         Route::get('{autorizzazione}/pdf/{alunno}', 'pdf')->name('pdf');
     });
 
+    Route::controller(C\AssembleaController::class)->prefix('assemblee')->name('assemblee.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('nuova', 'create')->name('create');
+        Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+        Route::put('preavviso', 'regole')->middleware('can:dirigenza')->name('regole');
+        Route::get('{assemblea}', 'show')->whereNumber('assemblea')->name('show');
+        Route::post('{assemblea}/decisione', 'decidi')->middleware('can:dirigenza')->name('decidi');
+        Route::post('{assemblea}/annulla', 'annulla')->name('annulla');
+    });
+
     Route::controller(C\ConsultazioneController::class)->prefix('consultazioni')->name('consultazioni.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::middleware('can:gestione')->group(function () {

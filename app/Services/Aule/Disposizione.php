@@ -10,6 +10,7 @@ use App\Models\Classe;
 use App\Models\OrarioBozza;
 use App\Models\OrarioLezione;
 use App\Models\OrarioVersione;
+use App\Models\Plesso;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -93,7 +94,7 @@ class Disposizione
 
         return match ($r->tipo) {
             'capienza' => $a->posti !== null && $this->alunni($c->id) > $a->posti ? "{$this->alunni($c->id)} alunni in {$a->posti} posti" : null,
-            'sede' => $c->sede && $a->sede && $c->sede !== $a->sede ? "l'aula è nel plesso {$a->sede}, la classe è di {$c->sede}" : null,
+            'sede' => ! Plesso::vicini($c->sede, $a->sede) ? "l'aula è nel plesso {$a->sede}, la classe è di {$c->sede}" : null,
             'accessibile' => $sua && $a->raggiungibile() !== true ? 'non risulta che ci si arrivi senza scale' : null,
             'dentro' => $sua && ! $qui ? 'dovrebbe stare qui: '.$dove() : null,
             'riservato' => ! $sua && $qui ? $dove().': riservato a '.Selezione::nomi($r->scelte('chi'), $this->opzioni) : null,

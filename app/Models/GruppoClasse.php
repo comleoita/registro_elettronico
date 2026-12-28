@@ -70,6 +70,12 @@ class GruppoClasse extends Model
         return $this->belongsTo(Indirizzo::class, 'indirizzo_id');
     }
 
+    /** Aula scelta dalla scuola per quando un'altra parte della classe occupa la sua. */
+    public function aula(): BelongsTo
+    {
+        return $this->belongsTo(Aula::class);
+    }
+
     public function iscrizioni(): HasMany
     {
         return $this->hasMany(Iscrizione::class, 'gruppo_id');

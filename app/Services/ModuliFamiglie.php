@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Alunno;
+use App\Models\Assemblea;
 use App\Models\Autorizzazione;
 use App\Models\Chiusura;
 use App\Models\Classe;
@@ -44,6 +45,7 @@ class ModuliFamiglie
                 $voci[] = ['testo' => "\"{$a->titolo}\" è approvata: avvia la raccolta delle adesioni", 'url' => route('moduli.autorizzazioni.show', $a)];
             }
             $aggiungi(Richiesta::daDecidere($u)->count(), 'Una richiesta da gestire', 'richieste da gestire', route('moduli.richieste.index', ['vista' => 'gestione']));
+            $aggiungi($u->dirigenza() ? Assemblea::where('stato', 'inviata')->where('data', '>=', today()->format('Y-m-d'))->count() : 0, 'Un\'assemblea degli studenti da approvare', 'assemblee degli studenti da approvare', route('moduli.assemblee.index'));
             $mie = Autorizzazione::with(['alunni', 'risposte'])->aperte()->where('scadenza', '<=', today()->addDays(3)->format('Y-m-d'))->where('autore_id', $u->id)->get();
             foreach ($mie as $a) {
                 $mancano = $a->esiti()->filter(fn ($e) => $e === 'manca')->count();
