@@ -27,6 +27,9 @@
                 <div class="cad-riga" data-riga><label for="sp-aula">Aula in elenco</label><select id="sp-aula" data-campo="aula"></select></div>
                 <div class="cad-coppia"><div class="cad-riga" data-riga><label for="sp-l">Larghezza (m)</label><input id="sp-l" type="number" step="0.05" min="0.3" data-campo="larghezza"></div><div class="cad-riga" data-riga><label for="sp-h">Profondità (m)</label><input id="sp-h" type="number" step="0.05" min="0.3" data-campo="altezza"></div></div>
                 <p>Superficie: <strong data-campo="area"></strong></p>
+                <details class="cad-forma mb-3"><summary>Forma</summary><div class="pt-3"><div class="cad-riga"><label for="sp-lato">Lato</label><select id="sp-lato" data-campo="lato"></select></div>
+                    <div class="d-flex flex-wrap gap-2 mb-3"><button type="button" class="btn btn-outline-primary btn-xs" data-metti-angolo>Aggiungi un angolo a metà</button><button type="button" class="btn btn-outline-primary btn-xs" data-togli-angolo>Togli l'angolo iniziale</button></div>
+                    <div class="cad-riga"><label for="sp-curva">Parete curva: quanto sporge (m)</label><input id="sp-curva" type="number" step="0.1" value="1" data-campo="sporgenza"><small>Con il segno meno rientra.</small></div><button type="button" class="btn btn-outline-primary btn-xs" data-incurva>Incurva il lato</button></div></details>
                 <h2 class="h6">Porte</h2><div data-porte></div><button type="button" class="btn btn-link btn-xs p-0 mb-3" data-metti-porta>Aggiungi una porta</button>
                 <div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-outline-primary btn-xs" data-duplica>Duplica</button><button type="button" class="btn btn-outline-danger btn-xs" data-elimina>Elimina</button></div>
             </section>

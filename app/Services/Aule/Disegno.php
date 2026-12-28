@@ -29,7 +29,7 @@ class Disegno
         $v = Validator::make($dati, [
             'versione' => 'required|integer', 'spazi' => 'present|array|max:400', 'spazi.*.id' => 'nullable|integer', 'spazi.*.tipo' => ['required', Rule::in(array_keys(Spazio::TIPI))], 'spazi.*.nome' => 'nullable|string|max:60',
             'spazi.*.aula' => ['nullable', fn ($a, $x, $errore) => $x === 'nuova' || ctype_digit((string) $x) || $errore('Aula non valida.')],
-            'spazi.*.punti' => 'required|array|min:3|max:80', 'spazi.*.punti.*' => 'required|array|size:2', 'spazi.*.punti.*.*' => 'required|numeric|between:-2000,2000',
+            'spazi.*.punti' => 'required|array|min:3|max:200', 'spazi.*.punti.*' => 'required|array|size:2', 'spazi.*.punti.*.*' => 'required|numeric|between:-2000,2000',
             'spazi.*.porte' => 'nullable|array|max:12', 'spazi.*.porte.*.x' => 'required|numeric|between:-2000,2000', 'spazi.*.porte.*.y' => 'required|numeric|between:-2000,2000', 'spazi.*.porte.*.l' => 'required|numeric|between:0.5,6', 'spazi.*.porte.*.esodo' => 'nullable|boolean',
         ])->validate();
 

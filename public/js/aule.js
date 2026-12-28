@@ -21,7 +21,33 @@
     const area = (p) => Math.abs(p.reduce((s, [x, y], i) => { const [a, b] = p[(i + 1) % p.length]; return s + x * b - a * y; }, 0)) / 2;
     const riquadro = (p) => { const x = p.map((q) => q[0]); const y = p.map((q) => q[1]); return { x: Math.min(...x), y: Math.min(...y), w: Math.max(...x) - Math.min(...x), h: Math.max(...y) - Math.min(...y) }; };
     const rettangolo = (p) => p.length === 4 && p.every(([x, y], i) => { const [a, b] = p[(i + 1) % 4]; return Math.abs(x - a) < 0.005 || Math.abs(y - b) < 0.005; });
-    const centro = (p) => { const r = riquadro(p); return [r.x + r.w / 2, r.y + r.h / 2]; };
+    // Punto in cui scrivere il nome: il centro oppure, se cade fuori (forme a L o a U), il mezzo del tratto interno più lungo.
+    const centro = (p) => {
+        const d = p.reduce((s, [x, y], i) => { const [a, b] = p[(i + 1) % p.length]; return s + x * b - a * y; }, 0);
+        const r = riquadro(p);
+        if (Math.abs(d) < 1e-6) return [r.x + r.w / 2, r.y + r.h / 2];
+        const c = p.reduce((s, [x, y], i) => { const [a, b] = p[(i + 1) % p.length]; const k = x * b - a * y; return [s[0] + (x + a) * k, s[1] + (y + b) * k]; }, [0, 0]).map((v) => v / (3 * d));
+        const tagli = p.flatMap(([x, y], i) => { const [a, b] = p[(i + 1) % p.length]; return (y > c[1]) !== (b > c[1]) ? [x + (c[1] - y) * (a - x) / (b - y)] : []; }).sort((m, n) => m - n);
+        const tratti = tagli.flatMap((v, i) => (i % 2 ? [] : [[v, tagli[i + 1]]]));
+        if (!tratti.length || tratti.some(([a, b]) => c[0] >= a && c[0] <= b)) return c;
+        const [a, b] = tratti.sort((m, n) => n[1] - n[0] - m[1] + m[0])[0];
+        return [(a + b) / 2, c[1]];
+    };
+    // Parete curva: punti di un arco fra a e b che sporge della misura indicata, verso l'esterno se è positiva.
+    const arco = (a, b, freccia) => {
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const f = Math.max(-l / 2, Math.min(l / 2, freccia));
+        if (!l || Math.abs(f) < 0.02) return [];
+        const [ux, uy] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+        const raggio = (l * l / 4 + f * f) / (2 * Math.abs(f));
+        const mezzo = Math.asin(Math.min(1, l / 2 / raggio));
+        const n = Math.max(4, Math.min(24, Math.round(2 * raggio * mezzo / 0.8)));
+        return Array.from({ length: n - 1 }, (_, i) => {
+            const t = -mezzo + 2 * mezzo * (i + 1) / n;
+            const [lungo, fuori] = [raggio * Math.sin(t) + l / 2, (raggio * Math.cos(t) - raggio * Math.cos(mezzo)) * Math.sign(f)];
+            return [tondo(a[0] + ux * lungo + uy * fuori), tondo(a[1] + uy * lungo - ux * fuori)];
+        });
+    };
     const suLato = (q, p) => {
         let meglio = null;
         p.forEach((a, i) => {
@@ -51,6 +77,7 @@
         let versione = dati.versione;
         let strumento = 'scegli';
         let scelto = null;
+        let vertice = null; // angolo scelto, o lato che parte da quell'angolo
         let bozza = null;
         let vista = { x: -5, y: -5, w: 60, h: 40 };
         let salvato = '';
@@ -180,9 +207,18 @@
                 s.punti.forEach((p, i) => {
                     const [a, b] = [p, s.punti[(i + 1) % s.punti.length]];
                     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-                    if (l > 40 * u) strati.sopra.append(crea('text', { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 - 4 * u, 'font-size': 12 * u, 'text-anchor': 'middle', class: 'misura' }, [metri(l)]));
+                    if (l > 40 * u) strati.sopra.append(crea('text', { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 - 10 * u, 'font-size': 12 * u, 'text-anchor': 'middle', class: 'misura' }, [metri(l)]));
                 });
-                strati.sopra.append(...s.punti.map(([x, y], i) => crea('circle', { cx: x, cy: y, r: 7 * u, class: 'maniglia', 'data-angolo': i })));
+                if (vertice !== null && s.punti[vertice]) {
+                    const [p, b] = [s.punti[vertice], s.punti[(vertice + 1) % s.punti.length]];
+                    strati.sopra.append(crea('line', { x1: p[0], y1: p[1], x2: b[0], y2: b[1], class: 'lato-scelto' }));
+                }
+                s.punti.forEach((p, i) => {
+                    const b = s.punti[(i + 1) % s.punti.length];
+                    if (Math.hypot(b[0] - p[0], b[1] - p[1]) > 60 * u) strati.sopra.append(crea('circle', { cx: (p[0] + b[0]) / 2, cy: (p[1] + b[1]) / 2, r: 5 * u, class: 'maniglia mezzo', 'data-mezzo': i }));
+                });
+                const vicini = (i) => { const [a, b] = [s.punti[i], s.punti[(i + 1) % s.punti.length]]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+                strati.sopra.append(...s.punti.map(([x, y], i) => crea('circle', { cx: x, cy: y, r: Math.max(3 * u, Math.min(7 * u, vicini(i) / 3, vicini((i + s.punti.length - 1) % s.punti.length) / 3)), class: `maniglia${i === vertice ? ' presa' : ''}`, 'data-angolo': i })));
             }
         };
         const disegna = () => {
@@ -210,6 +246,10 @@
             const r = riquadro(s.punti);
             const retto = rettangolo(s.punti);
             ['larghezza', 'altezza'].forEach((n) => { campo(n).closest('[data-riga]').hidden = !retto; if (document.activeElement !== campo(n)) campo(n).value = tondo(n === 'larghezza' ? r.w : r.h); });
+            if (vertice >= s.punti.length) vertice = null;
+            campo('lato').replaceChildren(...s.punti.map((p, i) => { const b = s.punti[(i + 1) % s.punti.length]; return new Option(`Lato ${i + 1}, ${metri(Math.hypot(b[0] - p[0], b[1] - p[1]))} m`, i); }));
+            campo('lato').value = vertice ?? 0;
+            pannello.querySelector('[data-togli-angolo]').disabled = s.punti.length < 4;
             campo('area').textContent = `${metri(area(s.punti))} m²`;
             pannello.querySelector('[data-porte]').replaceChildren(...s.porte.map((p, i) => {
                 const riga = document.getElementById('riga-porta').content.cloneNode(true);
@@ -234,7 +274,7 @@
             $('[data-nessuno]').hidden = spazi.length > 0;
         };
         const tutto = () => { inquadra(); disegnaGriglia(); disegnaMappa(); disegna(); scheda(); elenco(); stato(); };
-        const scegli = (k) => { scelto = k; disegna(); scheda(); elenco(); };
+        const scegli = (k) => { if (k !== scelto) vertice = null; scelto = k; disegna(); scheda(); elenco(); };
         const aggiorna = () => { segna(); disegna(); scheda(); elenco(); };
 
         const adatta = () => {
@@ -284,7 +324,7 @@
             if (puliti.length >= 3 && area(puliti) > 0.1) { aggiungi(puliti); usa('scegli'); } else disegnaSopra();
         };
 
-        const AIUTI = { scegli: 'Tocca uno spazio per modificarlo, trascinalo per spostarlo. Trascina il vuoto per muovere la vista.', rettangolo: 'Trascina da un angolo all\'altro.', poligono: 'Tocca un angolo dopo l\'altro. Per chiudere tocca il primo punto o premi Invio.', porta: 'Tocca il muro in cui c\'è la porta.', sfondo: 'Trascina la mappa sotto il disegno.', raddrizza: 'Tocca due punti lungo uno stesso muro della mappa: la mappa ruota finché il muro è dritto.' };
+        const AIUTI = { scegli: 'Tocca uno spazio per modificarlo, trascinalo per spostarlo. I punti azzurri a metà dei lati creano nuovi angoli. Trascina il vuoto per muovere la vista.', rettangolo: 'Trascina da un angolo all\'altro.', poligono: 'Per aule non rettangolari: tocca un angolo dopo l\'altro. Per chiudere tocca il primo punto o premi Invio.', porta: 'Tocca il muro in cui c\'è la porta.', sfondo: 'Trascina la mappa sotto il disegno.', raddrizza: 'Tocca due punti lungo uno stesso muro della mappa: la mappa ruota finché il muro è dritto.' };
         const usa = (s) => {
             strumento = s;
             bozza = null;
@@ -311,6 +351,7 @@
                 return;
             }
             if (dita.size > 2) return;
+            const mezzo = e.target.closest?.('[data-mezzo]');
             const angolo = e.target.closest?.('[data-angolo]');
             const sotto = e.target.closest?.('[data-k]');
             if (e.button === 1) { gesto = { tipo: 'vista', da: [e.clientX, e.clientY], vista: { ...vista } }; e.preventDefault(); return; }
@@ -355,7 +396,18 @@
                 di('Mappa raddrizzata.');
                 return;
             }
-            if (angolo) { const s = quale(); const prima = structuredClone(s); gesto = { tipo: 'angolo', i: Number(angolo.dataset.angolo), s, prima, retto: rettangolo(s.punti), annulla: () => Object.assign(s, prima) }; return; }
+            if (mezzo) {
+                // Trascinando il punto a metà di un lato nasce un angolo nuovo.
+                const s = quale();
+                const prima = structuredClone(s);
+                const i = Number(mezzo.dataset.mezzo);
+                const b = s.punti[(i + 1) % s.punti.length];
+                s.punti.splice(i + 1, 0, [tondo((s.punti[i][0] + b[0]) / 2), tondo((s.punti[i][1] + b[1]) / 2)]);
+                vertice = i;
+                gesto = { tipo: 'angolo', i: i + 1, s, prima: structuredClone(s), retto: false, annulla: () => Object.assign(s, prima), nuovo: true };
+                return;
+            }
+            if (angolo) { vertice = Number(angolo.dataset.angolo); const s = quale(); const prima = structuredClone(s); gesto = { tipo: 'angolo', i: Number(angolo.dataset.angolo), s, prima, retto: rettangolo(s.punti), annulla: () => Object.assign(s, prima) }; return; }
             if (sotto) {
                 const s = spazi.find((x) => x.k === Number(sotto.dataset.k));
                 // Il perimetro si muove solo dopo averlo scelto: è sotto a tutto e si prende per sbaglio.
@@ -420,7 +472,7 @@
                 if (r.w > 0.2 && r.h > 0.2) aggiungi([[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]].map(([x, y]) => [tondo(x), tondo(y)])); else disegnaSopra();
             } else if (g.tipo === 'vista') {
                 if (!g.mosso && 'tocco' in g) scegli(g.tocco); else { disegnaGriglia(); disegna(); }
-            } else if (g.tipo === 'angolo' && area(g.s.punti) < 0.1) { g.annulla(); disegna(); } else if (g.mosso || g.tipo === 'sfondo') aggiorna();
+            } else if (g.tipo === 'angolo' && ((g.nuovo && !g.mosso) || area(g.s.punti) < 0.1)) { g.annulla(); disegna(); scheda(); } else if (g.tipo === 'angolo' && !g.mosso) { disegna(); scheda(); } else if (g.mosso || g.tipo === 'sfondo') aggiorna();
         };
         svg.addEventListener('pointerup', fine);
         svg.addEventListener('pointercancel', (e) => { gesto?.annulla?.(); gesto = null; bozza = bozza?.da ? null : bozza; dita.delete(e.pointerId); disegna(); });
@@ -466,6 +518,19 @@
             else if (b.matches('[data-adatta]')) { adatta(); tutto(); } else if (b.matches('[data-salva]')) salva();
             else if (b.matches('[data-elimina]')) elimina();
             else if (b.matches('[data-duplica]')) duplica();
+            else if (b.matches('[data-metti-angolo], [data-incurva], [data-togli-angolo]')) {
+                const s = quale();
+                const i = Number(pannello.querySelector('[data-campo="lato"]').value);
+                const [p, q] = [s.punti[i], s.punti[(i + 1) % s.punti.length]];
+                if (b.matches('[data-togli-angolo]')) s.punti.splice(i, 1);
+                else if (b.matches('[data-metti-angolo]')) { s.punti.splice(i + 1, 0, [tondo((p[0] + q[0]) / 2), tondo((p[1] + q[1]) / 2)]); vertice = i + 1; } else {
+                    const verso = s.punti.reduce((t, [x, y], n) => { const [c, d] = s.punti[(n + 1) % s.punti.length]; return t + x * d - c * y; }, 0) > 0 ? 1 : -1;
+                    s.punti.splice(i + 1, 0, ...arco(p, q, verso * Number(pannello.querySelector('[data-campo="sporgenza"]').value)));
+                }
+                vicinaAlMuro(s);
+                aggiorna();
+                di(`Superficie ${metri(area(s.punti))} metri quadri.`);
+            }
             else if (b.dataset.apri) { usa('scegli'); scegli(Number(b.dataset.apri)); pannello.querySelector('[data-campo="nome"]').focus(); } else if (b.matches('[data-togli-porta]')) { quale().porte.splice(Number(b.dataset.i), 1); aggiorna(); } else if (b.matches('[data-metti-porta]')) {
                 const s = quale();
                 const r = riquadro(s.punti);
@@ -500,6 +565,8 @@
             const s = quale();
             const c = e.target;
             if (!s) return;
+            if (c.dataset.campo === 'lato') { vertice = Number(c.value); disegna(); return; }
+            if (c.dataset.campo === 'sporgenza') return;
             if (c.dataset.campo === 'tipo') { s.tipo = c.value; if (!dati.tipi[s.tipo].aula) s.aula = null; } else if (c.dataset.campo === 'aula') {
                 s.aula = c.value === '' ? null : c.value === 'nuova' ? 'nuova' : Number(c.value);
                 const a = aule.find((x) => x.id === s.aula);
