@@ -24,7 +24,7 @@ class Circolare extends Model
 
     protected function casts(): array
     {
-        return ['testo' => Formattato::class, 'pubblicata_il' => 'datetime', 'visibile_fino' => Giorno::class, 'richiede_conferma' => 'boolean', 'richiede_adesione' => 'boolean'];
+        return ['testo' => Formattato::class, 'pubblicata_il' => 'datetime', 'firma_richiesta_il' => 'datetime', 'visibile_fino' => Giorno::class, 'richiede_conferma' => 'boolean', 'richiede_adesione' => 'boolean'];
     }
 
     public function annoScolastico(): BelongsTo
@@ -50,6 +50,12 @@ class Circolare extends Model
     public function destinatari(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'circolare_utente')->withPivot('letta_il', 'confermata_il', 'adesione');
+    }
+
+    /** Ha già numero e protocollo, ma si pubblica solo dopo la firma digitale del dirigente. */
+    public function inFirma(): bool
+    {
+        return $this->firma_richiesta_il !== null && $this->pubblicata_il === null;
     }
 
     /** Pubblicate anche sul sito: solo quelle che hanno "Al sito web" tra i destinatari. */

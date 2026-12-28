@@ -41,6 +41,7 @@ class CircolareController extends Controller
     {
         $this->azioni->gestibile($request, $circolare);
         abort_if($circolare->pubblicata_il, 422, 'Una circolare pubblicata non si può modificare.');
+        abort_if($circolare->inFirma(), 422, 'La circolare è in coda per la firma: per modificarla toglila dalla coda.');
 
         return view('circolari.form', ['circolare' => $circolare->load('regole', 'allegati')] + $this->azioni->opzioni($request));
     }
@@ -54,6 +55,11 @@ class CircolareController extends Controller
     public function pubblica(Request $request, Circolare $circolare)
     {
         return $this->prosegui($this->azioni->pubblica($request, $circolare));
+    }
+
+    public function ritira(Request $request, Circolare $circolare)
+    {
+        return $this->prosegui($this->azioni->ritira($request, $circolare));
     }
 
     public function aggiorna(Request $request, Circolare $circolare)
@@ -87,7 +93,7 @@ class CircolareController extends Controller
         $nome = Str::slug($circolare->protocollo).'.pdf';
         $bozza = fn () => Pdf::loadView('pdf.circolare', ['circolare' => $circolare->load('regole', 'autore')])->download($nome);
 
-        return $circolare->pubblicata_il ? app(CopieProtocollate::class)->scarica($circolare->tipo === 'circolare' ? 'circolare' : 'comunicazione', $circolare, $nome, $bozza) : $bozza();
+        return $circolare->pubblicata_il || $circolare->inFirma() ? app(CopieProtocollate::class)->scarica($circolare->tipo === 'circolare' ? 'circolare' : 'comunicazione', $circolare, $nome, $bozza) : $bozza();
     }
 
     /**

@@ -24,6 +24,6 @@
             @isset($gruppi['sito_web'])<p class="small text-secondary mb-0">Con "Al sito web" il testo e gli allegati si leggono anche sul sito della scuola, senza accesso: controlla che non contengano dati personali.</p>@endisset
         </div></x-scheda>
         <div class="d-flex gap-2"><button class="btn btn-primary" name="azione" value="pubblica">Pubblica</button><button class="btn btn-outline-primary" name="azione" value="bozza">Salva come bozza</button></div>
-        <p class="small text-secondary mt-3">Il numero progressivo si assegna alla pubblicazione; dopo, il testo non si può più modificare.</p>
+        <p class="small text-secondary mt-3">Il numero progressivo si assegna alla pubblicazione; dopo, il testo non si può più modificare.@if ($gestione && \App\Services\CircolariDaFirmare::attiva()) Le circolari vanno in coda per la firma digitale del dirigente e si pubblicano da sole appena firmate; le comunicazioni si pubblicano subito.@endif</p>
     </form>
 </x-layout>

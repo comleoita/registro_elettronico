@@ -43,7 +43,7 @@ class Icone
         'documenti.quadro' => 'quadro', 'documenti.*' => 'documenti', 'osservazioni.appunti' => 'appunti', 'osservazioni.*' => 'osservazioni', 'competenze.*' => 'competenze', 'fascicoli.*' => 'fascicolo',
         'moduli.richieste.*' => 'richieste', 'moduli.autorizzazioni.*' => 'gite', 'moduli.consultazioni.*' => 'consultazioni', 'moduli.evacuazione' => 'evacuazione', 'moduli.tipi.*' => 'moduli',
         'indirizzi.*' => 'indirizzi', 'modelli.*' => 'modelli',
-        'impostazioni.materie' => 'materie', 'impostazioni.concorso' => 'concorso', 'impostazioni.istituto' => 'istituto', 'impostazioni.calendario' => 'calendario', 'impostazioni.temi' => 'tema', 'impostazioni.log' => 'cronologia', 'impostazioni.notifiche' => 'notifiche', 'impostazioni.google' => 'accessi', 'impostazioni.accessi' => 'accessi', 'impostazioni.servizi.*' => 'accessi',
+        'impostazioni.materie' => 'materie', 'impostazioni.concorso' => 'concorso', 'impostazioni.istituto' => 'istituto', 'impostazioni.calendario' => 'calendario', 'impostazioni.temi' => 'tema', 'impostazioni.log' => 'cronologia', 'impostazioni.circolari' => 'circolari', 'impostazioni.notifiche' => 'notifiche', 'impostazioni.google' => 'accessi', 'impostazioni.accessi' => 'accessi', 'impostazioni.servizi.*' => 'accessi',
         'avvisi.*' => 'notifiche', 'profilo.*' => 'persona',
     ];
 

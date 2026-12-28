@@ -36,6 +36,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::get('{circolare}/modifica', 'edit')->name('edit');
             Route::put('{circolare}', 'update')->name('update');
             Route::post('{circolare}/pubblica', 'pubblica')->name('pubblica');
+            Route::post('{circolare}/ritira', 'ritira')->name('ritira');
             Route::post('{circolare}/sito', 'sito')->name('sito');
             Route::post('{circolare}/aggiorna-destinatari', 'aggiorna')->name('aggiorna');
             Route::get('{circolare}/prese-visione/{formato}', 'esporta')->name('esporta');
@@ -335,6 +336,8 @@ Route::middleware(['auth', 'utente'])->group(function () {
                 Route::delete('chiusure/{chiusura}', 'eliminaChiusura')->name('eliminaChiusura');
                 Route::put('ore', 'ore')->name('ore');
                 Route::get('log', 'log')->name('log');
+                Route::get('circolari', 'circolari')->name('circolari');
+                Route::put('circolari', 'salvaCircolari');
             });
             Route::middleware('can:dirigente')->group(function () {
                 Route::get('temi', 'temi')->name('temi');

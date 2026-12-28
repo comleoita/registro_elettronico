@@ -11,6 +11,8 @@ use App\Models\LogAttivita;
 use App\Models\Materia;
 use App\Models\Plesso;
 use App\Models\Protocollo\Attesa;
+use App\Models\Protocollo\Registrazione;
+use App\Services\CircolariDaFirmare;
 use App\Services\DestinatariCircolare;
 use App\Services\Notifiche;
 use App\Services\Protocollo;
@@ -21,11 +23,12 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 /** Circolari e comunicazioni: lettura, presa visione e pubblicazione. Vale per le pagine e per le API. */
 class Circolari extends Azione
 {
-    public function __construct(private DestinatariCircolare $servizio, private Protocollo $protocollo) {}
+    public function __construct(private DestinatariCircolare $servizio, private Protocollo $protocollo, private CircolariDaFirmare $firme) {}
 
     public function index(Request $request): array
     {
@@ -183,6 +186,7 @@ class Circolari extends Azione
     {
         $this->gestibile($request, $circolare);
         abort_if($circolare->pubblicata_il, 422, 'Una circolare pubblicata non si può modificare.');
+        abort_if($circolare->inFirma(), 422, 'La circolare è in coda per la firma: per modificarla toglila dalla coda.');
 
         return $this->salva($request, $circolare);
     }
@@ -192,8 +196,25 @@ class Circolari extends Azione
     {
         $this->gestibile($request, $circolare);
         abort_if($circolare->pubblicata_il, 422, 'Già pubblicata.');
+        if ($circolare->inFirma()) {
+            abort_unless($this->firme->firmata($circolare), 422, 'Si pubblica da sola dopo la firma digitale del dirigente.');
+            $this->rendiPubblica($circolare);
+
+            return $this->fatto("{$circolare->protocollo} pubblicata.", 'circolari.show', $circolare);
+        }
         if (! $circolare->regole()->where('gruppo', 'sito_web')->exists() && $this->servizio->utenti($circolare->regole()->get())->isEmpty()) {
             return $this->fatto('', 'circolari.show', $circolare)->conAvvisi('Bozza salvata ma non pubblicata: nessun destinatario ha un\'utenza attiva.');
+        }
+        if ($this->firme->serve($circolare)) {
+            try {
+                $this->firme->chiedi($circolare);
+            } catch (RuntimeException $e) {
+                report($e);
+
+                return $this->fatto('', 'circolari.show', $circolare)->conAvvisi('Bozza salvata ma non messa in coda per la firma. '.$e->getMessage());
+            }
+
+            return $this->fatto("{$circolare->protocollo} in coda per la firma del dirigente: si pubblica da sola appena è firmata.", 'circolari.show', $circolare);
         }
         Cache::lock('numerazione-circolari', 10)->block(5, fn () => DB::transaction(function () use ($circolare) {
             $circolare->update([
@@ -207,6 +228,33 @@ class Circolari extends Azione
         app(Protocollo::class)->evento($circolare->tipo === 'circolare' ? 'circolare' : 'comunicazione', $circolare);
 
         return $this->fatto("{$circolare->protocollo} pubblicata.", 'circolari.show', $circolare);
+    }
+
+    /** Dopo la firma digitale: numero e protocollo ci sono già. */
+    public function rendiPubblica(Circolare $circolare): void
+    {
+        $mia = DB::transaction(function () use ($circolare) {
+            if (! Circolare::whereKey($circolare->id)->whereNull('pubblicata_il')->update(['pubblicata_il' => now()])) {
+                return false;
+            }
+            $this->servizio->aggiorna($circolare->refresh());
+
+            return true;
+        });
+        if ($mia) {
+            $this->avvisa($circolare, $circolare->destinatari()->pluck('users.id'));
+        }
+    }
+
+    /** Toglie la circolare dalla firma: torna una bozza e il protocollo già dato resta, annullato. */
+    public function ritira(Request $request, Circolare $circolare): Esito
+    {
+        $this->gestibile($request, $circolare);
+        abort_unless($circolare->inFirma() && ! $this->firme->firmata($circolare), 422, 'La circolare non è in coda per la firma.');
+        $r = $circolare->ultimoProtocollo('circolare');
+        $this->protocollo->annulla($r, 'Circolare ritirata prima della firma', "Ritiro disposto da {$request->user()->nominativo} il ".now()->format('d/m/Y').'.', $request->user());
+
+        return $this->fatto('Circolare tolta dalla coda: è di nuovo una bozza.', 'circolari.show', $circolare);
     }
 
     public function aggiorna(Request $request, Circolare $circolare): Esito
@@ -239,6 +287,7 @@ class Circolari extends Azione
 
         return [
             'puoAlSito' => self::puoAlSito($request) && $circolare->pubblicata_il,
+            'daFirmare' => $this->firme->serve($circolare), 'firmata' => $circolare->inFirma() && $this->firme->firmata($circolare),
             'circolare' => $circolare->load(['autore', 'allegati', 'regole']), 'mia' => $mia, 'gestibile' => $gestibile,
             'destinatari' => $gestibile ? $circolare->destinatari()->orderBy('cognome')->orderBy('nome')->paginate(50) : null,
             'lette' => $gestibile ? $circolare->destinatari()->whereNotNull('letta_il')->count() : 0,
@@ -265,9 +314,11 @@ class Circolari extends Azione
     public function destroy(Request $request, Circolare $circolare): Esito
     {
         $this->gestibile($request, $circolare);
+        abort_if($circolare->inFirma(), 422, 'La circolare è in coda per la firma: prima toglila dalla coda.');
         if (! $circolare->pubblicata_il) {
             $this->eliminaAllegati($circolare);
-            $circolare->forceDelete();
+            // Se è già stata alla firma, nel protocollo resta una registrazione annullata che la nomina.
+            Registrazione::where(['origine_type' => $circolare->getMorphClass(), 'origine_id' => $circolare->id])->exists() ? $circolare->delete() : $circolare->forceDelete();
 
             return $this->fatto('Bozza eliminata.', 'circolari.index', ['vista' => 'gestite']);
         }

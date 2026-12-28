@@ -7,7 +7,7 @@
         @foreach ($circolari as $c)
             @php($p = $vista === 'ricevute' ? $c->destinatari->first()?->pivot : null)
             <tr><td>{{ $c->protocollo }}</td><td><a href="{{ route('circolari.show', $c) }}" @class(['fw-bold' => $p && ! $p->letta_il])>{{ $c->titolo }}</a>@if ($c->categoria)<br><small class="text-secondary">{{ $c->categoria }}</small>@endif</td><td>@giorno($c->pubblicata_il)</td>
-                <td>@if ($p){{ $p->confermata_il ? 'Confermata' : (($c->richiede_conferma || $c->richiede_adesione) ? 'Risposta richiesta' : ($p->letta_il ? 'Letta' : 'Da leggere')) }}@else{{ $c->pubblicata_il ? "{$c->lette_count} su {$c->destinatari_count}" : 'Bozza' }}@endif</td></tr>
+                <td>@if ($p){{ $p->confermata_il ? 'Confermata' : (($c->richiede_conferma || $c->richiede_adesione) ? 'Risposta richiesta' : ($p->letta_il ? 'Letta' : 'Da leggere')) }}@else{{ $c->pubblicata_il ? "{$c->lette_count} su {$c->destinatari_count}" : ($c->inFirma() ? 'In coda per la firma' : 'Bozza') }}@endif</td></tr>
         @endforeach
     </x-tabella>{{ $circolari->links('pagine') }}
 </x-layout>

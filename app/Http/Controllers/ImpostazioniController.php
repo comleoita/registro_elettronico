@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AnnoScolastico;
 use App\Models\Chiusura;
+use App\Models\Circolare;
 use App\Models\ClasseConcorso;
 use App\Models\Impostazione;
 use App\Models\LogAttivita;
@@ -11,6 +12,7 @@ use App\Models\Materia;
 use App\Models\OraLezione;
 use App\Models\OrarioLezione;
 use App\Models\Sito\Contenuto;
+use App\Services\CircolariDaFirmare;
 use App\Services\GestoreTemi;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -32,6 +34,26 @@ class ImpostazioniController extends Controller
         $this->consenti($u->dirigenza() || $u->gestisceSito());
 
         return view('impostazioni.istituto', ['campi' => self::ISTITUTO, 'scuola' => $u->dirigenza(), 'pagine' => Contenuto::where('tipo', 'pagina')->orderBy('titolo')->pluck('titolo', 'id')]);
+    }
+
+    public function circolari()
+    {
+        return view('impostazioni.circolari', ['protocollo' => modulo('protocollo'), 'dirigente' => CircolariDaFirmare::dirigente(), 'inFirma' => Circolare::whereNotNull('firma_richiesta_il')->whereNull('pubblicata_il')->count()]);
+    }
+
+    public function salvaCircolari(Request $request)
+    {
+        $firma = $request->boolean('circolari_firma');
+        if ($firma && ! modulo('protocollo')) {
+            return back()->withErrors('Per la firma digitale serve il modulo Protocollo.');
+        }
+        if ($firma && ! CircolariDaFirmare::dirigente()?->fiscale()) {
+            return back()->withErrors('Prima aggiungi il codice fiscale del dirigente in Utenze e credenziali: serve per riconoscere la sua firma.');
+        }
+        Impostazione::scrivi('circolari_firma', $firma ? '1' : '0');
+        LogAttivita::scrivi('modifica', null, ['circolari_firma' => $firma]);
+
+        return $this->fatto($firma ? 'Le circolari vanno in coda per la firma del dirigente e si pubblicano appena firmate.' : 'Le circolari si pubblicano senza firma digitale.');
     }
 
     public function salvaIstituto(Request $request)

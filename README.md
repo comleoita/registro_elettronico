@@ -226,6 +226,8 @@ I documenti protocollati si possono firmare con la firma elettronica qualificata
 
 In fondo all'ultima pagina compare "Documento informatico firmato digitalmente da NOME COGNOME ai sensi del D.Lgs 82/2005 s.m.i. e norme collegate", con il nome scritto nel certificato: è il campo firma del PDF, una riga per ogni firma fatta con la tessera dal registro. Il timbro di protocollo si mette prima della firma. L'originale resta com'era e la copia firmata si conserva accanto. Il PIN si scrive solo sul computer di chi firma: il registro non lo riceve mai. La tessera deve contenere un certificato di firma: quello della sola CNS serve per l'accesso.
 
+In **Impostazioni > Circolari** si può scegliere che ogni circolare, chiunque la scriva, vada in coda per la firma digitale del dirigente, con numero e protocollo, e si pubblichi da sola appena è firmata. Se viene rifiutata torna una bozza e il protocollo si annulla.
+
 Il programma è in `programmi/firma`; si ricompila con `compila.ps1`, senza installare altro.
 
 ## Votazioni e firme

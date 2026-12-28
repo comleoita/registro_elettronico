@@ -12,6 +12,7 @@ use App\Models\Protocollo\Regola;
 use App\Models\Riunione;
 use App\Models\User;
 use App\Services\ArchivioProtocollo;
+use App\Services\CircolariDaFirmare;
 use App\Services\Notifiche;
 use App\Services\Segnatura;
 use App\Support\Der;
@@ -181,6 +182,8 @@ class FirmeDigitali
             $f->update(['stato' => 'firmata', 'formato' => $formato, 'modo' => $modo, 'nome' => mb_substr($nome, -200), 'percorso' => $percorso, 'sha256' => hash('sha256', $file), 'dimensione' => strlen($file), 'certificato' => $c, 'firmata_il' => now()]);
             LogAttivita::scrivi('firma_digitale', $f->documento->registrazione, ['numero' => $f->documento->registrazione->numero_completo, 'formato' => $formato, 'modo' => $modo]);
         });
+        // La firma resta valida anche se ciò che ne dipende non riesce: si può ripetere dal registro.
+        rescue(fn () => app(CircolariDaFirmare::class)->dopoFirma($f));
         if ($f->richiesta_da && $f->richiesta_da !== $f->user_id) {
             $this->notifiche->invia([$f->richiesta_da], 'protocollo', 'Documento firmato', "Protocollo {$f->documento->registrazione->numero_completo}: ha firmato {$f->user->nominativo}.", route('protocollo.show', $f->documento->registrazione));
         }
@@ -208,6 +211,7 @@ class FirmeDigitali
     {
         abort_unless($f->stato === 'da_firmare', 409, 'Questo documento non è più da firmare.');
         $f->update(['stato' => $stato] + ($motivo ? ['nota' => Str::limit($motivo, 290)] : []));
+        app(CircolariDaFirmare::class)->senzaFirma($f);
         if ($stato === 'rifiutata' && $f->richiesta_da) {
             $this->notifiche->invia([$f->richiesta_da], 'protocollo', 'Firma rifiutata', "Protocollo {$f->documento->registrazione->numero_completo}", route('protocollo.show', $f->documento->registrazione));
         }

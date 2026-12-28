@@ -11,6 +11,7 @@ use App\Models\Protocollo\Assegnazione;
 use App\Models\Protocollo\Attesa;
 use App\Models\Protocollo\Documento;
 use App\Models\Protocollo\Fascicolo;
+use App\Models\Protocollo\Firma;
 use App\Models\Protocollo\Pubblicazione;
 use App\Models\Protocollo\Registrazione;
 use App\Models\Protocollo\Regola;
@@ -298,6 +299,9 @@ class Protocollo
             Attesa::where('registrazione_id', $r->id)->update(['stato' => 'annullata', 'registrazione_id' => null]);
         });
         LogAttivita::scrivi('annullamento', $r, ['numero' => $r->numero_completo]);
+        // Un atto annullato non si firma più.
+        Firma::whereIn('documento_id', $r->documenti()->select('id'))->where('stato', 'da_firmare')->update(['stato' => 'tolta']);
+        app(CircolariDaFirmare::class)->protocolloAnnullato($r, $motivo);
     }
 
     /** Cambia le sole informazioni modificabili, con il valore di prima e quello di dopo. */

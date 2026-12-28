@@ -42,9 +42,9 @@ class Firma extends Model
         return app(ArchivioProtocollo::class)->leggi($this->percorso, $this->sha256);
     }
 
-    /** Ultima versione firmata di un documento: contiene anche le firme precedenti. */
+    /** Ultima versione firmata di un documento: contiene anche le firme precedenti, quindi è sempre la più grande. */
     public static function ultima(Documento $d): ?self
     {
-        return self::where(['documento_id' => $d->id, 'stato' => 'firmata'])->latest('firmata_il')->latest('id')->first();
+        return self::where(['documento_id' => $d->id, 'stato' => 'firmata'])->orderByDesc('dimensione')->orderByDesc('id')->first();
     }
 }

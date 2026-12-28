@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Circolare;
 use App\Models\Protocollo\Firma;
 use App\Models\Protocollo\Registrazione;
 use App\Models\Protocollo\Regola;
@@ -133,6 +134,72 @@ class FirmaDigitaleTest extends TestCase
         $this->assertSame($firmato, $this->get("/protocollo/documenti/{$d->id}/timbrato")->getContent() ?: $firmato);
         $this->get("/protocollo/{$r->id}")->assertOk()->assertSee('Certificatore di prova')->assertSee('Revoca non controllata');
         $this->get('/firme')->assertOk()->assertSee('Firmati');
+    }
+
+    public function test_circolare_pubblica_solo_dopo_la_firma(): void
+    {
+        $this->come('segreteria');
+        $this->get('/impostazioni/circolari')->assertForbidden();
+        $this->come('dirigente');
+        $this->get('/impostazioni/circolari')->assertOk();
+        $this->put('/impostazioni/circolari', ['circolari_firma' => 1])->assertSessionHasNoErrors();
+        $dati = ['tipo' => 'circolare', 'titolo' => 'Da firmare', 'testo' => '<p>Testo</p>', 'destinatari' => ['docenti'], 'azione' => 'pubblica'];
+        $docente = User::where('username', 'docente.italiano')->firstOrFail();
+
+        // La scrive la segreteria: prende numero e protocollo, ma i destinatari non la vedono.
+        $this->come('segreteria');
+        $this->post('/circolari', $dati)->assertSessionHasNoErrors();
+        $c = Circolare::latest('id')->first();
+        $this->assertTrue($c->inFirma());
+        $this->assertNotNull($c->numero);
+        $this->assertSame(0, $c->destinatari()->count());
+        $this->post("/circolari/{$c->id}/pubblica")->assertStatus(422);
+        $this->put("/circolari/{$c->id}", $dati)->assertStatus(422);
+        $this->delete("/circolari/{$c->id}")->assertStatus(422);
+        $this->get("/circolari/{$c->id}")->assertOk()->assertSee('In coda per la firma del dirigente')->assertDontSee('Vai a firmare');
+        $this->get('/circolari?vista=gestite')->assertOk()->assertSee('In coda per la firma');
+        $this->actingAs($docente)->get("/circolari/{$c->id}")->assertForbidden();
+        $this->get("/circolari/{$c->id}/pdf")->assertForbidden();
+
+        // Rifiutata: torna bozza con il motivo, protocollo annullato e numero libero.
+        $this->come('dirigente');
+        $f = Firma::latest('id')->first();
+        $this->post("/firme/{$f->id}/rifiuta", ['motivo' => 'Manca la data'])->assertSessionHasNoErrors();
+        $prima = $f->documento->registrazione->fresh();
+        $this->assertNotNull($prima->annullata_il);
+        $c->refresh();
+        $this->assertSame([null, false], [$c->numero, $c->inFirma()]);
+        $this->get("/circolari/{$c->id}")->assertOk()->assertSee('Manca la data');
+
+        // Rimandata senza cambiare il testo e poi ritirata: ogni volta un protocollo nuovo.
+        $this->come('segreteria');
+        $this->post("/circolari/{$c->id}/pubblica")->assertSessionHasNoErrors();
+        $this->assertTrue($c->refresh()->inFirma());
+        $this->post("/circolari/{$c->id}/ritira")->assertSessionHasNoErrors();
+        $this->assertFalse($c->refresh()->inFirma());
+        $this->assertSame(0, Firma::where('stato', 'da_firmare')->count());
+        $this->post("/circolari/{$c->id}/pubblica")->assertSessionHasNoErrors();
+
+        // Firmata: si pubblica da sola e tutti scaricano la copia firmata.
+        $this->come('dirigente');
+        $f = Firma::where('stato', 'da_firmare')->sole();
+        $this->assertNotSame($prima->id, $f->documento->registrazione->id);
+        $firmato = $this->firmaPdf($f->base(), $this->persona());
+        $this->carica($f, $firmato)->assertSessionHasNoErrors();
+        $c->refresh();
+        $this->assertNotNull($c->pubblicata_il);
+        $this->assertGreaterThan(0, $c->destinatari()->count());
+        $this->actingAs($docente)->get("/circolari/{$c->id}")->assertOk();
+        $this->assertSame($firmato, $this->get("/circolari/{$c->id}/pdf")->assertOk()->getContent());
+
+        // Le comunicazioni restano immediate; senza opzione anche le circolari.
+        $this->come('segreteria');
+        $this->post('/circolari', ['tipo' => 'comunicazione'] + $dati)->assertSessionHasNoErrors();
+        $this->assertNotNull(Circolare::latest('id')->first()->pubblicata_il);
+        $this->come('dirigente');
+        $this->put('/impostazioni/circolari', [])->assertSessionHasNoErrors();
+        $this->post('/circolari', $dati)->assertSessionHasNoErrors();
+        $this->assertNotNull(Circolare::latest('id')->first()->pubblicata_il);
     }
 
     public function test_firme_non_accettate(): void
