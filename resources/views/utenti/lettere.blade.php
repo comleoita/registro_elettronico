@@ -3,6 +3,7 @@
     <form class="row">
         <x-scelta nome="chi" etichetta="Per chi" :opzioni="\App\Services\LettereCredenziali::CHI" :valore="$chi" col="col-md-4" data-invia />
         <x-scelta nome="quali" etichetta="Quali" :opzioni="\App\Services\LettereCredenziali::QUALI" :valore="$quali" col="col-md-8" data-invia />
+        <x-modello tipo="lettera_credenziali" etichetta="Modello della lettera" :valore="$modello" col="col-md-4" data-invia />
         <x-scelta nome="classi[]" etichetta="Classi" :opzioni="$tutte" :valore="$classi" col="col-md-8" multiple aiuto="Se non ne scegli nessuna valgono tutte." />
         <div class="col-md-4 mb-5"><button class="btn btn-outline-primary btn-sm">Aggiorna</button></div>
     </form>
@@ -12,7 +13,7 @@
             {{ $google === $totale ? 'Ogni lettera riporta anche l\'account Google.' : "L'account Google compare in $google su $totale: gli altri non ne hanno ancora uno abbinato." }}
             @if ($google < $totale)@can('dirigente')<a href="{{ route('utenti.index', ['ruolo' => 'studente']) }}">Abbina gli account</a>@else Li abbina il dirigente.@endcan @endif</div>
     @endif
-    @php($dati = collect(['chi' => $chi, 'quali' => $quali])->merge(collect($classi)->mapWithKeys(fn ($c, $i) => ["classi[$i]" => $c]))->all())
+    @php($dati = collect(['chi' => $chi, 'quali' => $quali] + ($modello ? ['modello_id' => $modello] : []))->merge(collect($classi)->mapWithKeys(fn ($c, $i) => ["classi[$i]" => $c]))->all())
     <x-scheda titolo="{{ $totale === 1 ? '1 persona' : $totale.' persone' }}">
         <p>{{ $conEmail }} con un indirizzo email, {{ $senzaEmail }} senza.@if ($chi === 'studenti') Le lettere dei minorenni si mandano ai genitori, quelle dei maggiorenni a loro.@endif</p>
         @if ($totale)
@@ -38,5 +39,5 @@
             @if ($errori->isNotEmpty())<x-tabella :colonne="['Nominativo', 'Problema']">@foreach ($errori as $c)<tr><td>{{ $c->user->nominativo }}</td><td>{{ $c->errore }}</td></tr>@endforeach</x-tabella>@endif
         </x-scheda>
     @endif
-    @can('dirigente')<p class="small">Il testo si cambia da <a href="{{ route('modelli.edit', \App\Models\Modello::predefinito('lettera_credenziali')) }}">Modelli dei documenti</a>.</p>@endcan
+    @can('dirigente')<p class="small">Il testo si cambia da <a href="{{ route('modelli.edit', \App\Models\Modello::scelto('lettera_credenziali', $modello)) }}">Modelli dei documenti</a>.</p>@endcan
 </x-layout>

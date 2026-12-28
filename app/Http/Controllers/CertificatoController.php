@@ -97,7 +97,7 @@ class CertificatoController extends Controller
         return view('certificati.nuovo', [
             'persona' => $persona, 'chi' => $this->chi($persona), 'tipi' => $tipi, 'tipo' => $tipo, 'iscrizioni' => $iscrizioni, 'iscrizione' => $iscrizione, 'esame' => $esame, 'ordine' => $ordine,
             'chiede' => $persona instanceof Alunno && in_array($tipo, ['esame', 'sostitutivo'], true), 'senzaScrutinio' => $tipo === 'esito' && ! $this->certificati->finale($iscrizione),
-            'testo' => $this->certificati->bozza($tipo, $persona, $iscrizione, $esame), 'esenzione' => Certificati::esenzione($ordine), 'studio' => $this->registro($tipo, $persona) === 'studio', 'gettone' => (string) Str::uuid(),
+            'testo' => $this->certificati->bozza($tipo, $persona, $iscrizione, $esame, $request->integer('modello_id')), 'esenzione' => Certificati::esenzione($ordine), 'studio' => $this->registro($tipo, $persona) === 'studio', 'gettone' => (string) Str::uuid(),
             'gia' => $persona instanceof Alunno && $tipo === 'sostitutivo' ? Certificato::where('alunno_id', $persona->id)->where('tipo', $tipo)->whereNull('annullato_il')->latest('id')->first() : null,
         ]);
     }

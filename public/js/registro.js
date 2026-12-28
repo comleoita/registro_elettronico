@@ -315,7 +315,7 @@ if (campiEditor.length) {
                 disabled: bloccato,
                 plugins: `lists link table wordcount${immagini ? ' image' : ''}${sito ? ' code' : ''}`,
                 toolbar: breve ? `bold italic underline | bullist numlist | link${pulsanti} | removeformat`
-                    : `undo redo | blocks | bold italic underline${pulsanti} | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | table link | removeformat${sito ? ' code' : ''}${inserti.length ? ' | delibere' : ''}`,
+                    : `undo redo | blocks | bold italic underline${pulsanti} | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | table link | removeformat${sito ? ' code' : ''}${inserti.length ? ' | delibere' : ''}${campo.dataset.anteprima ? ' | anteprima' : ''}`,
                 block_formats: 'Paragrafo=p; Titolo=h2; Sottotitolo=h3',
                 table_use_colgroups: false,
                 table_sizing_mode: 'relative',
@@ -358,6 +358,14 @@ if (campiEditor.length) {
                             const src = campo.dataset.copia ? await inviaImmagine(campo, campo.dataset.copia, dati) : img.url;
                             ed.insertContent(ed.dom.createHTML('img', { src, alt: img.alt }));
                         } catch (e) { window.avvisa(e.message); }
+                    } });
+                    // PDF con dati inventati in una nuova scheda, dal testo di adesso anche se non è salvato.
+                    ed.ui.registry.addButton('anteprima', { icon: 'preview', text: 'Anteprima PDF', tooltip: 'Apri il PDF con dati inventati', onAction: () => {
+                        const modulo = Object.assign(document.createElement('form'), { method: 'post', action: campo.dataset.anteprima, target: '_blank', hidden: true });
+                        Object.entries({ _token: campo.form.elements._token.value, testo: ed.getContent() }).forEach(([name, value]) => modulo.append(Object.assign(document.createElement('textarea'), { name, value })));
+                        document.body.append(modulo);
+                        modulo.submit();
+                        modulo.remove();
                     } });
                     // Delibere già registrate, da inserire dove si trova il cursore.
                     ed.ui.registry.addMenuButton('delibere', { text: 'Inserisci delibera', fetch: (ok) => ok(inserti.map(([text, html]) => ({ type: 'menuitem', text, onAction: () => ed.insertContent(html) }))) });

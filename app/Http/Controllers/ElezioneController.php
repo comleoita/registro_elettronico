@@ -10,6 +10,7 @@ use App\Models\Elezioni\Elezione;
 use App\Models\Elezioni\Lista;
 use App\Models\Elezioni\Nomina;
 use App\Models\LogAttivita;
+use App\Models\Modello;
 use App\Models\User;
 use App\Services\CopieProtocollate;
 use App\Services\Elezioni;
@@ -113,6 +114,9 @@ class ElezioneController extends Controller
             throw ValidationException::withMessages($errori);
         }
         $campi = ['tipo' => $tipo, 'titolo' => $dati['titolo'], 'apre' => $apre, 'chiude' => $chiude, 'regolamento' => $dati['regolamento'] ?? null, 'suppletiva' => $request->boolean('suppletiva'), 'modo_voto' => $dati['modo_voto'] ?? 'entrambi'];
+        if ($request->has('modelli')) {
+            $campi['modelli'] = $request->validate(collect(Elezione::MODELLI)->mapWithKeys(fn ($m) => ["modelli.$m" => Modello::regola($m)])->all())['modelli'] ?? null;
+        }
         $campi['chiede_documento'] = $campi['modo_voto'] !== 'online' && $request->boolean('chiede_documento');
         // Dalle 9 del ventesimo alle 12 del quindicesimo giorno prima del voto (art. 32 O.M. 215/1991).
         $campi += $classe ? ['liste_dal' => null, 'liste_fino' => null] : ['liste_dal' => $dati['liste_dal'] ?? $apre->copy()->subDays(20)->setTime(9, 0), 'liste_fino' => $dati['liste_fino'] ?? $apre->copy()->subDays(15)->setTime(12, 0)];

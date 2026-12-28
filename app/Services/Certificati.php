@@ -28,7 +28,7 @@ class Certificati
     public function __construct(private Protocollo $protocollo, private CopieProtocollate $copie, private Pagella $pagella) {}
 
     /** Testo proposto, con i dati del registro già al loro posto. La persona manca se non è in anagrafica. */
-    public function bozza(string $tipo, Alunno|Docente|User|null $persona, ?Iscrizione $iscrizione = null, ?EsameStato $esame = null): string
+    public function bozza(string $tipo, Alunno|Docente|User|null $persona, ?Iscrizione $iscrizione = null, ?EsameStato $esame = null, ?int $modello = null): string
     {
         $f = $this->femminile($persona);
         $o = $f === null ? 'o/a' : ($f ? 'a' : 'o');
@@ -39,7 +39,7 @@ class Certificati
         $corso = $classe ? mb_strtolower(etichetta('ordini', $classe->ordine)).(($i = $iscrizione->gruppo?->denominazione ?? $classe->indirizzo) ? ", $i" : '') : $m;
         $corso = preg_replace('/\bi grado\b/', 'I grado', preg_replace('/\bii grado\b/', 'II grado', $corso));
 
-        return Segnaposto::applica(Modello::predefinito("certificato_$tipo")->testo, [
+        return Segnaposto::applica(Modello::scelto("certificato_$tipo", $modello)->testo, [
             'persona' => $this->persona($persona, $o), 'iscritto' => "iscritt$o",
             'iscrizione' => $in_corso ? "è iscritt$o" : "è stat$o iscritt$o", 'frequenza' => $in_corso ? 'frequenta' : 'ha frequentato',
             'periodo' => match (true) {

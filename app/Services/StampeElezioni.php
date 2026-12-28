@@ -35,7 +35,7 @@ class StampeElezioni
 
     private function testo(string $modello, Elezione $e, array $valori): string
     {
-        return Segnaposto::applica(Modello::predefinito($modello)->testo, $valori + ['titolo' => $e->titolo, 'organo' => $e->organo, 'periodo' => $e->periodo, 'anno_scolastico' => $e->annoScolastico->nome]);
+        return Segnaposto::applica(Modello::scelto($modello, $e->modelli[$modello] ?? null)->testo, $valori + ['titolo' => $e->titolo, 'organo' => $e->organo, 'periodo' => $e->periodo, 'anno_scolastico' => $e->annoScolastico->nome]);
     }
 
     private static function regolamento(Elezione $e): string
