@@ -4,6 +4,10 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Istituti comprensivi e omnicomprensivi: ordini di scuola e plessi, con codice, orario e responsabile propri.
+- L'installazione chiede il tipo di scuola e prepara indirizzi e materie adatti.
+- Importazione da LAMPSchool, dal file SQL o dal database: persone, classi, lezioni, voti, presenze, note e scrutini.
+- Corretta l'installazione su MySQL e MariaDB, che si fermava durante la creazione delle tabelle.
 - Lettere con nome utente e password provvisoria per studenti e genitori di molte classi insieme, da stampare o da mandare per email, con l'account Google se ci si entra dal registro.
 - Anche registro elettronico, orario e sostituzioni sono moduli da attivare o disattivare; l'installazione chiede quali usare.
 - Importazione del vecchio sito della scuola da WordPress, Drupal, Joomla e Prima Visione Web, con immagini, documenti e rinvii dai vecchi indirizzi.

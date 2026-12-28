@@ -245,7 +245,7 @@ return new class extends Migration
             $t->unsignedBigInteger('oggetto_id')->nullable();
             $t->json('dati')->nullable();
             $t->string('ip', 45)->nullable();
-            $t->timestamp('creato_il')->index();
+            $t->dateTime('creato_il')->index();
             $t->index(['oggetto', 'oggetto_id']);
         });
     }

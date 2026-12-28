@@ -91,7 +91,7 @@ return new class extends Migration
             $t->longText('testo');
             $t->decimal('ore', 6, 1);
             $t->foreignId('emesso_da')->nullable()->constrained('users')->nullOnDelete();
-            $t->timestamp('emesso_il');
+            $t->dateTime('emesso_il');
             $t->timestamp('annullato_il')->nullable();
             $t->timestamps();
             $t->unique(['anno_scolastico_id', 'numero']);

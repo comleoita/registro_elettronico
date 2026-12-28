@@ -29,6 +29,8 @@ Guide con le schermate:
 
 - **Anagrafiche** di studenti, genitori e docenti: importazione da CSV ed Excel con anteprima, esportazione in PDF intestato, CSV ed Excel.
 - **Classi e indirizzi**: elenco degli indirizzi con il quadro orario di ogni anno, le materie e le classi di concorso. Le materie della classe derivano dall'indirizzo e dall'anno.
+- **Istituti comprensivi e plessi**: ordini di scuola diversi nello stesso registro, con indirizzi, materie, voti o giudizi e pagelle dell'ordine di ogni classe; per ogni plesso codice, orario delle lezioni e responsabile. Un docente può lavorare in più plessi. La scuola dell'infanzia non è compresa.
+- **Importazione da LAMPSchool**: un anno alla volta, dal file SQL o dal database, con anteprima, scelte da confermare e doppia conferma prima di sostituire i dati.
 - **Cattedre** controllate con le classi di concorso del Ministero.
 - **[Orario automatico](orario.md)**: genera l'orario da cattedre, vincoli, aule, laboratori e palestre con capienza. Consultazione aperta a tutti, ricerca e stampe per classe, docente e aula.
 - **Docenti a tempo determinato**: contratti, scadenze, accesso consentito solo durante il contratto.
@@ -84,7 +86,7 @@ Node non serve: i file di Bootstrap Italia e dell'editor di testo sono già nel 
 
 ## Installazione
 
-Il modo più semplice è dal browser: esegui `composer install`, punta il server web alla cartella `public` e apri l'indirizzo del registro. Si apre l'installazione guidata, che chiede il codice scritto in `storage/app/codice-installazione.txt`, controlla i requisiti, fa scegliere i moduli da usare, prepara il database e crea il dirigente. Alla fine cancella da sola la cartella `public/install`.
+Il modo più semplice è dal browser: esegui `composer install`, punta il server web alla cartella `public` e apri l'indirizzo del registro. Si apre l'installazione guidata, che chiede il codice scritto in `storage/app/codice-installazione.txt`, controlla i requisiti, chiede il tipo di scuola e i moduli da usare, prepara il database e crea il dirigente. Alla fine cancella da sola la cartella `public/install`.
 
 In alternativa, dalla riga di comando:
 
@@ -97,7 +99,7 @@ php artisan registro:installa
 php artisan serve
 ```
 
-Con questa seconda strada elimina a mano la cartella `public/install`, che comunque non si riapre quando il registro è configurato. `registro:installa` chiede i moduli da usare (oppure `--moduli=registro,orario,sostituzioni`), il nome della scuola e del dirigente, carica i dati di base e mostra una password temporanea, da cambiare al primo accesso.
+Con questa seconda strada elimina a mano la cartella `public/install`, che comunque non si riapre quando il registro è configurato. `registro:installa` chiede il tipo di scuola (oppure `--tipo=comprensivo`), i moduli da usare (oppure `--moduli=registro,orario,sostituzioni`), il nome della scuola e del dirigente, carica i dati di base e mostra una password temporanea, da cambiare al primo accesso.
 
 ### Scuola dimostrativa
 
@@ -290,6 +292,8 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | SPID, CIE ed eIDAS | Il Gateway delle Identità del Ministero, con le credenziali di una scuola |
 | SPID e CIE installati a scuola | Un server pubblico e l'accreditamento presso AgID e Ministero dell'Interno |
 | CNS | Una carta, un lettore e un server web che chiede il certificato |
+| Importazione da LAMPSchool | I dati di una vera scuola: è stata provata con lo schema originale della versione 2026.2 e dati inventati |
+| Istituti comprensivi | Un anno di lavoro in una vera scuola con più plessi |
 | Google Workspace: account e gruppi | Un vero dominio Google Workspace: finora solo risposte simulate |
 | Installazione guidata | MySQL e un server Linux: provata solo su Windows con SQLite |
 | Classe virtuale | Classi vere, telefoni e molte consegne insieme |

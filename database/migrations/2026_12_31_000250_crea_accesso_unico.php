@@ -31,8 +31,8 @@ return new class extends Migration
             $t->string('ambiti', 200);
             $t->string('nonce', 500)->nullable();
             $t->string('verifica', 128)->nullable();
-            $t->timestamp('accesso_il');
-            $t->timestamp('scade_il')->index();
+            $t->dateTime('accesso_il');
+            $t->dateTime('scade_il')->index();
             $t->boolean('usato')->default(false);
             $t->timestamps();
         });

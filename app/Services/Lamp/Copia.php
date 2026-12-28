@@ -527,6 +527,8 @@ class Copia
                 $voto = (float) $v['voto'];
                 $numero = $voto >= 1 && $voto <= 10;
                 if (! $numero && ! $v['giudizio']) {
+                    $this->salta('Voti vuoti, senza numero né giudizio');
+
                     continue;
                 }
                 $tipo = ['S' => 'scritto', 'P' => 'pratico'][strtoupper((string) $v['tipo'])] ?? 'orale';

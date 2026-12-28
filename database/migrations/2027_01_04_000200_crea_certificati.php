@@ -11,6 +11,8 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // MySQL e MariaDB fanno rispettare la lunghezza: "certificato_…" non stava in 20 caratteri.
+        Schema::table('modelli', fn (Blueprint $t) => $t->string('tipo', 40)->change());
         // Risultati degli esami di Stato: l'esame si svolge fuori dal registro, i dati li scrive la segreteria.
         Schema::create('esami_stato', function (Blueprint $t) {
             $t->id();

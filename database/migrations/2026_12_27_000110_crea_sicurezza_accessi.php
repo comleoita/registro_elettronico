@@ -29,7 +29,7 @@ return new class extends Migration
             $t->string('tipo', 20);
             $t->char('impronta', 64)->unique();
             $t->string('dato')->nullable();
-            $t->timestamp('scade_il');
+            $t->dateTime('scade_il');
             $t->timestamp('usato_il')->nullable();
         });
 
