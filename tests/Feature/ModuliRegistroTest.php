@@ -45,7 +45,7 @@ class ModuliRegistroTest extends TestCase
 
     public function test_ogni_modulo_spento_chiude_le_sue_pagine_e_non_rompe_le_altre(): void
     {
-        $pagine = ['registro' => 'registro', 'orario' => 'orari', 'sostituzioni' => 'sostituzioni', 'protocollo' => 'protocollo', 'corsi' => 'corsi', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'sito' => 'gestione-sito', 'elezioni' => 'elezioni'];
+        $pagine = ['registro' => 'registro', 'orario' => 'orari', 'sostituzioni' => 'sostituzioni', 'aule' => 'aule', 'protocollo' => 'protocollo', 'corsi' => 'corsi', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'sito' => 'gestione-sito', 'elezioni' => 'elezioni'];
         $altre = ['', 'impostazioni/moduli', 'studenti/1', 'docenti/1', 'incarichi', 'incarichi/nuovo', 'attivita', 'attivita/nuova', 'circolari', 'circolari/nuova', 'certificati', 'calendario-riunioni', 'profilo', 'impostazioni/posta', 'archivio', 'classi', 'classi/1', 'classi/1/gruppi', 'supplenze', 'orario/aule', 'utenti/lettere', 'riunioni', 'moduli/richieste'];
         foreach ($pagine as $m => $url) {
             $this->come('dirigente');

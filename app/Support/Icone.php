@@ -15,7 +15,7 @@ class Icone
     /** Nome della voce o sottovoce di menu (o della scorciatoia) => icona. */
     public const VOCI = [
         'Classe virtuale' => 'aula-virtuale', 'Registro' => 'registro', 'Registro di sostegno' => 'sostegno', 'Argomenti' => 'lezioni', 'Voti' => 'voti', 'Agenda' => 'agenda', 'Note' => 'note', 'Materiali' => 'materiali',
-        'Orario' => 'orario', 'Consulta' => 'orario', 'Genera e pubblica' => 'generatore', 'Aule e laboratori' => 'laboratori', 'Disponibilità' => 'disponibilita', 'Suddivisione delle ore' => 'suddivisione', 'Modifica manuale' => 'modifica',
+        'Orario' => 'orario', 'Consulta' => 'orario', 'Genera e pubblica' => 'generatore', 'Aule e laboratori' => 'laboratori', 'Disponibilità' => 'disponibilita', 'Suddivisione delle ore' => 'suddivisione', 'Aule e spazi' => 'aule', 'Panoramica delle aule' => 'aule', 'Planimetrie da stampare' => 'documenti', 'Dove si trova' => 'aule', 'Disegno della scuola' => 'istituto', 'Aule e capienza' => 'aule', 'Disposizione delle classi' => 'classi', 'Aule per materia (DADA)' => 'materie', 'Modifica manuale' => 'modifica',
         'Circolari' => 'circolari', 'Scrutini' => 'scrutini', 'Pagelle e documenti' => 'pagelle', 'Colloqui' => 'colloqui', 'Attività' => 'extra',
         'Riunioni' => 'riunioni', 'Le tue riunioni' => 'riunioni', 'Documenti da firmare' => 'firma', 'Delibere' => 'delibere', 'Tutte le riunioni' => 'riunioni', 'Calendario di scrutini e consigli' => 'calendario', 'Tabelloni e proposte' => 'scrutini', 'Prove di recupero' => 'scrutini', 'Tipi di riunione' => 'modelli',
         'Le mie classi' => 'classi', 'Anagrafiche' => 'classi', 'Studenti' => 'studenti', 'Genitori' => 'genitori', 'Classi' => 'classi', 'Utenze e credenziali' => 'utenze',
@@ -31,6 +31,7 @@ class Icone
 
     /** Nome della rotta => icona del titolo di pagina; vale la prima riga che corrisponde. */
     private const PAGINE = [
+        'aule.disegno*' => 'istituto', 'aule.disposizione*' => 'classi', 'aule.dada*' => 'materie', 'aule.*' => 'aule',
         'scuola-lavoro.percorsi.*' => 'incarichi', 'scuola-lavoro.strutture.*' => 'delibere', 'scuola-lavoro.convenzioni.*' => 'delibere', 'scuola-lavoro.*' => 'scuola-lavoro',
         'corsi.*' => 'aula-virtuale', 'certificati.*' => 'competenze', 'libri.*' => 'libri', 'protocollo.*' => 'protocollo', 'elezioni.*' => 'elezioni',
         'gestione-sito.raccolta' => 'immagini', 'gestione-minisiti.*' => 'minisiti', 'gestione-sito.*' => 'sito', 'passaggio.*' => 'nuovo-anno', 'archivio.*' => 'archivio-registri',

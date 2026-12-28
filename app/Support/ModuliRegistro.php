@@ -32,6 +32,7 @@ class ModuliRegistro
         'registro' => ['Registro elettronico', 'registro', 'Firme, presenze, voti, agenda, note, colloqui, scrutini e documenti didattici.'],
         'orario' => ['Orario', 'orario', 'Orario delle lezioni: generazione automatica, consultazione e stampe.'],
         'sostituzioni' => ['Sostituzioni', 'assenze', 'Ore a disposizione, copertura dei docenti assenti e foglio da esporre.'],
+        'aule' => ['CAD e disposizione aule', 'aule', 'Disegno della scuola, ricerca delle aule, planimetrie, disposizione delle classi e aule per materia (DADA).'],
         'protocollo' => ['Protocollo e gestione documentale', 'protocollo', 'Numeri di protocollo, fascicoli, posta in arrivo, albo online e amministrazione trasparente.'],
         'corsi' => ['Classe virtuale', 'aula-virtuale', 'Corsi delle classi con lezioni, compiti, quiz e commenti.'],
         'libri' => ['Libri di testo', 'libri', 'Adozioni, tetti di spesa ed elenchi per le famiglie, i verbali e il sito.'],
@@ -128,12 +129,18 @@ class ModuliRegistro
             'orario' => array_values(array_filter([
                 'L\'orario non si consulta più, nemmeno dal sito e dall\'app, e non si può generare.',
                 self::acceso('sostituzioni') ? 'Si disattivano anche le Sostituzioni, che partono dall\'orario.' : null,
+                self::acceso('aule') ? 'Le aule dedicate alle materie (DADA) non si usano: servono all\'orario.' : null,
                 OrarioLezione::exists() ? 'Il registro di classe continua a proporre le ore dell\'ultimo orario pubblicato.' : null,
             ])),
             'sostituzioni' => array_values(array_filter([
                 'Le ore dei docenti assenti non si coprono più da qui e il foglio da esporre non si stampa.',
                 'Si possono ancora registrare assenze e supplenze su cattedra.',
                 ($n = SupplenzaOraria::whereDate('data', '>=', today())->count()) ? $q($n, 'sostituzione già assegnata non si vedrà', 'sostituzioni già assegnate non si vedranno').' più nella pagina dei docenti.' : null,
+            ])),
+            'aule' => array_values(array_filter([
+                'Disegno, planimetrie, ricerca e disposizione delle classi non sono più disponibili, nemmeno sul sito. I disegni e le regole si conservano.',
+                'Le aule restano in anagrafica e ogni classe tiene la sua.',
+                self::acceso('orario') ? 'I nuovi orari non usano più le aule dedicate alle materie (DADA). Quello pubblicato non cambia.' : null,
             ])),
             'protocollo' => array_values(array_filter([
                 'La scuola deve comunque avere un protocollo informatico (D.P.R. 445/2000): disattiva questo solo se ne usate un altro.',
