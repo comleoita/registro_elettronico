@@ -102,7 +102,7 @@ class PostaProtocollata
     {
         $d = $r->documenti->first(fn ($d) => $d->mime === 'message/rfc822');
         try {
-            return $d ? PostaProtocollo::leggi($d->contenuto()) : null;
+            return $d ? PostaProtocollo::leggi($d->contenuto(), $r->mezzo !== 'email') : null;
         } catch (Throwable $e) {
             report($e);
 

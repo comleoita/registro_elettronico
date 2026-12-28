@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\FlussoLimitato;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
 use GuzzleHttp\RequestOptions;
@@ -39,11 +40,13 @@ class ScaricaWeb
         for ($i = 0; $i <= self::RINVII; $i++) {
             [$host, $porta, $ip] = $this->controlla($url);
             $ricevuto = 0;
+            $corpo = new FlussoLimitato($massimo);
             try {
                 $r = Http::withoutRedirecting()->connectTimeout(5)->timeout($secondi)
                     ->withHeaders($intestazioni + ['User-Agent' => 'Mozilla/5.0 (compatible; RegistroElettronico)'])
                     ->withOptions([
                         RequestOptions::PROXY => '',
+                        RequestOptions::SINK => $corpo,
                         'curl' => [CURLOPT_RESOLVE => ["$host:$porta:".(str_contains($ip, ':') ? "[$ip]" : $ip)]],
                         'protocols' => ['http', 'https'],
                         RequestOptions::PROGRESS => function ($totale, $finora) use (&$ricevuto, $massimo) {
@@ -54,7 +57,7 @@ class ScaricaWeb
                         },
                     ])->get($url);
             } catch (Throwable) {
-                throw $ricevuto > $massimo ? new RuntimeException('Il file è troppo grande.', self::GRANDE) : new RuntimeException('Il sito non risponde.', self::MUTO);
+                throw $ricevuto > $massimo || $corpo->pieno ? new RuntimeException('Il file è troppo grande.', self::GRANDE) : new RuntimeException('Il sito non risponde.', self::MUTO);
             }
             if ($r->redirect() && $r->header('Location') !== '') {
                 $url = (string) UriResolver::resolve(new Uri($url), new Uri($r->header('Location')));

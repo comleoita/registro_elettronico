@@ -7,6 +7,7 @@ use App\Models\Impostazione;
 use App\Models\LogAttivita;
 use App\Services\CaselleInArrivo;
 use App\Services\Google\Directory;
+use App\Services\Notifiche;
 use App\Services\Posta;
 use App\Services\PostaRegistro;
 use App\Support\Collegamento;
@@ -82,6 +83,7 @@ class PostaController extends Controller
         Impostazione::scrivi($in('conferma_ricezione'), $casella === 'peo' && $si('conferma_ricezione') ? '1' : '0');
         Impostazione::scrivi($in('conferma_protocollo'), $si('conferma_protocollo') ? '1' : '0');
         LogAttivita::scrivi('impostazioni', null, ['sezione' => Posta::CASELLE[$casella]]);
+        app(Notifiche::class)->cambiatoDaAltri($request->user(), Posta::CASELLE[$casella], route('impostazioni.posta'));
 
         $arrivo->inizia($casella);
 
@@ -94,6 +96,7 @@ class PostaController extends Controller
         if (! $request->boolean('registro.attiva')) {
             Impostazione::scrivi('registro_posta_attiva', '0');
             LogAttivita::scrivi('impostazioni', null, ['sezione' => 'Posta del registro', 'attiva' => 'no']);
+            app(Notifiche::class)->cambiatoDaAltri($request->user(), 'posta del registro', route('impostazioni.posta'));
 
             return $this->fatto('Le comunicazioni del registro partono dalla posta ordinaria della scuola.');
         }
@@ -121,6 +124,7 @@ class PostaController extends Controller
         Impostazione::scrivi('registro_posta_modo', $modo);
         Impostazione::scrivi('registro_posta_attiva', '1');
         LogAttivita::scrivi('impostazioni', null, ['sezione' => 'Posta del registro', 'attiva' => 'si', 'modo' => $modo]);
+        app(Notifiche::class)->cambiatoDaAltri($request->user(), 'posta del registro', route('impostazioni.posta'));
 
         return $this->fatto($modo === 'google' && impostazione('registro_posta_google_pronta') !== '1' ? 'Indirizzo pronto in Google: può servire qualche minuto prima che spedisca.' : 'Le comunicazioni del registro partono dal loro indirizzo.');
     }

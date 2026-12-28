@@ -338,7 +338,7 @@ class RegistrazioneController extends Controller
             LogAttivita::scrivi('lettura', $documento, ['numero' => $r->numero_completo]);
         }
 
-        return AttesaController::eml($documento->contenuto(), route('protocollo.documento', $documento));
+        return AttesaController::eml($documento->contenuto(), route('protocollo.documento', $documento), $r->mezzo !== 'email');
     }
 
     private function scarica(string $file, string $nome, string $tipo = 'application/octet-stream')

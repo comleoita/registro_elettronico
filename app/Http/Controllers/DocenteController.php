@@ -9,10 +9,12 @@ use App\Models\LogAttivita;
 use App\Services\Azioni\Anagrafica;
 use App\Services\EsportaTabella;
 use App\Services\ImportaAnagrafica;
+use App\Services\Notifiche;
 use App\Support\CodiceFiscale;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class DocenteController extends Controller
 {
@@ -62,7 +64,17 @@ class DocenteController extends Controller
 
     public function update(Request $request, Docente $docente)
     {
-        $docente->update($this->valida($request, $docente));
+        $dati = $this->valida($request, $docente);
+        $u = $docente->user;
+        // Con il codice fiscale si entra da SPID, CIE e CNS: cambiarlo vale quanto agire sull'utenza.
+        $cambia = $u && strtoupper((string) $docente->codice_fiscale) !== strtoupper((string) ($dati['codice_fiscale'] ?? ''));
+        if ($cambia && $u->dirigenza() && ! $request->user()->dirigente()) {
+            throw ValidationException::withMessages(['codice_fiscale' => 'Il codice fiscale di chi fa parte della dirigenza lo cambia solo il dirigente scolastico.']);
+        }
+        $docente->update($dati);
+        if ($cambia && ! $u->is($request->user())) {
+            app(Notifiche::class)->invia([$u], 'accesso', 'Il tuo codice fiscale è stato modificato', 'Con il codice fiscale si entra da SPID, CIE e CNS. Se non è corretto, avvisa subito la segreteria.', route('profilo.show'));
+        }
 
         return $this->fatto('Dati aggiornati.', 'docenti.show', $docente);
     }
