@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Api\V1\ColloquiController;
 
-return ['nome' => 'Colloqui e materiali dei docenti', 'descrizione' => 'Ricevimenti con le prenotazioni e materiali condivisi. Le famiglie prenotano da alunni/{alunno}/colloqui.', 'ordine' => 130,
+return ['modulo' => 'registro', 'nome' => 'Colloqui e materiali dei docenti', 'descrizione' => 'Ricevimenti con le prenotazioni e materiali condivisi. Le famiglie prenotano da alunni/{alunno}/colloqui.', 'ordine' => 130,
     'schemi' => [
         'Ricevimento' => ['id' => 'int', 'data' => 'data', 'inizio' => 'ora', 'fine' => 'ora', 'modalita' => 'str(presenza,distanza)', 'luogo' => 'str?', 'note' => 'str?', 'posti' => 'int', 'attivo' => 'bool', 'prenotazioni' => '[@PrenotazioneRicevuta]'],
         'PrenotazioneRicevuta' => ['id' => 'int', 'da' => 'str', 'studente' => '@Persona', 'classe' => 'str?', 'messaggio' => 'str?', 'esito' => 'str?'],

@@ -52,7 +52,7 @@ class OrarioConsultazione extends Azione
     /** Ore a disposizione per docente, come "giorno-ora". */
     public function disposizioni(?int $docente = null): Collection
     {
-        return Disposizione::when($docente, fn ($q) => $q->where('docente_id', $docente))->get()->groupBy('docente_id')->map(fn ($x) => $x->map(fn ($d) => "$d->giorno-$d->ora")->flip());
+        return ! modulo('sostituzioni') ? collect() : Disposizione::when($docente, fn ($q) => $q->where('docente_id', $docente))->get()->groupBy('docente_id')->map(fn ($x) => $x->map(fn ($d) => "$d->giorno-$d->ora")->flip());
     }
 
     public function proprioGruppo(Request $request, Classe $classe): ?int

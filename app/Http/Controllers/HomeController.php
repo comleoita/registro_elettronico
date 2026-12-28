@@ -60,8 +60,7 @@ class HomeController extends Controller
                     'Studenti iscritti' => Alunno::whereHas('iscrizioneCorrente', fn ($q) => $q->whereNull('al'))->count(),
                     'Classi' => Classe::correnti()->count(),
                     'Docenti in servizio' => Docente::where('attivo', true)->get()->filter->inServizio()->count(),
-                    'Studenti assenti oggi' => EventoPresenza::where('data', $oggi)->where('tipo', 'assenza')->count(),
-                ],
+                ] + (modulo('registro') ? ['Studenti assenti oggi' => EventoPresenza::where('data', $oggi)->where('tipo', 'assenza')->count()] : []),
                 'scadenze' => Contratto::with('docente')->whereBetween('al', [$oggi, today()->addDays(30)->format('Y-m-d')])->orderBy('al')->get(),
             ];
         }

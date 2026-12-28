@@ -10,10 +10,13 @@ use App\Models\Elezioni\Elezione;
 use App\Models\Fsl\Percorso;
 use App\Models\Impostazione;
 use App\Models\LogAttivita;
+use App\Models\OrarioLezione;
 use App\Models\Protocollo\Attesa;
 use App\Models\Protocollo\Pubblicazione;
 use App\Models\Protocollo\Registrazione;
+use App\Models\Scrutinio;
 use App\Models\Sito\Minisito;
+use App\Models\SupplenzaOraria;
 use App\Services\CaselleInArrivo;
 use App\Services\Posta;
 use App\Services\Sito;
@@ -26,6 +29,9 @@ class ModuliRegistro
 {
     /** Codice => nome, icona, che cosa fa. */
     public const TUTTI = [
+        'registro' => ['Registro elettronico', 'registro', 'Firme, presenze, voti, agenda, note, colloqui, scrutini e documenti didattici.'],
+        'orario' => ['Orario', 'orario', 'Orario delle lezioni: generazione automatica, consultazione e stampe.'],
+        'sostituzioni' => ['Sostituzioni', 'assenze', 'Ore a disposizione, copertura dei docenti assenti e foglio da esporre.'],
         'protocollo' => ['Protocollo e gestione documentale', 'protocollo', 'Numeri di protocollo, fascicoli, posta in arrivo, albo online e amministrazione trasparente.'],
         'corsi' => ['Classe virtuale', 'aula-virtuale', 'Corsi delle classi con lezioni, compiti, quiz e commenti.'],
         'libri' => ['Libri di testo', 'libri', 'Adozioni, tetti di spesa ed elenchi per le famiglie, i verbali e il sito.'],
@@ -34,12 +40,42 @@ class ModuliRegistro
         'elezioni' => ['Elezioni', 'elezioni', 'Voto per gli organi collegiali, online e al seggio.'],
     ];
 
+    /** Moduli che funzionano solo insieme a un altro. */
+    public const RICHIEDE = ['sostituzioni' => 'orario', 'corsi' => 'registro'];
+
     /** Incarichi che hanno senso solo con il loro modulo. */
     private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe']];
 
     public static function acceso(string $modulo): bool
     {
-        return impostazione("modulo_$modulo", '1') === '1';
+        return impostazione("modulo_$modulo", '1') === '1' && ! self::manca($modulo);
+    }
+
+    /** Nome del modulo spento senza il quale questo non può funzionare. */
+    public static function manca(string $modulo): ?string
+    {
+        $altro = self::RICHIEDE[$modulo] ?? null;
+
+        return $altro && ! self::acceso($altro) ? self::TUTTI[$altro][0] : null;
+    }
+
+    /** Prima scelta, durante l'installazione: gli altri restano spenti. @param list<string> $scelti */
+    public static function scegli(array $scelti): void
+    {
+        $scelti = self::completa($scelti);
+        foreach (array_keys(self::TUTTI) as $m) {
+            Impostazione::scrivi("modulo_$m", in_array($m, $scelti, true) ? '1' : '0');
+        }
+    }
+
+    /** I moduli scelti più quelli di cui hanno bisogno. @return list<string> */
+    public static function completa(array $scelti): array
+    {
+        foreach ($scelti as $m) {
+            $scelti[] = self::RICHIEDE[$m] ?? $m;
+        }
+
+        return array_values(array_intersect(array_keys(self::TUTTI), $scelti));
     }
 
     /** @return list<string> */
@@ -76,6 +112,23 @@ class ModuliRegistro
         $q = fn (int $n, string $uno, string $molti) => $n === 1 ? "1 $uno" : "$n $molti";
 
         return match ($modulo) {
+            'registro' => array_values(array_filter([
+                'La scuola deve comunque usare un registro online (D.L. 95/2012, art. 7): spegni questo solo se ne usate un altro.',
+                'Docenti e famiglie non vedono più firme, presenze, voti, agenda, colloqui, scrutini e documenti didattici.',
+                self::acceso('corsi') ? 'Si spegne anche la Classe virtuale, che usa classi, agenda e voti del registro.' : null,
+                ($n = Scrutinio::where('stato', 'aperto')->count()) ? $q($n, 'scrutinio è aperto', 'scrutini sono aperti').': conviene chiuderli prima.' : null,
+                'Anagrafiche, circolari, riunioni, moduli e certificati restano.',
+            ])),
+            'orario' => array_values(array_filter([
+                'L\'orario non si consulta più, nemmeno dal sito e dall\'app, e non si può generare.',
+                self::acceso('sostituzioni') ? 'Si spengono anche le Sostituzioni, che partono dall\'orario.' : null,
+                OrarioLezione::exists() ? 'Il registro di classe continua a proporre le ore dell\'ultimo orario pubblicato.' : null,
+            ])),
+            'sostituzioni' => array_values(array_filter([
+                'Le ore dei docenti assenti non si coprono più da qui e il foglio da esporre non si stampa.',
+                'Si possono ancora registrare assenze e supplenze su cattedra.',
+                ($n = SupplenzaOraria::whereDate('data', '>=', today())->count()) ? $q($n, 'sostituzione già assegnata non si vedrà', 'sostituzioni già assegnate non si vedranno').' più nella pagina dei docenti.' : null,
+            ])),
             'protocollo' => array_values(array_filter([
                 'La scuola deve comunque avere un protocollo informatico (D.P.R. 445/2000): spegni questo solo se ne usate un altro.',
                 'Circolari, pagelle, verbali e gli altri documenti nuovi non prendono più il numero né il timbro.',

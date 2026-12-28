@@ -21,7 +21,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
         Route::get('cattedre/{cattedra}/studenti', [SostegnoController::class, 'alunni'])->name('sostegno.alunni');
         Route::put('cattedre/{cattedra}/studenti', [SostegnoController::class, 'assegna'])->name('sostegno.assegna');
     });
-    Route::controller(SostegnoController::class)->prefix('sostegno')->name('sostegno.')->middleware('can:personale')->group(function () {
+    Route::controller(SostegnoController::class)->prefix('sostegno')->name('sostegno.')->middleware(['modulo:registro', 'can:personale'])->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('{alunno}', 'show')->name('show');
         Route::get('{alunno}/stampa', 'stampa')->name('stampa');

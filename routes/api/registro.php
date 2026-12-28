@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Api\V1\RegistroController;
 
-return ['nome' => 'Registro di classe', 'descrizione' => 'Firme, argomenti, appello, presenze per ora, giustificazioni e note. Le regole sono quelle della pagina: chi non insegna nella classe vede gli studenti solo dopo la firma in sostituzione.', 'ordine' => 80,
+return ['modulo' => 'registro', 'nome' => 'Registro di classe', 'descrizione' => 'Firme, argomenti, appello, presenze per ora, giustificazioni e note. Le regole sono quelle della pagina: chi non insegna nella classe vede gli studenti solo dopo la firma in sostituzione.', 'ordine' => 80,
     'schemi' => [
         'ClassiRegistro' => ['mie' => '[@ClasseRegistro]', 'altre' => '[@ClasseRegistro] Per segreteria e dirigenza tutte, per i docenti quelle in cui possono firmare in sostituzione'],
         'ClasseRegistro' => ['id' => 'int', 'nome' => 'str', 'indirizzo' => 'str?'],

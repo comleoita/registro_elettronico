@@ -1,12 +1,14 @@
 <?php
 
 use App\Services\Installazione;
+use App\Support\ModuliRegistro;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
 
 require __DIR__.'/Installatore.php';
 
 $radice = dirname(__DIR__, 2);
+require_once $radice.'/app/Support/ModuliRegistro.php'; // Solo per l'elenco: Laravel qui non è ancora avviato.
 $i = new Installatore($radice, __DIR__);
 $e = fn ($t) => htmlspecialchars((string) $t, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $post = fn (string $k, string $se = '') => is_string($_POST[$k] ?? null) ? trim($_POST[$k]) : $se;
@@ -24,6 +26,8 @@ $errore = null;
 $passo = 'finita';
 $esito = null;
 $cancellata = true;
+$chiesti = is_array($_POST['moduli'] ?? null) ? array_filter($_POST['moduli'], 'is_string') : [];
+$moduli = ModuliRegistro::completa($chiesti);
 
 if (! $i->finita()) {
     $codice = $i->preparaCodice();
@@ -41,6 +45,8 @@ if (! $i->finita()) {
         if (! $i->pronto()) {
             $errore = 'Prima vanno sistemati i punti segnati in rosso.';
         } elseif ($invia === 'requisiti') {
+            $passo = 'moduli';
+        } elseif ($invia === 'moduli') {
             $passo = 'dati';
         } elseif ($invia === 'dati') {
             $passo = 'dati';
@@ -60,7 +66,7 @@ if (! $i->finita()) {
                         throw new RuntimeException(trim(Artisan::output()));
                     }
                     Artisan::call('cache:clear');
-                    $esito = $app->make(Installazione::class)->esegui($post('scuola'), $post('cognome'), $post('nome'), isset($_POST['sito']));
+                    $esito = $app->make(Installazione::class)->esegui($post('scuola'), $post('cognome'), $post('nome'), isset($_POST['sito']), $moduli);
                     $passo = 'fatto';
                     $cancellata = $i->cancella();
                     setcookie('installazione', '', ['expires' => 1, 'path' => $base.'/install/']);
@@ -73,7 +79,7 @@ if (! $i->finita()) {
     }
 }
 $requisiti = $passo === 'requisiti' ? $i->requisiti() : [];
-$passi = ['codice' => 'Codice', 'requisiti' => 'Controlli', 'dati' => 'Dati', 'fatto' => 'Fine'];
+$passi = ['codice' => 'Codice', 'requisiti' => 'Controlli', 'moduli' => 'Moduli', 'dati' => 'Dati', 'fatto' => 'Fine'];
 $campo = function (string $nome, string $etichetta, string $valore = '', string $altro = '', string $aiuto = '') use ($e) {
     echo '<div class="mb-3"><label class="d-block fw-semibold mb-1" for="'.$nome.'">'.$e($etichetta).'</label><input class="form-control border" id="'.$nome.'" name="'.$nome.'" value="'.$e($valore).'" '.$altro.'>'.($aiuto ? '<small class="text-secondary">'.$e($aiuto).'</small>' : '').'</div>';
 };
@@ -105,21 +111,32 @@ $campo = function (string $nome, string $etichetta, string $valore = '', string 
     <h2 class="h4">Controlli del server</h2>
     <ul class="esiti"><?php foreach ($requisiti as $r) { ?><li><span class="<?= $r['ok'] ? 'si' : ($r['obbligatorio'] ? 'no' : 'forse') ?>"><?= $r['ok'] ? 'A posto' : ($r['obbligatorio'] ? 'Manca' : 'Avviso') ?></span> <?= $e($r['nome']) ?><?php if (! $r['ok']) { ?><br><small><?= $e($r['aiuto']) ?></small><?php } ?></li><?php } ?></ul>
     <?php if ($i->pronto()) { ?><form method="post"><input type="hidden" name="passo" value="requisiti"><button class="btn btn-primary">Avanti</button></form><?php } else { ?><a class="btn btn-primary" href="./">Ricontrolla</a><?php } ?>
+<?php } elseif ($passo === 'moduli') { ?>
+    <h2 class="h4">Che cosa vuoi usare?</h2>
+    <p>Togli la spunta a ciò che non serve. Anagrafiche, circolari, riunioni, moduli per le famiglie e certificati ci sono sempre. La dirigenza può cambiare la scelta in qualsiasi momento.</p>
+    <form method="post"><input type="hidden" name="passo" value="moduli">
+    <?php foreach (ModuliRegistro::TUTTI as $k => [$nome, , $testo]) {
+        $altro = ModuliRegistro::RICHIEDE[$k] ?? null; ?><label class="casella mb-3"><input type="checkbox" name="moduli[]" value="<?= $e($k) ?>" checked><span><?= $e($nome) ?><br><small class="text-secondary"><?= $e($testo) ?><?= $altro ? ' '.$e('Accende anche "'.ModuliRegistro::TUTTI[$altro][0].'", che gli serve.') : '' ?></small></span></label>
+    <?php } ?>
+    <button class="btn btn-primary">Avanti</button></form>
 <?php } elseif ($passo === 'dati') { ?>
     <form method="post"><input type="hidden" name="passo" value="dati">
+    <?php foreach ($moduli as $m) { ?><input type="hidden" name="moduli[]" value="<?= $e($m) ?>"><?php } ?>
+    <h2 class="h4">Moduli</h2>
+    <p><?= $moduli ? $e(implode(', ', array_map(fn ($m) => ModuliRegistro::TUTTI[$m][0], $moduli)).'.') : 'Nessuno: restano le funzioni di base.' ?><?php if ($aggiunti = array_diff($moduli, $chiesti)) { ?><br><small class="text-secondary"><?= $e('Aggiunto perché serve agli altri: '.implode(', ', array_map(fn ($m) => ModuliRegistro::TUTTI[$m][0], $aggiunti)).'.') ?></small><?php } ?></p>
     <h2 class="h4">Scuola e dirigente</h2>
     <?php $campo('scuola', 'Nome della scuola', $post('scuola'), 'required maxlength="200"');
-        $campo('cognome', 'Cognome del dirigente scolastico', $post('cognome'), 'required maxlength="100"');
-        $campo('nome', 'Nome del dirigente scolastico', $post('nome'), 'required maxlength="100"', 'Il nome utente sarà nome.cognome.'); ?>
-    <label class="casella mb-4"><input type="checkbox" name="sito" value="1"<?= isset($_POST['sito']) ? ' checked' : '' ?>><span>Attiva anche il sito della scuola<br><small class="text-secondary">Si può accendere o spegnere anche dopo.</small></span></label>
+    $campo('cognome', 'Cognome del dirigente scolastico', $post('cognome'), 'required maxlength="100"');
+    $campo('nome', 'Nome del dirigente scolastico', $post('nome'), 'required maxlength="100"', 'Il nome utente sarà nome.cognome.'); ?>
+    <?php if (in_array('sito', $moduli, true)) { ?><label class="casella mb-4"><input type="checkbox" name="sito" value="1"<?= isset($_POST['sito']) ? ' checked' : '' ?>><span>Metti subito in linea il sito della scuola<br><small class="text-secondary">Si può fare anche dopo.</small></span></label><?php } ?>
     <h2 class="h4">Indirizzo e database</h2>
     <?php $campo('indirizzo', 'Indirizzo del registro', $post('indirizzo') ?: ($https ? 'https://' : 'http://').preg_replace('/[^A-Za-z0-9.:\[\]-]/', '', $_SERVER['HTTP_HOST'] ?? 'localhost').$base, 'type="url" required', 'Per l\'uso vero serve https.'); ?>
     <div class="mb-3"><label class="d-block fw-semibold mb-1" for="tipo">Database</label><select class="form-control border" id="tipo" name="tipo"><?php foreach (['sqlite' => 'SQLite: un file, senza altro da configurare', 'mysql' => 'MySQL', 'mariadb' => 'MariaDB'] as $k => $n) { ?><option value="<?= $k ?>"<?= $post('tipo') === $k ? ' selected' : '' ?>><?= $n ?></option><?php } ?></select><small class="text-secondary">SQLite va bene per prove e scuole piccole; per molte persone insieme meglio MySQL o MariaDB.</small></div>
     <div class="mysql"><?php $campo('host', 'Server del database', $post('host', '127.0.0.1'));
-        $campo('porta', 'Porta', $post('porta', '3306'), 'type="number"');
-        $campo('nome_db', 'Nome del database, già creato e vuoto', $post('nome_db'));
-        $campo('utente', 'Utente', $post('utente'), 'autocomplete="off"');
-        $campo('password', 'Password', '', 'type="password" autocomplete="new-password"'); ?></div>
+    $campo('porta', 'Porta', $post('porta', '3306'), 'type="number"');
+    $campo('nome_db', 'Nome del database, già creato e vuoto', $post('nome_db'));
+    $campo('utente', 'Utente', $post('utente'), 'autocomplete="off"');
+    $campo('password', 'Password', '', 'type="password" autocomplete="new-password"'); ?></div>
     <button class="btn btn-primary">Installa</button><p class="small text-secondary mt-2 mb-0">Può servire un minuto: non chiudere la pagina.</p></form>
 <?php } else { ?>
     <h2 class="h4">Il registro è pronto</h2>

@@ -70,7 +70,7 @@
                     @else <x-azione :url="route('utenti.crea', ['alunno', $alunno->id])">Crea utenza</x-azione> @endif
                 </x-scheda>
             @endif
-            @if ($u->vedeSostegno($alunno) && $alunno->cattedreSostegno()->exists())<p><a href="{{ route('sostegno.show', $alunno) }}">Registro di sostegno</a></p>@endif
+            @if (modulo('registro') && $u->vedeSostegno($alunno) && $alunno->cattedreSostegno()->exists())<p><a href="{{ route('sostegno.show', $alunno) }}">Registro di sostegno</a></p>@endif
             @include('documenti.fascicolo')
             @if ($u->vedeFsl($alunno) && ($fsl = app(\App\Services\ScuolaLavoro::class)->alunno($alunno)))
                 <x-scheda titolo="Formazione scuola-lavoro (ex PCTO)">

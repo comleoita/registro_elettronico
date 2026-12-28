@@ -8,6 +8,6 @@ class Didattica implements VociModulo
 {
     public static function voci(User $u): array
     {
-        return $u->dirigenza() || $u->cattedreSostegno()->isNotEmpty() ? ['Registro' => ['Registro di sostegno' => route('sostegno.index')]] : [];
+        return modulo('registro') && ($u->dirigenza() || $u->cattedreSostegno()->isNotEmpty()) ? ['Registro' => ['Registro di sostegno' => route('sostegno.index')]] : [];
     }
 }

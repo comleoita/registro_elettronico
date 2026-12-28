@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Api\V1\VotiController;
 
-return ['nome' => 'Voti dei docenti', 'descrizione' => 'Voti delle proprie materie e quadro delle medie per coordinatore e dirigenza. La segreteria non vede i voti giornalieri.', 'ordine' => 90,
+return ['modulo' => 'registro', 'nome' => 'Voti dei docenti', 'descrizione' => 'Voti delle proprie materie e quadro delle medie per coordinatore e dirigenza. La segreteria non vede i voti giornalieri.', 'ordine' => 90,
     'schemi' => [
         'MaterieVoti' => ['cattedre' => '[@CattedraVoti]', 'classi' => '[@Classe] Classi di cui si può vedere il quadro delle medie'],
         'CattedraVoti' => ['id' => 'int', 'classe' => '@Classe', 'materia' => '@Materia', 'nome' => 'str Materia con l\'eventuale gruppo'],

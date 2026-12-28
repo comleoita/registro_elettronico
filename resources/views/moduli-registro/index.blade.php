@@ -7,7 +7,8 @@
                 <div class="flex-grow-1"><h2 class="h6 mb-1">{{ $m['nome'] }} <span class="badge {{ $m['acceso'] ? 'bg-success' : 'bg-secondary' }}">{{ $m['acceso'] ? 'Acceso' : 'Spento' }}</span></h2>
                     <p class="small mb-0">{{ $m['testo'] }}@if ($k === 'sito' && $m['acceso'] && ! $inLinea) Non è ancora in linea: si pubblica da <a href="{{ route('gestione-sito.index') }}">Sito web</a>.@endif</p>
                     @if ($m['blocco'])<p class="small text-secondary mb-0">{{ $m['blocco'] }}</p>@endif</div>
-                @if (! $m['acceso'])<x-azione :url="route('impostazioni.moduli.imposta', $k)" metodo="put" :dati="['acceso' => 1]" classe="btn btn-primary btn-sm">Accendi<span class="visually-hidden"> {{ $m['nome'] }}</span></x-azione>
+                @if ($m['manca'])<span class="small text-secondary">Richiede {{ $m['manca'] }}</span>
+                @elseif (! $m['acceso'])<x-azione :url="route('impostazioni.moduli.imposta', $k)" metodo="put" :dati="['acceso' => 1]" classe="btn btn-primary btn-sm">Accendi<span class="visually-hidden"> {{ $m['nome'] }}</span></x-azione>
                 @elseif (! $m['blocco'])<button type="button" class="btn btn-outline-primary btn-sm" data-modale="#spegni-{{ $k }}">Spegni<span class="visually-hidden"> {{ $m['nome'] }}</span></button>@endif
             </div>
         @endforeach

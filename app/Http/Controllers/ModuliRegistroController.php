@@ -14,7 +14,7 @@ class ModuliRegistroController extends Controller
     {
         return view('moduli-registro.index', ['moduli' => collect(ModuliRegistro::TUTTI)->map(fn ($m, $k) => [
             'nome' => $m[0], 'icona' => $m[1], 'testo' => $m[2], 'acceso' => $si = ModuliRegistro::acceso($k),
-            'blocco' => $si ? ModuliRegistro::blocco($k) : null, 'conseguenze' => $si ? ModuliRegistro::conseguenze($k) : [],
+            'manca' => ModuliRegistro::manca($k), 'blocco' => $si ? ModuliRegistro::blocco($k) : null, 'conseguenze' => $si ? ModuliRegistro::conseguenze($k) : [],
         ]), 'inLinea' => $sito->attivo(), 'mancano' => $sito->indirizziMancanti()]);
     }
 
@@ -24,6 +24,9 @@ class ModuliRegistroController extends Controller
         $si = $request->validate(['acceso' => 'required|boolean'])['acceso'];
         if (! $si && ($motivo = ModuliRegistro::blocco($modulo))) {
             throw ValidationException::withMessages(['acceso' => $motivo]);
+        }
+        if ($si && ($altro = ModuliRegistro::manca($modulo))) {
+            throw ValidationException::withMessages(['acceso' => "Prima accendi \"$altro\": questo modulo non funziona da solo."]);
         }
         if ((bool) $si !== ModuliRegistro::acceso($modulo)) {
             ModuliRegistro::imposta($modulo, (bool) $si);

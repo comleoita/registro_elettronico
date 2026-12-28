@@ -8,7 +8,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
     Route::get('documenti/{documento}/pdf', [C\DocumentoDidatticoController::class, 'pdf'])->whereNumber('documento')->name('documenti.pdf');
     Route::get('scrutini/{scrutinio}/competenze/{alunno}/pdf', [C\CompetenzeController::class, 'pdf'])->whereNumber(['scrutinio', 'alunno'])->name('competenze.pdf');
 
-    Route::middleware('can:personale')->group(function () {
+    Route::middleware(['modulo:registro', 'can:personale'])->group(function () {
         // Fascicoli riservati (PEI, PDP): dirigenza e responsabile BES.
         Route::controller(C\FascicoloController::class)->prefix('documenti/fascicoli')->name('fascicoli.')->group(function () {
             Route::get('/', 'index')->name('index');

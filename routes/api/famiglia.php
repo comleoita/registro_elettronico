@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Api\V1\FamigliaController;
 
-return ['nome' => 'Studenti e genitori', 'descrizione' => 'Ciò che lo studente e i suoi genitori vedono nel registro. L\'alunno deve essere fra quelli elencati in GET io.', 'ordine' => 20,
+return ['modulo' => 'registro', 'nome' => 'Studenti e genitori', 'descrizione' => 'Ciò che lo studente e i suoi genitori vedono nel registro. L\'alunno deve essere fra quelli elencati in GET io.', 'ordine' => 20,
     'schemi' => [
         'VotiPeriodo' => ['periodo' => 'str', 'materie' => '[@VotiMateria]'],
         'VotiMateria' => ['materia' => '@Materia', 'media' => 'num?', 'media_testo' => 'str Come si mostra: numero, oppure giudizio dove si usano i giudizi', 'insufficiente' => 'bool', 'voti' => '[@VotoFamiglia]'],

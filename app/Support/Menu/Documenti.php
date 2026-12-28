@@ -13,7 +13,7 @@ class Documenti implements VociModulo
         }
         $didattica = $u->dirigenza() || $u->insegnante();
 
-        return [
+        return (! modulo('registro') ? [] : [
             'Documenti' => ['icona' => 'fascicolo', 'descrizione' => 'Programmi, relazioni, osservazioni e certificazioni', 'voci' => [
                 $u->insegnante() ? 'I tuoi documenti' : 'Documenti pubblicati' => $u->insegnante() || $u->segreteria() ? route('documenti.index') : null,
                 'Quadro delle consegne' => $u->dirigenza() || $u->classiCoordinate()->isNotEmpty() ? route('documenti.quadro') : null,
@@ -22,6 +22,6 @@ class Documenti implements VociModulo
                 'Certificazione delle competenze' => route('competenze.classi'),
                 'Fascicoli PEI e PDP' => $u->dirigenza() || $u->responsabileBes() ? route('fascicoli.index') : null,
             ]],
-        ] + ($u->gestione() ? ['Personale' => ['Incarichi e rappresentanti' => route('incarichi.index')]] : []);
+        ]) + ($u->gestione() ? ['Personale' => ['Incarichi e rappresentanti' => route('incarichi.index')]] : []);
     }
 }

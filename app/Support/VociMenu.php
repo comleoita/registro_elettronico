@@ -71,7 +71,7 @@ class VociMenu
     {
         $scelte = match (true) {
             $u->famiglia() => ['Classe virtuale', 'Voti', 'Assenze', 'Agenda', 'Argomenti', 'Pagelle e documenti', 'Colloqui', 'Circolari', 'Richieste', 'Orario', 'Attività'],
-            $u->gestione() => ['Studenti', 'Docenti', $u->dirigenza() ? 'Sostituzioni' : 'Assenze e supplenze', 'Registro', 'Circolari', 'Scrutini', 'Orario', 'Riunioni'],
+            $u->gestione() => ['Studenti', 'Docenti', $u->dirigenza() && modulo('sostituzioni') ? 'Sostituzioni' : 'Assenze e supplenze', 'Registro', 'Circolari', 'Scrutini', 'Orario', 'Riunioni'],
             default => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Circolari', 'Scrutini', 'Orario', 'Richieste', 'Riunioni'],
         };
         $altre = ['Studenti' => ['classi', 'Cerca, iscrivi e modifica'], 'Docenti' => ['persona', 'Schede, contratti e cattedre'], 'Sostituzioni' => ['assenze', 'Chi manca oggi e chi sostituisce'], 'Assenze e supplenze' => ['assenze', 'Assenze dei docenti e supplenze'], 'Richieste' => ['moduli', $u->famiglia() ? 'Entrate, uscite e altri moduli' : 'Ferie, permessi, gite e scambi']];
@@ -123,7 +123,7 @@ class VociMenu
     {
         $voci = [];
         $figli = $u->alunniSeguiti();
-        foreach ($figli as $a) {
+        foreach (modulo('registro') ? $figli : [] as $a) {
             if ($figli->count() > 1) {
                 $voci[] = self::voce($a->nome, 'persona', 'Il registro di '.$a->nome, collect(FamigliaController::SEZIONI)->mapWithKeys(fn ($n, $s) => [$n => route('famiglia.show', [$a, $s])])->all());
             } else {
@@ -132,7 +132,9 @@ class VociMenu
                 }
             }
         }
-        $voci[] = self::voce('Orario', 'orario', 'Orario di classi, docenti e aule', route('orari'));
+        if (modulo('orario')) {
+            $voci[] = self::voce('Orario', 'orario', 'Orario di classi, docenti e aule', route('orari'));
+        }
         $voci[] = self::voce('Attività', 'extra', 'Corsi e progetti extrascolastici, presenze e attestati', route('attivita.index'));
         if (Partecipante::where('user_id', $u->id)->exists()) {
             $voci[] = self::voce('Riunioni', 'riunioni', 'Convocazioni, votazioni e verbali', route('riunioni.index'));
@@ -144,17 +146,24 @@ class VociMenu
 
     private static function personale(User $u): array
     {
-        $voci = [self::voce('Registro', 'registro', 'Firme, appello e lezioni delle classi', route('registro.index'))];
-        if ($u->insegnante() || $u->dirigenza()) {
+        $registro = modulo('registro');
+        $voci = $registro ? [self::voce('Registro', 'registro', 'Firme, appello e lezioni delle classi', route('registro.index'))] : [];
+        if ($registro && ($u->insegnante() || $u->dirigenza())) {
             $voci[] = self::voce('Voti', 'voti', 'Valutazioni per classe e materia', route('voti.index'));
         }
-        $voci[] = self::voce('Agenda', 'agenda', 'Compiti e comunicazioni alle classi', route('agenda.index'));
-        $voci[] = self::voce('Orario', 'orario', 'Orario di classi, docenti e aule', $u->gestione() ? ['Consulta' => route('orari'), 'Genera e pubblica' => route('orario.generatore'), 'Ore a disposizione' => route('orario.disposizioni'), 'Aule e laboratori' => route('orario.aule.index'), 'Disponibilità' => route('orario.vincoli'), 'Suddivisione delle ore' => route('orario.attivita'), 'Modifica manuale' => route('orario.index'), 'Gestione orario' => $u->dirigenza() ? route('impostazioni.calendario') : null] : route('orari'));
+        if ($registro) {
+            $voci[] = self::voce('Agenda', 'agenda', 'Compiti e comunicazioni alle classi', route('agenda.index'));
+        }
+        if (modulo('orario')) {
+            $voci[] = self::voce('Orario', 'orario', 'Orario di classi, docenti e aule', $u->gestione() ? ['Consulta' => route('orari'), 'Genera e pubblica' => route('orario.generatore'), 'Ore a disposizione' => modulo('sostituzioni') ? route('orario.disposizioni') : null, 'Aule e laboratori' => route('orario.aule.index'), 'Disponibilità' => route('orario.vincoli'), 'Suddivisione delle ore' => route('orario.attivita'), 'Modifica manuale' => route('orario.index'), 'Gestione orario' => $u->dirigenza() ? route('impostazioni.calendario') : null] : route('orari'));
+        }
         $voci[] = self::voce('Circolari', 'circolari', 'Circolari e comunicazioni della scuola', route('circolari.index'));
-        $voci[] = self::voce('Scrutini', 'scrutini', 'Proposte di voto, tabelloni e prove di recupero', ['Tabelloni e proposte' => route('scrutini.index'), 'Calendario di scrutini e consigli' => route('riunioni.calendario'), 'Prove di recupero' => route('recuperi.index')]);
+        if ($registro) {
+            $voci[] = self::voce('Scrutini', 'scrutini', 'Proposte di voto, tabelloni e prove di recupero', ['Tabelloni e proposte' => route('scrutini.index'), 'Calendario di scrutini e consigli' => route('riunioni.calendario'), 'Prove di recupero' => route('recuperi.index')]);
+        }
         $voci[] = self::voce('Riunioni', 'riunioni', 'Convocazioni, votazioni, verbali e firme', ['Le tue riunioni' => route('riunioni.index'), 'Documenti da firmare' => route('riunioni.firma'), 'Delibere' => route('riunioni.delibere'), 'Documenti delle riunioni' => route('riunioni.documenti'), 'Calendario di scrutini e consigli' => route('riunioni.calendario'), 'Tutte le riunioni' => $u->gestisceRiunioni() || $u->classiCoordinate()->isNotEmpty() ? route('riunioni.index', ['vista' => 'tutte']) : null, 'Tipi di riunione' => $u->gestione() ? route('riunioni.tipi.index') : null]);
         $voci[] = self::voce('Attività', 'extra', 'Corsi e progetti extrascolastici, presenze e attestati', route('attivita.index'));
-        if ($u->insegnante()) {
+        if ($registro && $u->insegnante()) {
             $voci[] = self::voce('Colloqui', 'colloqui', 'Disponibilità e prenotazioni', route('colloqui.index'));
             $voci[] = self::voce('Materiali', 'materiali', 'Materiale per la didattica', route('materiali.index'));
         }
@@ -163,8 +172,8 @@ class VociMenu
 
             return $voci;
         }
-        $voci[] = self::voce('Anagrafiche', 'classi', 'Studenti, famiglie e classi', ['Studenti' => route('alunni.index'), 'Genitori' => route('genitori.index'), 'Classi' => route('classi.index'), 'Utenze e credenziali' => route('utenti.index')]);
-        $voci[] = self::voce('Personale', 'persona', 'Docenti, cattedre e supplenze', ['Docenti' => route('docenti.index'), 'Tempo determinato' => route('docenti.determinato'), 'Cattedre' => route('cattedre.index'), 'Sostituzioni' => $u->dirigenza() ? route('sostituzioni.index') : null, 'Assenze e supplenze' => route('supplenze.index')]);
+        $voci[] = self::voce('Anagrafiche', 'classi', 'Studenti, famiglie e classi', ['Studenti' => route('alunni.index'), 'Genitori' => route('genitori.index'), 'Classi' => route('classi.index'), 'Aule e laboratori' => modulo('orario') ? null : route('orario.aule.index'), 'Utenze e credenziali' => route('utenti.index'), 'Lettere con le credenziali' => route('utenti.lettere')]);
+        $voci[] = self::voce('Personale', 'persona', 'Docenti, cattedre e supplenze', ['Docenti' => route('docenti.index'), 'Tempo determinato' => route('docenti.determinato'), 'Cattedre' => route('cattedre.index'), 'Sostituzioni' => $u->dirigenza() && modulo('sostituzioni') ? route('sostituzioni.index') : null, 'Assenze e supplenze' => route('supplenze.index')]);
         $voci[] = self::voce('Impostazioni', 'impostazioni', 'Configurazione della scuola', [
             'Indirizzi di studio' => route('indirizzi.index'), 'Materie' => route('impostazioni.materie'), 'Classi di concorso' => route('impostazioni.concorso'),
             'Istituto' => $u->dirigenza() ? route('impostazioni.istituto') : null,

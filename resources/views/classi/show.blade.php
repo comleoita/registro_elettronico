@@ -1,11 +1,11 @@
 @php($gestione = auth()->user()->gestione())
-@php($osserva = \App\Models\Osservazione::accede(auth()->user(), $classe))
+@php($osserva = modulo('registro') && \App\Models\Osservazione::accede(auth()->user(), $classe))
 <x-layout :titolo="'Classe '.$classe->nome_completo" :percorso="['Classi' => route('classi.index')]">
     <x-slot:azioni>
-        <a class="btn btn-primary btn-sm" href="{{ route('registro.show', $classe) }}">Registro</a>
+        @if (modulo('registro'))<a class="btn btn-primary btn-sm" href="{{ route('registro.show', $classe) }}">Registro</a>
         <a class="btn btn-outline-primary btn-sm" href="{{ route('registro.argomenti', $classe) }}">Argomenti svolti</a>
         @if ($osserva)<a class="btn btn-outline-primary btn-sm" href="{{ route('osservazioni.index', ['classe' => $classe->id]) }}">Osservazioni</a>@endif
-        @if (auth()->user()->vedeVotiClasse($classe))<a class="btn btn-outline-primary btn-sm" href="{{ route('voti.classe', $classe) }}">Quadro voti</a>@endif
+        @if (auth()->user()->vedeVotiClasse($classe))<a class="btn btn-outline-primary btn-sm" href="{{ route('voti.classe', $classe) }}">Quadro voti</a>@endif @endif
         @if ($gestione)<a class="btn btn-outline-primary btn-sm" href="{{ route('classi.edit', $classe) }}">Modifica</a><a class="btn btn-outline-primary btn-sm" href="{{ route('gruppi.index', $classe) }}">{{ $classe->articolata() ? 'Gruppi e materie' : 'Rendi articolata' }}</a><x-esporta rotta="alunni.esporta" :parametri="['classe' => $classe->id]" />@endif
     </x-slot:azioni>
     <p>Coordinatore: <strong>{{ $classe->coordinatore?->nominativo ?? 'da nominare' }}</strong>. Segretario: {{ $classe->segretario?->nominativo ?? 'da nominare' }}. Monte ore annuale: {{ $classe->monteOre() }} ore, massimo {{ (int) floor($classe->monteOre() / 4) }} di assenza.</p>
@@ -33,11 +33,8 @@
     @if ($osserva)@include('osservazioni.modale')@endif
     @if ($gestione)
         <x-scheda titolo="Credenziali">
-            <p>Crea le utenze mancanti e scarica le lettere da consegnare. Le password temporanee compaiono solo nel PDF.</p>
-            <div class="d-flex flex-wrap gap-2">
-                <x-azione :url="route('classi.credenziali', $classe)" :dati="['chi' => 'studenti']" classe="btn btn-outline-primary btn-sm">Lettere per gli studenti</x-azione>
-                <x-azione :url="route('classi.credenziali', $classe)" :dati="['chi' => 'genitori']" classe="btn btn-outline-primary btn-sm">Lettere per i genitori</x-azione>
-            </div>
+            <p>Prepara le lettere con nome utente e password provvisoria, da stampare o da mandare per email.</p>
+            <div class="d-flex flex-wrap gap-2">@foreach (\App\Services\LettereCredenziali::CHI as $k => $n)<a class="btn btn-outline-primary btn-sm" href="{{ route('utenti.lettere', ['chi' => $k, 'classi' => [$classe->id]]) }}">Lettere per {{ $k === 'studenti' ? 'gli' : 'i' }} {{ mb_strtolower($n) }}</a>@endforeach</div>
         </x-scheda>
     @endif
 </x-layout>

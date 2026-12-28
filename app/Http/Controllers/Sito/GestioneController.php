@@ -363,7 +363,7 @@ class GestioneController extends Controller
                 Impostazione::scrivi("sito_esterno_$k", $url);
             }
         }
-        foreach (array_diff(array_keys(Sito::DAL_REGISTRO), modulo('libri') ? [] : ['libri']) as $k) {
+        foreach (array_diff(array_keys(Sito::DAL_REGISTRO), array_filter(['libri', 'orario'], fn ($m) => ! modulo($m))) as $k) {
             $this->sito->imposta($k, $request->boolean("parti.$k"));
         }
 

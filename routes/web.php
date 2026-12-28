@@ -9,8 +9,8 @@ Route::middleware('guest')->group(function () {
 });
 
 // Orario delle lezioni: consultabile da tutti (la scuola può limitarlo a chi ha accesso).
-Route::get('orari', [C\OrarioController::class, 'index'])->name('orari');
-Route::get('orari/stampa/{tipo}/{id?}', [C\OrarioController::class, 'stampa'])->whereIn('tipo', ['classe', 'docente', 'aula', 'quadro'])->whereNumber('id')->middleware('throttle:30,1')->name('orari.stampa');
+Route::get('orari', [C\OrarioController::class, 'index'])->middleware('modulo:orario')->name('orari');
+Route::get('orari/stampa/{tipo}/{id?}', [C\OrarioController::class, 'stampa'])->whereIn('tipo', ['classe', 'docente', 'aula', 'quadro'])->whereNumber('id')->middleware(['modulo:orario', 'throttle:30,1'])->name('orari.stampa');
 
 // Con l'accesso si apre il registro; senza, il sito della scuola oppure, se non è attivo, la pagina di accesso.
 Route::get('/', C\HomeController::class)->middleware('utente')->name('home');
@@ -138,7 +138,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
     });
 
     // Area riservata a studenti e genitori.
-    Route::middleware('can:famiglia')->controller(C\FamigliaController::class)->prefix('famiglia')->name('famiglia.')->group(function () {
+    Route::middleware(['modulo:registro', 'can:famiglia'])->controller(C\FamigliaController::class)->prefix('famiglia')->name('famiglia.')->group(function () {
         Route::post('giustifica/{evento}', 'giustifica')->name('giustifica');
         Route::delete('prenotazioni/{prenotazione}', 'disdici')->name('disdici');
         Route::post('{alunno}/colloqui/{disponibilita}', 'prenota')->name('prenota');
@@ -147,7 +147,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
     Route::get('scrutini/{scrutinio}/pagella/{alunno}', [C\ScrutinioController::class, 'pagella'])->name('scrutini.pagella');
 
     Route::middleware('can:personale')->group(function () {
-        Route::controller(C\RegistroController::class)->prefix('registro')->name('registro.')->group(function () {
+        Route::controller(C\RegistroController::class)->prefix('registro')->name('registro.')->middleware('modulo:registro')->group(function () {
             Route::get('{classe}/studenti/{alunno}', 'studente')->name('studente');
             Route::get('/', 'index')->name('index');
             Route::get('{classe}', 'show')->name('show');
@@ -161,7 +161,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::delete('lezioni/{lezione}', 'eliminaLezione')->name('eliminaLezione');
         });
 
-        Route::controller(C\VotoController::class)->prefix('voti')->name('voti.')->group(function () {
+        Route::controller(C\VotoController::class)->prefix('voti')->name('voti.')->middleware('modulo:registro')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('classe/{classe}', 'classe')->name('classe');
             Route::get('voce/{voto}', 'edit')->name('edit');
@@ -172,7 +172,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::get('{cattedra}/esporta/{formato}', 'esporta')->name('esporta');
         });
 
-        Route::controller(C\AgendaController::class)->prefix('agenda')->name('agenda.')->group(function () {
+        Route::controller(C\AgendaController::class)->prefix('agenda')->name('agenda.')->middleware('modulo:registro')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');
             Route::get('{evento}', 'edit')->name('edit');
@@ -180,7 +180,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::delete('{evento}', 'destroy')->name('destroy');
         });
 
-        Route::controller(C\ScrutinioController::class)->prefix('scrutini')->name('scrutini.')->group(function () {
+        Route::controller(C\ScrutinioController::class)->prefix('scrutini')->name('scrutini.')->middleware('modulo:registro')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('proposte/{cattedra}/{periodo}', 'proposte')->name('proposte');
             Route::post('proposte/{cattedra}/{periodo}', 'salvaProposte');
@@ -213,7 +213,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
         Route::delete('studenti/{alunno}/documenti/{documento}', [C\AlunnoController::class, 'eliminaDocumento'])->name('alunni.eliminaDocumento');
     });
 
-    Route::middleware('can:insegnante')->group(function () {
+    Route::middleware(['modulo:registro', 'can:insegnante'])->group(function () {
         Route::resource('colloqui', C\ColloquioController::class)->only(['index', 'store', 'destroy'])->parameters(['colloqui' => 'disponibilita']);
         Route::put('colloqui/prenotazioni/{prenotazione}', [C\ColloquioController::class, 'esito'])->name('colloqui.esito');
         Route::resource('materiali', C\MaterialeController::class)->only(['index', 'store', 'destroy'])->parameters(['materiali' => 'materiale']);
@@ -222,7 +222,6 @@ Route::middleware(['auth', 'utente'])->group(function () {
     // Segreteria e dirigenza.
     Route::middleware('can:gestione')->group(function () {
         Route::resource('classi', C\ClasseController::class)->except(['index', 'show'])->parameters(['classi' => 'classe']);
-        Route::post('classi/{classe}/credenziali', [C\ClasseController::class, 'credenziali'])->name('classi.credenziali');
 
         Route::get('studenti/esporta/{formato}', [C\AlunnoController::class, 'esporta'])->name('alunni.esporta');
         Route::resource('studenti', C\AlunnoController::class)->except('show')->parameters(['studenti' => 'alunno'])->names('alunni');
@@ -261,13 +260,13 @@ Route::middleware(['auth', 'utente'])->group(function () {
         Route::prefix('orario')->name('orario.')->group(function () {
             Route::get('aule/esporta/{formato}', [C\AulaController::class, 'esporta'])->name('aule.esporta');
             Route::resource('aule', C\AulaController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['aule' => 'aula']);
-            Route::controller(C\DisposizioneController::class)->prefix('disposizioni')->group(function () {
+            Route::controller(C\DisposizioneController::class)->prefix('disposizioni')->middleware('modulo:sostituzioni')->group(function () {
                 Route::get('/', 'index')->name('disposizioni');
                 Route::put('/', 'salva')->name('disposizioni.salva');
                 Route::post('proponi', 'proponi')->name('disposizioni.proponi');
                 Route::put('{docente}', 'docente')->name('disposizioni.docente');
             });
-            Route::controller(C\OrarioController::class)->group(function () {
+            Route::controller(C\OrarioController::class)->middleware('modulo:orario')->group(function () {
                 Route::get('esporta/{formato}', 'esporta')->name('esporta');
                 Route::get('generatore', 'generatore')->name('generatore');
                 Route::put('regole', 'salvaRegole')->name('regole');
@@ -283,7 +282,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
                 Route::delete('bozze/{versione}', 'elimina')->name('elimina');
                 Route::post('ore/{orario}/blocca', 'blocca')->name('blocca');
             });
-            Route::controller(C\CattedraController::class)->group(function () {
+            Route::controller(C\CattedraController::class)->middleware('modulo:orario')->group(function () {
                 Route::get('manuale/{classe?}', 'orario')->name('index');
                 Route::post('manuale/{classe}', 'aggiungiOrario')->name('store');
                 Route::delete('ore/{orario}', 'eliminaOrario')->name('destroy');
@@ -296,6 +295,12 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::delete('assenze/{assenza}', 'eliminaAssenza')->name('eliminaAssenza');
         });
 
+        Route::controller(C\LetteraCredenzialiController::class)->prefix('utenti/lettere')->name('utenti.lettere')->group(function () {
+            Route::get('/', 'index');
+            Route::post('stampa', 'stampa')->name('.stampa');
+            Route::post('invia', 'invia')->name('.invia');
+            Route::post('ferma', 'ferma')->name('.ferma');
+        });
         Route::controller(C\UtenteController::class)->prefix('utenti')->name('utenti.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');

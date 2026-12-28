@@ -41,6 +41,7 @@ class Modello extends Model
         'certificato_sostitutivo' => ['Certificato sostitutivo del diploma del primo ciclo', self::PERSONA + ['anno' => 'Anno scolastico dell\'esame', 'voto' => 'Votazione', 'diploma' => 'Numero del diploma']],
         'certificato_servizio' => ['Certificato di servizio', self::PERSONA + ['servizi' => 'Elenco dei periodi di servizio']],
         'certificato_altro' => ['Altro certificato', self::PERSONA],
+        'lettera_credenziali' => ['Lettera con le credenziali', ['nominativo' => 'Cognome e nome', 'ruolo' => 'Studente o genitore', 'studenti' => 'Studente e classe, o tutti i figli', 'credenziali' => 'Tabella con indirizzo, nome utente e password', 'indirizzo' => 'Indirizzo del registro', 'utente' => 'Nome utente', 'password' => 'Password provvisoria']],
         'manuale_protocollo' => ['Manuale di gestione del protocollo', []],
         'autorizzazione' => ['Autorizzazione per uscite e iniziative', ['alunno' => 'Cognome e nome', 'classe' => 'Classe', 'tipo' => 'Tipo di iniziativa', 'titolo' => 'Titolo', 'data' => 'Data o periodo', 'orario' => 'Orario', 'luogo' => 'Luogo', 'accompagnatori' => 'Accompagnatori', 'costo' => 'Costo indicativo', 'scadenza' => 'Termine per rispondere']],
     ];

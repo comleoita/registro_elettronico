@@ -1,5 +1,5 @@
 <x-layout titolo="Assenze e supplenze">
-    @can('dirigenza')<x-slot:azioni><a class="btn btn-primary btn-sm" href="{{ route('sostituzioni.index', ['data' => $data->format('Y-m-d')]) }}">Vai alle sostituzioni</a></x-slot:azioni> @endcan
+    @if (auth()->user()->dirigenza() && modulo('sostituzioni'))<x-slot:azioni><a class="btn btn-primary btn-sm" href="{{ route('sostituzioni.index', ['data' => $data->format('Y-m-d')]) }}">Vai alle sostituzioni</a></x-slot:azioni> @endif
     <form class="row"><x-campo nome="data" etichetta="Giorno" tipo="date" :valore="$data" col="col-md-4" data-invia /></form>
     <x-scheda titolo="Docenti assenti">
         <x-tabella :colonne="['Docente', 'Dal', 'Al', 'Ore', 'Motivo', '']" vuoto="Nessun docente assente in questo giorno.">

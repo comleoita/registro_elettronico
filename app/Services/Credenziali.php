@@ -9,6 +9,7 @@ use App\Models\Genitore;
 use App\Models\LogAttivita;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class Credenziali
@@ -25,6 +26,22 @@ class Credenziali
         } while (! preg_match('/[a-z]/', $p) || ! preg_match('/[A-Z]/', $p) || ! preg_match('/\d/', $p));
 
         return $p;
+    }
+
+    /**
+     * Cifratura per le password provvisorie: sono casuali e lunghe, quindi basta un costo più basso,
+     * e centinaia di lettere non bloccano il server. Quella scelta dalla persona usa il costo pieno.
+     */
+    public function cifra(string $password): string
+    {
+        return Hash::make($password, ['rounds' => min(8, (int) config('hashing.bcrypt.rounds', 12))]);
+    }
+
+    /** Assegna una password provvisoria già cifrata e chiude le sessioni aperte. */
+    public function imposta(User $u, string $cifrata): void
+    {
+        $u->update(['password' => $cifrata, 'cambio_password' => true, 'remember_token' => Str::random(60)]);
+        DB::table('sessions')->where('user_id', $u->id)->delete();
     }
 
     /** Sempre nome.cognome; dal secondo omonimo si aggiunge una cifra: mario.rossi, mario.rossi2, mario.rossi3. */
@@ -99,7 +116,7 @@ class Credenziali
     {
         $password = $this->temporanea();
         if ($persona->user) {
-            $persona->user->update(['password' => $password, 'cambio_password' => true, 'remember_token' => Str::random(60)]);
+            $this->imposta($persona->user, $this->cifra($password));
 
             return [$persona->user, $password];
         }
@@ -114,7 +131,7 @@ class Credenziali
                 $persona instanceof Docente => Ruolo::Docente,
                 default => Ruolo::Genitore,
             },
-            'password' => $password,
+            'password' => $this->cifra($password),
         ]);
         $persona->user()->associate($user)->save();
 

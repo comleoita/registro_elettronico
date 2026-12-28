@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Alunno;
 use App\Models\Classe;
 use App\Models\Docente;
 use App\Models\Indirizzo;
 use App\Services\Articolazione;
 use App\Services\Azioni\Anagrafica;
-use App\Services\Credenziali;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -113,21 +110,5 @@ class ClasseController extends Controller
         $dati['indirizzo'] = ($dati['indirizzo'] ?? null) ?: mb_substr(preg_replace('/ \(nuovo ordinamento\)$/', '', Indirizzo::find($dati['indirizzo_id'])->nome), 0, 120);
 
         return $dati;
-    }
-
-    /** Rigenera le credenziali della classe e produce le lettere da consegnare: le password non vengono conservate in chiaro. */
-    public function credenziali(Request $request, Classe $classe, Credenziali $credenziali)
-    {
-        $solo = $request->validate(['chi' => 'required|in:studenti,genitori'])['chi'];
-        $soloNuovi = ! $request->boolean('rigenera');
-        $persone = $classe->alunniIl()->load(['genitori.user', 'user'])
-            ->flatMap(fn (Alunno $a) => $solo === 'studenti' ? [$a] : $a->genitori)->unique('id')
-            ->when($soloNuovi, fn ($p) => $p->whereNull('user_id'));
-        if ($persone->isEmpty()) {
-            return back()->withErrors('Nessuna nuova utenza da creare per questa classe.');
-        }
-        $lettere = DB::transaction(fn () => $persone->map(fn ($p) => $credenziali->genera($p))->values());
-
-        return Pdf::loadView('pdf.credenziali', ['lettere' => $lettere, 'classe' => $classe])->download("credenziali-$solo-{$classe->anno}{$classe->sezione}.pdf");
     }
 }

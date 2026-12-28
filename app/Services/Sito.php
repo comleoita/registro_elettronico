@@ -56,7 +56,7 @@ class Sito
 
     public function mostra(string $parte): bool
     {
-        return ($parte !== 'libri' || modulo('libri')) && impostazione($parte === 'orario' ? 'orario_pubblico' : "sito_mostra_$parte", '1') === '1';
+        return (! in_array($parte, ['libri', 'orario'], true) || modulo($parte)) && impostazione($parte === 'orario' ? 'orario_pubblico' : "sito_mostra_$parte", '1') === '1';
     }
 
     public function imposta(string $parte, bool $si): void
@@ -87,7 +87,7 @@ class Sito
     /** Menu principale per chi guarda: senza le voci nascoste e senza quelle che non può aprire. */
     public function menu(?User $u): Collection
     {
-        $chiuse = array_filter(['orario' => ! $u && ! $this->mostra('orario'), 'circolari' => ! $this->mostra('circolari'), 'numeri' => ! $this->mostra('numeri'), 'libri' => ! $this->mostra('libri')]);
+        $chiuse = array_filter(['orario' => ! modulo('orario') || (! $u && ! $this->mostra('orario')), 'circolari' => ! $this->mostra('circolari'), 'numeri' => ! $this->mostra('numeri'), 'libri' => ! $this->mostra('libri')]);
         $livelli = Contenuto::livelli($u);
 
         return Voce::whereNull('genitore_id')->where('visibile', true)->with(['contenuto', 'voci' => fn ($q) => $q->where('visibile', true)->with('contenuto')])->orderBy('ordine')->orderBy('id')->get()

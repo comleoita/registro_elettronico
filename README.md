@@ -84,7 +84,7 @@ Node non serve: i file di Bootstrap Italia e dell'editor di testo sono già nel 
 
 ## Installazione
 
-Il modo più semplice è dal browser: esegui `composer install`, punta il server web alla cartella `public` e apri l'indirizzo del registro. Si apre l'installazione guidata, che chiede il codice scritto in `storage/app/codice-installazione.txt`, controlla i requisiti, prepara il database e crea il dirigente. Alla fine cancella da sola la cartella `public/install`.
+Il modo più semplice è dal browser: esegui `composer install`, punta il server web alla cartella `public` e apri l'indirizzo del registro. Si apre l'installazione guidata, che chiede il codice scritto in `storage/app/codice-installazione.txt`, controlla i requisiti, fa scegliere i moduli da usare, prepara il database e crea il dirigente. Alla fine cancella da sola la cartella `public/install`.
 
 In alternativa, dalla riga di comando:
 
@@ -97,7 +97,7 @@ php artisan registro:installa
 php artisan serve
 ```
 
-Con questa seconda strada elimina a mano la cartella `public/install`, che comunque non si riapre quando il registro è configurato. `registro:installa` chiede il nome della scuola e del dirigente, carica i dati di base e mostra una password temporanea, da cambiare al primo accesso.
+Con questa seconda strada elimina a mano la cartella `public/install`, che comunque non si riapre quando il registro è configurato. `registro:installa` chiede i moduli da usare (oppure `--moduli=registro,orario,sostituzioni`), il nome della scuola e del dirigente, carica i dati di base e mostra una password temporanea, da cambiare al primo accesso.
 
 ### Scuola dimostrativa
 
@@ -160,7 +160,7 @@ L'impostazione sulla firma in sostituzione, attiva all'inizio, permette a ogni d
 La prima riga contiene i nomi delle colonne; sono obbligatorie `Cognome` e `Nome`. La pagina di importazione elenca le altre colonne riconosciute. Un codice fiscale già presente aggiorna la scheda esistente.
 
 ## Moduli del registro
-Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti accendono o spengono, uno per uno: protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni. All'inizio sono tutti accesi.
+Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti accendono o spengono, uno per uno: registro elettronico, orario, sostituzioni, protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni. All'inizio sono tutti accesi.
 
 - Prima di spegnere, una finestra elenca che cosa cambia. I dati restano e si ritrovano riaccendendo.
 - Senza il protocollo i documenti nuovi non prendono numero né timbro. Per i pulsanti *Albo online* e *Amministrazione trasparente* si scrivono gli indirizzi del servizio esterno in **Sito web > Dal registro al sito**.

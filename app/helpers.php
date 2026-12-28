@@ -9,7 +9,7 @@ function impostazione(string $chiave, mixed $default = null): mixed
     return Impostazione::leggi($chiave, $default);
 }
 
-/** Vero se la dirigenza tiene acceso questo modulo del registro: protocollo, libri, fsl, sito o elezioni. */
+/** Vero se la dirigenza tiene acceso questo modulo del registro: l'elenco è in ModuliRegistro. */
 function modulo(string $nome): bool
 {
     return ModuliRegistro::acceso($nome);

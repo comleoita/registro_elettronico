@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AgendaController;
 
-return ['nome' => 'Agenda dei docenti', 'descrizione' => 'Compiti, verifiche e comunicazioni delle classi. Per studenti e genitori c\'è GET alunni/{alunno}/agenda.', 'ordine' => 100,
+return ['modulo' => 'registro', 'nome' => 'Agenda dei docenti', 'descrizione' => 'Compiti, verifiche e comunicazioni delle classi. Per studenti e genitori c\'è GET alunni/{alunno}/agenda.', 'ordine' => 100,
     'schemi' => [
         'EventoAgenda' => ['id' => 'int', 'data' => 'data', 'ora' => 'int?', 'tipo' => 'str(compito,verifica,comunicazione)', 'titolo' => 'str', 'descrizione' => 'html?', 'classe' => '@Classe', 'gruppo' => 'str?', 'materia' => 'str?', 'autore' => 'str', 'elemento_id' => 'int? Compito nella classe virtuale, se si può aprire', 'modificabile' => 'bool'],
         'ScelteAgenda' => ['cattedre' => '[@Voce] Per compiti e verifiche: numero in cattedra_id', 'classi' => '[@Voce] Per le comunicazioni: codici in classi'],

@@ -15,7 +15,7 @@
         <ol class="passi"><li class="fatto">1. {{ $gruppi->count() }} gruppi</li><li class="fatto">2. <a href="#materie">{{ $quadro->where('insieme', true)->count() }} materie insieme, {{ $quadro->where('insieme', false)->count() }} separate</a></li>
             <li @class([$senza->isEmpty() && $alunni->isNotEmpty() ? 'fatto' : 'attuale'])>3. <a href="#studenti">{{ $alunni->isEmpty() ? 'Nessuno studente iscritto' : ($senza->isEmpty() ? 'Studenti assegnati' : $senza->count().' studenti senza gruppo') }}</a></li>
             <li @class([$scoperti->isEmpty() ? 'fatto' : 'attuale'])>4. <a href="#cattedre">{{ $scoperti->isEmpty() ? 'Cattedre complete' : $scoperti->sum('scoperte').' ore senza docente' }}</a></li>
-            <li>5. <a href="{{ route('orario.index', $classe) }}">Orario</a></li></ol>
+            @if (modulo('orario'))<li>5. <a href="{{ route('orario.index', $classe) }}">Orario</a></li>@endif</ol>
     @endif
     @if ($gruppi->isNotEmpty())
         <x-scheda titolo="Gruppi">

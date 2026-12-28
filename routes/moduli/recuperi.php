@@ -4,7 +4,7 @@ use App\Http\Controllers\RecuperoController;
 use Illuminate\Support\Facades\Route;
 
 // Prove per chi ha avuto il giudizio sospeso nello scrutinio finale.
-Route::middleware(['auth', 'utente', 'can:personale'])->controller(RecuperoController::class)->prefix('recuperi')->name('recuperi.')->group(function () {
+Route::middleware(['auth', 'utente', 'modulo:registro', 'can:personale'])->controller(RecuperoController::class)->prefix('recuperi')->name('recuperi.')->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('calcola', 'calcola')->name('calcola');
     Route::post('pubblica', 'pubblica')->name('pubblica');

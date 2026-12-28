@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Api\V1\OrarioController;
 
-return ['nome' => 'Orario', 'descrizione' => 'Orario di classi, docenti e aule. Le ore di sostegno le vede solo il personale.', 'ordine' => 110,
+return ['modulo' => 'orario', 'nome' => 'Orario', 'descrizione' => 'Orario di classi, docenti e aule. Le ore di sostegno le vede solo il personale.', 'ordine' => 110,
     'schemi' => [
         'SoggettiOrario' => ['proprio' => '@SoggettoOrario? Da cui partire: la propria classe o il proprio orario di docente', 'classi' => '[@Voce]', 'docenti' => '[@Voce]', 'aule' => '[@Voce]'],
         'SoggettoOrario' => ['tipo' => 'str(classe,docente,aula)', 'id' => 'int', 'gruppo_id' => 'int?'],

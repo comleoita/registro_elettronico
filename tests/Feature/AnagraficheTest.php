@@ -91,9 +91,8 @@ class AnagraficheTest extends TestCase
         $this->post("/studenti/{$a->id}/iscrizione", ['classe_id' => 2]);
         $this->assertSame([1 => '2026-12-09', 2 => null], $a->iscrizioni()->get()->mapWithKeys(fn ($i) => [$i->classe_id => $i->al?->format('Y-m-d')])->all());
         $n = User::count();
-        $this->post('/classi/1/credenziali', ['chi' => 'studenti'])->assertSessionHasErrors();
         Alunno::create(['cognome' => 'Terzo', 'nome' => 'Nuovo'])->iscrizioni()->create(['classe_id' => 1, 'dal' => '2026-09-14']);
-        $this->post('/classi/1/credenziali', ['chi' => 'studenti'])->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->post('/utenti/lettere/stampa', ['chi' => 'studenti', 'classi' => [1]])->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->assertSame($n + 1, User::count());
     }
 

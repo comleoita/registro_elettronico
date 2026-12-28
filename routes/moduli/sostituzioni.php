@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 // Pannello delle sostituzioni giornaliere: solo dirigente e vicedirigenti.
 
-Route::middleware(['auth', 'utente', 'can:dirigenza'])->controller(SostituzioneController::class)->prefix('sostituzioni')->name('sostituzioni.')->group(function () {
+Route::middleware(['auth', 'utente', 'modulo:sostituzioni', 'can:dirigenza'])->controller(SostituzioneController::class)->prefix('sostituzioni')->name('sostituzioni.')->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('ore', 'store')->name('store');
     Route::delete('ore/{supplenza}', 'destroy')->name('destroy');

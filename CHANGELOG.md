@@ -4,6 +4,8 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Lettere con nome utente e password provvisoria per studenti e genitori di molte classi insieme, da stampare o da mandare per email.
+- Anche registro elettronico, orario e sostituzioni sono moduli da accendere o spegnere; l'installazione chiede quali usare.
 - Importazione del vecchio sito della scuola da WordPress, Drupal, Joomla e Prima Visione Web, con immagini, documenti e rinvii dai vecchi indirizzi.
 - Protocollo, libri di testo, scuola-lavoro, classe virtuale, sito web ed elezioni sono moduli che la dirigenza accende o spegne uno per uno.
 - Educazione civica aperta a tutti i docenti della classe; voto di scrutinio proposto dal coordinatore e discusso dal Consiglio.

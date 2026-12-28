@@ -1,5 +1,6 @@
 @php($u = auth()->user())
 <x-layout titolo="Utenze e credenziali">
+    <x-slot:azioni><a class="btn btn-primary btn-sm" href="{{ route('utenti.lettere') }}">Lettere con le credenziali</a></x-slot:azioni>
     @if ($u->dirigenza())
         <x-pannello titolo="Nuova utenza per dirigenza o segreteria"><form method="post" action="{{ route('utenti.store') }}">@csrf<div class="row">
             <x-campo nome="cognome" etichetta="Cognome" required /><x-campo nome="nome" etichetta="Nome" required /><x-campo nome="email" etichetta="Email" tipo="email" />

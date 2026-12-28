@@ -45,8 +45,8 @@ class ModuliRegistroTest extends TestCase
 
     public function test_ogni_modulo_spento_chiude_le_sue_pagine_e_non_rompe_le_altre(): void
     {
-        $pagine = ['protocollo' => 'protocollo', 'corsi' => 'corsi', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'sito' => 'gestione-sito', 'elezioni' => 'elezioni'];
-        $altre = ['', 'impostazioni/moduli', 'studenti/1', 'docenti/1', 'incarichi', 'incarichi/nuovo', 'attivita', 'attivita/nuova', 'circolari', 'circolari/nuova', 'certificati', 'calendario-riunioni', 'profilo', 'impostazioni/posta', 'orari', 'archivio', 'moduli/richieste'];
+        $pagine = ['registro' => 'registro', 'orario' => 'orari', 'sostituzioni' => 'sostituzioni', 'protocollo' => 'protocollo', 'corsi' => 'corsi', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'sito' => 'gestione-sito', 'elezioni' => 'elezioni'];
+        $altre = ['', 'impostazioni/moduli', 'studenti/1', 'docenti/1', 'incarichi', 'incarichi/nuovo', 'attivita', 'attivita/nuova', 'circolari', 'circolari/nuova', 'certificati', 'calendario-riunioni', 'profilo', 'impostazioni/posta', 'archivio', 'classi', 'classi/1', 'classi/1/gruppi', 'supplenze', 'orario/aule', 'utenti/lettere', 'riunioni', 'moduli/richieste'];
         foreach ($pagine as $m => $url) {
             $this->come('dirigente');
             $this->get("/$url")->assertOk();
@@ -60,7 +60,8 @@ class ModuliRegistroTest extends TestCase
             foreach (['segreteria', 'docente.italiano', 'studente1', 'genitore1'] as $u) {
                 $this->come($u);
                 $this->assertSame(200, $this->get('/')->status(), "home di $u con $m spento");
-                $this->get("/$url")->assertNotFound();
+                // Chi non aveva il permesso nemmeno a modulo acceso può ricevere 403.
+                $this->assertContains($this->get("/$url")->status(), [403, 404], "$url per $u");
             }
             Impostazione::scrivi("modulo_$m", '1');
         }
@@ -74,6 +75,39 @@ class ModuliRegistroTest extends TestCase
         $this->get('/')->assertOk();
         foreach (['elezioni', 'corsi', 'libri', 'fsl', 'protocollo'] as $c) {
             $this->artisan('registro:'.['elezioni' => 'elezioni', 'corsi' => 'corsi', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'protocollo' => 'protocollo'][$c])->assertSuccessful();
+        }
+    }
+
+    public function test_i_moduli_che_dipendono_da_un_altro_si_spengono_con_lui(): void
+    {
+        $this->come('vicedirigente');
+        $this->put('/impostazioni/moduli/orario', ['acceso' => 0])->assertSessionHasNoErrors();
+        $this->assertFalse(ModuliRegistro::acceso('sostituzioni'));
+        $this->get('/impostazioni/moduli')->assertSee('Richiede Orario');
+        $this->put('/impostazioni/moduli/sostituzioni', ['acceso' => 1])->assertSessionHasErrors('acceso');
+        $this->get('/orario/generatore')->assertNotFound();
+        $this->get('/orario/disposizioni')->assertNotFound();
+        $this->put('/impostazioni/moduli/orario', ['acceso' => 1]);
+        $this->assertTrue(ModuliRegistro::acceso('sostituzioni'));
+        $this->spegni('registro');
+        $this->assertFalse(ModuliRegistro::acceso('corsi'));
+        $this->assertSame(['orario', 'sostituzioni'], ModuliRegistro::completa(['sostituzioni']));
+    }
+
+    /** Nelle pagine comuni non restano collegamenti verso le pagine chiuse. */
+    public function test_nessun_collegamento_porta_a_un_modulo_spento(): void
+    {
+        $chiuse = ['registro' => '(registro|voti|agenda|scrutini|recuperi|sostegno|osservazioni|competenze|documenti|colloqui|materiali|famiglia|corsi)', 'orario' => '(orari|orario/(?!aule)|sostituzioni)', 'sostituzioni' => '(sostituzioni|orario/disposizioni)'];
+        foreach ($chiuse as $m => $re) {
+            $this->spegni($m);
+            foreach (['dirigente', 'segreteria', 'docente.italiano', 'studente1', 'genitore1'] as $u) {
+                $gestione = $this->come($u)->gestione();
+                foreach (['', 'riunioni', 'circolari', 'moduli/richieste', ...($gestione ? ['classi/1', 'studenti/1', 'docenti/1', 'supplenze', 'cattedre', 'classi/1/gruppi', 'orario/aule'] : [])] as $p) {
+                    preg_match_all('#href="'.preg_quote(url('/'), '#').'/'.$re.'(?:[/?\#][^"]*)?"#', $this->get("/$p")->assertOk()->getContent(), $x);
+                    $this->assertSame([], array_unique($x[0]), "$u, /$p con $m spento");
+                }
+            }
+            Impostazione::scrivi("modulo_$m", '1');
         }
     }
 
