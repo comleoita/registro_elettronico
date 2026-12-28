@@ -11,6 +11,12 @@ class Geometria
         return round(abs(self::doppia($punti)) / 2, 2);
     }
 
+    /** "48,5" */
+    public static function numero(float $v): string
+    {
+        return rtrim(rtrim(number_format($v, 2, ',', '.'), '0'), ',');
+    }
+
     private static function doppia(array $punti): float
     {
         $s = 0;

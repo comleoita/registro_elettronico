@@ -13,7 +13,7 @@ class Aule implements VociModulo
         }
 
         return ['Aule e spazi' => ['icona' => 'aule', 'descrizione' => 'Disegno della scuola e disposizione delle classi', 'voci' => [
-            'Panoramica delle aule' => route('aule.index'), 'Disegno della scuola' => route('aule.disegno'),
+            'Panoramica delle aule' => route('aule.index'), 'Disegno della scuola' => route('aule.disegno'), 'Aule e capienza' => route('aule.capienza'),
         ]]];
     }
 }

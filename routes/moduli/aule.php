@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'utente', 'modulo:aule'])->prefix('aule')->name('aule.')->group(function () {
     Route::middleware('can:gestione')->group(function () {
         Route::get('/', A\PanoramicaController::class)->name('index');
+        Route::controller(A\CapienzaController::class)->prefix('capienza')->name('capienza')->group(function () {
+            Route::get('/', 'index');
+            Route::put('/', 'salva')->name('.salva');
+            Route::post('aule', 'crea')->name('.crea');
+            Route::put('regole', 'regole')->middleware('can:dirigenza')->name('.regole');
+        });
 
         Route::controller(A\DisegnoController::class)->prefix('disegno')->name('disegno')->group(function () {
             Route::get('/', 'index');

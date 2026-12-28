@@ -16,6 +16,8 @@ class Piano extends Model
 
     protected $guarded = ['id'];
 
+    private ?bool $ascensore = null;
+
     protected function casts(): array
     {
         return ['livello' => 'integer', 'versione' => 'integer'];
@@ -36,6 +38,11 @@ class Piano extends Model
     public function spazi(): HasMany
     {
         return $this->hasMany(Spazio::class)->orderBy('ordine')->orderBy('id');
+    }
+
+    public function ascensore(): bool
+    {
+        return $this->ascensore ??= $this->relationLoaded('spazi') ? $this->spazi->contains('tipo', 'ascensore') : $this->spazi()->where('tipo', 'ascensore')->exists();
     }
 
     /** "Piano 1", con il nome dell'edificio se la scuola ne ha più di uno. */

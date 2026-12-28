@@ -557,6 +557,9 @@
         tutto();
     }
 
+    // --- Capienza: riporta le proposte nelle caselle, senza salvare.
+    document.querySelector('[data-usa-proposte]')?.addEventListener('click', () => document.querySelectorAll('[data-proposta]').forEach((p) => { if (Number(p.dataset.proposta)) p.closest('tr').querySelector('input[name^="posti"]').value = p.dataset.proposta; }));
+
     // --- Scelta della zona sulla mappa catastale: si sposta e si ingrandisce, il server chiede l'immagine.
     const cerca = document.querySelector('[data-catasto]');
     if (cerca) {
