@@ -24,7 +24,7 @@
                 </div>
                 @if ($e = $v('errore'))<p class="text-danger">Ultima lettura non riuscita: {{ $e }}</p>@elseif ($q = $v('letta'))<p class="small text-secondary">Ultima lettura: {{ \Illuminate\Support\Carbon::parse($q)->format('d/m/Y H:i') }}.</p>@endif</fieldset>
                 <fieldset><legend class="h6 px-0">Posta in uscita</legend>
-                    @if ($c === 'peo')<p class="small">Da qui partono anche gli avvisi e il recupero della password.@if ($x['uscita'] && ! $x['configurata']) Ora si usa il server indicato nel file di configurazione.@endif</p>@endif
+                    @if ($c === 'peo' && Posta::separata())<p class="small">Avvisi, credenziali e recupero della password partono dall'<a href="#registro">indirizzo del registro</a>.</p>@elseif ($c === 'peo')<p class="small">Da qui partono anche gli avvisi e il recupero della password.@if ($x['uscita'] && ! $x['configurata']) Ora si usa il server indicato nel file di configurazione.@endif</p>@endif
                     <div class="row">
                     <x-campo :nome="$c.'[out_host]'" etichetta="Server SMTP" :valore="$s('host')" :placeholder="$c === 'pec' ? 'smtps.pec.esempio.it' : 'smtp.esempio.it'" col="col-md-5" />
                     <x-campo :nome="$c.'[out_porta]'" etichetta="Porta" tipo="number" min="1" max="65535" :valore="$s('porta')" placeholder="587 o 465" col="col-md-2" />
@@ -45,5 +45,34 @@
             </div>@endif
         </x-scheda>
     @endforeach
+    @php
+        $r = fn ($campo, $altrimenti = null) => impostazione(Posta::chiave('registro', $campo), $altrimenti);
+        $modo = \App\Services\PostaRegistro::modo();
+        $separata = Posta::separata();
+    @endphp
+    <x-scheda titolo="Comunicazioni del registro" id="registro">
+        <x-slot:azioni>@if ($separata && $modo === 'google' && $r('google_pronta') !== '1')<span class="badge bg-secondary">In attivazione</span>@else<span class="badge {{ $separata ? 'bg-success' : 'bg-secondary' }}">{{ $separata ? 'Attivo' : 'Spento' }}</span>@endif</x-slot:azioni>
+        <form method="post" action="{{ route('impostazioni.posta.registro') }}" autocomplete="off">@csrf @method('put')
+            <div class="row"><x-spunta nome="registro[attiva]" etichetta="Indirizzo email per le sole comunicazioni del registro" :valore="old('_token') && old('registro') ? old('registro.attiva') : $separata" aiuto="Avvisi, riepiloghi, credenziali e recupero della password partono da qui e non dalla posta ufficiale. Le email protocollate continuano a usare PEO e PEC." col="col-12 mb-4" data-accende="#registro-campi" /></div>
+            <div id="registro-campi">
+                @if ($google || $modo === 'google')<div class="row"><x-scelta nome="registro[modo]" etichetta="Come si spedisce" :opzioni="\App\Services\PostaRegistro::MODI" :valore="$modo" /></div>@endif
+                <div data-se="smtp" class="row">
+                    <x-campo nome="registro[host]" etichetta="Server SMTP" :valore="$r('host')" placeholder="smtp.esempio.it" col="col-md-5" />
+                    <x-campo nome="registro[porta]" etichetta="Porta" tipo="number" min="1" max="65535" :valore="$r('porta')" placeholder="587 o 465" col="col-md-2" />
+                    <x-scelta nome="registro[protezione]" etichetta="Protezione" :opzioni="Posta::PROTEZIONI" :valore="$r('protezione', 'starttls')" col="col-md-5" />
+                    <x-campo nome="registro[mittente]" etichetta="Indirizzo del mittente" tipo="email" :valore="$r('mittente')" col="col-md-4" />
+                    <x-campo nome="registro[utente]" etichetta="Nome utente" :valore="$r('utente')" autocomplete="off" col="col-md-4" />
+                    <x-campo nome="registro[password]" etichetta="Password" tipo="password" autocomplete="new-password" :aiuto="Segreti::leggi(Posta::chiave('registro', 'password')) ? 'Già salvata: scrivi solo per sostituirla.' : null" col="col-md-4" />
+                </div>
+                @if ($google || $modo === 'google')<div data-se="google">
+                    <div class="row"><x-campo nome="registro[google]" etichetta="Indirizzo, prima di {{ '@'.impostazione('sso_dominio') }}" :valore="\Illuminate\Support\Str::before((string) $r('google', 'no-reply-registro'), '@')" maxlength="64" aiuto="Il registro crea l'account in Google e lo usa da solo: non servono utente e password. Occupa una licenza." col="col-12" /></div>
+                    <p class="small">Nella <a href="https://admin.google.com/">console di amministrazione</a>, alla delega già fatta per il registro, va aggiunto questo ambito: <code class="chiave">{{ \App\Support\TrasportoGmail::AMBITO }}</code>. Google limita gli invii di ogni indirizzo, di norma a 2000 messaggi al giorno.</p>
+                </div>
+                @else<p class="small">Se <a href="{{ route('impostazioni.google') }}">colleghi Google Workspace</a> il registro può creare e usare l'indirizzo da solo.</p>@endif
+            </div>
+            <button class="btn btn-primary btn-sm">Salva</button>
+        </form>
+        @if ($separata)<div class="mt-3"><button type="button" class="btn btn-outline-primary btn-sm" data-modale="#prova-invio" data-dati="{{ json_encode(['azione' => route('impostazioni.posta.registro.prova'), 'titolo' => 'Prova di invio: comunicazioni del registro']) }}">Prova l'invio</button></div>@endif
+    </x-scheda>
     <x-modale id="prova-invio" titolo="Prova di invio" azione="#" salva="Invia la prova"><x-campo nome="destinatario" etichetta="Destinatario" tipo="email" :valore="auth()->user()->email" col="col-12" required /></x-modale>
 </x-layout>

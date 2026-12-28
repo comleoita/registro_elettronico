@@ -61,6 +61,8 @@ Route::middleware(['auth', 'utente'])->group(function () {
 
     Route::middleware('can:dirigenza')->group(function () {
         Route::controller(C\PostaController::class)->prefix('impostazioni/posta')->name('impostazioni.posta')->whereIn('casella', ['peo', 'pec'])->group(function () {
+            Route::put('registro', 'registro')->name('.registro');
+            Route::post('registro/prova', 'provaRegistro')->name('.registro.prova');
             Route::get('/', 'index');
             Route::put('{casella}', 'update')->name('.salva');
             Route::post('{casella}/prova-arrivo', 'provaArrivo')->middleware('throttle:10,1')->name('.arrivo');
