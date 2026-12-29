@@ -21,7 +21,7 @@ Gli addetti sono docenti o personale ATA a cui la dirigenza dà l'incarico "Mens
 
 ## Attivazione
 
-Il modulo è spento. Si attiva da **Impostazioni > Moduli del registro**. Nelle nuove installazioni con primaria o secondaria di primo grado è fra quelli proposti. Funziona anche senza il registro di classe e senza il protocollo.
+Il modulo parte spento in ogni scuola, anche nelle nuove installazioni. Si attiva da **Impostazioni > Moduli del registro**, oppure scegliendolo durante l'installazione. Funziona anche senza il registro di classe e senza il protocollo.
 
 ## Iscrizioni
 

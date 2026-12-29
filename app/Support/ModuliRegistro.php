@@ -57,8 +57,8 @@ class ModuliRegistro
     /** Moduli non ancora affidabili: partono disattivi e chi li attiva vede un avviso. */
     public const IN_SVILUPPO = ['firma'];
 
-    /** Moduli che partono spenti; nelle nuove installazioni si propongono solo a questi ordini di scuola. */
-    public const PROPOSTI = ['mensa' => ['primaria', 'primo_grado']];
+    /** Moduli che non tutte le scuole usano: partono spenti ovunque, anche nell'installazione. */
+    public const A_RICHIESTA = ['mensa'];
 
     public const AVVISO = 'Attenzione: il modulo è ancora in sviluppo.';
 
@@ -73,7 +73,7 @@ class ModuliRegistro
 
     public static function acceso(string $modulo): bool
     {
-        return impostazione("modulo_$modulo", in_array($modulo, self::IN_SVILUPPO, true) || isset(self::PROPOSTI[$modulo]) ? '0' : '1') === '1' && self::adatto($modulo) && ! self::manca($modulo);
+        return impostazione("modulo_$modulo", in_array($modulo, [...self::IN_SVILUPPO, ...self::A_RICHIESTA], true) ? '0' : '1') === '1' && self::adatto($modulo) && ! self::manca($modulo);
     }
 
     /** Falso se la scuola non ha gli ordini a cui serve: la scuola-lavoro in un istituto comprensivo. */
@@ -114,9 +114,7 @@ class ModuliRegistro
     /** Scelta di partenza di una scuola nuova. @param list<string> $ordini @return list<string> */
     public static function predefiniti(array $ordini = ['secondo_grado']): array
     {
-        $nonProposti = array_keys(array_filter(self::PROPOSTI, fn ($o) => ! array_intersect($o, $ordini)));
-
-        return array_values(array_diff(array_keys(self::TUTTI), self::superflui($ordini), self::IN_SVILUPPO, $nonProposti));
+        return array_values(array_diff(array_keys(self::TUTTI), self::superflui($ordini), self::IN_SVILUPPO, self::A_RICHIESTA));
     }
 
     /** Moduli che non servono a una scuola con questi ordini. @param list<string> $ordini @return list<string> */

@@ -82,15 +82,15 @@ class MensaTest extends TestCase
         return UploadedFile::fake()->createWithContent('certificato.pdf', '%PDF-1.4 celiachia segretissima');
     }
 
-    public function test_il_modulo_parte_spento_e_si_propone_solo_al_primo_ciclo(): void
+    public function test_il_modulo_parte_spento_in_ogni_scuola(): void
     {
         DB::table('impostazioni')->where('chiave', 'modulo_mensa')->delete();
         Cache::flush();
         $this->assertFalse(ModuliRegistro::acceso('mensa'));
         $this->assertNotContains('mensa', ModuliRegistro::predefiniti());
-        $this->assertNotContains('mensa', ModuliRegistro::predefiniti(['secondo_grado']));
-        $this->assertContains('mensa', ModuliRegistro::predefiniti(['primaria']));
-        $this->assertContains('mensa', ModuliRegistro::predefiniti(['primo_grado']));
+        foreach (config('registro.tipi_scuola') as [, $ordini]) {
+            $this->assertNotContains('mensa', ModuliRegistro::predefiniti($ordini));
+        }
         $this->assertTrue(ModuliRegistro::adatto('mensa'));
         foreach (['dirigente', 'genitore1', 'docente.italiano'] as $u) {
             $this->come($u);
