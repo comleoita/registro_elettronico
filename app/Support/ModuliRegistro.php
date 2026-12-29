@@ -45,7 +45,7 @@ class ModuliRegistro
         'fsl' => ['Scuola-lavoro (ex PCTO)', 'scuola-lavoro', 'Ore degli studenti, percorsi in azienda, strutture e convenzioni.'],
         'sito' => ['Sito web', 'sito', 'Sito pubblico della scuola e minisiti.'],
         'elezioni' => ['Elezioni', 'elezioni', 'Voto per gli organi collegiali, online e al seggio.'],
-        'magazzino' => ['Magazzino', 'materiali', 'Materiale di consumo, richieste del personale, beni affidati ed etichette.'],
+        'magazzino' => ['Magazzino e inventario', 'materiali', 'Materiale di consumo, richieste del personale, beni affidati, etichette e inventario della scuola.'],
     ];
 
     /** Moduli non ancora affidabili: partono disattivi e chi li attiva vede un avviso. */
@@ -207,6 +207,7 @@ class ModuliRegistro
             'magazzino' => array_values(array_filter([
                 'Docenti e personale non possono più chiedere materiale né vedere i beni affidati a loro.',
                 'I codici QR delle etichette non aprono più la scheda del bene.',
+                'Gli inventari non si aggiornano: niente iscrizioni, discarichi e ricognizioni. I registri si conservano.',
                 ($n = RichiestaMateriale::whereIn('stato', ['inviata', 'approvata'])->count()) ? $q($n, 'richiesta di materiale è', 'richieste di materiale sono').' ancora da chiudere.' : null,
                 ($n = BeneAffidato::whereNotNull('aperto_id')->count()) ? $q($n, 'bene è affidato', 'beni sono affidati').' a qualcuno: la restituzione si registra solo riattivando il modulo.' : null,
             ])),

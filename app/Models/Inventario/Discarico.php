@@ -9,6 +9,7 @@ use App\Models\Concerns\Tracciabile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use LogicException;
 
 /** Provvedimento del dirigente che toglie dei beni dall'inventario (artt. 33 e 34, D.I. 129/2018). */
 class Discarico extends Model
@@ -27,6 +28,14 @@ class Discarico extends Model
     protected function casts(): array
     {
         return ['data' => Giorno::class, 'verbale_il' => Giorno::class, 'avviso_il' => Giorno::class, 'offerte_entro' => Giorno::class, 'commissione' => 'array', 'offerte' => 'array', 'gara_deserta' => 'boolean', 'corrispettivo' => 'decimal:2'];
+    }
+
+    /** Dopo l'emissione il provvedimento resta com'è. */
+    protected static function booted(): void
+    {
+        $vieta = fn (self $d) => $d->getOriginal('stato') === 'emesso' ? throw new LogicException('Un provvedimento emesso non si modifica.') : null;
+        static::updating($vieta);
+        static::deleting($vieta);
     }
 
     public function righe(): HasMany

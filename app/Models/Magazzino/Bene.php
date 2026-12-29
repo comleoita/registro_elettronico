@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
-/** Bene durevole di poco valore, che non va nell'inventario ufficiale (art. 31, c. 5, D.I. 129/2018). Non si cancella: si dismette. */
+/** Bene durevole della scuola. Oltre la soglia va iscritto nell'inventario (art. 31, D.I. 129/2018); non si cancella: si dismette o si scarica. */
 class Bene extends Model
 {
     use Tracciabile;

@@ -8,6 +8,9 @@
         <dt class="col-sm-3">Consegnato da</dt><dd class="col-sm-9">{{ $a->operatore }}</dd>
         @if ($a->protocolli->isNotEmpty())<dt class="col-sm-3">Protocollo</dt><dd class="col-sm-9">@include('protocollo.inriga', ['di' => $a])</dd>@endif
     </dl></x-scheda>
+    @if (($riconsegne = $a->righe->whereNotNull('riconsegna')->groupBy('riconsegna')->sortKeys())->isNotEmpty())
+        <x-scheda titolo="Verbali di riconsegna"><ul class="da-fare">@foreach ($riconsegne as $n => $righe)<li><a href="{{ route('magazzino.affidamenti.riconsegna', [$a, $n]) }}">Riconsegna n. {{ $n }} del {{ $righe->first()->restituito_il->format('d/m/Y') }}</a>: {{ $righe->count() === 1 ? 'un bene' : $righe->count().' beni' }}</li>@endforeach</ul></x-scheda>
+    @endif
     <x-scheda titolo="Beni">
         @if ($gestisce && $aperte->isNotEmpty())<form method="post" action="{{ route('magazzino.affidamenti.restituisci', $a) }}">@csrf @endif
         <x-tabella :colonne="['Bene', 'Alla consegna', 'Restituzione']">

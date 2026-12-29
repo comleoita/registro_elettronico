@@ -63,6 +63,7 @@ use App\Services\Documenti;
 use App\Services\DocumentiProtocollo;
 use App\Services\EducazioneCivica;
 use App\Services\Elezioni;
+use App\Services\Inventario;
 use App\Services\Magazzino;
 use App\Services\Notifiche;
 use App\Services\Protocollo;
@@ -198,6 +199,7 @@ class DemoSeeder extends Seeder
         $this->disegnoAule();
         $this->classeVirtuale($docenti);
         $this->magazzino($docenti, $aule[3]);
+        $this->inventario($aule[3]);
         $this->command?->info('Demo pronta. Password di tutti gli utenti: '.self::PASSWORD);
         if (! app()->runningUnitTests()) {
             // I test usano nomi fissi (docente.italiano, studente1...); fuori dai test valgono quelli reali.
@@ -671,6 +673,21 @@ class DemoSeeder extends Seeder
         $m->registraBeni(['nome' => 'Cassa altoparlante portatile', 'categoria' => 'Audio e video', 'posto' => 'Segreteria', 'stato' => 'nuovo', 'valore' => 89.9]);
         $m->affida($microscopi->slice(1), $docenti['scienze']->user, ['aula_id' => $laboratorio->id, 'luogo' => $laboratorio->nome, 'dal' => today()], $segreteria);
         Avviso::where('evento', Magazzino::EVENTO)->delete(); // la demo parte senza avvisi in sospeso
+    }
+
+    /** Il DSGA, pochi beni inventariati in tre categorie, uno di un ente e una bozza di discarico. */
+    private function inventario(?Aula $aula): void
+    {
+        $dsga = $this->utente('dsga', 'Contabile', 'Ada', Ruolo::Ata);
+        Incarico::create(['anno_scolastico_id' => anno_corrente()->id, 'tipo' => 'dsga', 'user_id' => $dsga->id, 'dal' => anno_corrente()->inizio]);
+        $inventario = app(Inventario::class);
+        $oggi = today()->format('Y-m-d');
+        $iscrivi = fn (string $categoria, array $bene, int $quanti = 1, array $ente = []) => $inventario->iscrivi($inventario->registro($categoria, $ente, $oggi), $bene + ['provenienza' => $ente ? 'concessione' : 'acquisto', 'aula_id' => $aula?->id], $oggi, $quanti);
+        $computer = $iscrivi('mobili', ['nome' => 'Computer da laboratorio', 'categoria' => 'Informatica', 'valore' => 650, 'titolo_provenienza' => 'Fattura 45', 'acquistato_il' => today()->subYears(3)->format('Y-m-d')], 2);
+        $iscrivi('libri', ['nome' => 'Enciclopedia delle scienze, 12 volumi', 'categoria' => 'Biblioteca', 'valore' => 480, 'titolo_provenienza' => 'Fattura 7', 'dettagli' => ['editore' => 'Editore Esempio, 2020']]);
+        $iscrivi('storici', ['nome' => 'Stampa antica incorniciata', 'categoria' => 'Arte', 'valore' => 900, 'provenienza' => 'dono', 'titolo_provenienza' => 'Atto di donazione 2', 'dettagli' => ['perizia' => 'Stima del perito, esempio']]);
+        $iscrivi('mobili', ['nome' => 'Lavagna interattiva', 'categoria' => 'Informatica', 'valore' => 1200], 1, ['concedente' => 'Provincia di Esempio', 'titolo_concessione' => 'Verbale di comodato n. 3', 'disposizioni' => 'Da restituire a richiesta.']);
+        $inventario->preparaDiscarico(collect([$computer->last()]), 'inservibile', ['motivazione' => 'Non si accende più e la riparazione non conviene.']);
     }
 
     /** Un corso con annuncio, lezione, compito da correggere e quiz. Senza avvisi: li manderebbe a tutta la classe. */

@@ -10,6 +10,7 @@ use App\Models\Corsi\Consegna;
 use App\Models\Corsi\Elemento;
 use App\Models\DocumentoAlunno;
 use App\Models\DocumentoDidattico;
+use App\Models\Inventario\Discarico;
 use App\Models\LogAttivita;
 use App\Models\Materiale;
 use App\Models\Richiesta;
@@ -34,6 +35,8 @@ class AllegatoController extends Controller
             $o instanceof Riunione => $o->vede($u),
             $o instanceof Richiesta => $o->riservataA($u),
             $o instanceof Autorizzazione => $o->vede($u) || $o->riguarda($u),
+            // Denunce e relazioni del discarico: solo chi legge gli inventari.
+            $o instanceof Discarico => $u->vedeInventario(),
             $o instanceof Annuncio, $o instanceof Elemento, $o instanceof Consegna => $o->vede($u),
             default => false,
         });

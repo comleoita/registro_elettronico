@@ -95,7 +95,7 @@ class Inventario
         return $borsa !== null && $borsa !== '' ? min($nominale, (float) $borsa) : $nominale;
     }
 
-    private function controllaBene(Registro $r, array $d): void
+    private function controllaBene(Registro $r, array $d, bool $soglia = true): void
     {
         foreach (Registro::DETTAGLI[$r->categoria] as $k => [$etichetta, , $serve]) {
             if ($serve && trim((string) ($d['dettagli'][$k] ?? '')) === '') {
@@ -106,7 +106,8 @@ class Inventario
             $this->rifiuta('provenienza', $r->concedente ? 'I beni di un altro ente hanno provenienza "Concesso da un altro ente".' : 'I beni concessi da un altro ente vanno nel suo inventario separato.');
         }
         // La soglia riguarda i beni mobili della scuola; un insieme di pezzi vale per il suo totale.
-        if ($r->categoria === 'mobili' && ! $r->concedente && (float) $d['valore'] <= Bene::SOGLIA && ! trim((string) ($d['universalita'] ?? ''))) {
+        // Vale quando si iscrive o si cambia il valore: un bene già iscritto può scendere sotto la soglia (riporto, rinnovo).
+        if ($soglia && $r->categoria === 'mobili' && ! $r->concedente && (float) $d['valore'] <= Bene::SOGLIA && ! trim((string) ($d['universalita'] ?? ''))) {
             $this->rifiuta('valore', 'Fino a 200 euro, IVA compresa, il bene non va inventariato, a meno che faccia parte di un insieme che vale di più: in quel caso indica quale.');
         }
     }
@@ -182,7 +183,8 @@ class Inventario
         if ($r->categoria === 'valori') {
             $campi['valore'] = self::valoreTitolo($campi['dettagli'] ?? []);
         }
-        $this->controllaBene($r, $campi + $b->only(['valore', 'provenienza', 'universalita', 'dettagli']));
+        $tutti = $campi + $b->only(['valore', 'provenienza', 'universalita', 'dettagli']);
+        $this->controllaBene($r, $tutti, (float) $tutti['valore'] !== (float) $b->valore);
         $this->scrive(function () use ($b, $r, $campi, $motivo, $data) {
             $this->controllaData($r, $data);
             $prima = (float) $b->valore;

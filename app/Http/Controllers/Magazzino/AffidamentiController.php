@@ -19,6 +19,8 @@ class AffidamentiController extends Controller
 {
     private const TIPO = 'verbale_affidamento';
 
+    private const RICONSEGNA = 'verbale_riconsegna';
+
     public function __construct(private Magazzino $magazzino, private Protocollo $protocollo) {}
 
     public function index(Request $request)
@@ -98,7 +100,24 @@ class AffidamentiController extends Controller
         $d = $request->validate(['righe' => 'required|array', 'righe.*' => 'integer', 'restituito_il' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:'.$affidamento->dal->format('Y-m-d')], 'stato' => ['required', Rule::in(array_keys(Bene::STATI))], 'note' => 'nullable|string|max:300', 'aula_id' => ['nullable', Rule::exists(Aula::class, 'id')], 'posto' => 'nullable|string|max:100'],
             ['righe.required' => 'Spunta almeno un bene.', 'restituito_il.after_or_equal' => 'La restituzione non può essere prima della consegna.', 'restituito_il.before_or_equal' => 'La data non può essere futura.']);
         $n = $this->magazzino->restituisci($affidamento, array_map('intval', $d['righe']), $d, $request->user());
+        $protocollo = '';
+        if (modulo('protocollo')) {
+            $numero = (int) $affidamento->righe()->max('riconsegna');
+            $protocollo = $this->protocollo->evento(self::RICONSEGNA, $affidamento->fresh(), "riconsegna:$numero") ? ' Verbale protocollato.' : ' Il verbale non è protocollato: lo trovi tra i documenti da protocollare.';
+        }
 
-        return $this->fatto($n === 1 ? 'Restituzione registrata.' : "Restituzione registrata per $n beni.");
+        return $this->fatto(($n === 1 ? 'Restituzione registrata.' : "Restituzione registrata per $n beni.").' Scarica il verbale di riconsegna da far firmare.'.$protocollo);
+    }
+
+    /** Un verbale per ogni riconsegna; lo scarica anche chi ha riconsegnato. */
+    public function riconsegna(Request $request, Affidamento $affidamento, int $numero, CopieProtocollate $copie)
+    {
+        $this->consenti($affidamento->visibileA($request->user()));
+        $righe = $affidamento->righe()->where('riconsegna', $numero)->orderBy('id')->get();
+        abort_if($righe->isEmpty(), 404);
+        $nome = "verbale-riconsegna-{$affidamento->id}-$numero.pdf";
+        $file = $copie->file($this->protocollo->trova(self::RICONSEGNA, $affidamento, "riconsegna:$numero"));
+
+        return $file !== null ? CopieProtocollate::risposta($file, $nome) : Pdf::loadView('pdf.magazzino.riconsegna', ['a' => $affidamento, 'numero' => $numero, 'righe' => $righe])->setPaper('a4')->download($nome);
     }
 }

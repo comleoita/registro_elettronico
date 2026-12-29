@@ -7,6 +7,7 @@ use App\Models\Concerns\Protocollabile;
 use App\Models\Concerns\Tracciabile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use LogicException;
 
 /** Controllo materiale dei beni: ogni cinque anni, per il rinnovo ogni dieci, o quando cambia il DSGA. */
 class Ricognizione extends Model
@@ -25,6 +26,14 @@ class Ricognizione extends Model
     protected function casts(): array
     {
         return ['dal' => Giorno::class, 'chiusa_il' => Giorno::class, 'cessazione_il' => Giorno::class, 'commissione' => 'array', 'intervenuti' => 'array'];
+    }
+
+    /** Una ricognizione chiusa resta com'è. */
+    protected static function booted(): void
+    {
+        $vieta = fn (self $x) => $x->getOriginal('chiusa_il') ? throw new LogicException('Una ricognizione chiusa non si modifica.') : null;
+        static::updating($vieta);
+        static::deleting($vieta);
     }
 
     public function rilievi(): HasMany

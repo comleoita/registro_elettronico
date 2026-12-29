@@ -22,6 +22,8 @@ use App\Models\Fsl\Convenzione;
 use App\Models\Fsl\Documento;
 use App\Models\Fsl\Percorso;
 use App\Models\Incarico;
+use App\Models\Inventario\Discarico;
+use App\Models\Inventario\Ricognizione;
 use App\Models\Magazzino\Affidamento;
 use App\Models\Modulo;
 use App\Models\Nota;
@@ -107,7 +109,9 @@ class DocumentiProtocollo
             $m instanceof Elezione => $this->elezione($tipo, $m),
             $m instanceof Nomina => $this->nomina($m),
             $m instanceof Incarico => $this->incarico($m),
-            $m instanceof Affidamento => $this->affidamento($m),
+            $m instanceof Affidamento => $tipo === 'verbale_riconsegna' ? $this->riconsegna($m, $fase) : $this->affidamento($m),
+            $m instanceof Discarico => $this->discarico($m),
+            $m instanceof Ricognizione => $this->ricognizione($m),
             $m instanceof Convenzione => $this->convenzione($m),
             $m instanceof Percorso => $this->patto($m),
             default => throw new InvalidArgumentException('Documento non previsto dal protocollo.'),
@@ -153,6 +157,9 @@ class DocumentiProtocollo
             'nomina_elezione' => Nomina::whereHas('collegio.elezione', fn ($q) => $q->where('anno_scolastico_id', $anno)),
             'nomina_incarico' => Incarico::where('anno_scolastico_id', $anno)->whereNotNull('decreto'),
             'verbale_affidamento' => Affidamento::where('dal', '>=', anno_corrente()?->inizio->format('Y-m-d') ?? today()->format('Y-m-d')),
+            'verbale_riconsegna' => Affidamento::whereHas('righe', fn ($q) => $q->whereNotNull('riconsegna')->where('restituito_il', '>=', anno_corrente()?->inizio->format('Y-m-d') ?? today()->format('Y-m-d'))),
+            'discarico_inventario' => Discarico::where('stato', 'emesso'),
+            'verbale_ricognizione' => Ricognizione::whereNotNull('chiusa_il'),
             'convenzione_fsl' => Convenzione::whereHas('documenti', $firmati),
             'patto_fsl' => Percorso::whereHas('documenti', $firmati)->where('dal', '>=', anno_corrente()?->inizio->format('Y-m-d') ?? today()->format('Y-m-d')),
             'documento_riservato' => DocumentoAlunno::where(fn ($q) => $q->where('riservato', true)->orWhereIn('tipo', DocumentoAlunno::SEMPRE_RISERVATI)),
@@ -163,6 +170,11 @@ class DocumentiProtocollo
     /** Fasi di un documento: una sola, tranne le pagelle, che sono una per studente. @return list<string> */
     public function fasi(string $tipo, Model $m): array
     {
+        // Un verbale per ogni riconsegna dello stesso affidamento.
+        if ($tipo === 'verbale_riconsegna') {
+            return $m->righe()->whereNotNull('riconsegna')->distinct()->orderBy('riconsegna')->pluck('riconsegna')->map(fn ($n) => "riconsegna:$n")->all();
+        }
+
         return $tipo === 'pagella' ? app(GestoreScrutinio::class)->alunni($m->loadMissing(['classe', 'periodo']))->map(fn ($a) => "alunno:{$a->id}")->values()->all() : [''];
     }
 
@@ -496,6 +508,55 @@ class DocumentiProtocollo
             'documenti' => fn () => [self::pdf("verbale-consegna-{$a->id}", 'pdf.magazzino.verbale', ['a' => $a])],
             'corrispondenti' => [$a->user ? Protocollo::persona($a->user, 'destinatario') : ['ruolo' => 'destinatario', 'tipo' => 'persona', 'nome' => $a->persona]],
             'fascicoli' => fn () => [app(Fascicoli::class)->serie('Consegne di beni della scuola', anno_corrente(), 'VI.10')],
+        ];
+    }
+
+    private function riconsegna(Affidamento $a, string $fase): array
+    {
+        $a->loadMissing(['user', 'righe']);
+        $n = (int) Str::after($fase, ':');
+        $righe = $a->righe->where('riconsegna', $n)->sortBy('id')->values();
+        if ($righe->isEmpty()) {
+            throw new RuntimeException('Questa riconsegna non esiste.');
+        }
+        $del = $righe[0]->restituito_il;
+
+        return [
+            'oggetto' => "Verbale di riconsegna n. {$a->id}/{$n} del {$del->format('d/m/Y')}: ".($righe->count() === 1 ? 'un bene' : "{$righe->count()} beni")." da {$a->persona}",
+            'versione' => self::impronta($n, $righe->map(fn ($r) => [$r->descrizione, $r->stato_restituzione, $r->note_restituzione, $r->restituito_il?->format('Y-m-d')])->all()), 'nome' => 'Verbale di riconsegna',
+            'documenti' => fn () => [self::pdf("verbale-riconsegna-{$a->id}-{$n}", 'pdf.magazzino.riconsegna', ['a' => $a, 'numero' => $n, 'righe' => $righe])],
+            'corrispondenti' => [$a->user ? Protocollo::persona($a->user, 'mittente') : ['ruolo' => 'mittente', 'tipo' => 'persona', 'nome' => $a->persona]],
+            'fascicoli' => fn () => [app(Fascicoli::class)->serie('Consegne di beni della scuola', anno_corrente(), 'VI.10')],
+        ];
+    }
+
+    private function discarico(Discarico $d): array
+    {
+        if (! $d->emesso()) {
+            throw new RuntimeException('Il provvedimento non è ancora stato emesso.');
+        }
+
+        return [
+            'oggetto' => "Provvedimento di discarico n. {$d->numero} del {$d->data->format('d/m/Y')}: ".mb_strtolower(Discarico::CAUSE[$d->causa]),
+            'versione' => self::impronta($d->numero, $d->data->format('Y-m-d'), $d->causa), 'nome' => 'Provvedimento di discarico',
+            'documenti' => fn () => [self::pdf("discarico-{$d->id}", 'pdf.inventario.provvedimento', DocumentiInventario::discarico($d))],
+            'corrispondenti' => [],
+            'fascicoli' => fn () => [app(Fascicoli::class)->serie('Inventario dei beni della scuola', anno_corrente(), 'VI.7')],
+        ];
+    }
+
+    private function ricognizione(Ricognizione $x): array
+    {
+        if (! $x->chiusa_il) {
+            throw new RuntimeException('La ricognizione non è ancora chiusa.');
+        }
+
+        return [
+            'oggetto' => 'Verbale: '.mb_strtolower(Ricognizione::TIPI[$x->tipo])." del {$x->chiusa_il->format('d/m/Y')}",
+            'versione' => self::impronta($x->id, $x->chiusa_il->format('Y-m-d')), 'nome' => 'Verbale di ricognizione',
+            'documenti' => fn () => [self::pdf("verbale-ricognizione-{$x->id}", 'pdf.inventario.ricognizione', DocumentiInventario::ricognizione($x))],
+            'corrispondenti' => [],
+            'fascicoli' => fn () => [app(Fascicoli::class)->serie('Inventario dei beni della scuola', anno_corrente(), 'VI.7')],
         ];
     }
 

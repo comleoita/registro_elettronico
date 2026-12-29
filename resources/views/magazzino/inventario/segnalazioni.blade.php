@@ -1,0 +1,14 @@
+<x-layout titolo="Segnalazioni dai plessi" :percorso="['Magazzino' => route('magazzino.index'), 'Inventario' => route('magazzino.inventario.index')]">
+    <x-slot:azioni><button type="button" class="btn btn-outline-primary btn-sm" data-modale="#modale-prospetto">Prospetto PDF</button></x-slot:azioni>
+    <form class="row align-items-end"><x-scelta nome="mostra" etichetta="Mostra" :opzioni="['da' => 'Da vedere', 'tutte' => 'Tutte']" :valore="$mostra" col="col-md-3" data-invia /><x-scelta nome="sede" etichetta="Plesso" :opzioni="$plessi" :valore="request('sede')" vuoto="Tutti" col="col-md-4" data-invia /></form>
+    <x-tabella :colonne="['Data', 'Plesso', 'Segnalazione', 'Risposta']" vuoto="Nessuna segnalazione.">
+        @foreach ($segnalazioni as $s)<tr><td>{{ $s->created_at->format('d/m/Y') }}</td><td>{{ $s->sede }}</td><td>@if ($s->bene)<a href="{{ route('magazzino.beni.show', $s->bene_id) }}">Inv. {{ $s->bene->numero_inventario }} {{ $s->bene->nome }}</a><br>@endif{{ $s->testo }}<br><small class="text-secondary">{{ $s->autore }}</small></td>
+            <td>@if ($s->vista_il){{ $s->esito }}<br><small class="text-secondary">{{ $s->vista_il->format('d/m/Y') }}</small>@else @can('tiene-inventario')<button type="button" class="btn btn-outline-primary btn-xs" data-modale="#modale-esito" data-dati="{{ json_encode(['azione' => route('magazzino.inventario.segnalazioni.esito', $s)]) }}">Rispondi</button>@else Da vedere @endcan @endif</td></tr>@endforeach
+    </x-tabella>{{ $segnalazioni->links('pagine') }}
+    @can('tiene-inventario')<x-modale id="modale-esito" titolo="Rispondi" azione=""><x-campo nome="esito" etichetta="Che cosa hai fatto" maxlength="300" required col="col-12" /></x-modale>@endcan
+    <div class="modal fade" id="modale-prospetto" tabindex="-1" aria-labelledby="titolo-prospetto" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title h5" id="titolo-prospetto">Prospetto per plesso e periodo</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"><x-icona nome="close" classe="icon" /></button></div>
+        <div class="modal-body"><form action="{{ route('magazzino.inventario.segnalazioni.prospetto') }}" id="modulo-prospetto"><div class="row"><x-scelta nome="sede" etichetta="Plesso" :opzioni="$plessi" vuoto="Tutti" col="col-12" /><x-campo nome="dal" etichetta="Dal" tipo="date" :valore="today()->startOfYear()" required /><x-campo nome="al" etichetta="Al" tipo="date" :valore="today()" required /></div></form></div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-primary btn-sm" data-bs-dismiss="modal">Annulla</button><button class="btn btn-primary btn-sm" form="modulo-prospetto">Scarica il PDF</button></div>
+    </div></div></div>
+</x-layout>

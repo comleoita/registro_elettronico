@@ -47,7 +47,7 @@ class BeniController extends Controller
     public function show(Request $request, Bene $bene)
     {
         $u = $request->user();
-        $bene->load(['aula', 'aperto.affidamento']);
+        $bene->load(['aula', 'aperto.affidamento', 'registro']);
         $this->consenti($bene->visibileA($u));
         if (! $u->gestisceMagazzino()) {
             return view('magazzino.bene-mio', ['b' => $bene]);
@@ -64,7 +64,7 @@ class BeniController extends Controller
         ]);
     }
 
-    private const INVENTARIO = ' Attenzione: vale più di 200 euro, quindi va registrato anche nell\'inventario ufficiale della scuola, che qui non si tiene.';
+    private const INVENTARIO = ' Attenzione: vale più di 200 euro, quindi va iscritto nell\'inventario.';
 
     public function store(Request $request)
     {
@@ -79,7 +79,11 @@ class BeniController extends Controller
 
     public function update(Request $request, Bene $bene)
     {
-        $bene->update($this->dati($request, $bene));
+        // Di un bene inventariato cambiano solo i dati che non richiedono una scrittura.
+        $dati = $bene->registro_id
+            ? $request->validate(['categoria' => 'nullable|string|max:60', 'aula_id' => ['nullable', Rule::exists(Aula::class, 'id')], 'posto' => 'nullable|string|max:100', 'stato' => ['required', Rule::in(array_keys(Bene::STATI))], 'note' => 'nullable|string|max:500'])
+            : $this->dati($request, $bene);
+        $bene->update($dati);
 
         return $this->fatto('Bene aggiornato.');
     }

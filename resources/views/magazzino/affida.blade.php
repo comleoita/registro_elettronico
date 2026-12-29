@@ -1,5 +1,6 @@
 <x-layout titolo="Affida dei beni" :percorso="['Magazzino' => route('magazzino.index'), 'Beni della scuola' => route('magazzino.beni.index')]">
     @if ($fuori->isNotEmpty())<div class="alert alert-warning">Lasciati fuori perché già affidati o dismessi: {{ $fuori->map(fn ($b) => $b->codice.' '.$b->nome)->join(', ') }}.</div>@endif
+    <div class="alert alert-info">Per i laboratori e le officine la persona a cui affidare i beni la indica il dirigente.</div>
     <form method="post" action="{{ route('magazzino.affidamenti.store') }}">@csrf
         <x-scheda :titolo="$beni->count() === 1 ? 'Un bene' : $beni->count().' beni'"><ul class="da-fare">@foreach ($beni as $b)<li><input type="hidden" name="beni[]" value="{{ $b->id }}">{{ $b->codice }} {{ $b->nome }}{{ $b->seriale ? ', matricola '.$b->seriale : '' }} <small class="text-secondary">{{ \App\Models\Magazzino\Bene::STATI[$b->stato] }}</small></li>@endforeach</ul></x-scheda>
         <x-scheda titolo="A chi"><div class="row">

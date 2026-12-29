@@ -6,6 +6,7 @@ use App\Models\AnnoScolastico;
 use App\Models\Classe;
 use App\Models\Incarico;
 use App\Models\Modello;
+use App\Models\Plesso;
 use App\Models\Protocollo\Regola;
 use App\Models\User;
 use App\Services\DecretiIncarico;
@@ -96,7 +97,7 @@ class IncaricoController extends Controller
     {
         abort_unless(anno_corrente(), 422, 'Definire prima l\'anno scolastico corrente.');
         $tipi = $this->tipi($request->user());
-        $dati = $request->validate(['tipo' => ['required', Rule::in(array_keys(Incarico::TIPI))], 'titolo' => 'exclude_unless:tipo,altro|required|string|max:150', 'classe_id' => 'nullable|integer', 'persone' => 'required|array|max:20', 'persone.*' => 'integer', 'dal' => 'required|date', 'al' => 'nullable|date|after_or_equal:dal', 'note' => 'nullable|string|max:200', 'modello_id' => Modello::regola('decreto_incarico')], ['persone.required' => 'Scegli almeno una persona.', 'titolo.required' => 'Scrivi il nome dell\'incarico.']);
+        $dati = $request->validate(['tipo' => ['required', Rule::in(array_keys(Incarico::TIPI))], 'titolo' => 'exclude_unless:tipo,altro|required|string|max:150', 'classe_id' => 'nullable|integer', 'sede' => ['exclude_unless:tipo,sub_consegnatario', 'required', Rule::in(array_keys(Plesso::scelte()))], 'persone' => 'required|array|max:20', 'persone.*' => 'integer', 'dal' => 'required|date', 'al' => 'nullable|date|after_or_equal:dal', 'note' => 'nullable|string|max:200', 'modello_id' => Modello::regola('decreto_incarico')], ['sede.required' => 'Scegli il plesso.', 'persone.required' => 'Scegli almeno una persona.', 'titolo.required' => 'Scrivi il nome dell\'incarico.']);
         $this->consenti(isset($tipi[$dati['tipo']]));
         $classe = null;
         if (Incarico::TIPI[$dati['tipo']][2]) {
@@ -109,11 +110,11 @@ class IncaricoController extends Controller
         if ($utenti->count() !== count(array_unique($dati['persone']))) {
             return back()->withInput()->withErrors('Una delle persone scelte non può ricevere questo incarico.');
         }
-        $gia = Incarico::with('user')->attivi()->where('tipo', $dati['tipo'])->where('classe_id', $classe?->id)->when($dati['titolo'] ?? null, fn ($q, $t) => $q->where('titolo', $t))->whereIn('user_id', $utenti->pluck('id'))->first();
+        $gia = Incarico::with('user')->attivi()->where('tipo', $dati['tipo'])->where('classe_id', $classe?->id)->when($dati['titolo'] ?? null, fn ($q, $t) => $q->where('titolo', $t))->when($dati['sede'] ?? null, fn ($q, $t) => $q->where('sede', $t))->whereIn('user_id', $utenti->pluck('id'))->first();
         if ($gia) {
             return back()->withInput()->withErrors("{$gia->user->nominativo} ha già questo incarico.");
         }
-        $nuovi = DB::transaction(fn () => $utenti->map(fn ($x) => Incarico::create(['anno_scolastico_id' => anno_corrente()->id, 'tipo' => $dati['tipo'], 'titolo' => $dati['titolo'] ?? null, 'user_id' => $x->id, 'classe_id' => $classe?->id, 'dal' => $dati['dal'], 'al' => $dati['al'] ?? null, 'note' => $dati['note'] ?? null, 'modello_id' => $dati['modello_id'] ?? null, 'autore_id' => $request->user()->id])));
+        $nuovi = DB::transaction(fn () => $utenti->map(fn ($x) => Incarico::create(['anno_scolastico_id' => anno_corrente()->id, 'tipo' => $dati['tipo'], 'titolo' => $dati['titolo'] ?? null, 'user_id' => $x->id, 'classe_id' => $classe?->id, 'sede' => $dati['sede'] ?? null, 'dal' => $dati['dal'], 'al' => $dati['al'] ?? null, 'note' => $dati['note'] ?? null, 'modello_id' => $dati['modello_id'] ?? null, 'autore_id' => $request->user()->id])));
         $esito = $decreti->emetti($nuovi, $request->boolean('invia'), $request->boolean('protocolla'));
         $previsti = $classe ? (Incarico::PREVISTI[$classe->ordine][$dati['tipo']] ?? null) : null;
         $ora = $classe ? Incarico::attivi()->where('tipo', $dati['tipo'])->where('classe_id', $classe->id)->count() : 0;

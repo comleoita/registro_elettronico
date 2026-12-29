@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Aule\Edificio;
 use App\Models\Concerns\Tracciabile;
+use App\Models\Inventario\Segnalazione;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -35,6 +36,8 @@ class Plesso extends Model
                 Aula::where('sede', $p->getPrevious()['nome'])->update(['sede' => $p->nome]);
                 ElencoLibri::where('sede', $p->getPrevious()['nome'])->update(['sede' => $p->nome]);
                 Edificio::where('sede', $p->getPrevious()['nome'])->update(['sede' => $p->nome]);
+                Incarico::where('sede', $p->getPrevious()['nome'])->update(['sede' => $p->nome]);
+                Segnalazione::where('sede', $p->getPrevious()['nome'])->update(['sede' => $p->nome]);
             }
         });
     }

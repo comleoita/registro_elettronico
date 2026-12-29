@@ -440,9 +440,9 @@ class MagazzinoTest extends TestCase
         $ultimo = Bene::max('numero');
         $this->post('/magazzino/beni', ['nome' => 'Calcolatrice', 'stato' => 'nuovo', 'valore' => 200, 'quanti' => 3])->assertSessionHasNoErrors()->assertSessionHas('ok', fn ($t) => ! str_contains($t, 'inventario'));
         $this->assertSame([$ultimo + 1, $ultimo + 2, $ultimo + 3], Bene::where('nome', 'Calcolatrice')->orderBy('numero')->pluck('numero')->all());
-        $this->post('/magazzino/beni', ['nome' => 'Proiettore', 'stato' => 'nuovo', 'valore' => '200.01'])->assertSessionHas('ok', fn ($t) => str_contains($t, 'inventario ufficiale'));
+        $this->post('/magazzino/beni', ['nome' => 'Proiettore', 'stato' => 'nuovo', 'valore' => '200.01'])->assertSessionHas('ok', fn ($t) => str_contains($t, 'iscritto nell\'inventario'));
         $b = Bene::firstWhere('nome', 'Proiettore');
-        $this->get("/magazzino/beni/{$b->id}")->assertOk()->assertSee('inventario ufficiale della scuola, che questo modulo non tiene');
+        $this->get("/magazzino/beni/{$b->id}")->assertOk()->assertSee('Iscrivi in inventario');
         $this->get('/magazzino/beni?mostra=inventario')->assertSee('Proiettore')->assertDontSee('Calcolatrice');
         // Dismesso, il bene conserva numero e scheda.
         $this->post("/magazzino/beni/{$b->id}/dismetti")->assertSessionHasErrors('motivo');

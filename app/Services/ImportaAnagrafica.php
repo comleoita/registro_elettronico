@@ -55,6 +55,17 @@ class ImportaAnagrafica
             'gen2_email' => ['Email genitore 2', ['email padre']],
             'gen2_telefono' => ['Telefono genitore 2', ['telefono padre']],
         ],
+        'inventario' => [
+            'numero' => ['Numero', ['n', 'numero inventario', 'numero di inventario']],
+            'descrizione' => ['Descrizione', ['bene', 'denominazione']],
+            'categoria' => ['Categoria', []],
+            'matricola' => ['Matricola', ['numero di serie']],
+            'quantita' => ['Quantità', ['quantita', 'q ta']],
+            'valore' => ['Valore', ['valore con iva', 'importo']],
+            'data_acquisto' => ['Data di acquisto', ['data acquisto', 'acquistato il']],
+            'titolo' => ['Titolo di provenienza', ['titolo', 'fattura', 'documento']],
+            'note' => ['Note', []],
+        ],
         'docenti' => [
             'cognome' => ['Cognome', []],
             'nome' => ['Nome', []],
@@ -149,7 +160,7 @@ class ImportaAnagrafica
                 $visti[$cf] ??= $r['_riga'];
             }
             foreach (['data_nascita', 'contratto_dal', 'contratto_al'] as $c) {
-                if (($r[$c] ?? '') !== '' && ($r[$c] = $this->data($r[$c])) === null) {
+                if (($r[$c] ?? '') !== '' && ($r[$c] = self::data($r[$c])) === null) {
                     $e[] = self::CAMPI[$tipo][$c][0].' non riconosciuta';
                 }
             }
@@ -209,7 +220,7 @@ class ImportaAnagrafica
         };
     }
 
-    private function data(string $v): ?string
+    public static function data(string $v): ?string
     {
         if (is_numeric($v) && $v > 1000 && $v < 80000) {
             return DataExcel::excelToDateTimeObject((float) $v)->format('Y-m-d');
