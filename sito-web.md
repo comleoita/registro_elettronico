@@ -100,7 +100,7 @@ Si può affidare a docenti, personale e studenti:
 
 ![Gestione di un minisito con una notizia da approvare](.github/schermate/minisito-gestione.jpg)
 
-La barra in alto con il nome della scuola si può togliere. Per il giornalino degli studenti c'è un tema apposito, con un impaginatore per il PDF: [guida al giornalino](giornalino.md).
+La barra in alto con il nome della scuola si può togliere. Per il giornalino degli studenti c'è un tema apposito, con un impaginatore per il PDF: [guida al giornalino](giornalino.md). Ogni minisito può avere cruciverba, quiz e altri [giochi](giochi.md).
 
 ### Un dominio proprio
 

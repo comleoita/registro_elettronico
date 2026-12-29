@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Giochi dei minisiti: cruciverba, quiz, parola nascosta, trova le parole, sudoku, coppie, differenze, tutte con una e cruciverba dei numeri. Si giocano sul sito e si stampano nel numero del giornalino. [Guida](giochi.md).
 - Giornalino della scuola: tema per i minisiti con rubriche, firme e numeri in PDF; un impaginatore compone le pagine da stampare con articoli, foto, testata, cruciverba, parole nascoste e sudoku. [Guida](giornalino.md).
 - Minisiti: la barra in alto con il nome della scuola si può togliere.
 - Sito web e accessibilità (WCAG 2.1, livello AA): corretti contrasto, uso da tastiera e nomi letti dagli ausili; nuova pagina pubblica per segnalare un problema; una pagina di gestione elenca i contenuti da correggere; promemoria per le due scadenze annuali. [Guida](sito-web.md#accessibilità).

@@ -33,6 +33,8 @@ Con il tema Giornalino compare la scheda **Impaginatore**, per chi è amministra
 
 Per il **cruciverba** e le **parole nascoste** scrivi le parole: lo schema lo prepara il registro. Il **sudoku** ha tre livelli e una sola soluzione. La pagina delle **soluzioni** si riempie da sola.
 
+Quiz, coppie, differenze e altri giochi si preparano nella scheda **Giochi** del minisito, si giocano anche in rete e si aggiungono alla pagina con un clic: [guida ai giochi](giochi.md).
+
 ![Cruciverba preparato dalle parole scritte a lato](.github/schermate/giornalino-cruciverba.jpg)
 
 ### Il risultato

@@ -24,7 +24,7 @@ Guide con le schermate:
 - **[Magazzino](magazzino.md)** e **[inventario](inventario.md)**: materiale di consumo, richieste del personale, beni affidati, etichette e inventario della scuola secondo il D.I. 129/2018.
 - **[Aule e spazi](aule.md)**: disegno della scuola, capienza, disposizione delle classi, aule per materia (DADA) e piante da stampare.
 - **[Sito della scuola](sito-web.md)**: contenuti, dati presi dal registro, albo online e minisiti.
-- **[Giornalino](giornalino.md)**: il giornale degli studenti, in rete e in PDF, con un impaginatore.
+- **[Giornalino](giornalino.md)**: il giornale degli studenti, in rete e in PDF, con un impaginatore e nove tipi di [giochi](giochi.md).
 - **[Importare da LAMPSchool](lampschool.md)**: dal file SQL o dal database, con anteprima e doppia conferma.
 - **[Importare da giua@school](giuaschool.md)**: l'anno in corso, dal file SQL o dal database, con anteprima e doppia conferma.
 - **[Scuola-lavoro, ex PCTO](scuola-lavoro.md)**: ore e percentuali per classe, convenzioni, percorsi in azienda e ore automatiche dalle attività.
