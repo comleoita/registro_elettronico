@@ -15,6 +15,7 @@ use App\Models\Impostazione;
 use App\Models\LogAttivita;
 use App\Models\Magazzino\BeneAffidato;
 use App\Models\Magazzino\RichiestaMateriale;
+use App\Models\Mensa\Dieta;
 use App\Models\OrarioLezione;
 use App\Models\Protocollo\Attesa;
 use App\Models\Protocollo\Pubblicazione;
@@ -30,7 +31,7 @@ use FirmaTessera\Modelli\Firma;
 
 /**
  * Parti del registro che la dirigenza attiva o disattiva una per una. Disattivare nasconde e ferma, non cancella nulla:
- * riattivando si ritrova tutto. Chi non ha mai scelto le ha tutte attive, tranne quelle ancora in sviluppo.
+ * riattivando si ritrova tutto. Chi non ha mai scelto le ha tutte attive, tranne quelle ancora in sviluppo e la mensa.
  */
 class ModuliRegistro
 {
@@ -47,6 +48,7 @@ class ModuliRegistro
         'libri' => ['Libri di testo', 'libri', 'Adozioni, tetti di spesa ed elenchi per le famiglie, i verbali e il sito.'],
         'fsl' => ['Scuola-lavoro (ex PCTO)', 'scuola-lavoro', 'Ore degli studenti, percorsi in azienda, strutture e convenzioni.'],
         'erasmus' => ['Erasmus ed eTwinning', 'erasmus', 'Progetti europei, selezioni, mobilità di studenti e personale, documenti, conti e certificati di qualità.'],
+        'mensa' => ['Mensa', 'mensa', 'Iscritti al servizio, presenze a pasto, diete speciali, menu, foglio per la cucina e conteggio dei pasti.'],
         'sito' => ['Sito web', 'sito', 'Sito pubblico della scuola e minisiti.'],
         'elezioni' => ['Elezioni', 'elezioni', 'Voto per gli organi collegiali, online e al seggio.'],
         'magazzino' => ['Magazzino e inventario', 'materiali', 'Materiale di consumo, richieste del personale, beni affidati, etichette e inventario della scuola.'],
@@ -54,6 +56,9 @@ class ModuliRegistro
 
     /** Moduli non ancora affidabili: partono disattivi e chi li attiva vede un avviso. */
     public const IN_SVILUPPO = ['firma'];
+
+    /** Moduli che partono spenti; nelle nuove installazioni si propongono solo a questi ordini di scuola. */
+    public const PROPOSTI = ['mensa' => ['primaria', 'primo_grado']];
 
     public const AVVISO = 'Attenzione: il modulo è ancora in sviluppo.';
 
@@ -64,11 +69,11 @@ class ModuliRegistro
     public const ORDINI = ['fsl' => ['secondo_grado']];
 
     /** Incarichi che hanno senso solo con il loro modulo. */
-    private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe'], 'erasmus' => ['erasmus'], 'magazzino' => ['magazzino', 'sub_consegnatario']];
+    private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe'], 'erasmus' => ['erasmus'], 'mensa' => ['mensa'], 'magazzino' => ['magazzino', 'sub_consegnatario']];
 
     public static function acceso(string $modulo): bool
     {
-        return impostazione("modulo_$modulo", in_array($modulo, self::IN_SVILUPPO, true) ? '0' : '1') === '1' && self::adatto($modulo) && ! self::manca($modulo);
+        return impostazione("modulo_$modulo", in_array($modulo, self::IN_SVILUPPO, true) || isset(self::PROPOSTI[$modulo]) ? '0' : '1') === '1' && self::adatto($modulo) && ! self::manca($modulo);
     }
 
     /** Falso se la scuola non ha gli ordini a cui serve: la scuola-lavoro in un istituto comprensivo. */
@@ -109,7 +114,9 @@ class ModuliRegistro
     /** Scelta di partenza di una scuola nuova. @param list<string> $ordini @return list<string> */
     public static function predefiniti(array $ordini = ['secondo_grado']): array
     {
-        return array_values(array_diff(array_keys(self::TUTTI), self::superflui($ordini), self::IN_SVILUPPO));
+        $nonProposti = array_keys(array_filter(self::PROPOSTI, fn ($o) => ! array_intersect($o, $ordini)));
+
+        return array_values(array_diff(array_keys(self::TUTTI), self::superflui($ordini), self::IN_SVILUPPO, $nonProposti));
     }
 
     /** Moduli che non servono a una scuola con questi ordini. @param list<string> $ordini @return list<string> */
@@ -218,6 +225,11 @@ class ModuliRegistro
                 'Chi è all\'estero continua a non risultare assente e le ore dei docenti in viaggio restano da coprire.',
                 ($n = Avviso::pubblicati()->whereNull('definitiva_il')->count()) ? $q($n, 'selezione è ancora aperta', 'selezioni sono ancora aperte').': i candidati non possono più seguirla.' : null,
                 ($n = Mobilita::where('stato', 'confermata')->count()) ? $q($n, 'mobilità è confermata', 'mobilità sono confermate').' e non ancora conclusa.' : null,
+            ])),
+            'mensa' => array_values(array_filter([
+                'Presenze a pasto, foglio per la cucina e conteggi non sono più disponibili. Iscritti, diete e certificati si conservano.',
+                'Le famiglie non vedono il menu e non possono disdire i pasti né chiedere una dieta.',
+                ($n = Dieta::where('stato', 'richiesta')->count()) ? $q($n, 'richiesta di dieta aspetta', 'richieste di dieta aspettano').' ancora una risposta.' : null,
             ])),
             'sito' => array_values(array_filter([
                 app(Sito::class)->attivo() ? 'Il sito non è più in linea: chi apre questo indirizzo trova la pagina di accesso.' : 'Non si può più preparare il sito.',

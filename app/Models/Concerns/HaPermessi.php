@@ -362,6 +362,44 @@ trait HaPermessi
         return modulo('protocollo') && ($this->gestione() || once(fn () => $this->personale() && Incarico::attivi()->where('tipo', 'protocollo')->where('user_id', $this->id)->exists()));
     }
 
+    /** Mensa: menu e presenze per chi lavora a scuola, iscrizione e diete dei figli per le famiglie. */
+    public function usaMensa(): bool
+    {
+        return modulo('mensa') && ($this->personale() || $this->ata() || $this->famiglia());
+    }
+
+    /** Permesso "Mensa": iscritti, diete, cucina e conteggi. Dirigenza e segreteria lo hanno di diritto. */
+    public function gestisceMensa(): bool
+    {
+        return modulo('mensa') && ($this->gestione() || once(fn () => ($this->personale() || $this->ata()) && Incarico::attivi()->where('tipo', 'mensa')->where('user_id', $this->id)->exists()));
+    }
+
+    /** Presenze a pasto di una classe: i suoi docenti e chi gestisce la mensa. */
+    public function vedeMensaClasse(Classe $classe, mixed $data = null): bool
+    {
+        return $this->gestisceMensa() || (modulo('mensa') && $this->insegnante() && ($this->insegnaIn($classe) || $this->coordina($classe) || $this->supplenteOrario($classe, $data ?? today())));
+    }
+
+    /** Giorni e pasti di un alunno: chi gestisce, lo studente e i suoi genitori. */
+    public function vedeMensa(Alunno $alunno): bool
+    {
+        return $this->gestisceMensa() || (modulo('mensa') && $this->famiglia() && $this->alunniSeguiti()->contains('id', $alunno->id));
+    }
+
+    /**
+     * Disdette, richieste di dieta, motivo e certificato: chi gestisce e chi rappresenta l'alunno.
+     * I genitori di uno studente maggiorenne continuano a leggere; lo studente minorenne non legge il motivo.
+     */
+    public function agisceMensa(Alunno $alunno): bool
+    {
+        return $this->gestisceMensa() || (modulo('mensa') && (bool) $alunno->rappresentatoDa($this));
+    }
+
+    public function leggeDieteMensa(Alunno $alunno): bool
+    {
+        return $this->agisceMensa($alunno) || (modulo('mensa') && $this->ruolo === Ruolo::Genitore && $this->alunniSeguiti()->contains('id', $alunno->id));
+    }
+
     /** Magazzino: chi lavora a scuola chiede materiale e vede i beni affidati a sé. Studenti e famiglie mai. */
     public function usaMagazzino(): bool
     {

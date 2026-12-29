@@ -39,6 +39,10 @@ use App\Models\Lezione;
 use App\Models\Magazzino\Articolo;
 use App\Models\Magazzino\RichiestaMateriale;
 use App\Models\Materia;
+use App\Models\Mensa\Dieta;
+use App\Models\Mensa\Iscrizione as IscrizioneMensa;
+use App\Models\Mensa\Piatto;
+use App\Models\Mensa\Turno;
 use App\Models\Modello;
 use App\Models\Modulo;
 use App\Models\OrarioLezione;
@@ -55,6 +59,7 @@ use App\Models\Sso\Applicazione;
 use App\Models\TipoRiunione;
 use App\Models\User;
 use App\Models\Voto;
+use App\Services\ArchivioProtocollo;
 use App\Services\ClasseVirtuale;
 use App\Services\ConvenzioniFsl;
 use App\Services\CorrezioneQuiz;
@@ -204,6 +209,7 @@ class DemoSeeder extends Seeder
         $this->classeVirtuale($docenti);
         $this->magazzino($docenti, $aule[3]);
         $this->inventario($aule[3]);
+        $this->mensa($anno);
         $this->command?->info('Demo pronta. Password di tutti gli utenti: '.self::PASSWORD);
         if (! app()->runningUnitTests()) {
             // I test usano nomi fissi (docente.italiano, studente1...); fuori dai test valgono quelli reali.
@@ -703,6 +709,27 @@ class DemoSeeder extends Seeder
     }
 
     /** Il DSGA, pochi beni inventariati in tre categorie, uno di un ente e una bozza di discarico. */
+    /** Pochi esempi di mensa. Il modulo nella demo resta spento: si accende da Impostazioni > Moduli del registro. */
+    private function mensa(AnnoScolastico $anno): void
+    {
+        $segreteria = User::firstWhere('username', 'segreteria')->id;
+        $classe = Classe::where('anno_scolastico_id', $anno->id)->orderBy('id')->first();
+        $alunni = $classe->alunni()->orderBy('cognome')->orderBy('nome')->take(6)->get();
+        $turno = Turno::create(['nome' => 'Primo turno', 'ora' => '13:00']);
+        $turno->classi()->attach($classe->id);
+        foreach ($alunni as $n => $a) {
+            IscrizioneMensa::create(['alunno_id' => $a->id, 'anno_scolastico_id' => $anno->id, 'giorni' => $n % 2 ? [2, 4] : [1, 2, 3, 4, 5], 'dal' => $anno->inizio, 'da_casa' => $n === 5, 'autore_id' => $segreteria]);
+        }
+        $pdf = $this->copia('certificato-di-esempio.pdf', 'Certificato dimostrativo: non è un documento vero')->getContent();
+        Dieta::create(['alunno_id' => $alunni[0]->id, 'tipo' => 'sanitaria', 'indicazione' => 'senza glutine', 'stato' => 'approvata', 'scadenza' => $anno->fine, 'percorso' => app(ArchivioProtocollo::class)->scrivi($pdf),
+            'nome_file' => 'certificato-di-esempio.pdf', 'mime' => 'application/pdf', 'dimensione' => strlen($pdf), 'sha256' => hash('sha256', $pdf), 'deciso_da' => $segreteria, 'deciso_il' => now()]);
+        Dieta::create(['alunno_id' => $alunni[2]->id, 'tipo' => 'vegetariana', 'indicazione' => 'senza carne né pesce', 'stato' => 'richiesta']);
+        foreach ([1 => ['Pasta al pomodoro, frittata, carote, frutta', ['glutine', 'uova']], 2 => ['Riso alle zucchine, pollo al forno, insalata, pane', ['glutine']], 3 => ['Minestra di legumi, formaggio, verdure, frutta', ['latte', 'sedano']],
+            4 => ['Gnocchi al pesto, merluzzo, fagiolini, pane', ['glutine', 'pesce', 'frutta_guscio', 'latte']], 5 => ['Pizza margherita, finocchi, yogurt', ['glutine', 'latte']]] as $giorno => [$piatti, $allergeni]) {
+            Piatto::create(['settimana' => 1, 'giorno' => $giorno, 'piatti' => $piatti, 'allergeni' => $allergeni]);
+        }
+    }
+
     private function inventario(?Aula $aula): void
     {
         $this->utente('dsga', 'Contabile', 'Ada', Ruolo::Dsga);

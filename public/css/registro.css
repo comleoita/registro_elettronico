@@ -306,3 +306,14 @@ select.form-select{appearance:auto}
 .stato-era-candidato, .stato-era-valutazione, .stato-era-provvisoria, .stato-era-riserva, .stato-era-richiesto { background: #dce9f7; color: #17406d; }
 .stato-era-vicina, .stato-era-da_confermare { background: #ffe9c2; color: #5c3a00; } .stato-era-scaduta, .stato-era-annullata, .stato-era-respinto { background: #f7cfd5; color: #6d1020; }
 .era-cofinanziato { display: flex; align-items: center; gap: .75rem; color: #455b71; font-size: .9rem; } .era-cofinanziato img { height: 2rem; width: auto; }
+
+/* Mensa */
+.mensa-lista { list-style: none; padding: 0; margin: 0; } .mensa-lista li { border-bottom: 1px solid var(--re-bordo); } .mensa-lista li:last-child { border: 0; }
+.mensa-lista label { display: flex; align-items: center; gap: .75rem; position: static; transform: none; width: 100%; margin: 0; padding: .7rem 0; font-size: 1rem; white-space: normal; cursor: pointer; }
+.mensa-lista input { width: 1.5rem; height: 1.5rem; flex: none; } .mensa-nota, .mensa-dieta { display: block; font-size: .875rem; } .mensa-nota { color: #455b71; }
+.mensa-tutti, .mensa-giorni label { position: static; transform: none; margin: 0; white-space: normal; font-size: 1rem; cursor: pointer; } .mensa-tutti input, .mensa-giorni input { width: 1.15rem; height: 1.15rem; vertical-align: text-bottom; margin-right: .35rem; }
+.mensa-giorni { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
+.mensa-riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.mensa-ok { background: #d3ecdf; color: #00452e; } .mensa-attesa { background: #ffe9c2; color: #5c3a00; } .mensa-no { background: #f7cfd5; color: #6d1020; }
+.mensa-settimane { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
+.mensa-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin-bottom: 1.5rem; } .mensa-menu .scheda { margin: 0; }

@@ -1342,3 +1342,8 @@ document.addEventListener('submit', async (e) => {
     errori.scrollIntoView({ block: 'nearest' });
     salva.disabled = false;
 });
+
+// Mensa: "tutta la classe" spunta o toglie tutti gli alunni.
+document.querySelectorAll('[data-mensa-scelta]').forEach((modulo) => {
+    modulo.querySelector('[data-mensa-tutti]')?.addEventListener('change', (e) => modulo.querySelectorAll('input[name="alunni[]"]').forEach((s) => { s.checked = e.target.checked; }));
+});

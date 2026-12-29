@@ -35,6 +35,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('protocollo', fn ($u) => $u->gestisceProtocollo());
         Gate::define('magazzino', fn ($u) => $u->usaMagazzino());
         Gate::define('gestisce-magazzino', fn ($u) => $u->gestisceMagazzino());
+        Gate::define('mensa', fn ($u) => $u->usaMensa());
+        Gate::define('gestisce-mensa', fn ($u) => $u->gestisceMensa());
         Gate::define('gestisce-erasmus', fn ($u) => $u->gestisceErasmus());
         Gate::define('vede-erasmus', fn ($u) => $u->vedeErasmus());
         Gate::define('ufficio-dsga', fn ($u) => $u->vedeUfficioDsga());

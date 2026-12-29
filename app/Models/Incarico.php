@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Incarico o carica elettiva. Danno permessi in più solo il responsabile BES (fascicoli), il responsabile delle riunioni, i referenti FSL e i permessi Web (sito), Protocollo, Magazzino e inventario. */
+/** Incarico o carica elettiva. Danno permessi in più solo il responsabile BES (fascicoli), il responsabile delle riunioni, i referenti FSL e i permessi Web (sito), Protocollo, Magazzino e inventario, Mensa. */
 class Incarico extends Model
 {
     use Protocollabile, Tracciabile;
@@ -28,6 +28,7 @@ class Incarico extends Model
         'protocollo' => ['Protocollo: registra i documenti e cura l\'archivio', [Ruolo::Docente], false, true],
         'erasmus' => ['Referente Erasmus ed eTwinning', [Ruolo::Docente, Ruolo::Vicedirigente], false, true],
         'magazzino' => ['Magazzino: cura il materiale e i beni della scuola', [Ruolo::Docente, Ruolo::Ata], false, true],
+        'mensa' => ['Mensa: cura il servizio di refezione', [Ruolo::Docente, Ruolo::Ata], false, true],
         'sostituto_consegnatario' => ['Sostituto del DSGA', [Ruolo::Segreteria, Ruolo::Ata], false, true],
         'sub_consegnatario' => ['Sub-consegnatario dei beni di un plesso', self::PERSONALE, false, true],
         'rappresentante_genitori' => ['Rappresentante dei genitori della classe', [Ruolo::Genitore], true, false],
@@ -54,7 +55,7 @@ class Incarico extends Model
     }
 
     /** Incarichi che solo la dirigenza può dare o togliere. */
-    public const DELLA_DIRIGENZA = ['responsabile_bes', 'web', 'protocollo', 'magazzino', 'erasmus', 'sostituto_consegnatario', 'sub_consegnatario', 'fsl_istituto', 'fsl_classe'];
+    public const DELLA_DIRIGENZA = ['responsabile_bes', 'web', 'protocollo', 'magazzino', 'erasmus', 'mensa', 'sostituto_consegnatario', 'sub_consegnatario', 'fsl_istituto', 'fsl_classe'];
 
     public static function nomi(): array
     {

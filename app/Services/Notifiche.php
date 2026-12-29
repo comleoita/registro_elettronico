@@ -40,6 +40,7 @@ class Notifiche
         'documento' => ['Documenti didattici e certificazioni', null, 'Novità su un documento', false],
         'protocollo' => ['Protocollo: documenti assegnati', 'personale', 'Documento da vedere nel protocollo', false],
         'magazzino' => ['Magazzino: richieste, scorte e beni affidati', 'magazzino', 'Novità dal magazzino', false],
+        'mensa' => ['Mensa: diete e richieste', 'mensa', 'Novità sulla mensa', false],
         'erasmus' => ['Erasmus ed eTwinning', null, 'Novità su un progetto europeo', false],
         'osservazione' => ['Osservazioni dei docenti', 'famiglia', 'Nuova osservazione di un docente', false],
         'corso' => ['Classe virtuale', null, 'Novità nella classe virtuale', false],
@@ -59,7 +60,7 @@ class Notifiche
     public static function scelte(User $u): array
     {
         return array_map(fn ($e) => $e[0], array_filter(self::EVENTI, fn ($e, $k) => $k !== 'accesso' && match ($e[1]) {
-            'famiglia' => $u->famiglia(), 'personale' => $u->personale(), 'magazzino' => $u->usaMagazzino(), default => true
+            'famiglia' => $u->famiglia(), 'personale' => $u->personale(), 'magazzino' => $u->usaMagazzino(), 'mensa' => $u->usaMensa() && ($u->famiglia() || $u->gestisceMensa()), default => true
         }, ARRAY_FILTER_USE_BOTH));
     }
 

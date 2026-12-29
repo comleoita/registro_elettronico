@@ -42,7 +42,7 @@ class Installazione
             }
             (new DatiBaseSeeder)->run();
             Impostazione::scrivi('istituto_nome', $scuola);
-            ModuliRegistro::scegli($moduli ?? ModuliRegistro::predefiniti());
+            ModuliRegistro::scegli($moduli ?? ModuliRegistro::predefiniti(...($tipo ? [config("registro.tipi_scuola.$tipo")[1]] : [])));
             Impostazione::scrivi('istituto_dirigente', "$nome $cognome");
 
             return User::create(['username' => $this->credenziali->username($cognome, $nome), 'cognome' => $cognome, 'nome' => $nome, 'codice_fiscale' => $fiscale, 'ruolo' => Ruolo::Dirigente, 'password' => $password]);
