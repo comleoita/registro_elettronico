@@ -85,6 +85,12 @@ Come si gestisce: [Sito della scuola](sito-web.md).
 
 Tutti i tipi di pagella, uno per ordine di scuola, sono nella [guida alle pagelle](pagelle.md).
 
+## Magazzino
+
+![Panoramica del magazzino](.github/schermate/magazzino-panoramica.jpg)
+
+Materiale, richieste, beni e affidamenti: [guida al magazzino](magazzino.md).
+
 | Circolare protocollata | Pagella (bozza) |
 |---|---|
 | ![Circolare con il timbro di protocollo](.github/schermate/pdf-circolare.jpg) | ![Prima pagina della pagella](.github/schermate/pdf-pagella.jpg) |
