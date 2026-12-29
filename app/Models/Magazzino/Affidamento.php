@@ -41,6 +41,12 @@ class Affidamento extends Model
         return $this->hasMany(BeneAffidato::class);
     }
 
+    /** Nelle pagine dell'affidamento conta il numero del verbale di consegna, non quello delle riconsegne. */
+    public function soloProtocolliDiConsegna(): self
+    {
+        return $this->setRelation('protocolli', $this->protocolli->where('tipo', 'verbale_affidamento')->values());
+    }
+
     public function visibileA(User $u): bool
     {
         return $u->gestisceMagazzino() || ($u->usaMagazzino() && $this->user_id === $u->id);

@@ -30,6 +30,7 @@ class AffidamentiController extends Controller
             ->when($mostra === 'aperti', fn ($q) => $q->aperti())->when($mostra === 'conclusi', fn ($q) => $q->whereDoesntHave('righe', fn ($r) => $r->whereNotNull('aperto_id')))->when($mostra === 'cessati', fn ($q) => $q->aperti()->senzaServizio())
             ->when(trim((string) $request->query('q')), fn ($q, $t) => $q->where(fn ($w) => $w->where('persona', 'like', "%$t%")->orWhere('luogo', 'like', "%$t%")->orWhereHas('righe', fn ($r) => $r->where('descrizione', 'like', "%$t%"))))
             ->latest('dal')->latest('id')->paginate(30)->withQueryString();
+        $elenco->getCollection()->each->soloProtocolliDiConsegna();
 
         return view('magazzino.affidamenti', ['affidamenti' => $elenco, 'mostra' => $mostra, 'cessati' => Affidamento::whereIn('id', $elenco->pluck('id'))->senzaServizio()->pluck('id')]);
     }
@@ -80,7 +81,7 @@ class AffidamentiController extends Controller
     {
         $u = $request->user();
         $this->consenti($affidamento->visibileA($u));
-        $affidamento->load(['righe.bene.aula', 'protocolli']);
+        $affidamento->load(['righe.bene.aula', 'protocolli'])->soloProtocolliDiConsegna();
 
         return view('magazzino.affidamento', ['a' => $affidamento, 'gestisce' => $u->gestisceMagazzino(), 'aperte' => $affidamento->righe->whereNotNull('aperto_id'), 'aule' => RichiesteController::aule($affidamento->aula_id), 'cessato' => Affidamento::whereKey($affidamento->id)->senzaServizio()->exists()]);
     }

@@ -442,7 +442,7 @@ class MagazzinoTest extends TestCase
         $this->assertSame([$ultimo + 1, $ultimo + 2, $ultimo + 3], Bene::where('nome', 'Calcolatrice')->orderBy('numero')->pluck('numero')->all());
         $this->post('/magazzino/beni', ['nome' => 'Proiettore', 'stato' => 'nuovo', 'valore' => '200.01'])->assertSessionHas('ok', fn ($t) => str_contains($t, 'iscritto nell\'inventario'));
         $b = Bene::firstWhere('nome', 'Proiettore');
-        $this->get("/magazzino/beni/{$b->id}")->assertOk()->assertSee('Iscrivi in inventario');
+        $this->get("/magazzino/beni/{$b->id}")->assertOk()->assertSee('va iscritto nell\'inventario');
         $this->get('/magazzino/beni?mostra=inventario')->assertSee('Proiettore')->assertDontSee('Calcolatrice');
         // Dismesso, il bene conserva numero e scheda.
         $this->post("/magazzino/beni/{$b->id}/dismetti")->assertSessionHasErrors('motivo');
