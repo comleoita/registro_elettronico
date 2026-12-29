@@ -34,6 +34,16 @@ class TipoScuola
         return $t ? array_intersect_key($tutti, array_flip(config("registro.tipi_scuola.$t")[1])) : $tutti;
     }
 
+    /** Ordini che la scuola ha davvero: quelli del tipo scelto o, se nessuno l'ha scelto, quelli delle classi di quest'anno. @return list<string> */
+    public static function presenti(): array
+    {
+        if (self::attuale()) {
+            return array_keys(self::ordini());
+        }
+
+        return once(fn () => Classe::correnti()->reorder()->distinct()->pluck('ordine')->all()) ?: array_keys(self::ordini());
+    }
+
     /** Ordini fra cui scegliere, più quello che la classe ha già. */
     public static function ordiniPer(?string $altro): array
     {

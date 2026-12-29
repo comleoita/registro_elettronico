@@ -14,6 +14,7 @@
             </div>
         @endforeach
     </section>
+    @if ($esclusi)<p class="small text-secondary mt-3">Non compare: {{ implode(', ', $esclusi) }}. Riguarda solo la secondaria di II grado, che questa scuola non ha. Il tipo di scuola si cambia da <a href="{{ route('impostazioni.plessi') }}">Plessi</a>.</p>@endif
     @foreach ($moduli as $k => $m)@if (! $m['acceso'] && $m['sviluppo'] && ! $m['manca'])
         <x-modale :id="'attiva-'.$k" :titolo="'Attivare '.$m['nome'].'?'" :azione="route('impostazioni.moduli.imposta', $k)" metodo="put" salva="Attiva comunque">
             <input type="hidden" name="acceso" value="1">

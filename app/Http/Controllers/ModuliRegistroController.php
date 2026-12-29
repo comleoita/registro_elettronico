@@ -12,10 +12,10 @@ class ModuliRegistroController extends Controller
 {
     public function index(Sito $sito)
     {
-        return view('moduli-registro.index', ['moduli' => collect(ModuliRegistro::TUTTI)->map(fn ($m, $k) => [
+        return view('moduli-registro.index', ['moduli' => collect(ModuliRegistro::TUTTI)->filter(fn ($m, $k) => ModuliRegistro::adatto($k))->map(fn ($m, $k) => [
             'nome' => $m[0], 'icona' => $m[1], 'testo' => $m[2], 'acceso' => $si = ModuliRegistro::acceso($k), 'sviluppo' => in_array($k, ModuliRegistro::IN_SVILUPPO, true),
             'manca' => ModuliRegistro::manca($k), 'blocco' => $si ? ModuliRegistro::blocco($k) : null, 'conseguenze' => $si ? ModuliRegistro::conseguenze($k) : [],
-        ]), 'inLinea' => $sito->attivo(), 'mancano' => $sito->indirizziMancanti()]);
+        ]), 'esclusi' => array_column(array_filter(ModuliRegistro::TUTTI, fn ($k) => ! ModuliRegistro::adatto($k), ARRAY_FILTER_USE_KEY), 0), 'inLinea' => $sito->attivo(), 'mancano' => $sito->indirizziMancanti()]);
     }
 
     public function imposta(Request $request, string $modulo)
@@ -24,6 +24,9 @@ class ModuliRegistroController extends Controller
         $si = $request->validate(['acceso' => 'required|boolean'])['acceso'];
         if (! $si && ($motivo = ModuliRegistro::blocco($modulo))) {
             throw ValidationException::withMessages(['acceso' => $motivo]);
+        }
+        if ($si && ! ModuliRegistro::adatto($modulo)) {
+            throw ValidationException::withMessages(['acceso' => '"'.ModuliRegistro::TUTTI[$modulo][0].'" serve solo alle scuole secondarie di II grado.']);
         }
         if ($si && ($altro = ModuliRegistro::manca($modulo))) {
             throw ValidationException::withMessages(['acceso' => "Prima attiva \"$altro\": questo modulo non funziona da solo."]);

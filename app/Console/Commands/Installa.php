@@ -42,13 +42,14 @@ class Installa extends Command
 
             return self::FAILURE;
         }
-        $nomi = array_map(fn ($m) => $m[0], ModuliRegistro::TUTTI);
+        $superflui = $tipo ? ModuliRegistro::superflui(config("registro.tipi_scuola.$tipo")[1]) : [];
+        $nomi = array_map(fn ($m) => $m[0], array_diff_key(ModuliRegistro::TUTTI, array_flip($superflui)));
         $moduli = $tipo ? ModuliRegistro::predefiniti(config("registro.tipi_scuola.$tipo")[1]) : ModuliRegistro::predefiniti();
         $avviso = fn ($m) => in_array($m, ModuliRegistro::IN_SVILUPPO, true) ? ' (ancora in sviluppo)' : '';
         if ($this->option('moduli') !== null) {
             $moduli = array_filter(array_map('trim', explode(',', $this->option('moduli'))));
             if ($errati = array_diff($moduli, array_keys($nomi))) {
-                $this->error('Moduli sconosciuti: '.implode(', ', $errati).'. Si può scegliere fra: '.implode(', ', array_keys($nomi)).'.');
+                $this->error('Moduli sconosciuti o non adatti al tipo di scuola: '.implode(', ', $errati).'. Si può scegliere fra: '.implode(', ', array_keys($nomi)).'.');
 
                 return self::FAILURE;
             }

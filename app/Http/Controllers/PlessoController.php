@@ -7,6 +7,7 @@ use App\Models\Docente;
 use App\Models\LogAttivita;
 use App\Models\OraLezione;
 use App\Models\Plesso;
+use App\Support\ModuliRegistro;
 use App\Support\TipoScuola;
 use Database\Seeders\DatiBaseSeeder;
 use Illuminate\Http\Request;
@@ -31,11 +32,14 @@ class PlessoController extends Controller
         if ($fuori = TipoScuola::esclusi($tipo)) {
             throw ValidationException::withMessages(['istituto_tipo' => 'Quest\'anno ci sono classi di '.implode(' e ', array_map(fn ($o) => mb_strtolower(etichetta('ordini', $o)), $fuori)).': scegli un tipo che le comprenda.']);
         }
+        $prima = ModuliRegistro::accesi();
         TipoScuola::imposta($tipo);
         (new DatiBaseSeeder)->run();
         LogAttivita::scrivi('impostazioni', null, ['tipo_scuola' => $tipo]);
 
-        return $this->fatto('Tipo di scuola salvato.');
+        $tolti = array_filter(array_diff($prima, ModuliRegistro::accesi()), fn ($m) => ! ModuliRegistro::adatto($m));
+
+        return $this->fatto('Tipo di scuola salvato.'.($tolti ? ' Non serve più e non compare: '.implode(', ', array_map(fn ($m) => ModuliRegistro::TUTTI[$m][0], $tolti)).'. I dati restano.' : ''));
     }
 
     public function store(Request $request)

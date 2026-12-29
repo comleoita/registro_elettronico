@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Alunno;
 use App\Models\Attivita;
 use App\Models\Circolare;
+use App\Models\Classe;
 use App\Models\Corsi\Elemento;
 use App\Models\Elezioni\Elezione;
 use App\Models\Impostazione;
@@ -89,6 +90,35 @@ class ModuliRegistroTest extends TestCase
         $this->put('/impostazioni/moduli/firma', ['acceso' => 1])->assertSessionHasNoErrors();
         $this->get('/firme')->assertOk();
         $this->get('/impostazioni/moduli')->assertDontSee('id="attiva-firma"', false)->assertSee('id="disattiva-firma"', false);
+    }
+
+    public function test_senza_superiori_la_scuola_lavoro_non_si_puo_attivare(): void
+    {
+        Impostazione::scrivi('istituto_tipo', 'omnicomprensivo');
+        $this->assertTrue(modulo('fsl'));
+        Classe::query()->update(['ordine' => 'primo_grado', 'anno' => 1]);
+        $this->come('dirigente');
+        $this->put('/impostazioni/plessi/tipo', ['istituto_tipo' => 'comprensivo'])->assertSessionHasNoErrors()->assertSessionHas('ok', fn ($t) => str_contains($t, 'Scuola-lavoro'));
+        $this->assertFalse(modulo('fsl'));
+        $this->assertNotContains('fsl', ModuliRegistro::accesi());
+        $this->get('/impostazioni/moduli')->assertOk()->assertDontSee('id="modulo-fsl"', false)->assertSee('id="modulo-libri"', false)->assertSee('Non compare: Scuola-lavoro');
+        $this->put('/impostazioni/moduli/fsl', ['acceso' => 1])->assertSessionHasErrors('acceso');
+        $this->get('/scuola-lavoro')->assertNotFound()->assertSee('Riguarda solo la secondaria di II grado')->assertDontSee('attiva il modulo');
+        $this->get('/incarichi/nuovo')->assertOk()->assertDontSee('fsl_istituto');
+        // Con le superiori torna com'era.
+        $this->put('/impostazioni/plessi/tipo', ['istituto_tipo' => 'omnicomprensivo'])->assertSessionHasNoErrors();
+        $this->assertTrue(modulo('fsl'));
+        $this->get('/impostazioni/moduli')->assertSee('id="modulo-fsl"', false);
+    }
+
+    public function test_se_il_tipo_non_e_scelto_decidono_le_classi(): void
+    {
+        Impostazione::scrivi('istituto_tipo', '');
+        Classe::query()->update(['ordine' => 'primaria', 'anno' => 1]);
+        $this->assertFalse(ModuliRegistro::adatto('fsl'));
+        $this->assertTrue(ModuliRegistro::adatto('erasmus'));
+        $this->assertSame(['fsl'], ModuliRegistro::superflui(['primaria', 'primo_grado']));
+        $this->assertSame([], ModuliRegistro::superflui(['primaria', 'secondo_grado']));
     }
 
     public function test_i_moduli_che_dipendono_da_un_altro_si_spengono_con_lui(): void

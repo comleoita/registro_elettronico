@@ -29,9 +29,10 @@ $passo = 'finita';
 $esito = null;
 $cancellata = true;
 $chiesti = is_array($_POST['moduli'] ?? null) ? array_filter($_POST['moduli'], 'is_string') : [];
-$moduli = ModuliRegistro::completa($chiesti);
 $tipi = TipoScuola::TUTTI;
 $tipoScuola = isset($tipi[$post('tipo_scuola')]) ? $post('tipo_scuola') : null;
+$superflui = $tipoScuola ? ModuliRegistro::superflui($tipi[$tipoScuola][1]) : [];
+$moduli = ModuliRegistro::completa(array_diff($chiesti, $superflui));
 
 if (! $i->finita()) {
     $codice = $i->preparaCodice();
@@ -132,7 +133,7 @@ $campo = function (string $nome, string $etichetta, string $valore = '', string 
     <h2 class="h4">Che cosa vuoi usare?</h2>
     <p>Togli la spunta a ciò che non serve. Anagrafiche, circolari, riunioni, moduli per le famiglie e certificati ci sono sempre. La dirigenza può cambiare la scelta in qualsiasi momento.</p>
     <form method="post"><input type="hidden" name="passo" value="moduli"><input type="hidden" name="tipo_scuola" value="<?= $e($tipoScuola) ?>">
-    <?php foreach (ModuliRegistro::TUTTI as $k => [$nome, , $testo]) {
+    <?php foreach (array_diff_key(ModuliRegistro::TUTTI, array_flip($superflui)) as $k => [$nome, , $testo]) {
         $altro = ModuliRegistro::RICHIEDE[$k] ?? null; ?><label class="casella mb-3"><input type="checkbox" name="moduli[]" value="<?= $e($k) ?>"<?= in_array($k, ModuliRegistro::predefiniti($tipi[$tipoScuola][1]), true) ? ' checked' : '' ?>><span><?= $e($nome) ?><?= $sviluppo = in_array($k, ModuliRegistro::IN_SVILUPPO, true) ? ' (in sviluppo)' : '' ?><br><small class="text-secondary"><?= $e($testo) ?><?= $sviluppo ? ' <strong>'.$e(ModuliRegistro::AVVISO).'</strong>' : '' ?><?= $altro ? ' '.$e('Attiva anche "'.ModuliRegistro::TUTTI[$altro][0].'", che gli serve.') : '' ?></small></span></label>
     <?php } ?>
     <button class="btn btn-primary">Avanti</button></form>

@@ -21,6 +21,6 @@ class ModuloAcceso
         }
         abort_if($request->expectsJson(), 404);
 
-        return response()->view('moduli-registro.spento', ['nome' => ModuliRegistro::TUTTI[$modulo][0]], 404);
+        return response()->view('moduli-registro.spento', ['nome' => ModuliRegistro::TUTTI[$modulo][0], 'adatto' => ModuliRegistro::adatto($modulo)], 404);
     }
 }

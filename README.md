@@ -186,7 +186,7 @@ L'impostazione sulla firma in sostituzione, attiva all'inizio, permette a ogni d
 La prima riga contiene i nomi delle colonne; sono obbligatorie `Cognome`, `Nome` e, per ogni persona nuova, il codice fiscale. La pagina di importazione elenca le altre colonne riconosciute. Un codice fiscale già presente aggiorna la scheda esistente.
 
 ## Moduli del registro
-Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti attivano o disattivano, uno per uno: registro elettronico, orario, sostituzioni, CAD e disposizione aule, protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni, magazzino, scambio con il SIDI, Erasmus ed eTwinning. Durante l'installazione si sceglie quali usare.
+Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti attivano o disattivano, uno per uno: registro elettronico, orario, sostituzioni, CAD e disposizione aule, protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni, magazzino, scambio con il SIDI, Erasmus ed eTwinning. Durante l'installazione si sceglie quali usare. La scuola-lavoro non compare e non si può attivare dove non ci sono le superiori, per esempio in un istituto comprensivo.
 
 - Prima di disattivare, una finestra elenca che cosa cambia. I dati restano e si ritrovano riattivando.
 - Sostituzioni richiede Orario; Classe virtuale richiede Registro elettronico.

@@ -60,12 +60,23 @@ class ModuliRegistro
     /** Moduli che funzionano solo insieme a un altro. */
     public const RICHIEDE = ['sostituzioni' => 'orario', 'corsi' => 'registro', 'firma' => 'protocollo'];
 
+    /** Moduli che servono solo ad alcuni ordini di scuola: dove non ci sono, non si possono attivare. */
+    public const ORDINI = ['fsl' => ['secondo_grado']];
+
     /** Incarichi che hanno senso solo con il loro modulo. */
     private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe'], 'erasmus' => ['erasmus'], 'magazzino' => ['magazzino', 'sub_consegnatario']];
 
     public static function acceso(string $modulo): bool
     {
-        return impostazione("modulo_$modulo", in_array($modulo, self::IN_SVILUPPO, true) ? '0' : '1') === '1' && ! self::manca($modulo);
+        return impostazione("modulo_$modulo", in_array($modulo, self::IN_SVILUPPO, true) ? '0' : '1') === '1' && self::adatto($modulo) && ! self::manca($modulo);
+    }
+
+    /** Falso se la scuola non ha gli ordini a cui serve: la scuola-lavoro in un istituto comprensivo. */
+    public static function adatto(string $modulo): bool
+    {
+        $ordini = self::ORDINI[$modulo] ?? null;
+
+        return ! $ordini || (bool) array_intersect($ordini, TipoScuola::presenti());
     }
 
     /** Nome del modulo disattivo senza il quale questo non può funzionare. */
@@ -104,7 +115,7 @@ class ModuliRegistro
     /** Moduli che non servono a una scuola con questi ordini. @param list<string> $ordini @return list<string> */
     public static function superflui(array $ordini): array
     {
-        return in_array('secondo_grado', $ordini, true) ? [] : ['fsl'];
+        return array_keys(array_filter(self::ORDINI, fn ($o) => ! array_intersect($o, $ordini)));
     }
 
     /** @return list<string> */
