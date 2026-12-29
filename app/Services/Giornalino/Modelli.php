@@ -111,8 +111,11 @@ class Modelli
                         [$b, $serve] = [$stretto, $s];
                     }
                 }
-                // Un pezzo troppo corto in fondo alla pagina non si legge: meglio cominciare nella prossima.
-                if ($y > self::ALTO && $serve > $resta) {
+                // Un pezzo troppo corto in fondo alla pagina non si legge: meglio cominciare nella prossima,
+                // tranne quando la pagina è quasi vuota o l'articolo va comunque su due pagine.
+                $pagina = $this->fondo - self::ALTO;
+                $comincia = $resta >= $pagina * .7 || ($resta >= $pagina * .45 && $serve > $pagina);
+                if ($y > self::ALTO && $serve > $resta && ! $comincia) {
                     $fogli[] = [];
                     $y = self::ALTO;
                     $resta = $this->fondo - $y;

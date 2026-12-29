@@ -51,7 +51,7 @@
     const pagina = () => doc.pagine[qui];
     const blocco = (id) => pagina().blocchi.find((b) => b.id === id);
     const senzaTag = (h) => { const d = new DOMParser().parseFromString(h ?? '', 'text/html'); return d.body.textContent.trim(); };
-    const nome = (b) => { const t = (b.titolo || (b.testo && senzaTag(b.testo)) || b.dida || b.etichetta || '').slice(0, 50); return TIPI[b.tipo][0] + (t ? `: ${t}` : ''); };
+    const nome = (b) => { const t = (b.titolo || (b.testo && senzaTag(b.testo)) || b.dida || b.etichetta || '').slice(0, 50); return b.tipo === 'seguito' && t ? t : TIPI[b.tipo][0] + (t ? `: ${t}` : ''); };
     const el = (tag, dati = {}, ...figli) => {
         const e = document.createElement(tag);
         Object.entries(dati).forEach(([k, v]) => { if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); });
@@ -274,6 +274,7 @@
         pagina().blocchi.push(b);
         cambiato();
         scegli(b.id);
+        foglio.querySelector(`[data-id="${b.id}"]`)?.scrollIntoView({ block: 'nearest' });
         return b;
     };
     const togli = (id) => { pagina().blocchi = pagina().blocchi.filter((b) => b.id !== id); scelto = null; cambiato(); opzioni(); };
