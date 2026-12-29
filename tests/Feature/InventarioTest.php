@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Ruolo;
 use App\Models\Aula;
 use App\Models\Impostazione;
 use App\Models\Incarico;
@@ -41,6 +42,7 @@ class InventarioTest extends TestCase
         DB::table('magazzino_beni')->whereNotNull('registro_id')->delete();
         DB::table('inventario_registri')->delete();
         Incarico::where('tipo', 'dsga')->delete();
+        User::create(['username' => 'dsga', 'cognome' => 'Contabile', 'nome' => 'Ada', 'password' => 'Registro2026', 'ruolo' => Ruolo::Ata, 'attivo' => true, 'cambio_password' => false]);
     }
 
     private function incarica(string $username, string $tipo, ?string $sede = null): User

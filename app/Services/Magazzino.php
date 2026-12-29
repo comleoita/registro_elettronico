@@ -271,7 +271,7 @@ class Magazzino
             return DB::transaction(function () use ($beni, $a, $dati, $u) {
                 $x = Affidamento::create($dati + ['user_id' => $a->id, 'persona' => $a->nominativo, 'autore_id' => $u->id, 'operatore' => $u->nominativo, 'dsga' => Inventario::dsga()]);
                 foreach ($beni as $b) {
-                    $x->righe()->create(['bene_id' => $b->id, 'aperto_id' => $b->id, 'descrizione' => mb_substr("{$b->codice} {$b->nome}".($b->seriale ? ", matricola {$b->seriale}" : ''), 0, 300), 'stato_consegna' => $b->stato]);
+                    $x->righe()->create(['bene_id' => $b->id, 'aperto_id' => $b->id, 'descrizione' => mb_substr("{$b->codice} {$b->nome}".($b->registro_id ? ", inventario {$b->numero_inventario} ({$b->registro->nome})" : '').($b->seriale ? ", matricola {$b->seriale}" : ''), 0, 300), 'stato_consegna' => $b->stato]);
                     if ($x->aula_id) {
                         $b->update(['aula_id' => $x->aula_id, 'posto' => null]);
                     }

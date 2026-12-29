@@ -91,6 +91,10 @@ Tutti i tipi di pagella, uno per ordine di scuola, sono nella [guida alle pagell
 
 Materiale, richieste, beni e affidamenti: [guida al magazzino](magazzino.md).
 
+![Registri dell'inventario](.github/schermate/inventario-inizio.jpg)
+
+Registri, discarico e ricognizione: [guida all'inventario](inventario.md).
+
 | Circolare protocollata | Pagella (bozza) |
 |---|---|
 | ![Circolare con il timbro di protocollo](.github/schermate/pdf-circolare.jpg) | ![Prima pagina della pagella](.github/schermate/pdf-pagella.jpg) |

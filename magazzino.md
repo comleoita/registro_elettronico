@@ -1,13 +1,13 @@
 # Magazzino
 
-Il modulo tiene due cose diverse: il **materiale di consumo** (carta, gessi, penne) e i **beni** che durano nel tempo e valgono fino a 200 euro (microscopi, casse, piccoli apparecchi).
+Questa guida riguarda due parti del modulo: il **materiale di consumo** (carta, gessi, penne) e i **beni** che durano nel tempo e valgono fino a 200 euro (microscopi, casse, piccoli apparecchi).
 
 Tutte le immagini mostrano persone, materiale e beni inventati.
 
 [Chi può fare cosa](#chi-può-fare-cosa) · [Materiale di consumo](#materiale-di-consumo) · [Richieste](#richieste) · [Beni e affidamenti](#beni-e-affidamenti) · [Etichette](#etichette) · [Protocollo](#protocollo) · [Da sapere](#da-sapere)
 
 > [!IMPORTANT]
-> **Non sostituisce l'inventario ufficiale della scuola.** Se registri un bene che vale più di 200 euro, il registro ricorda che va anche nell'inventario ufficiale, che qui non si tiene.
+> **I beni che valgono più di 200 euro vanno iscritti nell'[inventario della scuola](inventario.md)**, che ha regole proprie. Se ne registri uno qui, il registro te lo propone.
 
 ## Chi può fare cosa
 
@@ -63,7 +63,7 @@ Per affidarli spunta i beni, premi **Affida** e scegli la persona. Se è respons
 
 ![Affidamento, con la restituzione dei beni](.github/schermate/magazzino-affidamento.jpg)
 
-Il registro prepara il **verbale di consegna** da firmare. Alla restituzione segni la data, lo stato e dove va il bene; si può restituire anche solo una parte. Lo storico resta nella scheda di ogni bene.
+Il registro prepara il **verbale di consegna** in due copie, da far firmare al DSGA e a chi riceve, e alla fine quello di riconsegna. Alla restituzione segni la data, lo stato e dove va il bene; si può restituire anche solo una parte. Lo storico resta nella scheda di ogni bene.
 
 ![Verbale di consegna](.github/schermate/magazzino-verbale.jpg)
 
@@ -87,5 +87,5 @@ Con il modulo Protocollo acceso puoi protocollare il verbale di consegna, subito
 ## Da sapere
 
 - **Non ancora provato dal vivo:** la stampa su fogli di etichette veri e la lettura con pistola o telefono.
-- **Che cosa non fa:** ordini ai fornitori, inventario ufficiale, ammortamenti e prestiti agli studenti.
+- **Che cosa non fa:** ordini ai fornitori e prestiti agli studenti.
 - **Se disattivi il modulo** i dati restano, ma nessuno può chiedere materiale o registrare restituzioni finché non lo riattivi.

@@ -678,7 +678,7 @@ class DemoSeeder extends Seeder
     /** Il DSGA, pochi beni inventariati in tre categorie, uno di un ente e una bozza di discarico. */
     private function inventario(?Aula $aula): void
     {
-        $dsga = $this->utente('dsga', 'Contabile', 'Ada', Ruolo::Ata);
+        $dsga = User::firstWhere('username', 'segreteria');
         Incarico::create(['anno_scolastico_id' => anno_corrente()->id, 'tipo' => 'dsga', 'user_id' => $dsga->id, 'dal' => anno_corrente()->inizio]);
         $inventario = app(Inventario::class);
         $oggi = today()->format('Y-m-d');
