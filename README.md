@@ -23,6 +23,7 @@ Guide con le schermate:
 - **[Pagelle](pagelle.md)**: i documenti di valutazione di primaria, medie e superiori, con competenze, giudizio sospeso e tabellone.
 - **[Magazzino](magazzino.md)** e **[inventario](inventario.md)**: materiale di consumo, richieste del personale, beni affidati, etichette e inventario della scuola secondo il D.I. 129/2018.
 - **[Scambio con il SIDI](sidi.md)**: elenchi del Ministero confrontati con il registro, file nei tracciati pubblicati e prospetti. Si scarica e si carica a mano.
+- **[Erasmus ed eTwinning](erasmus.md)**: progetti, selezioni, mobilità, autorizzazioni, documenti, conti e scadenze, con uno o più referenti nominati dal dirigente.
 - **[Aule e spazi](aule.md)**: disegno della scuola, capienza, disposizione delle classi, aule per materia (DADA) e piante da stampare.
 - **[Sito della scuola](sito-web.md)**: contenuti, dati presi dal registro, albo online e minisiti.
 - **[Giornalino](giornalino.md)**: il giornale degli studenti, in rete e in PDF, con un impaginatore e nove tipi di [giochi](giochi.md).
@@ -79,6 +80,7 @@ Guide con le schermate:
 - **Posta con protocollo**: le email si leggono, si scrivono e hanno risposta dal registro; ogni messaggio spedito prende il numero in uscita e resta nella stessa conversazione.
 - **[Magazzino](magazzino.md)**: materiale di consumo con carico, scarico, conteggi, avviso sotto scorta e giornale dei movimenti; richieste di docenti e personale, approvate anche in parte; beni fino a 200 euro con affidamento, verbale di consegna, restituzione ed etichette con codice QR. Lo gestiscono dirigenza, segreteria e gli addetti scelti dalla dirigenza. Prima di stampare le etichette imposta `APP_URL` con l'indirizzo definitivo del registro.
 - **[Scambio con il SIDI](sidi.md)**: confronto fra gli elenchi scaricati dal portale e le schede degli studenti; codici ministeriali di sedi, indirizzi, piani di studi e materie; file di frequenze, scrutini ed esiti con i controlli prima della preparazione; nove prospetti in Excel, CSV o PDF.
+- **[Erasmus ed eTwinning](erasmus.md)**: progetti di mobilità, partenariati ed eTwinning; avvisi, candidature e graduatorie; autorizzazioni delle famiglie e dati di viaggio cifrati; accordi, contratti e attestati; stima del contributo e spese; studenti all'estero e docenti assenti segnati da soli alla conferma.
 - **[Inventario della scuola](inventario.md)** (D.I. 129/2018): registri per categoria e per i beni di altri enti, numeri progressivi e giornale delle scritture, discarico con provvedimento del dirigente, ricognizione, rinnovo, passaggio di consegne fra DSGA, sub-consegnatari dei plessi e situazione patrimoniale.
 - **Libri di testo** (Didattica > Libri di testo): adozioni per classe proposte dai docenti, spesa confrontata con il tetto del D.M. 51/2026 (riduzioni del 10% e 30%, incremento fino al 20% motivato e approvato), elenco nel verbale del consiglio, delibera del collegio, pagina sul sito e per le famiglie, PDF ed Excel. I libri si cercano per titolo grazie ai [dati aperti del Ministero](https://dati.istruzione.it/opendata/opendata/catalogo/elements1/?area=Adozioni+libri+di+testo) (licenza IODL 2.0), importati per regione; se un libro manca, i dati arrivano dal [catalogo nazionale delle biblioteche (SBN)](https://opac.sbn.it/) o da [Open Library](https://openlibrary.org/), per ISBN o titolo. Le copertine arrivano da biblioteche.cloud e, se mancano, da Open Library: si controllano, si ridisegnano e si conservano nel registro; si possono anche caricare a mano. Ai servizi si invia solo il testo cercato o l'ISBN. Gli indirizzi sono in `config/libri.php` e la ricerca in rete si può spegnere. **Prima dell'uso reale la scuola verifichi le condizioni d'uso dei servizi, in particolare per le copertine.**
 - **Certificati** (Comunicazioni > Certificati): iscrizione, frequenza, voti finali, esame di Stato, sostitutivo del diploma del primo ciclo, servizio e testo libero. Due registri numerati (studio e servizio), dicitura dell'art. 40 del D.P.R. 445/2000, bollo, protocollo, fascicolo, consegna dal registro o per email. I testi si cambiano da Impostazioni > Modelli.
@@ -184,7 +186,7 @@ L'impostazione sulla firma in sostituzione, attiva all'inizio, permette a ogni d
 La prima riga contiene i nomi delle colonne; sono obbligatorie `Cognome`, `Nome` e, per ogni persona nuova, il codice fiscale. La pagina di importazione elenca le altre colonne riconosciute. Un codice fiscale già presente aggiorna la scheda esistente.
 
 ## Moduli del registro
-Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti attivano o disattivano, uno per uno: registro elettronico, orario, sostituzioni, CAD e disposizione aule, protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni, magazzino, scambio con il SIDI. Durante l'installazione si sceglie quali usare.
+Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti attivano o disattivano, uno per uno: registro elettronico, orario, sostituzioni, CAD e disposizione aule, protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni, magazzino, scambio con il SIDI, Erasmus ed eTwinning. Durante l'installazione si sceglie quali usare.
 
 - Prima di disattivare, una finestra elenca che cosa cambia. I dati restano e si ritrovano riattivando.
 - Sostituzioni richiede Orario; Classe virtuale richiede Registro elettronico.
@@ -329,6 +331,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | Indirizzo del registro in Google Workspace | Un vero dominio Google: creazione dell'account, autorizzazione a spedire e invio sono stati provati solo con risposte simulate |
 | [Inventario](inventario.md) | L'uso con i dati di una vera scuola; le stampe non seguono i modelli allegati alle linee guida del Ministero |
 | [Scambio con il SIDI](sidi.md) | Il caricamento sul vero portale, che chiede un fornitore riconosciuto; gli elenchi in ingresso sono stati provati solo con file inventati |
+| [Erasmus ed eTwinning](erasmus.md) | L'uso in un vero progetto; Beneficiary Module, Europass e piattaforma eTwinning si compilano a mano |
 | Magazzino: etichette e lettori | La stampa su fogli di etichette veri e la lettura con pistola o telefono |
 | Protocollo: pacchetti per la conservazione | La consegna a un conservatore qualificato |
 | Codici QR di verifica sui PDF | La lettura con un telefono da una copia stampata |

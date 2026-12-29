@@ -95,6 +95,10 @@ Materiale, richieste, beni e affidamenti: [guida al magazzino](magazzino.md).
 
 Elenchi, file e prospetti per il portale del Ministero: [guida allo scambio con il SIDI](sidi.md).
 
+![Una mobilità Erasmus](.github/schermate/erasmus-mobilita.jpg)
+
+Progetti, selezioni e mobilità: [guida a Erasmus ed eTwinning](erasmus.md).
+
 ![Registri dell'inventario](.github/schermate/inventario-inizio.jpg)
 
 Registri, discarico e ricognizione: [guida all'inventario](inventario.md).

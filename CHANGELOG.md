@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Erasmus ed eTwinning: progetti, selezioni con graduatoria, mobilità, autorizzazioni, documenti, conti e scadenze, con uno o più referenti nominati dal dirigente. È un modulo che la dirigenza attiva o disattiva. [Guida](erasmus.md).
 - Scambio con il SIDI: confronto con gli elenchi del Ministero, file di frequenze, scrutini ed esiti nei tracciati pubblicati, prospetti per chi scrive sul portale. È un modulo che la dirigenza attiva o disattiva. [Guida](sidi.md).
 - Studenti: nuovo campo per il codice SIDI. Nell'importazione la colonna "codice SIDI" non finisce più nella matricola.
 - Giochi dei minisiti: cruciverba, quiz, parola nascosta, trova le parole, sudoku, coppie, differenze, tutte con una e cruciverba dei numeri. Si giocano sul sito e si stampano nel numero del giornalino. [Guida](giochi.md).
