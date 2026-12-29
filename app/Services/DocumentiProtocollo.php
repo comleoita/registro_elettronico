@@ -554,7 +554,7 @@ class DocumentiProtocollo
         return [
             'oggetto' => 'Verbale: '.mb_strtolower(Ricognizione::TIPI[$x->tipo])." del {$x->chiusa_il->format('d/m/Y')}",
             'versione' => self::impronta($x->id, $x->chiusa_il->format('Y-m-d')), 'nome' => 'Verbale di ricognizione',
-            'documenti' => fn () => [self::pdf("verbale-ricognizione-{$x->id}", 'pdf.inventario.ricognizione', DocumentiInventario::ricognizione($x))],
+            'documenti' => fn () => [['nome' => "verbale-ricognizione-{$x->id}.pdf", 'mime' => 'application/pdf', 'contenuto' => DocumentiInventario::verbaleRicognizione($x)]],
             'corrispondenti' => [],
             'fascicoli' => fn () => [app(Fascicoli::class)->serie('Inventario dei beni della scuola', anno_corrente(), 'VI.7')],
         ];

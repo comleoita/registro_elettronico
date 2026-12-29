@@ -6,6 +6,7 @@ use App\Models\Incarico;
 use App\Models\Inventario\Discarico;
 use App\Models\Inventario\Registro;
 use App\Models\Inventario\Ricognizione;
+use App\Models\Inventario\Rilievo;
 use App\Models\Inventario\Variazione;
 use App\Models\Magazzino\Bene;
 use App\Models\Magazzino\BeneAffidato;
@@ -36,8 +37,23 @@ class Inventario
         throw ValidationException::withMessages([$campo => $messaggio]);
     }
 
-    /** Una scrittura per volta in tutti gli inventari: numeri e date restano in ordine. */
-    private function scrive(callable $fai): mixed
+    private bool $dentro = false;
+
+    /** Una scrittura per volta in tutti gli inventari: numeri e date restano in ordine. Più operazioni nello stesso blocco riescono o falliscono insieme. */
+    public function scrive(callable $fai): mixed
+    {
+        if ($this->dentro) {
+            return $fai();
+        }
+        $this->dentro = true;
+        try {
+            return $this->conBlocco($fai);
+        } finally {
+            $this->dentro = false;
+        }
+    }
+
+    private function conBlocco(callable $fai): mixed
     {
         return Cache::lock('inventario', 60)->block(15, fn () => DB::transaction(fn () => Bene::sbloccati($fai)));
     }
@@ -200,20 +216,27 @@ class Inventario
         });
     }
 
-    /** Iscrizione fatta per errore: il numero resta occupato e il bene torna fuori dall'inventario. */
+    /** Iscrizione fatta per errore: il numero resta occupato, il bene torna nel magazzino e si può iscrivere di nuovo. */
     public function annullaIscrizione(Bene $b, string $motivo, string $data): void
     {
         $r = $this->iscritto($b);
         if (BeneAffidato::where('aperto_id', $b->id)->exists()) {
             $this->rifiuta('motivo', 'Il bene è affidato: prima registra la riconsegna.');
         }
-        if ($b->variazioni()->where('tipo', '!=', 'carico')->exists() || $b->variazioni()->count() > 1) {
+        if (DB::table('inventario_discarichi_beni as x')->join('inventario_discarichi as d', 'd.id', '=', 'x.discarico_id')->where('d.stato', 'bozza')->where('x.bene_id', $b->id)->exists()) {
+            $this->rifiuta('motivo', 'Il bene è in un provvedimento di discarico in preparazione: prima elimina la bozza.');
+        }
+        if (Rilievo::where('bene_id', $b->id)->whereHas('ricognizione', fn ($q) => $q->whereNull('chiusa_il'))->exists()) {
+            $this->rifiuta('motivo', 'C\'è una ricognizione in corso che comprende il bene: annulla l\'iscrizione dopo averla chiusa.');
+        }
+        $sue = Variazione::where('registro_id', $r->id)->where('numero', $b->numero_inventario);
+        if ((clone $sue)->count() !== 1 || (clone $sue)->where('tipo', 'carico')->doesntExist()) {
             $this->rifiuta('motivo', 'Il bene ha già altre scritture: per toglierlo serve il provvedimento del dirigente.');
         }
         $this->scrive(function () use ($b, $r, $motivo, $data) {
             $this->controllaData($r, $data);
             $this->annota($b, $r, 'scarico', $data, -(float) $b->valore, 0, "Iscrizione per errore: $motivo");
-            $b->update(['dismesso_il' => $data, 'dismesso_motivo' => mb_substr("Iscritto per errore: $motivo", 0, 200)]);
+            $b->update(['registro_id' => null, 'numero_inventario' => null, 'inventariato_il' => null, 'valore_iniziale' => null]);
         });
     }
 
@@ -411,11 +434,8 @@ class Inventario
             if ($manca = $this->mancaAllaRicognizione($x)) {
                 $this->rifiuta('data', 'Prima di chiudere manca: '.implode('; ', $manca).'.');
             }
-            foreach ($x->rilievi()->with('bene')->whereNotNull('bene_id')->lazyById(500) as $r) {
-                if (! $r->bene->dismesso_il) {
-                    $r->bene->update($r->esito === 'mancante' ? ['stato' => 'mancante'] : ['stato' => $r->stato ?? $r->bene->stato, 'aula_id' => $r->aula_id]);
-                }
-            }
+            // Aula e stato si aggiornano già durante il controllo: qui restano solo i beni non trovati.
+            Bene::whereNull('dismesso_il')->whereIn('id', $x->rilievi()->where('esito', 'mancante')->select('bene_id'))->get()->each->update(['stato' => 'mancante']);
             if ($x->tipo === 'rinnovo') {
                 foreach (Registro::aperti()->whereNull('concedente')->orderBy('id')->get() as $r) {
                     $this->rinnova($r, $x, $data);

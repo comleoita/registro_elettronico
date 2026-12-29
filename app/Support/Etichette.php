@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Inventario\Registro;
 use App\Models\Magazzino\Bene;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
@@ -57,8 +58,8 @@ class Etichette extends FPDF
         $grande = $larga > 60;
         $this->SetTextColor(0);
         $this->SetXY($sx, $y + ($alta - $lato) / 2);
-        // Sui beni inventariati va il numero d'inventario (art. 31, c. 3).
-        $inv = $b->registro_id ? 'Inv. '.$b->numero_inventario : null;
+        // Sui beni inventariati va il numero d'inventario (art. 31, c. 3); fuori dai beni mobili della scuola anche quale inventario.
+        $inv = $b->registro_id ? 'Inv. '.$b->numero_inventario.($b->registro->categoria === 'mobili' && ! $b->registro->concedente ? '' : ' - '.($b->registro->concedente ?? Registro::CATEGORIE[$b->registro->categoria])) : null;
         $righeTesto = [[$scuola, '', $grande ? 6.5 : 5.5, $inv && ! $grande ? 1 : 2], [$b->codice, 'B', $grande ? 12 : 9.5, 1], ...($inv ? [[$inv, 'B', $grande ? 11 : 9, 1]] : []), [self::testo($b->nome), '', $grande ? 8 : 6.5, $grande ? ($inv ? 2 : 3) : ($inv ? 1 : 2)]];
         foreach ($righeTesto as [$testo, $stile, $corpo, $righe]) {
             $this->SetFont('Helvetica', $stile, $corpo);

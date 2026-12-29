@@ -11,8 +11,10 @@ use App\Models\Inventario\Ricognizione;
 use App\Models\Inventario\Segnalazione;
 use App\Models\Inventario\Variazione;
 use App\Models\Magazzino\Bene;
+use App\Models\Plesso;
 use App\Models\Protocollo\Registrazione;
 use App\Models\User;
+use App\Services\DocumentiInventario;
 use App\Services\Inventario;
 use App\Services\Magazzino;
 use App\Support\Collegamento;
@@ -219,7 +221,7 @@ class InventarioTest extends TestCase
         $this->post("/magazzino/inventario/beni/{$b->id}/annulla", ['motivo' => 'Doppione', 'data' => '2026-12-10'])->assertSessionHasErrors();
         $altro = Bene::whereNotNull('registro_id')->orderByDesc('id')->first();
         $this->post("/magazzino/inventario/beni/{$altro->id}/annulla", ['motivo' => 'Doppione', 'data' => '2026-12-10'])->assertSessionHasNoErrors();
-        $this->assertNotNull($altro->fresh()->dismesso_il);
+        $this->assertNull($altro->fresh()->registro_id);
         $this->get('/magazzino/etichette/pdf?beni[]='.$b->id)->assertOk();
         $this->assertStringContainsString('(Inv. 1)', $this->flussiPdf(Etichette::beni([$b->fresh()->load('aula')])));
     }
@@ -501,5 +503,67 @@ class InventarioTest extends TestCase
             $this->get("/magazzino/inventario/$url")->assertOk();
         }
         $this->get('/magazzino/inventario/registri/'.Registro::whereNotNull('concedente')->value('id'))->assertOk()->assertSee('Atto 2');
+    }
+
+    public function test_iscrizione_annullata_libera_il_bene_e_il_controllo_aggiorna_l_aula(): void
+    {
+        $this->dirigente();
+        [$b, $c] = $this->iscrivi(quanti: 2)->all();
+        $this->servizio()->annullaIscrizione($b, 'doppione', '2026-02-01');
+        $this->assertNull($b->fresh()->registro_id);
+        $this->servizio()->iscrivi(Registro::first(), ['nome' => 'Proiettore', 'valore' => 500, 'provenienza' => 'acquisto'], '2026-02-02', 1, $b->fresh());
+        $this->assertSame(3, $b->fresh()->numero_inventario);
+        $this->servizio()->annullaIscrizione($b->fresh(), 'di nuovo', '2026-02-03');
+
+        $x = $this->servizio()->apriRicognizione('periodica', ['dal' => '2026-03-01']);
+        $r = $x->rilievi()->where('bene_id', $c->id)->first();
+        $this->rifiutata(fn () => $this->servizio()->annullaIscrizione($c->fresh(), 'errore', '2026-03-02'), 'ricognizione in corso');
+        $aule = Aula::limit(2)->pluck('id')->all();
+        $this->post("/magazzino/inventario/ricognizioni/{$x->id}/rilievi/{$r->id}", ['esito' => 'trovato', 'aula_id' => $aule[0]])->assertRedirect();
+        $this->assertSame($aule[0], $c->fresh()->aula_id);
+        $c->fresh()->update(['aula_id' => $aule[1]]); // spostato dopo il controllo
+        $x->update(['commissione' => ['A', 'B', 'C']]);
+        $this->servizio()->chiudiRicognizione($x, '2026-03-05');
+        $this->assertSame($aule[1], $c->fresh()->aula_id);
+    }
+
+    public function test_la_segnalazione_avvisa_il_dsga(): void
+    {
+        $this->incarica('dsga', 'dsga');
+        $plesso = Plesso::first()?->nome ?? tap('Succursale', fn ($n) => Plesso::conosci($n));
+        $u = User::where('ruolo', 'docente')->where('attivo', true)->first();
+        Incarico::create(['tipo' => 'sub_consegnatario', 'user_id' => $u->id, 'sede' => $plesso, 'anno_scolastico_id' => anno_corrente()->id, 'dal' => '2026-09-01']);
+        $this->actingAs($u)->post('/magazzino/inventario/plesso', ['sede' => $plesso, 'testo' => 'Armadio rotto'])->assertSessionHasNoErrors();
+        $dsga = User::firstWhere('username', 'dsga');
+        $this->assertDatabaseHas('avvisi', ['user_id' => $dsga->id, 'evento' => 'magazzino']);
+        $s = Segnalazione::latest('id')->first();
+        $this->actingAs($dsga)->post("/magazzino/inventario/segnalazioni/{$s->id}/esito", ['esito' => 'Visto'])->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('avvisi', ['user_id' => $dsga->id, 'evento' => 'magazzino', 'letto_il' => null]);
+    }
+
+    public function test_un_inventario_grande_si_stampa_e_si_controlla(): void
+    {
+        $this->dirigente();
+        $r = $this->servizio()->registro('mobili', [], '2026-01-01');
+        $n = 3000;
+        $this->assertSame($n, $this->servizio()->riporta($r, array_map(fn ($i) => ['numero_inventario' => $i, 'nome' => "Banco però regolabile € $i", 'valore' => 250], range(1, $n)), '2026-01-10'));
+        $x = $this->servizio()->apriRicognizione('periodica', ['dal' => '2026-02-01', 'commissione' => ['A', 'B', 'C']]);
+        $x->rilievi()->update(['esito' => 'trovato']);
+        DB::enableQueryLog();
+        $this->get("/magazzino/inventario/ricognizioni/{$x->id}")->assertOk();
+        $this->assertLessThan(60, count(DB::getQueryLog()));
+        DB::disableQueryLog();
+        $this->servizio()->chiudiRicognizione($x, '2026-02-10');
+        $prima = memory_get_usage();
+        memory_reset_peak_usage();
+        $verbale = DocumentiInventario::verbaleRicognizione($x->fresh());
+        $elenco = $this->get("/magazzino/inventario/registri/{$r->id}/esporta/pdf")->assertOk()->streamedContent();
+        $this->assertStringStartsWith('%PDF', $verbale);
+        $this->assertStringStartsWith('%PDF', $elenco);
+        $this->assertLessThan(250 * 1024 * 1024, memory_get_peak_usage() - $prima);
+        if ($dove = getenv('PDF_PROVA')) {
+            file_put_contents("$dove/verbale-lungo.pdf", $verbale);
+            file_put_contents("$dove/elenco-lungo.pdf", $elenco);
+        }
     }
 }

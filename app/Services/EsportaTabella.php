@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\ElencoPdf;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -20,7 +21,7 @@ class EsportaTabella
         return match ($formato) {
             'csv' => $this->csv($nome, $colonne, $righe),
             'xlsx' => $this->xlsx($nome, $titolo, $colonne, $righe),
-            'pdf' => Pdf::loadView('pdf.elenco', compact('titolo', 'colonne', 'righe'))
+            'pdf' => count($righe) > ElencoPdf::SOGLIA ? response()->streamDownload(fn () => print ElencoPdf::crea([$titolo => ['colonne' => $colonne, 'righe' => $righe]], null, count($colonne) > 6), "$nome.pdf", ['Content-Type' => 'application/pdf']) : Pdf::loadView('pdf.elenco', compact('titolo', 'colonne', 'righe'))
                 ->setPaper('a4', count($colonne) > 6 ? 'landscape' : 'portrait')->download("$nome.pdf"),
             default => abort(404),
         };

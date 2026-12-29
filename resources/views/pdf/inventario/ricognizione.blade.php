@@ -12,7 +12,7 @@
 @if ($x->note)<p><strong>Note:</strong> <span class="pre">{{ $x->note }}</span></p>@endif</div>
 @foreach ($gruppi as $titolo => $elenco)
     <h2>{{ $titolo }} ({{ $elenco->count() }})</h2>
-    @if ($elenco->isEmpty())<p>Nessuno.</p>@else
+    @if ($elenco->isEmpty())<p>Nessuno.</p>@elseif ($lungo ?? false)<p>Elenco completo in allegato, nelle pagine che seguono.</p>@else
     <table class="dati"><thead><tr><th style="width:7%">Inv.</th><th>Descrizione</th><th style="width:18%">Inventario</th><th style="width:15%">Dove</th><th style="width:10%">Stato</th><th style="width:12%">Valore</th>@if ($x->tipo === 'rinnovo')<th style="width:12%">Nuovo valore</th>@endif</tr></thead><tbody>
     @foreach ($elenco as $r)<tr><td>{{ $r->bene?->numero_inventario }}</td><td>{{ $r->descrizione }}{{ $r->note ? ' ('.$r->note.')' : '' }}</td><td>{{ $r->bene?->registro?->nome }}</td><td>{{ $r->aula?->nome }}</td><td>{{ $r->stato ? Bene::STATI[$r->stato] : '' }}</td><td>{{ Magazzino::euro($r->valore_prima) }}</td>@if ($x->tipo === 'rinnovo')<td>{{ Magazzino::euro($r->valore_nuovo) }}</td>@endif</tr>@endforeach
     </tbody></table>@endif

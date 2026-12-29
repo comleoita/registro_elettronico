@@ -18,7 +18,6 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
@@ -56,7 +55,12 @@ class InventarioController extends Controller
 
     public function registro(Request $request, Registro $registro)
     {
-        return view('magazzino.inventario.registro', ['r' => $registro,
+        // I beni riportati da un vecchio inventario possono non avere i dati che la categoria richiede.
+        $servono = array_keys(array_filter(Registro::DETTAGLI[$registro->categoria], fn ($x) => $x[2]));
+        $incompleti = $servono && ! $registro->chiuso_il ? Bene::where('registro_id', $registro->id)->whereNull('dismesso_il')->orderBy('numero_inventario')->get(['id', 'nome', 'numero_inventario', 'dettagli'])
+            ->filter(fn ($b) => collect($servono)->contains(fn ($k) => trim((string) ($b->dettagli[$k] ?? '')) === ''))->values() : collect();
+
+        return view('magazzino.inventario.registro', ['r' => $registro, 'incompleti' => $incompleti,
             'beni' => $this->beni($request, $registro)->paginate(50)->withQueryString(),
             'scritture' => $registro->variazioni()->orderByDesc('data')->orderByDesc('id')->limit(20)->get(),
         ]);
@@ -156,7 +160,7 @@ class InventarioController extends Controller
         $data = Carbon::parse($d['data'])->format('Y-m-d');
 
         // Se l'iscrizione è rifiutata non resta un inventario vuoto appena aperto.
-        $beni = DB::transaction(function () use ($categoria, $d, $campi, $data, $gia, $rilievo) {
+        $beni = $this->inventario->scrive(function () use ($categoria, $d, $campi, $data, $gia, $rilievo) {
             $concedente = $campi['provenienza'] === 'concessione' ? ['concedente' => $d['concedente'], 'titolo_concessione' => $d['titolo_concessione'] ?? null, 'disposizioni' => $d['disposizioni'] ?? null] : [];
             $registro = $this->inventario->registro($categoria, $concedente, $data);
             $beni = $this->inventario->iscrivi($registro, $campi, $data, $rilievo ? 1 : (int) ($d['quanti'] ?? 1), $gia);
@@ -204,7 +208,7 @@ class InventarioController extends Controller
         $d = $request->validate(['motivo' => 'required|string|max:150', 'data' => 'required|date'], ['motivo.required' => 'Scrivi il motivo.']);
         $this->inventario->annullaIscrizione($bene, $d['motivo'], Carbon::parse($d['data'])->format('Y-m-d'));
 
-        return $this->fatto('Iscrizione annullata: il numero d\'inventario non si riusa.');
+        return $this->fatto('Iscrizione annullata: il numero non si riusa e il bene è di nuovo nel magazzino.');
     }
 
     // --- Riporto di un inventario già esistente
@@ -309,7 +313,7 @@ class InventarioController extends Controller
             return redirect()->route('magazzino.inventario.riporto')->withErrors('Il file contiene errori: correggili e caricalo di nuovo.');
         }
         set_time_limit(600);
-        [$registro, $n] = DB::transaction(function () use ($d) {
+        [$registro, $n] = $this->inventario->scrive(function () use ($d) {
             $registro = $this->inventario->registro($d['categoria'], ['concedente' => $d['concedente'], 'titolo_concessione' => $d['titolo_concessione']], $d['data']);
 
             return [$registro, $this->inventario->riporta($registro, array_column($d['righe'], 'bene'), $d['data'])];

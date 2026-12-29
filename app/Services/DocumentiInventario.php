@@ -4,6 +4,9 @@ namespace App\Services;
 
 use App\Models\Inventario\Discarico;
 use App\Models\Inventario\Ricognizione;
+use App\Models\Magazzino\Bene;
+use App\Support\ElencoPdf;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 /** Dati dei documenti dell'inventario: gli stessi per chi li scarica e per il protocollo. */
 class DocumentiInventario
@@ -28,6 +31,21 @@ class DocumentiInventario
             'Beni non più utilizzabili' => $rilievi->where('esito', 'inservibile'),
             'Beni trovati e non iscritti' => $rilievi->where('esito', 'non_iscritto'),
         ] + ($x->chiusa_il ? [] : ['Beni ancora da controllare' => $rilievi->whereNull('esito')])];
+    }
+
+    /** Con molti beni il verbale riporta i totali e gli elenchi seguono in allegato, nello stesso file. */
+    public static function verbaleRicognizione(Ricognizione $x): string
+    {
+        $dati = self::ricognizione($x);
+        $lungo = array_sum(array_map('count', $dati['gruppi'])) > ElencoPdf::SOGLIA;
+        $pdf = Pdf::loadView('pdf.inventario.ricognizione', $dati + ['lungo' => $lungo])->setPaper('a4')->output();
+        if (! $lungo) {
+            return $pdf;
+        }
+        $colonne = ['Inv.', 'Descrizione', 'Inventario', 'Dove', 'Stato', 'Valore', ...($x->tipo === 'rinnovo' ? ['Nuovo valore'] : [])];
+
+        return ElencoPdf::crea(array_map(fn ($g) => ['colonne' => $colonne, 'righe' => $g->map(fn ($r) => [$r->bene?->numero_inventario, $r->descrizione.($r->note ? " ({$r->note})" : ''), $r->bene?->registro?->nome, $r->aula?->nome, $r->stato ? Bene::STATI[$r->stato] : '',
+            Magazzino::euro($r->valore_prima), ...($x->tipo === 'rinnovo' ? [Magazzino::euro($r->valore_nuovo)] : [])])->values()->all()], array_filter($dati['gruppi'], fn ($g) => $g->isNotEmpty())), $pdf);
     }
 
     /** Giorni passati dalla cessazione, se sono più di quelli consentiti. */

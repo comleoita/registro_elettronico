@@ -3,9 +3,14 @@
 namespace App\Http\Controllers\Magazzino;
 
 use App\Http\Controllers\Controller;
+use App\Models\Avviso;
+use App\Models\Incarico;
 use App\Models\Inventario\Segnalazione;
 use App\Models\Magazzino\Bene;
 use App\Models\Plesso;
+use App\Models\User;
+use App\Services\Notifiche;
+use App\Support\Collegamento;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -48,7 +53,10 @@ class SegnalazioniController extends Controller
             $bene = self::beniDi($plessi)->find($d['bene_id']);
             $this->consenti((bool) $bene);
         }
-        Segnalazione::create(['bene_id' => $bene?->id, 'sede' => $bene ? $bene->aula->sede : $d['sede'], 'testo' => $d['testo'], 'autore_id' => $request->user()->id, 'autore' => $request->user()->nominativo]);
+        $s = Segnalazione::create(['bene_id' => $bene?->id, 'sede' => $bene ? $bene->aula->sede : $d['sede'], 'testo' => $d['testo'], 'autore_id' => $request->user()->id, 'autore' => $request->user()->nominativo]);
+
+        $dsga = Incarico::attivi()->whereIn('tipo', ['dsga', 'sostituto_consegnatario'])->with('user')->get()->pluck('user')->filter()->unique('id');
+        app(Notifiche::class)->invia($dsga->isNotEmpty() ? $dsga : User::where('ruolo', 'dirigente')->where('attivo', true)->get(), 'magazzino', "Inventario: segnalazione dal plesso {$s->sede}", ($bene ? "{$bene->nome}: " : '').$s->testo, route('magazzino.inventario.segnalazioni.index'));
 
         return $this->fatto('Segnalazione inviata al DSGA.');
     }
@@ -67,6 +75,10 @@ class SegnalazioniController extends Controller
     {
         $d = $request->validate(['esito' => 'required|string|max:300'], ['esito.required' => 'Scrivi che cosa hai fatto.']);
         $segnalazione->update($d + ['vista_il' => now()]);
+
+        if (Segnalazione::whereNull('vista_il')->doesntExist()) {
+            Avviso::where('evento', 'magazzino')->whereNull('letto_il')->where('url', Collegamento::relativo(route('magazzino.inventario.segnalazioni.index')))->update(['letto_il' => now()]);
+        }
 
         return $this->fatto('Risposta registrata.');
     }

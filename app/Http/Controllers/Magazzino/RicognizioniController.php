@@ -11,9 +11,9 @@ use App\Services\CopieProtocollate;
 use App\Services\DocumentiInventario;
 use App\Services\Inventario;
 use App\Services\Protocollo;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /** Ricognizione dei beni, rinnovo degli inventari e passaggio di consegne. */
@@ -111,7 +111,14 @@ class RicognizioniController extends Controller
         if ($rilievo->esito === 'non_iscritto' || empty($d['esito'])) {
             unset($d['esito']);
         }
-        $rilievo->update($d + ['rilevato_da' => $request->user()->nominativo]);
+        // Un'aula o uno stato corretti durante il controllo valgono subito anche per la scheda del bene.
+        $nuovi = array_filter(array_intersect_key($d, ['stato' => 1, 'aula_id' => 1]), fn ($v, $k) => $v !== null && (string) $v !== (string) $rilievo->$k, ARRAY_FILTER_USE_BOTH);
+        DB::transaction(function () use ($rilievo, $d, $nuovi, $request) {
+            $rilievo->update($d + ['rilevato_da' => $request->user()->nominativo]);
+            if ($nuovi && $rilievo->bene && ! $rilievo->bene->dismesso_il) {
+                $rilievo->bene->update($nuovi);
+            }
+        });
 
         return back()->withFragment("r{$rilievo->id}");
     }
@@ -201,6 +208,6 @@ class RicognizioniController extends Controller
             return CopieProtocollate::risposta($file, $nome);
         }
 
-        return Pdf::loadView('pdf.inventario.ricognizione', DocumentiInventario::ricognizione($ricognizione))->setPaper('a4')->download($nome);
+        return response(DocumentiInventario::verbaleRicognizione($ricognizione), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"$nome\""]);
     }
 }
