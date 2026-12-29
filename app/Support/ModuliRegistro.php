@@ -39,6 +39,7 @@ class ModuliRegistro
         'sostituzioni' => ['Sostituzioni', 'assenze', 'Ore a disposizione, copertura dei docenti assenti e foglio da esporre.'],
         'aule' => ['CAD e disposizione aule', 'aule', 'Disegno della scuola, ricerca delle aule, planimetrie, disposizione delle classi e aule per materia (DADA).'],
         'protocollo' => ['Protocollo e gestione documentale', 'protocollo', 'Numeri di protocollo, fascicoli, posta in arrivo, albo online e amministrazione trasparente.'],
+        'sidi' => ['Scambio con il SIDI', 'accessi', 'File da scaricare e caricare sul portale del Ministero: anagrafe, frequenze, scrutini ed esiti.'],
         'firma' => ['Firma digitale', 'firma', 'Documenti del protocollo firmati con la tessera o con un altro programma, anche molti insieme.'],
         'corsi' => ['Classe virtuale', 'aula-virtuale', 'Corsi delle classi con lezioni, compiti, quiz e commenti.'],
         'libri' => ['Libri di testo', 'libri', 'Adozioni, tetti di spesa ed elenchi per le famiglie, i verbali e il sito.'],
@@ -170,6 +171,10 @@ class ModuliRegistro
                 self::acceso('sito') ? 'Sul sito, i pulsanti Albo online e Amministrazione trasparente hanno bisogno dei nuovi indirizzi: te li chiedo subito dopo.' : null,
                 ($n = Pubblicazione::inCorso()->count()) ? $q($n, 'atto è', 'atti sono').' in pubblicazione: sul sito si vedono finché non scrivi i nuovi indirizzi.' : null,
             ])),
+            'sidi' => [
+                'Non si preparano più i file per il SIDI né si confrontano gli elenchi del Ministero: anagrafe, frequenze e scrutini vanno comunicati comunque, da un altro programma o a mano.',
+                'I codici SIDI già salvati restano.',
+            ],
             'firma' => array_values(array_filter([
                 'Non si chiedono né si fanno più firme digitali. I documenti già firmati restano validi e si scaricano dal protocollo.',
                 ($n = Firma::daFirmare()->count()) ? $q($n, 'documento aspetta', 'documenti aspettano').' ancora la firma: si ritrovano riattivando il modulo.' : null,

@@ -32,7 +32,7 @@ class VociMenu
     private const GRUPPI = [
         'Didattica' => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Pagelle e documenti', 'Le mie classi', 'Materiali', 'Libri di testo', 'Attività', 'Documenti', 'Dove si trova', 'Materiale e beni'],
         'Comunicazioni' => ['Circolari', 'Colloqui', 'Moduli', 'Riunioni', 'Elezioni', 'Protocollo', 'Firma digitale', 'Certificati'],
-        'Persone' => ['Anagrafiche', 'Personale', 'Ufficio del DSGA'],
+        'Persone' => ['Anagrafiche', 'Personale', 'Ufficio del DSGA', 'Scambio con il SIDI'],
         'Aule e magazzino' => ['Aule e spazi', 'Magazzino'],
         'Sito web' => ['Sito web', 'Minisiti'],
         'Impostazioni' => ['Impostazioni'],

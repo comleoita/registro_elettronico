@@ -120,6 +120,7 @@ class AlunnoController extends Controller
 
         $dati = $request->validate(SchedePersone::regole($alunno ?? new Alunno) + [
             'matricola' => ['nullable', 'string', 'max:30', Rule::unique('alunni')->ignore($alunno)],
+            'codice_sidi' => ['nullable', 'regex:/^\d{1,12}$/', Rule::unique('alunni')->ignore($alunno)],
             'cittadinanza' => 'nullable|string|max:60',
             'bes' => ['nullable', Rule::in(array_keys(config('registro.bes')))],
             'note_riservate' => 'nullable|string|max:5000',

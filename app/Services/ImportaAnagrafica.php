@@ -40,7 +40,8 @@ class ImportaAnagrafica
             'email' => ['Email', ['e mail', 'mail']],
             'telefono' => ['Telefono', ['tel']],
             'cellulare' => ['Cellulare', ['cell']],
-            'matricola' => ['Matricola', ['numero matricola', 'codice sidi', 'codice alunno']],
+            'matricola' => ['Matricola', ['numero matricola']],
+            'codice_sidi' => ['Codice SIDI', ['codice alunno', 'codice alunno sidi', 'codice sidi alunno', 'cod sidi', 'codice ministeriale alunno']],
             'irc' => ['Religione cattolica', ['irc', 'religione', 'si avvale irc', 'scelta religione', 'ora di religione', 'attivita alternativa']],
             'classe' => ['Classe', ['classe sezione', 'classe e sezione']],
             'gruppo' => ['Gruppo', ['gruppo classe', 'articolazione']],
@@ -131,6 +132,7 @@ class ImportaAnagrafica
         $classi = Classe::correnti()->with('gruppi')->get()->keyBy(fn ($c) => $c->anno.strtoupper($c->sezione));
         $concorso = ClasseConcorso::pluck('id', 'codice');
         $visti = [];
+        $sidi = [];
         foreach ($righe as &$r) {
             $e = [];
             foreach (['cognome', 'nome'] as $c) {
@@ -180,6 +182,16 @@ class ImportaAnagrafica
             if (($r['gruppo'] ?? '') !== '') {
                 $gruppo = isset($r['_classe_id']) ? $classi[$chiave]->gruppi->first(fn ($g) => self::normalizza($g->nome) === self::normalizza($r['gruppo'])) : null;
                 $gruppo ? $r['_gruppo_id'] = $gruppo->id : $e[] = "Gruppo {$r['gruppo']} inesistente nella classe";
+            }
+            if (($r['codice_sidi'] ?? '') !== '' && $tipo === 'alunni') {
+                if (! preg_match('/^\d{1,12}$/', $r['codice_sidi'])) {
+                    $e[] = 'Codice SIDI non valido: solo cifre, al massimo 12';
+                } elseif (isset($sidi[$r['codice_sidi']])) {
+                    $e[] = "Codice SIDI ripetuto (riga {$sidi[$r['codice_sidi']]})";
+                } elseif (Alunno::where('codice_sidi', $r['codice_sidi'])->where(fn ($q) => $q->whereNull('codice_fiscale')->orWhere('codice_fiscale', '!=', $cf))->exists()) {
+                    $e[] = 'Codice SIDI già assegnato a un altro studente';
+                }
+                $sidi[$r['codice_sidi']] ??= $r['_riga'];
             }
             if (($r['irc'] ?? '') !== '' && self::religione($r['irc']) === null) {
                 $e[] = "Scelta su religione non riconosciuta: {$r['irc']}";
@@ -286,7 +298,7 @@ class ImportaAnagrafica
 
     private function alunno(array $r): bool
     {
-        $dati = $this->valori($r, ['cognome', 'nome', 'codice_fiscale', 'data_nascita', 'luogo_nascita', 'cittadinanza', 'indirizzo', 'comune', 'email', 'telefono', 'cellulare', 'matricola']);
+        $dati = $this->valori($r, ['cognome', 'nome', 'codice_fiscale', 'data_nascita', 'luogo_nascita', 'cittadinanza', 'indirizzo', 'comune', 'email', 'telefono', 'cellulare', 'matricola', 'codice_sidi']);
         foreach (['provincia_nascita' => 2, 'provincia' => 2, 'cap' => 5, 'sesso' => 1] as $c => $l) {
             if (($r[$c] ?? '') !== '') {
                 $dati[$c] = strtoupper(Str::limit($r[$c], $l, ''));

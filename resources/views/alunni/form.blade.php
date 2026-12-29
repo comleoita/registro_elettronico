@@ -6,6 +6,7 @@
             <x-campo nome="nome" etichetta="Nome" :valore="$alunno->nome" required />
             <x-codice-fiscale :persona="$alunno" />
             <x-campo nome="matricola" etichetta="Matricola" :valore="$alunno->matricola" />
+            <x-campo nome="codice_sidi" etichetta="Codice SIDI" :valore="$alunno->codice_sidi" inputmode="numeric" maxlength="12" />
             <x-campo nome="cittadinanza" etichetta="Cittadinanza" :valore="$alunno->cittadinanza" />
         </div></x-scheda>
         <x-scheda titolo="Residenza e recapiti"><div class="row">

@@ -19,6 +19,7 @@
                 @if ($gestione)
                     <dt class="col-5">Codice fiscale</dt><dd class="col-7 cf">{{ $alunno->codice_fiscale ?? '-' }}</dd>
                     <dt class="col-5">Matricola</dt><dd class="col-7">{{ $alunno->matricola ?? '-' }}</dd>
+                    @if ($alunno->codice_sidi && auth()->user()->gestione())<dt class="col-5">Codice SIDI</dt><dd class="col-7">{{ $alunno->codice_sidi }}</dd>@endif
                     <dt class="col-5">Residenza</dt><dd class="col-7">{{ $alunno->indirizzo }} {{ $alunno->cap }} {{ $alunno->comune }} {{ $alunno->provincia }}</dd>
                     <dt class="col-5">Recapiti</dt><dd class="col-7">{{ $alunno->email }} {{ $alunno->cellulare }} {{ $alunno->telefono }}</dd>
                 @endif

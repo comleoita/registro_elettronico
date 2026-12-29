@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Str;
+
 /**
  * Comuni italiani, anche soppressi, e Stati esteri con il codice catastale usato nel codice fiscale.
  * Dati: archivio dei comuni e tabella degli Stati esteri dell'ANPR, Ministero dell'Interno (vedi README).
@@ -34,6 +36,33 @@ class Comuni
         $r = end($righe);
 
         return $r ? ['nome' => self::nome($r[0]), 'provincia' => $r[1]] : null;
+    }
+
+    /** @var array<string, array<string, string>>|null nome semplificato => provincia => codice, solo comuni che esistono oggi */
+    private static ?array $perNome = null;
+
+    /** Codice catastale di un comune di oggi dal nome; senza provincia, o con una sbagliata, vale solo se il nome è unico. */
+    public static function codice(string $nome, ?string $provincia = null): ?string
+    {
+        if (self::$perNome === null) {
+            self::$perNome = [];
+            $oggi = date('Y-m-d');
+            foreach (self::elenco() as $codice => $righe) {
+                foreach ($righe as $r) {
+                    if ($r[3] >= $oggi) {
+                        self::$perNome[self::semplice($r[0])][$r[1]] = $codice;
+                    }
+                }
+            }
+        }
+        $trovati = self::$perNome[self::semplice($nome)] ?? [];
+
+        return $trovati[strtoupper((string) $provincia)] ?? (count($trovati) === 1 ? reset($trovati) : null);
+    }
+
+    private static function semplice(string $n): string
+    {
+        return preg_replace('/[^A-Z]/', '', strtoupper(Str::ascii(explode('/', $n)[0])));
     }
 
     /** Mancano gli Stati che non esistono più, come Jugoslavia e URSS: per loro il luogo si scrive a mano. */
