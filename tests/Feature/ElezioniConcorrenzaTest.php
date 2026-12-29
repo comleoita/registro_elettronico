@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Classe;
 use App\Models\Elezioni\Candidato;
+use App\Models\Elezioni\Elezione;
 use App\Models\User;
 use App\Services\Elezioni;
 use Carbon\Carbon;
@@ -21,6 +22,15 @@ class ElezioniConcorrenzaTest extends TestCase
         if (DB::getDriverName() !== 'sqlite') {
             $this->markTestSkipped('Questa prova usa una copia del file SQLite.');
         }
+        $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'voto-'.Str::random(8);
+        mkdir($dir);
+        // L'elezione nasce nella copia: nel database comune resterebbe aperta e disturberebbe gli altri test.
+        DB::commit();
+        DB::statement('VACUUM INTO ?', ["$dir/prova.sqlite"]);
+        DB::beginTransaction();
+        $comune = DB::getDefaultConnection();
+        config(['database.connections.copia' => ['database' => "$dir/prova.sqlite"] + config('database.connections.sqlite')]);
+        DB::setDefaultConnection('copia');
         $servizio = app(Elezioni::class);
         $e = $servizio->crea(['tipo' => 'classe', 'titolo' => 'Gara', 'apre' => now()->addMinute(), 'chiude' => now()->addDay()], ['studenti' => 1], [Classe::first()->id], null);
         $servizio->indici($e, User::firstWhere('username', 'dirigente'));
@@ -32,11 +42,9 @@ class ElezioniConcorrenzaTest extends TestCase
             Candidato::create(['collegio_id' => $c->id, 'elettore_id' => $id, 'stato' => 'ammessa']);
         }
         $elettori = $c->elettori()->limit(6)->pluck('id')->join(',');
-        $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'voto-'.Str::random(8);
-        mkdir($dir);
-        DB::commit();
-        DB::statement('VACUUM INTO ?', ["$dir/prova.sqlite"]);
-        DB::beginTransaction();
+        $candidato = (string) $c->candidati()->value('id');
+        DB::setDefaultConnection($comune);
+        DB::purge('copia');
         file_put_contents("$dir/elettore.php", <<<'PHP'
             <?php
             [, $radice, $ids, $candidato] = $argv;
@@ -50,8 +58,8 @@ class ElezioniConcorrenzaTest extends TestCase
             }
             PHP);
         $env = ['APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => "$dir/prova.sqlite", 'CACHE_STORE' => 'array', 'QUEUE_CONNECTION' => 'sync', 'TEST_TOKEN' => false];
-        $processi = array_map(function () use ($dir, $env, $elettori, $c) {
-            $p = new Process([PHP_BINARY, "$dir/elettore.php", base_path(), $elettori, (string) $c->candidati()->value('id')], base_path(), $env, null, 90);
+        $processi = array_map(function () use ($dir, $env, $elettori, $candidato) {
+            $p = new Process([PHP_BINARY, "$dir/elettore.php", base_path(), $elettori, $candidato], base_path(), $env, null, 90);
             $p->start();
 
             return $p;
@@ -64,10 +72,10 @@ class ElezioniConcorrenzaTest extends TestCase
             $no += substr_count($p->getOutput(), 'no');
         }
         $this->assertSame([6, 24], [$si, $no]);
-        config(['database.connections.copia' => ['driver' => 'sqlite', 'database' => "$dir/prova.sqlite"]]);
         $this->assertSame(6, DB::connection('copia')->table('elezioni_schede')->where('collegio_id', $c->id)->count());
         $this->assertSame(6, DB::connection('copia')->table('elezioni_elettori')->where('collegio_id', $c->id)->where('ha_votato', true)->count());
         DB::purge('copia');
+        $this->assertFalse(Elezione::where('titolo', 'Gara')->exists());
         (new Filesystem)->deleteDirectory($dir);
     }
 }
