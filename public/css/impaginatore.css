@@ -1,0 +1,57 @@
+/* Impaginatore del giornalino. I caratteri sono gli stessi del PDF. */
+@font-face { font-family: 'gio-lora'; src: url('../themes/bootstrap-italia/fonts/Lora/lora-v20-latin-ext_latin-regular.woff2'); }
+@font-face { font-family: 'gio-lora'; font-weight: 700; src: url('../themes/bootstrap-italia/fonts/Lora/lora-v20-latin-ext_latin-700.woff2'); }
+@font-face { font-family: 'gio-lora'; font-style: italic; src: url('../themes/bootstrap-italia/fonts/Lora/lora-v20-latin-ext_latin-italic.woff2'); }
+@font-face { font-family: 'gio-lora'; font-weight: 700; font-style: italic; src: url('../themes/bootstrap-italia/fonts/Lora/lora-v20-latin-ext_latin-700italic.woff2'); }
+@font-face { font-family: 'gio-titillium'; src: url('../themes/bootstrap-italia/fonts/Titillium_Web/titillium-web-v10-latin-ext_latin-regular.woff2'); }
+@font-face { font-family: 'gio-titillium'; font-weight: 700; src: url('../themes/bootstrap-italia/fonts/Titillium_Web/titillium-web-v10-latin-ext_latin-700.woff2'); }
+@font-face { font-family: 'gio-titillium'; font-style: italic; src: url('../themes/bootstrap-italia/fonts/Titillium_Web/titillium-web-v10-latin-ext_latin-italic.woff2'); }
+@font-face { font-family: 'gio-titillium'; font-weight: 700; font-style: italic; src: url('../themes/bootstrap-italia/fonts/Titillium_Web/titillium-web-v10-latin-ext_latin-700italic.woff2'); }
+@font-face { font-family: 'gio-mono'; src: url('../themes/bootstrap-italia/fonts/Roboto_Mono/roboto-mono-v13-latin-ext_latin-regular.woff2'); }
+@font-face { font-family: 'gio-mono'; font-weight: 700; src: url('../themes/bootstrap-italia/fonts/Roboto_Mono/roboto-mono-v13-latin-ext_latin-700.woff2'); }
+@font-face { font-family: 'gio-mono'; font-style: italic; src: url('../themes/bootstrap-italia/fonts/Roboto_Mono/roboto-mono-v13-latin-ext_latin-italic.woff2'); }
+@font-face { font-family: 'gio-mono'; font-weight: 700; font-style: italic; src: url('../themes/bootstrap-italia/fonts/Roboto_Mono/roboto-mono-v13-latin-ext_latin-700italic.woff2'); }
+
+.gi { border: 1px solid #d9dadb; border-radius: 4px; }
+.gi-barra { position: sticky; top: 4.8rem; z-index: 3; background: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .5rem .75rem; border-bottom: 1px solid #d9dadb; }
+.gi-stacca { display: inline-flex; align-items: center; gap: .4rem; margin: 0 .5rem; } .gi-stacca output { min-width: 3.2rem; text-align: center; font-size: .9rem; }
+.gi-griglia { font-size: .9rem; display: inline-flex; gap: .4rem; align-items: center; margin: 0; }
+#gi-stato { margin-left: auto; font-size: .9rem; color: #455b71; } #gi-stato.errore { color: #b3132b; font-weight: 700; }
+.gi-corpo { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 19rem; height: min(82vh, 62rem); min-height: 34rem; }
+.gi-pagine { overflow-y: auto; padding: .75rem; border-right: 1px solid #d9dadb; }
+.gi-pagine ol { list-style: none; padding: 0; margin: 0 0 1rem; }
+.gi-pagine li { margin-bottom: .6rem; }
+.gi-foglietto { display: block; width: 100%; padding: 0; border: 1px solid #8a97a4; background: #fff; }
+.gi-foglietto[aria-current] { outline: 3px solid #06c; outline-offset: 1px; } .gi-foglietto:focus-visible { outline: 3px solid #b36000; }
+.gi-foglietto svg { display: block; width: 100%; height: auto; pointer-events: none; }
+.gi-sotto { display: flex; align-items: center; justify-content: space-between; font-size: .8rem; margin-top: .2rem; }
+.gi-sotto button { border: 0; background: none; color: #06c; padding: .1rem .3rem; min-width: 1.6rem; min-height: 1.6rem; } .gi-sotto button:disabled { color: #8a97a4; }
+.gi-pagine label { font-size: .85rem; font-weight: 600; } .gi-pagine select { width: 100%; margin-bottom: .5rem; }
+.gi :is(select, input:not([type=checkbox], [type=color], [type=range]), textarea) { border: 1px solid #5c6f82; border-radius: 4px; background: #fff; padding: .3rem .5rem; font-size: .9rem; height: auto; min-height: 2.2rem; }
+.gi-tavolo { overflow: auto; background: #e8ebee; padding: 1rem; text-align: center; }
+#gi-foglio { background: #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .35); touch-action: none; user-select: none; overflow: hidden; }
+.gi-lato { overflow-y: auto; border-left: 1px solid #d9dadb; }
+.gi-schede { display: flex; position: sticky; top: 0; background: #fff; z-index: 2; border-bottom: 1px solid #d9dadb; }
+.gi-schede button { flex: 1; border: 0; background: none; padding: .6rem .2rem; font-size: .9rem; font-weight: 600; color: #06c; border-bottom: 3px solid transparent; } .gi-schede [aria-selected=true] { color: #17324d; border-bottom-color: #06c; }
+.gi-lato [role=tabpanel] { padding: .85rem; } .gi-lato label, .gi-lato .gi-nome { font-size: .85rem; font-weight: 600; display: block; margin-bottom: .2rem; }
+.gi-tipi { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-bottom: 1rem; }
+.gi-tipi button { display: flex; align-items: center; gap: .5rem; border: 1px solid #c3ccd5; border-radius: 4px; background: #fff; padding: .45rem .5rem; font-size: .85rem; text-align: left; color: #17324d; } .gi-tipi button:hover { border-color: #06c; } .gi-tipi svg { width: 1.3rem; height: 1.3rem; flex: none; fill: none; stroke: #455b71; stroke-width: 1.5; }
+#gi-cerca { width: 100%; }
+.gi-articoli { list-style: none; padding: 0; margin: .5rem 0 0; } .gi-articoli li { display: flex; gap: .5rem; align-items: center; justify-content: space-between; border-bottom: 1px solid #e6e9f2; padding: .45rem 0; font-size: .88rem; cursor: grab; } .gi-articoli small { display: block; color: #455b71; }
+.gi-campo { margin-bottom: .75rem; } .gi-campo :is(input:not([type=checkbox], [type=color]), select, textarea) { width: 100%; }
+.gi-campo.spunta label { display: flex; gap: .5rem; align-items: center; font-weight: 400; margin: 0; }
+.gi-misure { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin-bottom: .75rem; } .gi-due { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.gi-colore { display: flex; gap: .4rem; align-items: center; } .gi-colore input[type=color] { width: 2.6rem; height: 2.2rem; padding: 2px; border: 1px solid #5c6f82; border-radius: 4px; background: #fff; }
+.gi-azioni { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .9rem; }
+.gi-parola { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: .3rem; margin-bottom: .3rem; } .gi-parola.sola { grid-template-columns: 1fr auto; } .gi-parola button { border: 0; background: none; color: #b3132b; min-width: 1.8rem; }
+.gi-lato details { border-top: 1px solid #e6e9f2; padding: .6rem 0; } .gi-lato summary { font-weight: 600; font-size: .9rem; margin-bottom: .5rem; }
+.gi-aiuto { padding: .75rem 1rem; border-top: 1px solid #d9dadb; } .gi-aiuto ul { margin: .5rem 0 0; }
+.gi-testo { width: min(56rem, 94vw); border: 0; border-radius: 4px; padding: 1.25rem; } .gi-testo::backdrop { background: rgba(23, 50, 77, .6); }
+
+.gi-b { cursor: move; } .gi-b:focus { outline: none; } .gi-b .presa { fill: transparent; stroke: transparent; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.gi-b:hover .presa { stroke: #7fb2e5; } .gi-b.scelto .presa { stroke: #06c; stroke-width: 2px; } .gi-b:focus-visible .presa { stroke: #b36000; stroke-width: 3px; }
+.gi-b .vuoto { fill: #f3f5f7; stroke: #8a97a4; stroke-width: 1px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.gi-manico { fill: #fff; stroke: #06c; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.gi-margini { fill: none; stroke: #5aa0e6; stroke-width: 1px; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; pointer-events: none; } .gi-aggancio { stroke: #c2185b; stroke-width: 1px; vector-effect: non-scaling-stroke; pointer-events: none; }
+@media (max-width: 1100px) { .gi-corpo { grid-template-columns: 7rem minmax(0, 1fr); height: auto; } .gi-pagine, .gi-tavolo { height: 65vh; } .gi-lato { grid-column: 1 / -1; border: 0; border-top: 1px solid #d9dadb; } }
+@media (max-width: 575px) { .gi-corpo { grid-template-columns: minmax(0, 1fr); } .gi-pagine { height: auto; border: 0; } .gi-pagine ol { display: flex; gap: .6rem; overflow-x: auto; } .gi-pagine li { flex: 0 0 5rem; } }

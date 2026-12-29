@@ -44,6 +44,18 @@ Route::middleware(['auth', 'utente', 'modulo:sito'])->prefix('gestione-minisiti'
         Route::get('elenchi/collegamenti', 'collegamenti')->name('collegamenti');
         Route::post('carica', 'daEditor')->middleware('throttle:60,1')->name('carica');
     });
+    Route::controller(M\ImpaginatoreController::class)->prefix('{minisito}/impaginatore')->group(function () {
+        Route::get('/', 'index')->name('impaginatore');
+        Route::post('/', 'crea')->name('impaginatore.crea');
+        Route::get('articoli', 'articoli')->name('impaginatore.articoli');
+        Route::post('gioco', 'gioco')->middleware('throttle:60,1')->name('impaginatore.gioco');
+        Route::get('{impaginato}', 'apri')->whereNumber('impaginato')->name('impaginatore.apri');
+        Route::put('{impaginato}', 'salva')->name('impaginatore.salva');
+        Route::get('{impaginato}/pdf', 'pdf')->middleware('throttle:30,1')->name('impaginatore.pdf');
+        Route::post('{impaginato}/pubblica', 'pubblica')->middleware('throttle:10,1')->name('impaginatore.pubblica');
+        Route::post('{impaginato}/duplica', 'duplica')->name('impaginatore.duplica');
+        Route::delete('{impaginato}', 'elimina')->name('impaginatore.elimina');
+    });
     Route::controller(M\ContenutiController::class)->prefix('{minisito}')->group(function () {
         Route::get('/', 'index')->name('show');
         Route::get('nuovo/{tipo}', 'nuovo')->whereIn('tipo', ['pagina', 'notizia', 'numero'])->name('nuovo');

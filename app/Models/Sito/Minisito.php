@@ -83,6 +83,12 @@ class Minisito extends Model
         return $this->hasMany(MinisitoPersona::class);
     }
 
+    /** Numeri del giornalino in lavorazione nell'impaginatore. */
+    public function impaginati(): HasMany
+    {
+        return $this->hasMany(Impaginato::class);
+    }
+
     public function file(): HasMany
     {
         return $this->hasMany(File::class);
@@ -181,6 +187,9 @@ class Minisito extends Model
         $dove = $this->contenuti()->get()->filter(fn ($c) => $c->copertina_id === $f->id || ($c->proposta['copertina_id'] ?? null) === $f->id || $c->allegato_id === $f->id || ($c->proposta['allegato_id'] ?? null) === $f->id || str_contains($c->testo.($c->proposta['testo'] ?? ''), $segno))->pluck('titolo')->all();
         if (in_array($f->id, [$this->logo_id, $this->copertina_id], true) || str_contains(json_encode([$this->testata, $this->menu, $this->piede], JSON_UNESCAPED_SLASHES), $segno)) {
             $dove[] = 'aspetto del minisito';
+        }
+        if ($f->immagine()) {
+            array_push($dove, ...$this->impaginati()->get()->filter(fn ($i) => in_array($f->id, $i->immagini(), true))->pluck('titolo')->all());
         }
 
         return $dove;
