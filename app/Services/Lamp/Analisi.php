@@ -6,19 +6,12 @@ use App\Models\Alunno;
 use App\Models\AnnoScolastico;
 use App\Models\Docente;
 use App\Models\Indirizzo;
-use App\Models\Materia;
-use App\Support\CodiceFiscale;
-use Illuminate\Support\Str;
+use App\Services\Importazione\Analisi as Base;
 use Illuminate\Validation\ValidationException;
 
 /** Capisce che cosa contiene l'archivio e prepara le domande sulle corrispondenze non sicure. */
-class Analisi
+class Analisi extends Base
 {
-    public static function chiave(?string $s): string
-    {
-        return trim(preg_replace('/[^a-z0-9]+/', ' ', strtolower(Str::ascii((string) $s))));
-    }
-
     /** Ordine e anno di corso: nei comprensivi di LAMPSchool le medie vanno dalla 6 alla 8. @return array{0: string, 1: int} */
     public static function ordine(int $livello, int $anno): array
     {
@@ -59,38 +52,14 @@ class Analisi
     /** @return array<string, array{nome: string, uguale: ?int, proposta: ?int}> */
     private function materie(Archivio $a): array
     {
-        $nostre = Materia::get();
-        $perNome = $nostre->keyBy(fn ($m) => self::chiave($m->nome));
-        $fuori = [];
+        $nomi = [];
         foreach ($a->righe('materie') as $m) {
-            if ((int) $m['idmateria'] <= 0 || ! $m['denominazione']) {
-                continue;
-            }
-            $k = self::chiave($m['denominazione']);
-            $uguale = $perNome[$k] ?? match (true) {
-                str_contains($k, 'religione') || $k === 'irc' => $nostre->firstWhere('tipo', 'irc'),
-                str_contains($k, 'educazione civica') => $nostre->firstWhere('tipo', 'civica'),
-                $k === 'sostegno' => $nostre->firstWhere('tipo', 'sostegno'),
-                default => null,
-            };
-            $fuori[$m['idmateria']] = ['nome' => $m['denominazione'], 'uguale' => $uguale?->id, 'proposta' => $uguale?->id ?? $this->simile($k, $perNome->map->id->all(), 78)];
-        }
-
-        return $fuori;
-    }
-
-    /** Il nome più vicino, se la somiglianza supera la soglia. */
-    private function simile(string $k, array $nomi, int $soglia): ?int
-    {
-        $migliore = null;
-        foreach ($nomi as $nome => $id) {
-            similar_text($k, (string) $nome, $punti);
-            if ($punti >= $soglia) {
-                [$soglia, $migliore] = [$punti, $id];
+            if ((int) $m['idmateria'] > 0 && $m['denominazione']) {
+                $nomi[$m['idmateria']] = $m['denominazione'];
             }
         }
 
-        return $migliore;
+        return $this->abbinaMaterie($nomi);
     }
 
     /** @return array<string, array{nome: string, ordine: string, classi: int, proposta: ?int}> */
@@ -136,49 +105,19 @@ class Analisi
     /** Docenti con lo stesso nome di uno già presente: LAMPSchool non ha il loro codice fiscale. */
     private function docenti(Archivio $a): array
     {
-        $nostri = Docente::get()->groupBy(fn ($d) => self::chiave("{$d->cognome} {$d->nome}"));
-        $fuori = [];
-        foreach ($a->righe('docenti') as $d) {
-            $k = self::chiave("{$d['cognome']} {$d['nome']}");
-            if ($k === '' || ! isset($nostri[$k])) {
-                continue;
+        return $this->abbina((function () use ($a) {
+            foreach ($a->righe('docenti') as $d) {
+                yield $d['iddocente'] => $d;
             }
-            $certi = $nostri[$k]->filter(fn ($x) => $d['datanascita'] && $x->data_nascita?->format('Y-m-d') === $d['datanascita']);
-            $fuori[$d['iddocente']] = $this->persona($d, $certi->count() === 1 ? $certi->first() : null, $nostri[$k]);
-        }
-
-        return $fuori;
+        })(), Docente::class);
     }
 
-    /** Studenti: il codice fiscale basta; senza, servono nome e data di nascita. Il resto si chiede. */
     private function alunni(Archivio $a): array
     {
-        $nostri = Alunno::get(['id', 'cognome', 'nome', 'codice_fiscale', 'data_nascita']);
-        $perCf = $nostri->whereNotNull('codice_fiscale')->keyBy(fn ($x) => strtoupper($x->codice_fiscale));
-        $perNome = $nostri->groupBy(fn ($x) => self::chiave("{$x->cognome} {$x->nome}"));
-        $fuori = [];
-        foreach ($a->righe('alunni') as $r) {
-            $cf = strtoupper((string) $r['codfiscale']);
-            $cf = CodiceFiscale::valido($cf) ? $cf : '';
-            $k = self::chiave("{$r['cognome']} {$r['nome']}");
-            if ($cf !== '' && isset($perCf[$cf])) {
-                $fuori[$r['idalunno']] = $this->persona($r, $perCf[$cf], collect());
-
-                continue;
+        return $this->abbina((function () use ($a) {
+            foreach ($a->righe('alunni') as $r) {
+                yield $r['idalunno'] => $r;
             }
-            // Un codice fiscale diverso indica un'altra persona, anche se il nome è lo stesso.
-            $omonimi = collect($perNome[$k] ?? [])->filter(fn ($x) => $cf === '' || ! $x->codice_fiscale);
-            if ($k !== '' && $omonimi->isNotEmpty()) {
-                $certi = $omonimi->filter(fn ($x) => $r['datanascita'] && $x->data_nascita?->format('Y-m-d') === $r['datanascita']);
-                $fuori[$r['idalunno']] = $this->persona($r, $certi->count() === 1 ? $certi->first() : null, $omonimi);
-            }
-        }
-
-        return $fuori;
-    }
-
-    private function persona(array $r, $uguale, $possibili): array
-    {
-        return ['nome' => "{$r['cognome']} {$r['nome']}", 'nascita' => $r['datanascita'], 'uguale' => $uguale?->id, 'possibili' => $uguale ? [] : $possibili->mapWithKeys(fn ($x) => [$x->id => $x->nominativo.($x->data_nascita ? ', '.$x->data_nascita->format('d/m/Y') : '')])->all()];
+        })(), Alunno::class);
     }
 }
