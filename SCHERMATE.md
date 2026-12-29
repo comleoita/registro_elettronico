@@ -91,6 +91,10 @@ Tutti i tipi di pagella, uno per ordine di scuola, sono nella [guida alle pagell
 
 Materiale, richieste, beni e affidamenti: [guida al magazzino](magazzino.md).
 
+![Scambio con il SIDI](.github/schermate/sidi-inizio.jpg)
+
+Elenchi, file e prospetti per il portale del Ministero: [guida allo scambio con il SIDI](sidi.md).
+
 ![Registri dell'inventario](.github/schermate/inventario-inizio.jpg)
 
 Registri, discarico e ricognizione: [guida all'inventario](inventario.md).

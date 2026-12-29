@@ -4,6 +4,8 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Scambio con il SIDI: confronto con gli elenchi del Ministero, file di frequenze, scrutini ed esiti nei tracciati pubblicati, prospetti per chi scrive sul portale. È un modulo che la dirigenza attiva o disattiva. [Guida](sidi.md).
+- Studenti: nuovo campo per il codice SIDI. Nell'importazione la colonna "codice SIDI" non finisce più nella matricola.
 - Giochi dei minisiti: cruciverba, quiz, parola nascosta, trova le parole, sudoku, coppie, differenze, tutte con una e cruciverba dei numeri. Si giocano sul sito e si stampano nel numero del giornalino. [Guida](giochi.md).
 - Giornalino della scuola: tema per i minisiti con rubriche, firme e numeri in PDF; un impaginatore compone le pagine da stampare con articoli, foto, testata, cruciverba, parole nascoste e sudoku. [Guida](giornalino.md).
 - Minisiti: la barra in alto con il nome della scuola si può togliere.
