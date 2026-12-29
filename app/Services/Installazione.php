@@ -23,7 +23,7 @@ class Installazione
     }
 
     /**
-     * @param  list<string>|null  $moduli  codici da ModuliRegistro::TUTTI; null li accende tutti
+     * @param  list<string>|null  $moduli  codici da ModuliRegistro::TUTTI; null accende quelli di partenza
      * @param  string|null  $tipo  chiave di registro.tipi_scuola; null lascia tutti gli ordini
      * @return array{username: string, password: string} la password è temporanea e si cambia al primo accesso
      */
@@ -42,7 +42,7 @@ class Installazione
             }
             (new DatiBaseSeeder)->run();
             Impostazione::scrivi('istituto_nome', $scuola);
-            ModuliRegistro::scegli($moduli ?? array_keys(ModuliRegistro::TUTTI));
+            ModuliRegistro::scegli($moduli ?? ModuliRegistro::predefiniti());
             Impostazione::scrivi('istituto_dirigente', "$nome $cognome");
 
             return User::create(['username' => $this->credenziali->username($cognome, $nome), 'cognome' => $cognome, 'nome' => $nome, 'codice_fiscale' => $fiscale, 'ruolo' => Ruolo::Dirigente, 'password' => $password]);

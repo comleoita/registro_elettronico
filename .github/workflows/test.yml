@@ -2,7 +2,7 @@ name: Test
 
 on:
   push:
-    branches: [main, firma-digitale]
+    branches: [main]
   pull_request:
 
 permissions:

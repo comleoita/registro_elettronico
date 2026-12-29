@@ -36,6 +36,7 @@ class FirmaDigitaleTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        ModuliRegistro::imposta('firma', true); // Il modulo parte spento.
         Storage::fake();
         Http::fake();
         $this->travelBack(); // I certificati di prova valgono dal momento vero in cui nascono.

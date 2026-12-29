@@ -5,7 +5,7 @@
 
 Il registro può far firmare i documenti protocollati con la firma elettronica qualificata: chi firma usa la propria tessera sul proprio computer, senza abbonamenti a servizi di firma.
 
-**Il codice non è nella versione principale.** Si trova nel ramo [`firma-digitale`](https://github.com/comleoita/registro_elettronico/tree/firma-digitale).
+**È un modulo spento di partenza.** Una scuola nuova non lo trova attivo e chi lo attiva vede prima un avviso.
 
 Le immagini vengono dalla scuola dimostrativa: persone e documenti sono inventati e le firme sono fatte con un certificato di prova, senza valore.
 
@@ -16,7 +16,7 @@ Le immagini vengono dalla scuola dimostrativa: persone e documenti sono inventat
 Questi sono i punti deboli che conosciamo. Possono essercene altri.
 
 - **Nessuna verifica esterna.** Il codice che prepara i PDF e legge firme e certificati è scritto apposta per questo progetto. Un errore potrebbe far accettare una firma non valida o rifiutarne una buona.
-- **Il programma per Windows non ha la firma di un autore riconosciuto.** Windows avvisa quando si apre e non può dire chi l'ha fatto. L'impronta pubblicata accanto al file non basta: chi riuscisse a cambiare il file potrebbe cambiare anche quella. Il codice c'è tutto e si può [compilare da sé](https://github.com/comleoita/registro_elettronico/tree/firma-digitale/pacchetti/firma-tessera/programma).
+- **Il programma per Windows non ha la firma di un autore riconosciuto.** Windows avvisa quando si apre e non può dire chi l'ha fatto. L'impronta pubblicata accanto al file non basta: chi riuscisse a cambiare il file potrebbe cambiare anche quella. Il codice c'è tutto e si può [compilare da sé](pacchetti/firma-tessera/programma).
 - **Il programma firma ciò che il registro gli manda.** Se qualcuno prendesse il controllo del registro, potrebbe far firmare un documento diverso da quello atteso. Apri sempre i documenti prima di firmarli, soprattutto quando sono molti insieme.
 - **La revoca può non essere controllata.** Se il servizio del certificatore non risponde, la firma viene accettata lo stesso e accanto compare "Revoca non controllata".
 - **Non c'è una marca temporale.** Dopo la scadenza o la revoca del certificato, la firma da sola non dimostra quando è stata fatta.
@@ -27,7 +27,7 @@ Hai trovato un problema? Non aprire una segnalazione pubblica: segui le istruzio
 
 ## Come funziona
 
-La firma digitale è un modulo: si attiva o disattiva in **Impostazioni > Moduli del registro** e ha bisogno del Protocollo.
+La firma digitale è un modulo: la dirigenza lo attiva in **Impostazioni > Moduli del registro**. Ha bisogno del Protocollo.
 
 ### 1. Si chiede la firma
 
@@ -94,10 +94,4 @@ Il registro non è un sistema di conservazione a norma.
 
 ## Provarla
 
-Usa una cartella e un database separati, mai quelli della scuola: questo ramo aggiunge tabelle che la versione principale non conosce.
-
-```bash
-git clone -b firma-digitale https://github.com/comleoita/registro_elettronico.git registro-firma
-```
-
-Poi segui [Installazione](README.md#installazione) e la [scuola dimostrativa](README.md#scuola-dimostrativa). Per provare senza tessera c'è un certificato finto, accettato solo quando `APP_ENV` è `local`: [istruzioni](https://github.com/comleoita/registro_elettronico/tree/firma-digitale/pacchetti/firma-tessera#provare-senza-tessera).
+Usa una cartella e un database separati, mai quelli della scuola. Segui [Installazione](README.md#installazione) e la [scuola dimostrativa](README.md#scuola-dimostrativa), poi attiva il modulo in **Impostazioni > Moduli del registro**. Per provare senza tessera c'è un certificato finto, accettato solo quando `APP_ENV` è `local`: [istruzioni](pacchetti/firma-tessera/README.md#provare-senza-tessera).

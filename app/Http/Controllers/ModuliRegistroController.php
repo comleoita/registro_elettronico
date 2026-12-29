@@ -13,7 +13,7 @@ class ModuliRegistroController extends Controller
     public function index(Sito $sito)
     {
         return view('moduli-registro.index', ['moduli' => collect(ModuliRegistro::TUTTI)->map(fn ($m, $k) => [
-            'nome' => $m[0], 'icona' => $m[1], 'testo' => $m[2], 'acceso' => $si = ModuliRegistro::acceso($k),
+            'nome' => $m[0], 'icona' => $m[1], 'testo' => $m[2], 'acceso' => $si = ModuliRegistro::acceso($k), 'sviluppo' => in_array($k, ModuliRegistro::IN_SVILUPPO, true),
             'manca' => ModuliRegistro::manca($k), 'blocco' => $si ? ModuliRegistro::blocco($k) : null, 'conseguenze' => $si ? ModuliRegistro::conseguenze($k) : [],
         ]), 'inLinea' => $sito->attivo(), 'mancano' => $sito->indirizziMancanti()]);
     }

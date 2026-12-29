@@ -26,7 +26,7 @@ use FirmaTessera\Modelli\Firma;
 
 /**
  * Parti del registro che la dirigenza attiva o disattiva una per una. Disattivare nasconde e ferma, non cancella nulla:
- * riattivando si ritrova tutto. Chi non ha mai scelto le ha tutte attive.
+ * riattivando si ritrova tutto. Chi non ha mai scelto le ha tutte attive, tranne quelle ancora in sviluppo.
  */
 class ModuliRegistro
 {
@@ -45,6 +45,11 @@ class ModuliRegistro
         'elezioni' => ['Elezioni', 'elezioni', 'Voto per gli organi collegiali, online e al seggio.'],
     ];
 
+    /** Moduli non ancora affidabili: partono disattivi e chi li attiva vede un avviso. */
+    public const IN_SVILUPPO = ['firma'];
+
+    public const AVVISO = 'Attenzione: il modulo è ancora in sviluppo.';
+
     /** Moduli che funzionano solo insieme a un altro. */
     public const RICHIEDE = ['sostituzioni' => 'orario', 'corsi' => 'registro', 'firma' => 'protocollo'];
 
@@ -53,7 +58,7 @@ class ModuliRegistro
 
     public static function acceso(string $modulo): bool
     {
-        return impostazione("modulo_$modulo", '1') === '1' && ! self::manca($modulo);
+        return impostazione("modulo_$modulo", in_array($modulo, self::IN_SVILUPPO, true) ? '0' : '1') === '1' && ! self::manca($modulo);
     }
 
     /** Nome del modulo disattivo senza il quale questo non può funzionare. */
@@ -81,6 +86,12 @@ class ModuliRegistro
         }
 
         return array_values(array_intersect(array_keys(self::TUTTI), $scelti));
+    }
+
+    /** Scelta di partenza di una scuola nuova. @param list<string> $ordini @return list<string> */
+    public static function predefiniti(array $ordini = ['secondo_grado']): array
+    {
+        return array_values(array_diff(array_keys(self::TUTTI), self::superflui($ordini), self::IN_SVILUPPO));
     }
 
     /** Moduli che non servono a una scuola con questi ordini. @param list<string> $ordini @return list<string> */

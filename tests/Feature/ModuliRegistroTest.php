@@ -47,6 +47,7 @@ class ModuliRegistroTest extends TestCase
     {
         $pagine = ['registro' => 'registro', 'orario' => 'orari', 'sostituzioni' => 'sostituzioni', 'aule' => 'aule', 'protocollo' => 'protocollo', 'firma' => 'firme', 'corsi' => 'corsi', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'sito' => 'gestione-sito', 'elezioni' => 'elezioni'];
         $altre = ['', 'impostazioni/moduli', 'studenti/1', 'docenti/1', 'incarichi', 'incarichi/nuovo', 'attivita', 'attivita/nuova', 'circolari', 'circolari/nuova', 'certificati', 'calendario-riunioni', 'profilo', 'impostazioni/posta', 'archivio', 'classi', 'classi/1', 'classi/1/gruppi', 'supplenze', 'orario/aule', 'utenti/lettere', 'riunioni', 'moduli/richieste'];
+        Impostazione::scrivi('modulo_firma', '1');
         foreach ($pagine as $m => $url) {
             $this->come('dirigente');
             $this->get("/$url")->assertOk();
@@ -76,6 +77,18 @@ class ModuliRegistroTest extends TestCase
         foreach (['elezioni', 'corsi', 'libri', 'fsl', 'protocollo'] as $c) {
             $this->artisan('registro:'.['elezioni' => 'elezioni', 'corsi' => 'corsi', 'libri' => 'libri', 'fsl' => 'scuola-lavoro', 'protocollo' => 'protocollo'][$c])->assertSuccessful();
         }
+    }
+
+    public function test_i_moduli_in_sviluppo_partono_spenti_e_avvisano(): void
+    {
+        $this->come('dirigente');
+        $this->assertFalse(ModuliRegistro::acceso('firma'));
+        $this->assertNotContains('firma', ModuliRegistro::predefiniti());
+        $this->get('/firme')->assertNotFound();
+        $this->get('/impostazioni/moduli')->assertOk()->assertSee('Attenzione: il modulo è ancora in sviluppo')->assertSee('id="attiva-firma"', false)->assertDontSee('id="attiva-libri"', false);
+        $this->put('/impostazioni/moduli/firma', ['acceso' => 1])->assertSessionHasNoErrors();
+        $this->get('/firme')->assertOk();
+        $this->get('/impostazioni/moduli')->assertDontSee('id="attiva-firma"', false)->assertSee('id="disattiva-firma"', false);
     }
 
     public function test_i_moduli_che_dipendono_da_un_altro_si_spengono_con_lui(): void

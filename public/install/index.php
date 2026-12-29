@@ -133,7 +133,7 @@ $campo = function (string $nome, string $etichetta, string $valore = '', string 
     <p>Togli la spunta a ciò che non serve. Anagrafiche, circolari, riunioni, moduli per le famiglie e certificati ci sono sempre. La dirigenza può cambiare la scelta in qualsiasi momento.</p>
     <form method="post"><input type="hidden" name="passo" value="moduli"><input type="hidden" name="tipo_scuola" value="<?= $e($tipoScuola) ?>">
     <?php foreach (ModuliRegistro::TUTTI as $k => [$nome, , $testo]) {
-        $altro = ModuliRegistro::RICHIEDE[$k] ?? null; ?><label class="casella mb-3"><input type="checkbox" name="moduli[]" value="<?= $e($k) ?>"<?= in_array($k, ModuliRegistro::superflui($tipi[$tipoScuola][1]), true) ? '' : ' checked' ?>><span><?= $e($nome) ?><br><small class="text-secondary"><?= $e($testo) ?><?= $altro ? ' '.$e('Attiva anche "'.ModuliRegistro::TUTTI[$altro][0].'", che gli serve.') : '' ?></small></span></label>
+        $altro = ModuliRegistro::RICHIEDE[$k] ?? null; ?><label class="casella mb-3"><input type="checkbox" name="moduli[]" value="<?= $e($k) ?>"<?= in_array($k, ModuliRegistro::predefiniti($tipi[$tipoScuola][1]), true) ? ' checked' : '' ?>><span><?= $e($nome) ?><?= $sviluppo = in_array($k, ModuliRegistro::IN_SVILUPPO, true) ? ' (in sviluppo)' : '' ?><br><small class="text-secondary"><?= $e($testo) ?><?= $sviluppo ? ' <strong>'.$e(ModuliRegistro::AVVISO).'</strong>' : '' ?><?= $altro ? ' '.$e('Attiva anche "'.ModuliRegistro::TUTTI[$altro][0].'", che gli serve.') : '' ?></small></span></label>
     <?php } ?>
     <button class="btn btn-primary">Avanti</button></form>
 <?php } elseif ($passo === 'dati') { ?>

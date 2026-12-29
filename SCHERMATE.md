@@ -63,7 +63,7 @@ Dal telefono, con un solo accesso per tutti i figli.
 ![Scelta di posizione, grandezza e colore del timbro con esempio](.github/schermate/timbro.jpg)
 
 ### Firma digitale (in sviluppo)
-Non è nella versione principale e potrebbe avere seri problemi di sicurezza: [guida e rischi](firma.md).
+È un modulo spento di partenza e potrebbe avere seri problemi di sicurezza: [guida e rischi](firma.md).
 
 ![Elenco dei documenti da firmare](.github/schermate/firma-elenco.jpg)
 

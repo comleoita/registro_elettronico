@@ -43,7 +43,8 @@ class Installa extends Command
             return self::FAILURE;
         }
         $nomi = array_map(fn ($m) => $m[0], ModuliRegistro::TUTTI);
-        $moduli = array_values(array_diff(array_keys($nomi), $tipo ? ModuliRegistro::superflui(config("registro.tipi_scuola.$tipo")[1]) : []));
+        $moduli = $tipo ? ModuliRegistro::predefiniti(config("registro.tipi_scuola.$tipo")[1]) : ModuliRegistro::predefiniti();
+        $avviso = fn ($m) => in_array($m, ModuliRegistro::IN_SVILUPPO, true) ? ' (ancora in sviluppo)' : '';
         if ($this->option('moduli') !== null) {
             $moduli = array_filter(array_map('trim', explode(',', $this->option('moduli'))));
             if ($errati = array_diff($moduli, array_keys($nomi))) {
@@ -51,8 +52,8 @@ class Installa extends Command
 
                 return self::FAILURE;
             }
-        } elseif ($chiedi && ! $this->confirm('Vuoi usare tutti i moduli? Si attivano e si disattivano anche dopo', true)) {
-            $moduli = array_keys(array_filter($nomi, fn ($n) => $this->confirm("Usare \"$n\"?", true)));
+        } elseif ($chiedi && ! $this->confirm('Vuoi usare tutti i moduli pronti? Si attivano e si disattivano anche dopo', true)) {
+            $moduli = array_keys(array_filter($nomi, fn ($n, $m) => $this->confirm("Usare \"$n\"?".$avviso($m), ! $avviso($m)), ARRAY_FILTER_USE_BOTH));
         }
         $moduli = ModuliRegistro::completa($moduli);
         $sito = $this->option('sito') || ($chiedi && in_array('sito', $moduli, true) && $this->confirm('Vuoi attivare anche il sito pubblico della scuola? Si può fare anche dopo, dalle Impostazioni', false));

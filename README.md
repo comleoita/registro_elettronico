@@ -1,8 +1,5 @@
 # Registro elettronico open source per le scuole italiane
 
-> [!CAUTION]
-> **Questo è il ramo `firma-digitale`, in sviluppo.** La firma potrebbe avere seri problemi di sicurezza: [guida e rischi](firma.md). Per la versione principale usa il ramo [`main`](https://github.com/comleoita/registro_elettronico/tree/main).
-
 [![Test](https://github.com/comleoita/registro_elettronico/actions/workflows/test.yml/badge.svg)](https://github.com/comleoita/registro_elettronico/actions/workflows/test.yml) [![Licenza: AGPL v3](https://img.shields.io/badge/licenza-AGPL%20v3-blue.svg)](LICENSE)
 
 Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, protocollo, sito della scuola: un programma libero e gratuito, realizzato con Laravel 13 e PHP e con l'aspetto di [Bootstrap Italia](https://italia.github.io/bootstrap-italia/).
@@ -29,7 +26,7 @@ Guide con le schermate:
 - **[Scuola-lavoro, ex PCTO](scuola-lavoro.md)**: ore e percentuali per classe, convenzioni, percorsi in azienda e ore automatiche dalle attività.
 - **[API per un'app](api.md)**: funzioni per famiglie, docenti e dirigenza con gli stessi permessi delle pagine, accesso dal browser e dispositivi scollegabili. Spente finché il dirigente non le accende.
 - **[Elezioni](elezioni.md)**: dalla preparazione al seggio, fino ai decreti di nomina.
-- **[Firma digitale](firma.md)**, *in sviluppo*: firma dei documenti con la tessera. Potrebbe avere seri problemi di sicurezza e si trova solo nel ramo [`firma-digitale`](https://github.com/comleoita/registro_elettronico/tree/firma-digitale).
+- **[Firma digitale](firma.md)**, *in sviluppo*: firma dei documenti con la tessera. Potrebbe avere seri problemi di sicurezza: è un modulo spento, che la dirigenza può attivare per provarlo.
 
 ## Funzioni
 
@@ -233,7 +230,7 @@ Nel registro di classe la lettera di ogni studente apre una finestra con lo stat
 > [!CAUTION]
 > **In sviluppo: potrebbe avere seri problemi di sicurezza.** Non usarla per documenti veri. Leggi prima i [rischi conosciuti](firma.md#rischi-conosciuti).
 
-I documenti protocollati si possono firmare con la firma elettronica qualificata. È un modulo da attivare o disattivare in **Impostazioni > Moduli del registro**; ha bisogno del Protocollo.
+I documenti protocollati si possono firmare con la firma elettronica qualificata. È un modulo spento di partenza: si attiva in **Impostazioni > Moduli del registro**, dopo un avviso, e ha bisogno del Protocollo.
 
 1. Dalla pagina del protocollo premi **Chiedi la firma digitale** e scegli chi firma. In **Protocollo > Impostazioni > Documenti del registro** la richiesta può partire da sola, per esempio per i verbali.
 2. Chi firma trova tutto in **Firma digitale**. Con **Firma con la tessera** si apre un piccolo programma per Windows, che mostra i documenti scelti e li firma insieme. Con la firma remota o un altro programma si scarica il file, si firma e si preme **Carica firmato**.
