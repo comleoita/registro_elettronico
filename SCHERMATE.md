@@ -83,6 +83,8 @@ Come si gestisce: [Sito della scuola](sito-web.md).
 
 ## Documenti in PDF
 
+Tutti i tipi di pagella, uno per ordine di scuola, sono nella [guida alle pagelle](pagelle.md).
+
 | Circolare protocollata | Pagella (bozza) |
 |---|---|
 | ![Circolare con il timbro di protocollo](.github/schermate/pdf-circolare.jpg) | ![Prima pagina della pagella](.github/schermate/pdf-pagella.jpg) |

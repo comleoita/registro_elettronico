@@ -20,6 +20,7 @@ Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, prot
 Guide con le schermate:
 
 - **[Orario](orario.md)**: da aule e disponibilità alla generazione automatica, fino alle stampe.
+- **[Pagelle](pagelle.md)**: i documenti di valutazione di primaria, medie e superiori, con competenze, giudizio sospeso e tabellone.
 - **[Aule e spazi](aule.md)**: disegno della scuola, capienza, disposizione delle classi, aule per materia (DADA) e piante da stampare.
 - **[Sito della scuola](sito-web.md)**: contenuti, dati presi dal registro, albo online e minisiti.
 - **[Importare da LAMPSchool](lampschool.md)**: dal file SQL o dal database, con anteprima e doppia conferma.
