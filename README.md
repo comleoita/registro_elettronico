@@ -94,6 +94,8 @@ Guide con le schermate:
 - Composer 2
 - SQLite (predefinito) oppure MariaDB/MySQL
 
+Vuoi usare un hosting condiviso, come Aruba? Leggi prima [che cosa funziona e che cosa no](#su-un-hosting-condiviso-aruba-e-simili).
+
 Node non serve: i file di Bootstrap Italia e dell'editor di testo sono già nel progetto.
 
 ## Installazione
@@ -352,7 +354,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | MySQL e MariaDB | L'uso quotidiano. I test sono stati eseguiti su MariaDB 10.4, non su MySQL |
 | Firma digitale qualificata | Tessere di altri fornitori e la firma remota: provata solo con una tessera InfoCamere, anche con molti documenti insieme, e con certificati di prova. Il programma per Windows non ha una firma dell'autore, quindi Windows può mostrare un avviso |
 | Uso con molte persone insieme | Prove di carico; finora solo 1000 studenti inventati e pochi utenti alla volta |
-| Installazione in produzione | Un server Linux con Apache o Nginx: lo sviluppo è avvenuto su Windows |
+| Installazione in produzione | Un server Linux con Apache o Nginx, o un hosting condiviso: lo sviluppo è avvenuto su Windows |
 
 ## Limiti attuali
 
@@ -388,6 +390,52 @@ Email, Telegram, avvisi dell'agenda, password dimenticata, scadenze della classe
 Su Windows si usa l'Utilità di pianificazione con lo stesso comando. Per una prova in locale basta `php artisan schedule:work`.
 
 Se il dirigente perde telefono e codici di recupero: `php artisan registro:azzera-codice nome.utente`.
+
+### Su un hosting condiviso (Aruba e simili)
+
+Il registro si può installare su un hosting condiviso, ma **con dei limiti**. Va bene per provarlo o per il solo sito; per una scuola intera è meglio un server virtuale (VPS) o un cloud, dove si decide tutto. Su un hosting condiviso vero non è ancora stato provato: quello che segue viene dai requisiti del programma e da una prova con le funzioni di PHP bloccate.
+
+**Da controllare prima di comprare:**
+
+- PHP 8.4.1 o successivo con le estensioni dei [Requisiti](#requisiti), e un database MySQL o MariaDB, da preferire a SQLite.
+- **Il dominio deve poter puntare alla cartella `public`**, dal pannello o con un collegamento simbolico. Se non si può, non installarlo: caricando tutto nella cartella pubblica diventano leggibili da chiunque il file `.env`, con le chiavi e la password del database, e i documenti riservati.
+- HTTPS, spazio per i documenti e copie di sicurezza da poter scaricare.
+- Operazioni pianificate (cron): ogni quanto possono partire e se eseguono comandi `php`. Alcuni hosting permettono solo ogni 15 minuti o ogni ora.
+
+Per esempio, secondo la [pagina di Aruba](https://hosting.aruba.it/en/web-hosting/linux) (dicembre 2026) gli hosting Linux hanno PHP fino a 8.5 e i cron, ma l'accesso SSH è solo nel piano Advanced. Frequenza dei cron e cartella del dominio vanno chieste all'assistenza.
+
+**Installare senza SSH:** sul proprio computer esegui `composer install --no-dev`, carica tutto il progetto, compresa la cartella `vendor`, e apri l'indirizzo dal browser: l'installazione guidata non usa la riga di comando.
+
+| Funzione | Su un hosting condiviso |
+|---|---|
+| Registro, voti, scrutini, pagelle, circolari, protocollo, sito, elezioni | Sì |
+| Minisiti in `/minisiti/nome` | Sì |
+| Minisiti con un dominio dedicato | Solo se il pannello collega più domini alla stessa cartella `public`, ognuno con il suo certificato HTTPS. Altrimenti no |
+| Email, Telegram, password dimenticata, avvisi | Sì, con il ritardo del cron. Senza cron non partono |
+| Processo sempre acceso (worker) | Non serve: la coda si svuota dal cron |
+| Apertura delle votazioni, contenuti programmati e quiz a tempo | All'ora esatta solo con un cron ogni minuto |
+| Lettura della posta (IMAP o POP) e invio (SMTP) | Solo se l'hosting permette i collegamenti verso l'esterno |
+| Orario automatico, importazioni, stampe di massa | Possono fermarsi per i limiti di tempo e memoria. L'orario si può riprendere; alcune stampe chiedono fino a 1 GB |
+| Accesso con Google, o con SPID e CIE tramite un servizio esterno | Sì |
+| SPID e CIE installati a scuola | Di solito no: servono `git`, `composer`, `openssl` e un indirizzo dedicato |
+| Accesso con la CNS | Di solito no: il server web va configurato per chiedere il certificato della tessera |
+
+**I lavori automatici.** Se il cron può partire ogni minuto e la funzione PHP `proc_open` è attiva, basta `schedule:run`, come sopra. Negli altri casi non usarlo:
+
+- se `proc_open` è bloccata, `schedule:run` scrive `DONE` ma **non esegue nulla**;
+- se parte più di rado, salta i lavori fissati a un minuto preciso, come il registro giornaliero di protocollo delle 00:20.
+
+Programma invece i singoli comandi, che funzionano anche con `proc_open` bloccata:
+
+| Quando | Comando |
+|---|---|
+| Il più spesso possibile, in quest'ordine | `php artisan registro:notifiche`, `registro:corsi`, `registro:elezioni`, `queue:work --stop-when-empty --max-time=50` |
+| Ogni 10 minuti o più, se si usa la posta | `php artisan registro:protocollo --posta` |
+| Ogni notte | `php artisan registro:protocollo`, `registro:notifiche --pulizia` |
+| Ogni notte, se si usano | `php artisan registro:scuola-lavoro`, `registro:google`, `registro:libri` |
+| Solo durante un'importazione | `php artisan registro:importa-lampschool` (anche per giua@school), `registro:importa-sito` |
+
+**Dati personali.** Il registro contiene dati di minori e anche dati sulla salute. Prima di usarlo davvero, la scuola deve valutare il fornitore con il proprio DPO: nomina a responsabile del trattamento, luogo dei dati, copie di sicurezza e [regole sul cloud per la pubblica amministrazione](https://dirittobancario.it/wp-content/uploads/2024/07/Regolamento-ACN-27-giugno-2024.pdf).
 
 ## Test
 
