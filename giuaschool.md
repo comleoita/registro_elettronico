@@ -68,11 +68,15 @@ Scegli **giua@school**, trascina il file `.sql` o `.sql.gz` e premi **Leggi il f
 - **File troppo grande:** accanto al campo è scritto il limite del server. Comprimi il file in `.gz`, usa il collegamento al database o fai aumentare `upload_max_filesize` e `post_max_size` di PHP.
 - **Credenziali del database:** servono solo in quel momento e non si conservano.
 
+![Scelta del registro di partenza e del file](.github/schermate/giuaschool-file.jpg)
+
 ## 2. Scegli la data
 
 Il registro mostra quanto ha trovato e propone la data dell'ultima registrazione. La data divide i due registri: **fino a quel giorno compreso valgono i dati di giua@school**, dal giorno dopo resta ciò che avete scritto qui.
 
 Uno scrutinio si copia se la sua data non è successiva a quella scelta: per avere anche quelli di fine anno scegli una data dopo lo scrutinio finale e gli esami dei giudizi sospesi.
+
+![Dati trovati e scelta della data](.github/schermate/giuaschool-trovati.jpg)
 
 ## 3. Controlla gli abbinamenti
 
@@ -83,15 +87,23 @@ Ciò che ha lo stesso nome si abbina da solo. Per il resto il registro fa una pr
 - **Persone con lo stesso nome:** si riconoscono dal codice fiscale, oppure da nome e data di nascita. Se questi dati mancano, il registro chiede se è la stessa persona.
 - **Esiti degli scrutini:** controlla a quale esito del registro corrisponde ognuno. In quinta "ammesso" diventa da solo "ammesso all'esame di Stato".
 
+![Abbinamento di materie e indirizzi](.github/schermate/giuaschool-abbina.jpg)
+
+![Esiti degli scrutini](.github/schermate/giuaschool-esiti.jpg)
+
 ## 4. Conferma due volte
 
 Prima di cominciare vedi quante registrazioni saranno cancellate. Per andare avanti spunta la casella e scrivi di nuovo la data, poi conferma ancora. Fino a qui puoi tornare indietro senza conseguenze.
 
 La copia può durare qualche minuto. Se chiudi la pagina prosegue da sola, purché siano attive le [operazioni automatiche](README.md#in-produzione) del registro.
 
+![Riepilogo di ciò che si cancella e prima conferma](.github/schermate/giuaschool-conferma.jpg)
+
 ## 5. Leggi il risultato
 
 Alla fine trovi che cosa è stato copiato, che cosa è stato tolto e che cosa va controllato a mano.
+
+![Dati copiati e cose da controllare](.github/schermate/giuaschool-risultato.jpg)
 
 ## Dopo l'importazione
 

@@ -10,7 +10,7 @@
             @if ($i->risultato['tolti'])<x-scheda titolo="Tolti dal registro"><x-tabella :colonne="['Che cosa', 'Quanti']">@foreach ($i->risultato['tolti'] as $k => $n)<tr><td>{{ $k }}</td><td>{{ $n }}</td></tr>@endforeach</x-tabella></x-scheda>@endif</div></div>
         <x-scheda titolo="Che cosa fare adesso"><ul class="mb-0">
             <li>Le password di {{ $da }} non valgono qui: per genitori e studenti prepara le <a href="{{ route('utenti.lettere') }}">lettere con le credenziali</a>, per i docenti crea la password dalla loro scheda.</li>
-            <li>Controlla le ore settimanali delle cattedre: {{ $da }} non le ha e qui sono tutte a 1.</li>
+            <li>Controlla le ore settimanali delle cattedre: {{ $i->provenienza === 'giua' ? 'si contano dall\'orario di giua@school e, se manca, valgono 1.' : 'LAMPSchool non le ha e qui sono tutte a 1.' }}</li>
             <li>Controlla i <a href="{{ route('anagrafica.mancanti') }}">codici fiscali mancanti</a>: sono obbligatori.</li>
             @include('importa.non-copiati')
             @if ($i->copia)<li>La copia del registro com'era prima è sul server: <code class="text-break">{{ $i->copia }}</code></li>@endif
