@@ -219,7 +219,7 @@ class Sito
 
         $persone = [];
         foreach (['istituto_dirigente' => ['Dirigente scolastico', 1], 'istituto_dsga' => ['Direttore dei servizi generali e amministrativi', 2]] as $k => [$ruolo, $o]) {
-            if ($nome = impostazione($k)) {
+            if ($nome = $k === 'istituto_dsga' ? nome_dsga() : impostazione($k)) {
                 $persone[$k] = $crea('persona', $nome, ['categoria' => $o === 1 ? 'Dirigenza' : 'Personale ATA', 'sommario' => $ruolo, 'ordine' => $o, 'dati' => ['ruolo' => $ruolo]])->id;
             }
         }

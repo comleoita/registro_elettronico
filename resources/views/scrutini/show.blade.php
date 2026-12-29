@@ -8,6 +8,7 @@
 <x-layout :titolo="'Scrutinio '.$scrutinio->classe->nome.' - '.$scrutinio->periodo->nome" :percorso="['Scrutini' => route('scrutini.index')]">
     <x-slot:azioni>
         <a class="btn btn-outline-primary btn-sm" href="{{ route('scrutini.seduta', $scrutinio) }}">Seduta e verbale</a> @if (($riu = $scrutinio->riunione()) && $riu->vede($u))<a class="btn btn-outline-primary btn-sm" href="{{ route('riunioni.show', $riu) }}">Riunione del Consiglio</a>@endif
+        @if ($finale && ! $aperto)<a class="btn btn-primary btn-sm" href="{{ route('scrutini.stampa', [$scrutinio, 'esiti']) }}">Tabellone da affiggere</a>@endif
         @include('competenze.collegamenti')
         <div class="dropdown"><button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Stampe <x-icona nome="expand" classe="icon-xs icon-primary" /></button><div class="dropdown-menu"><div class="link-list-wrapper"><ul class="link-list">
             @foreach (['tabellone' => 'Tabellone voti', 'verbale' => 'Verbale', 'pagelle' => 'Documenti di valutazione', 'recuperi' => 'Comunicazioni carenze'] as $k => $n)<li><a class="dropdown-item list-item" href="{{ route('scrutini.stampa', [$scrutinio, $k]) }}"><span>{{ $n }}</span></a></li>@endforeach
@@ -17,6 +18,7 @@
         @if ($finale && ! $aperto && $ordine === 'secondo_grado' && ! $scrutinio->classe->terminale())<a class="btn btn-outline-primary btn-sm" href="{{ route('scrutini.integrativo', $scrutinio) }}">Scrutinio differito</a>@endif
     </x-slot:azioni>
     <p>Stato: <strong>{{ $aperto ? 'in corso' : 'chiuso il '.$scrutinio->chiuso_il->format('d/m/Y H:i') }}</strong>{{ $scrutinio->pubblicato_il ? ', pubblicato alle famiglie' : '' }}.</p>
+    @if ($finale && ! $aperto)<p class="small text-secondary">Il tabellone da affiggere contiene solo nomi ed esiti, senza voti: si espone all'interno della scuola, mai online.@if ($ordine === 'secondo_grado' && $scrutinio->classe->terminale()) <strong>Per le quinte l'O.M. 54/2026 prevedeva gli esiti solo nell'area riservata del registro: controlla l'ordinanza dell'anno prima di affiggerlo.</strong>@endif</p>@endif
     @if (! $aperto)<x-protocollo :di="$scrutinio" :tipi="['tabellone', 'verbale_scrutinio']" />@endif
     @if ($gestisce && $aperto)
         <div class="d-flex flex-wrap gap-2 mb-4"><x-azione :url="route('scrutini.importa', $scrutinio)">Copia i voti proposti mancanti</x-azione><x-azione :url="route('scrutini.importa', $scrutinio)" :dati="['sovrascrivi' => 1]" conferma="Sostituire anche i voti definitivi già inseriti?">Copia e sovrascrivi</x-azione></div>

@@ -150,6 +150,7 @@ class ElezioniTest extends TestCase
 
     public function test_chi_vota(): void
     {
+        User::where('username', 'dsga')->update(['attivo' => false]); // resta un solo elettore ATA
         $supplente = Docente::whereHas('user', fn ($q) => $q->where('username', 'docente.supplente'))->first();
         Iscrizione::where('alunno_id', 5)->update(['al' => now()->subDay()->format('Y-m-d')]);
         $e = $this->indetta('istituto', Elezioni::postiPrevisti('istituto'));
@@ -368,6 +369,7 @@ class ElezioniTest extends TestCase
 
     public function test_consiglio_di_istituto_con_liste(): void
     {
+        User::where('username', 'dsga')->update(['attivo' => false]); // resta un solo elettore ATA
         $e = $this->indetta('istituto', ['ata' => 1, 'genitori' => 3, 'studenti' => 3]);
         $c = $e->collegi->firstWhere('componente', 'genitori');
         $alfa = $this->lista($c, 'Alfa', ['genitore3', 'genitore4', 'genitore5']);
@@ -499,6 +501,7 @@ class ElezioniTest extends TestCase
 
     public function test_sorteggio_se_gli_elettori_sono_uno_in_piu_dei_posti(): void
     {
+        User::where('username', 'dsga')->update(['attivo' => false]); // resta un solo elettore ATA
         $e = $this->indetta('istituto', ['ata' => 1]);
         $c = $e->collegi->first();
         $this->da('dirigente')->post(route('elezioni.elettori.aggiungi', $c), ['nome' => 'Bidello Mario'])->assertSessionHasNoErrors();

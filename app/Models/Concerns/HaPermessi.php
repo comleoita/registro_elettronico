@@ -37,9 +37,27 @@ trait HaPermessi
         return in_array($this->ruolo, [Ruolo::Dirigente, Ruolo::Vicedirigente], true);
     }
 
+    /** Personale amministrativo, compreso il DSGA che lo dirige. */
     public function segreteria(): bool
     {
-        return $this->ruolo === Ruolo::Segreteria;
+        return in_array($this->ruolo, Ruolo::UFFICIO, true);
+    }
+
+    /** Direttore dei servizi generali e amministrativi. */
+    public function dsga(): bool
+    {
+        return $this->ruolo === Ruolo::Dsga;
+    }
+
+    /** Scadenze e pagina di lavoro del DSGA: lui, chi lo sostituisce e il dirigente. */
+    public function gestisceUfficioDsga(): bool
+    {
+        return $this->dirigente() || $this->dsga() || once(fn () => ($this->segreteria() || $this->ata()) && Incarico::attivi()->where('tipo', 'sostituto_consegnatario')->where('user_id', $this->id)->exists());
+    }
+
+    public function vedeUfficioDsga(): bool
+    {
+        return $this->dirigenza() || $this->gestisceUfficioDsga();
     }
 
     /** Collaboratore scolastico o assistente tecnico: apre solo le pagine elencate in ControllaUtente. */
@@ -344,15 +362,10 @@ trait HaPermessi
         return $this->usaMagazzino() && ($this->gestione() || $this->tieneInventario() || once(fn () => Incarico::attivi()->where('tipo', 'magazzino')->where('user_id', $this->id)->exists()));
     }
 
-    private function incaricoInventario(string $tipo): bool
-    {
-        return $this->usaMagazzino() && Incarico::attivi()->where('tipo', $tipo)->where('user_id', $this->id)->exists();
-    }
-
     /** Scrive negli inventari: il DSGA o il suo sostituto. La norma vieta altre deleghe (art. 30, c. 4, D.I. 129/2018); il dirigente può sempre intervenire. */
     public function tieneInventario(): bool
     {
-        return $this->usaMagazzino() && ($this->dirigente() || once(fn () => $this->incaricoInventario('dsga') || $this->incaricoInventario('sostituto_consegnatario')));
+        return $this->usaMagazzino() && $this->gestisceUfficioDsga();
     }
 
     /** Plessi di cui è sub-consegnatario. @return list<string> */

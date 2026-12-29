@@ -41,8 +41,7 @@ class InventarioTest extends TestCase
         }
         DB::table('magazzino_beni')->whereNotNull('registro_id')->delete();
         DB::table('inventario_registri')->delete();
-        Incarico::where('tipo', 'dsga')->delete();
-        User::create(['username' => 'dsga', 'cognome' => 'Contabile', 'nome' => 'Ada', 'password' => 'Registro2026', 'ruolo' => Ruolo::Ata, 'attivo' => true, 'cambio_password' => false]);
+        User::firstWhere('username', 'dsga')->update(['ruolo' => Ruolo::Ata]);
     }
 
     private function incarica(string $username, string $tipo, ?string $sede = null): User
@@ -55,7 +54,7 @@ class InventarioTest extends TestCase
 
     private function dsga(): User
     {
-        $this->incarica('dsga', 'dsga');
+        User::firstWhere('username', 'dsga')->update(['ruolo' => Ruolo::Dsga]);
 
         return $this->come('dsga');
     }
@@ -531,7 +530,7 @@ class InventarioTest extends TestCase
 
     public function test_la_segnalazione_avvisa_il_dsga(): void
     {
-        $this->incarica('dsga', 'dsga');
+        User::firstWhere('username', 'dsga')->update(['ruolo' => Ruolo::Dsga]);
         $plesso = Plesso::first()?->nome ?? tap('Succursale', fn ($n) => Plesso::conosci($n));
         $u = User::where('ruolo', 'docente')->where('attivo', true)->first();
         Incarico::create(['tipo' => 'sub_consegnatario', 'user_id' => $u->id, 'sede' => $plesso, 'anno_scolastico_id' => anno_corrente()->id, 'dal' => '2026-09-01']);

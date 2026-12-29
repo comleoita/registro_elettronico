@@ -4,7 +4,9 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
-- Inventario della scuola secondo il D.I. 129/2018, nel modulo Magazzino: registri separati, scritture che non si cancellano, discarico, ricognizione, rinnovo e passaggio di consegne. Lo tiene il DSGA, che ora è un incarico. [Guida](inventario.md).
+- Il DSGA è un ruolo, con la sua utenza: ha i permessi della segreteria, tiene gli inventari e ha una pagina con compiti di legge, scadenze dell'anno e collegamenti. Chi aveva l'incarico cambia ruolo da solo.
+- Scrutinio finale: tabellone da affiggere a scuola con nomi ed esiti, senza voti.
+- Inventario della scuola secondo il D.I. 129/2018, nel modulo Magazzino: registri separati, scritture che non si cancellano, discarico, ricognizione, rinnovo e passaggio di consegne. Lo tiene il DSGA. [Guida](inventario.md).
 - Gli elenchi lunghi in PDF non esauriscono più la memoria.
 - Magazzino: materiale di consumo, richieste del personale, beni fino a 200 euro con affidamento ed etichette con codice QR. È un modulo che la dirigenza attiva o disattiva. [Guida](magazzino.md).
 - Importazione da giua@school, dal file SQL o dal database, nella stessa pagina di quella da LAMPSchool, ora "Importa da un altro registro". [Guida](giuaschool.md).

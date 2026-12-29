@@ -592,6 +592,9 @@ class ScrutinioController extends Controller
         if ($documento === 'verbale' && ($r = $scrutinio->riunione()) && $r->vedeVerbale($request->user())) {
             return redirect()->route('riunioni.pdf', [$r, 'verbale']);
         }
+        if ($documento === 'esiti') {
+            return $this->esiti($scrutinio);
+        }
         $dati = $this->dati($scrutinio);
         $nome = "$documento-{$scrutinio->classe->anno}{$scrutinio->classe->sezione}.pdf";
 
@@ -602,6 +605,28 @@ class ScrutinioController extends Controller
             'recuperi' => Pdf::loadView('pdf.recuperi', $dati)->download($nome),
             default => abort(404),
         };
+    }
+
+    /**
+     * Tabellone da affiggere a scuola: solo nome ed esito. Niente voti, credito, frequenza o altri motivi,
+     * perché negli esiti pubblici non devono comparire dati non pertinenti o sulla salute.
+     */
+    private function esiti(Scrutinio $s)
+    {
+        abort_unless($s->periodo->finale && $s->chiuso(), 422, 'Il tabellone degli esiti si stampa quando lo scrutinio finale è chiuso.');
+        $esame = $s->classe->terminale() ? ' all\'esame di Stato' : '';
+        $esiti = $s->esiti()->get()->keyBy('alunno_id');
+        $testo = function ($e) use ($s, $esame) {
+            $esito = $e?->esito === 'sospeso' && $s->integrativo_chiuso_il ? $e->esito_integrativo : $e?->esito;
+
+            return match ($esito) {
+                'ammesso', 'ammesso_esame' => "Ammesso$esame", 'non_ammesso', 'non_ammesso_esame', 'non_validato' => "Non ammesso$esame",
+                'sospeso' => 'Sospensione del giudizio', 'estero' => 'Valutazione al rientro', default => '',
+            };
+        };
+        $righe = $this->gestore->alunni($s)->map(fn ($a) => ['nome' => $a->nominativo, 'esito' => $testo($esiti[$a->id] ?? null)]);
+
+        return Pdf::loadView('pdf.esiti', ['scrutinio' => $s, 'righe' => $righe])->download("esiti-{$s->classe->anno}{$s->classe->sezione}.pdf");
     }
 
     /** Durante lo scrutinio integrativo vale l'ultima versione protocollata, finché non è chiuso. */

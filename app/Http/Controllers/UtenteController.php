@@ -24,7 +24,7 @@ class UtenteController extends Controller
         $u = $request->user();
         $this->consenti(match ($ruolo) {
             Ruolo::Dirigente, Ruolo::Vicedirigente => $u->dirigente(),
-            Ruolo::Segreteria => $u->dirigenza(),
+            Ruolo::Dsga, Ruolo::Segreteria => $u->dirigenza(),
             default => $u->gestione(),
         });
     }
@@ -44,7 +44,7 @@ class UtenteController extends Controller
         $request->merge(['codice_fiscale' => CodiceFiscale::pulito($request->codice_fiscale)]);
         $dati = $request->validate([
             'cognome' => 'required|string|max:80', 'nome' => 'required|string|max:80', 'codice_fiscale' => CodiceFiscale::regole(), 'email' => 'nullable|email|max:255',
-            'ruolo' => ['required', Rule::in(['dirigente', 'vicedirigente', 'segreteria', 'ata'])],
+            'ruolo' => ['required', Rule::in(['dirigente', 'vicedirigente', 'dsga', 'segreteria', 'ata'])],
             'docente_id' => ['nullable', Rule::exists('docenti', 'id')->whereNull('user_id')],
         ]);
         $this->autorizza($request, Ruolo::from($dati['ruolo']));
@@ -59,12 +59,13 @@ class UtenteController extends Controller
         return back()->with('credenziali', [$utente->username, $password, Credenziali::accountGoogle($utente)]);
     }
 
-    /** Nomina o revoca di un vicedirigente tra i docenti già in anagrafica. */
+    /** Nomina o revoca di un vicedirigente tra i docenti già in anagrafica, o del DSGA tra il personale ATA. */
     public function ruolo(Request $request, User $utente)
     {
         $this->consenti($request->user()->dirigente());
-        $ruolo = $request->validate(['ruolo' => ['required', Rule::in(['docente', 'vicedirigente'])]])['ruolo'];
-        abort_unless($utente->docente && in_array($utente->ruolo, [Ruolo::Docente, Ruolo::Vicedirigente], true), 422);
+        $ruolo = $request->validate(['ruolo' => ['required', Rule::in(['docente', 'vicedirigente', 'dsga', 'segreteria'])]])['ruolo'];
+        abort_unless(in_array($ruolo, ['dsga', 'segreteria'], true) ? ! $utente->docente && in_array($utente->ruolo, Ruolo::ATA, true)
+            : $utente->docente && in_array($utente->ruolo, [Ruolo::Docente, Ruolo::Vicedirigente], true), 422);
         $utente->update(['ruolo' => $ruolo]);
 
         return $this->fatto('Ruolo aggiornato.');

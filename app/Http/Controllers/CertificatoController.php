@@ -53,7 +53,7 @@ class CertificatoController extends Controller
         return match (true) {
             $request->filled('alunno') => Alunno::findOrFail($request->integer('alunno')),
             $request->filled('docente') => Docente::findOrFail($request->integer('docente')),
-            $request->filled('utente') => User::whereIn('ruolo', ['segreteria', 'ata'])->findOrFail($request->integer('utente')),
+            $request->filled('utente') => User::whereIn('ruolo', ['dsga', 'segreteria', 'ata'])->findOrFail($request->integer('utente')),
             default => null,
         };
     }
@@ -79,7 +79,7 @@ class CertificatoController extends Controller
             $trovati = $q === '' ? null : [
                 'alunno' => Alunno::with('iscrizioneCorrente.classe')->cerca($q)->orderBy('cognome')->orderBy('nome')->limit(30)->get(),
                 'docente' => Docente::cerca($q)->orderBy('cognome')->orderBy('nome')->limit(20)->get(),
-                'utente' => User::whereIn('ruolo', ['segreteria', 'ata'])->where(fn ($w) => collect(explode(' ', $q))->filter()->each(fn ($p) => $w->where(fn ($x) => $x->where('cognome', 'like', "%$p%")->orWhere('nome', 'like', "%$p%"))))->orderBy('cognome')->limit(20)->get(),
+                'utente' => User::whereIn('ruolo', ['dsga', 'segreteria', 'ata'])->where(fn ($w) => collect(explode(' ', $q))->filter()->each(fn ($p) => $w->where(fn ($x) => $x->where('cognome', 'like', "%$p%")->orWhere('nome', 'like', "%$p%"))))->orderBy('cognome')->limit(20)->get(),
             ];
 
             return view('certificati.cerca', compact('q', 'trovati'));

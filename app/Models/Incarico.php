@@ -16,7 +16,7 @@ class Incarico extends Model
 {
     use Protocollabile, Tracciabile;
 
-    private const PERSONALE = [Ruolo::Docente, Ruolo::Vicedirigente, Ruolo::Segreteria, Ruolo::Ata];
+    private const PERSONALE = [Ruolo::Docente, Ruolo::Vicedirigente, ...Ruolo::ATA];
 
     /** tipo => [nome, ruoli ammessi, riguarda una classe, dura più anni scolastici] */
     public const TIPI = [
@@ -24,11 +24,10 @@ class Incarico extends Model
         'responsabile_riunioni' => ['Responsabile delle riunioni', [Ruolo::Docente], false, false],
         'fsl_istituto' => ['Referente FSL di istituto', [Ruolo::Docente, Ruolo::Vicedirigente], false, false],
         'fsl_classe' => ['Referente FSL di classe', [Ruolo::Docente, Ruolo::Vicedirigente], true, false],
-        'web' => ['Web: cura il sito della scuola', [Ruolo::Docente, Ruolo::Segreteria], false, true],
+        'web' => ['Web: cura il sito della scuola', [Ruolo::Docente, ...Ruolo::UFFICIO], false, true],
         'protocollo' => ['Protocollo: registra i documenti e cura l\'archivio', [Ruolo::Docente], false, true],
         'magazzino' => ['Magazzino: cura il materiale e i beni della scuola', [Ruolo::Docente, Ruolo::Ata], false, true],
-        'dsga' => ['DSGA: tiene gli inventari della scuola', [Ruolo::Segreteria, Ruolo::Ata], false, true],
-        'sostituto_consegnatario' => ['Sostituto del DSGA come consegnatario dei beni', [Ruolo::Segreteria, Ruolo::Ata], false, true],
+        'sostituto_consegnatario' => ['Sostituto del DSGA', [Ruolo::Segreteria, Ruolo::Ata], false, true],
         'sub_consegnatario' => ['Sub-consegnatario dei beni di un plesso', self::PERSONALE, false, true],
         'rappresentante_genitori' => ['Rappresentante dei genitori della classe', [Ruolo::Genitore], true, false],
         'rappresentante_studenti' => ['Rappresentante degli studenti della classe', [Ruolo::Studente], true, false],
@@ -54,7 +53,7 @@ class Incarico extends Model
     }
 
     /** Incarichi che solo la dirigenza può dare o togliere. */
-    public const DELLA_DIRIGENZA = ['responsabile_bes', 'web', 'protocollo', 'magazzino', 'dsga', 'sostituto_consegnatario', 'sub_consegnatario', 'fsl_istituto', 'fsl_classe'];
+    public const DELLA_DIRIGENZA = ['responsabile_bes', 'web', 'protocollo', 'magazzino', 'sostituto_consegnatario', 'sub_consegnatario', 'fsl_istituto', 'fsl_classe'];
 
     public static function nomi(): array
     {

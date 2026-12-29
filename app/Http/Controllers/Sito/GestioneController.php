@@ -386,7 +386,7 @@ class GestioneController extends Controller
 
         return view('sito.gestione.permessi', [
             'web' => $web, 'q' => $q, 'diritto' => User::where('attivo', true)->whereIn('ruolo', ['dirigente', 'vicedirigente'])->orderBy('ruolo')->orderBy('cognome')->get(),
-            'persone' => User::where('attivo', true)->whereIn('ruolo', ['docente', 'segreteria'])->whereNotIn('id', $web->pluck('user_id'))
+            'persone' => User::where('attivo', true)->whereIn('ruolo', ['docente', 'dsga', 'segreteria'])->whereNotIn('id', $web->pluck('user_id'))
                 ->when($q !== '', function ($x) use ($q) {
                     foreach (array_filter(explode(' ', $q)) as $p) {
                         $x->where(fn ($w) => $w->where('cognome', 'like', "%$p%")->orWhere('nome', 'like', "%$p%"));
@@ -401,7 +401,7 @@ class GestioneController extends Controller
         abort_unless(anno_corrente(), 422, 'Definire prima l\'anno scolastico corrente.');
         $ids = $request->validate(['persone' => 'required|array|max:100', 'persone.*' => 'integer'], ['persone.required' => 'Scegli almeno una persona.'])['persone'];
         $gia = Incarico::attivi()->where('tipo', 'web')->pluck('user_id');
-        $utenti = User::where('attivo', true)->whereIn('ruolo', ['docente', 'segreteria'])->whereIn('id', $ids)->whereNotIn('id', $gia)->get();
+        $utenti = User::where('attivo', true)->whereIn('ruolo', ['docente', 'dsga', 'segreteria'])->whereIn('id', $ids)->whereNotIn('id', $gia)->get();
         foreach ($utenti as $x) {
             Incarico::create(['anno_scolastico_id' => anno_corrente()->id, 'tipo' => 'web', 'user_id' => $x->id, 'dal' => today(), 'autore_id' => $request->user()->id]);
         }

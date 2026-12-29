@@ -69,7 +69,7 @@ class ContenutoController extends Controller
             'genitori' => $c->tipo === 'pagina' ? $this->genitori($u, $c) : collect(),
             'indirizzi' => $c->tipo === 'percorso' ? Indirizzo::orderBy('nome')->pluck('nome', 'id') : collect(),
             'argomenti' => Argomento::orderBy('nome')->pluck('nome'),
-            'personale' => $c->exists && $c->tipo === 'pagina' && $u->gestisceSito() ? User::where('attivo', true)->whereIn('ruolo', ['docente', 'segreteria'])->orderBy('cognome')->orderBy('nome')->get()->mapWithKeys(fn ($x) => [$x->id => $x->nominativo]) : collect(),
+            'personale' => $c->exists && $c->tipo === 'pagina' && $u->gestisceSito() ? User::where('attivo', true)->whereIn('ruolo', ['docente', 'dsga', 'segreteria'])->orderBy('cognome')->orderBy('nome')->get()->mapWithKeys(fn ($x) => [$x->id => $x->nominativo]) : collect(),
         ]);
     }
 
@@ -294,7 +294,7 @@ class ContenutoController extends Controller
     public function curatori(Request $request, Contenuto $contenuto)
     {
         abort_unless($contenuto->tipo === 'pagina', 422);
-        $ids = $request->validate(['curatori' => 'nullable|array|max:30', 'curatori.*' => Rule::exists('users', 'id')->whereIn('ruolo', ['docente', 'segreteria'])])['curatori'] ?? [];
+        $ids = $request->validate(['curatori' => 'nullable|array|max:30', 'curatori.*' => Rule::exists('users', 'id')->whereIn('ruolo', ['docente', 'dsga', 'segreteria'])])['curatori'] ?? [];
         $contenuto->curatori()->sync($ids);
 
         return $this->fatto($ids ? 'Ora queste persone possono modificare la pagina e proporne altre al suo interno.' : 'La pagina non è affidata a nessuno.');

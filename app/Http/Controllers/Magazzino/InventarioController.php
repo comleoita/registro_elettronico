@@ -2,15 +2,16 @@
 
 namespace App\Http\Controllers\Magazzino;
 
+use App\Enums\Ruolo;
 use App\Http\Controllers\Controller;
 use App\Models\Aula;
 use App\Models\Impostazione;
-use App\Models\Incarico;
 use App\Models\Inventario\Registro;
 use App\Models\Inventario\Rilievo;
 use App\Models\Inventario\Segnalazione;
 use App\Models\Inventario\Variazione;
 use App\Models\Magazzino\Bene;
+use App\Models\User;
 use App\Services\EsportaTabella;
 use App\Services\ImportaAnagrafica;
 use App\Services\Inventario;
@@ -33,7 +34,7 @@ class InventarioController extends Controller
 
         return view('magazzino.inventario.index', [
             'registri' => Registro::orderBy('categoria')->orderBy('concedente')->orderBy('id')->get(), 'situazione' => $situazione,
-            'scadenze' => $this->inventario->scadenze(), 'dsga' => Incarico::attivi()->where('tipo', 'dsga')->exists(),
+            'scadenze' => $this->inventario->scadenze(), 'dsga' => User::where('ruolo', Ruolo::Dsga)->where('attivo', true)->exists(),
             'segnalazioni' => Segnalazione::whereNull('vista_il')->count(),
             'daIscrivere' => Bene::whereNull('registro_id')->whereNull('dismesso_il')->where('valore', '>', Bene::SOGLIA)->count(),
         ]);

@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Incarico;
 use App\Models\Inventario\Discarico;
 use App\Models\Inventario\Registro;
 use App\Models\Inventario\Ricognizione;
@@ -61,7 +60,7 @@ class Inventario
     /** Nome del DSGA in carica, per verbali e registri. */
     public static function dsga(): ?string
     {
-        return Incarico::attivi()->where('tipo', 'dsga')->with('user')->first()?->user?->nominativo ?? (impostazione('istituto_dsga') ?: null);
+        return nome_dsga();
     }
 
     // --- Registri e scritture

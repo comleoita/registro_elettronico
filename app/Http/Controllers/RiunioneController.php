@@ -73,7 +73,7 @@ class RiunioneController extends Controller
 
     private function personale()
     {
-        return User::whereIn('ruolo', ['dirigente', 'vicedirigente', 'segreteria', 'ata', 'docente'])->where('attivo', true)->orderBy('cognome')->orderBy('nome')->get()->mapWithKeys(fn ($u) => [$u->id => $u->nominativo.($u->ruolo->value === 'docente' ? '' : ' ('.$u->ruolo->etichetta().')')]);
+        return User::whereIn('ruolo', ['dirigente', 'vicedirigente', 'dsga', 'segreteria', 'ata', 'docente'])->where('attivo', true)->orderBy('cognome')->orderBy('nome')->get()->mapWithKeys(fn ($u) => [$u->id => $u->nominativo.($u->ruolo->value === 'docente' ? '' : ' ('.$u->ruolo->etichetta().')')]);
     }
 
     public function store(Request $request, OccupazioneAule $occupazione)

@@ -17,7 +17,7 @@ Tutte le immagini mostrano persone, beni ed enti inventati.
 | **Iscrivere, correggere, controllare** | Sì | Sì | No | Solo segnalare | No |
 | **Emettere un discarico** | No, lo prepara | Sì | No | No | No |
 
-DSGA, sostituto e sub-consegnatari si nominano da **Persone > Incarichi**. Finché manca il DSGA, la pagina dell'inventario lo ricorda.
+L'utenza del DSGA si crea da **Persone > Utenze e credenziali**, dove il dirigente può anche dare il ruolo a chi è già in segreteria. Sostituto e sub-consegnatari si nominano da **Persone > Incarichi**. Finché manca il DSGA, la pagina dell'inventario lo ricorda.
 
 ## Registri
 

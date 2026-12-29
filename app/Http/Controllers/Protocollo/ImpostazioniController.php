@@ -280,7 +280,7 @@ class ImpostazioniController extends Controller
         $q = trim((string) $request->query('q'));
 
         return view('protocollo.impostazioni.persone', [
-            'incaricati' => $gia, 'q' => $q, 'diritto' => User::where('attivo', true)->whereIn('ruolo', ['dirigente', 'vicedirigente', 'segreteria'])->orderBy('ruolo')->orderBy('cognome')->get(),
+            'incaricati' => $gia, 'q' => $q, 'diritto' => User::where('attivo', true)->whereIn('ruolo', ['dirigente', 'vicedirigente', 'dsga', 'segreteria'])->orderBy('ruolo')->orderBy('cognome')->get(),
             'persone' => User::where('attivo', true)->whereIn('ruolo', self::RUOLI)->whereNotIn('id', $gia->pluck('user_id'))
                 ->when($q !== '', function ($x) use ($q) {
                     foreach (array_filter(explode(' ', $q)) as $p) {

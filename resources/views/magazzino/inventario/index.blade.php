@@ -7,7 +7,7 @@
 @endphp
 <x-layout titolo="Inventario" :percorso="['Magazzino' => route('magazzino.index')]">
     <x-slot:azioni>@can('tiene-inventario')<a class="btn btn-primary btn-sm" href="{{ route('magazzino.inventario.iscrivi') }}">Iscrivi un bene</a> @endcan<a class="btn btn-outline-primary btn-sm" href="{{ route('magazzino.inventario.ricognizioni.index') }}">Ricognizioni</a> <a class="btn btn-outline-primary btn-sm" href="{{ route('magazzino.inventario.discarichi.index') }}">Discarichi</a> <a class="btn btn-outline-primary btn-sm" href="{{ route('magazzino.inventario.situazione') }}">Situazione patrimoniale</a></x-slot:azioni>
-    @if (! $dsga)<div class="alert alert-warning">Nessuno ha l'incarico di DSGA: gli inventari li tiene il DSGA. @can('dirigenza')<a href="{{ route('incarichi.index', ['tipo' => 'dsga']) }}">Vai agli incarichi</a>@else Chiedi al dirigente di assegnarlo.@endcan</div>@endif
+    @if (! $dsga)<div class="alert alert-warning">Nessuna utenza ha il ruolo di DSGA: gli inventari li tiene il DSGA. @can('dirigenza')<a href="{{ route('utenti.index') }}">Vai alle utenze</a>@else Chiedi alla dirigenza di crearla.@endcan</div>@endif
     @foreach (['ricognizione' => 'La ricognizione dei beni (ogni 5 anni)', 'rinnovo' => 'Il rinnovo degli inventari (ogni 10 anni)'] as $k => $nome)
         @if ($scadenze[$k] && $scadenze[$k]->lt($fra))<div class="alert alert-warning">{{ $nome }} {{ $scadenze[$k]->lt(today()) ? 'è scaduta' : 'scade' }} il @giorno($scadenze[$k]). <a href="{{ route('magazzino.inventario.ricognizioni.index') }}">Vai alle ricognizioni</a></div>@endif
     @endforeach

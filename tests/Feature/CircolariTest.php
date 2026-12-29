@@ -33,7 +33,7 @@ class CircolariTest extends TestCase
         $this->assertCount(14, $this->utenti('docenti'));
         $this->assertSame(['docente.supplente'], $username($this->utenti('docenti_determinato')));
         $this->assertEqualsCanonicalizing(['docente.italiano', 'docente.matematica', 'docente.lettere'], $username($this->utenti('coordinatori')));
-        $this->assertSame(['segreteria'], $username($this->utenti('ata')));
+        $this->assertEqualsCanonicalizing(['dsga', 'segreteria'], $username($this->utenti('ata')));
         $this->assertCount(44, $this->utenti('studenti'));
         $this->assertCount(44, $this->utenti('genitori'));
         $this->assertCount(12, $this->utenti('classe_studenti', $terza->id));

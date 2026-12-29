@@ -12,7 +12,7 @@
 <table class="r"><tr><td colspan="2" class="g">Posizione scolastica dello studente</td><td colspan="2" class="g">Anno scolastico {{ $classe->annoScolastico->nome }}</td></tr>
 <tr>@foreach (['N. registro gen.' => $a->matricola, 'Classe' => $classe->anno, 'Sezione' => $classe->sezione, 'Provenienza' => null] as $e => $v)<td><span class="g">{{ $v ?: ' ' }}</span><br><span class="e">{{ $e }}</span></td>@endforeach</tr>
 <tr><td colspan="2"><span class="g"> </span><br><span class="e">Titolo di ammissione (2)</span></td><td colspan="2">Iscrizione per la ____________ volta (3)</td></tr>
-<tr><td colspan="2"><span class="g">{{ mb_strtoupper($indirizzo ?? '') ?: ' ' }}</span><br><span class="e">Indirizzo</span></td><td colspan="2" style="text-align:right"><strong>{{ impostazione('istituto_dsga') ?: ' ' }}</strong><br><span class="e">Il Dir. Serv. Gen. e Amm. (1)</span></td></tr></table>
+<tr><td colspan="2"><span class="g">{{ mb_strtoupper($indirizzo ?? '') ?: ' ' }}</span><br><span class="e">Indirizzo</span></td><td colspan="2" style="text-align:right"><strong>{{ nome_dsga() ?: ' ' }}</strong><br><span class="e">Il Dir. Serv. Gen. e Amm. (1)</span></td></tr></table>
 @else
 <table class="r"><tr><td>Iscritto/a alla classe: <strong>{{ $classe->anno }}ª</strong></td><td>Sezione: <strong>{{ $classe->sezione }}</strong></td></tr></table>
 @endif

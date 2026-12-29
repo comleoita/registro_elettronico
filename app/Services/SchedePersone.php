@@ -52,7 +52,7 @@ class SchedePersone
 
     private static function personale(Builder $q): Builder
     {
-        return $q->whereIn('ruolo', [Ruolo::Dirigente, Ruolo::Vicedirigente, Ruolo::Segreteria, Ruolo::Ata])->whereDoesntHave('docente');
+        return $q->whereIn('ruolo', [Ruolo::Dirigente, Ruolo::Vicedirigente, ...Ruolo::ATA])->whereDoesntHave('docente');
     }
 
     /** Persone ancora senza codice fiscale, per esempio importate da un altro registro. */
@@ -68,7 +68,7 @@ class SchedePersone
     {
         return $chi->gestione() && (! $p instanceof User || match ($p->ruolo) {
             Ruolo::Dirigente, Ruolo::Vicedirigente => $chi->dirigente(),
-            Ruolo::Segreteria => $chi->dirigenza(),
+            Ruolo::Dsga, Ruolo::Segreteria => $chi->dirigenza(),
             default => true,
         });
     }

@@ -33,7 +33,7 @@ use LogicException;
 class Elezioni
 {
     /** Ruoli degli utenti di ogni componente. */
-    private const RUOLI = ['docenti' => [Ruolo::Docente, Ruolo::Vicedirigente], 'ata' => [Ruolo::Segreteria, Ruolo::Ata], 'genitori' => [Ruolo::Genitore], 'studenti' => [Ruolo::Studente]];
+    private const RUOLI = ['docenti' => [Ruolo::Docente, Ruolo::Vicedirigente], 'ata' => Ruolo::ATA, 'genitori' => [Ruolo::Genitore], 'studenti' => [Ruolo::Studente]];
 
     /** Tutte le schede chiuse hanno la stessa lunghezza: quella bianca non si distingue. */
     private const LUNGHEZZA = 256;

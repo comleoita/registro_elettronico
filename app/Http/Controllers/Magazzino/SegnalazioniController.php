@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Magazzino;
 
+use App\Enums\Ruolo;
 use App\Http\Controllers\Controller;
 use App\Models\Avviso;
 use App\Models\Incarico;
@@ -55,7 +56,7 @@ class SegnalazioniController extends Controller
         }
         $s = Segnalazione::create(['bene_id' => $bene?->id, 'sede' => $bene ? $bene->aula->sede : $d['sede'], 'testo' => $d['testo'], 'autore_id' => $request->user()->id, 'autore' => $request->user()->nominativo]);
 
-        $dsga = Incarico::attivi()->whereIn('tipo', ['dsga', 'sostituto_consegnatario'])->with('user')->get()->pluck('user')->filter()->unique('id');
+        $dsga = User::where('attivo', true)->where(fn ($q) => $q->where('ruolo', Ruolo::Dsga)->orWhereIn('id', Incarico::attivi()->where('tipo', 'sostituto_consegnatario')->select('user_id')))->get();
         app(Notifiche::class)->invia($dsga->isNotEmpty() ? $dsga : User::where('ruolo', 'dirigente')->where('attivo', true)->get(), 'magazzino', "Inventario: segnalazione dal plesso {$s->sede}", ($bene ? "{$bene->nome}: " : '').$s->testo, route('magazzino.inventario.segnalazioni.index'));
 
         return $this->fatto('Segnalazione inviata al DSGA.');

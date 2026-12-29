@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\Ruolo;
 use App\Models\AnnoScolastico;
 use App\Models\Impostazione;
+use App\Models\User;
 use App\Support\ModuliRegistro;
 
 function impostazione(string $chiave, mixed $default = null): mixed
@@ -24,6 +26,12 @@ function anno_corrente(): ?AnnoScolastico
 function etichetta(string $elenco, ?string $chiave): string
 {
     return $chiave === null ? '' : (config("registro.$elenco")[$chiave] ?? $chiave);
+}
+
+/** Nome del DSGA per firme e documenti: l'utenza con quel ruolo, altrimenti quello scritto nei dati dell'istituto. */
+function nome_dsga(): ?string
+{
+    return once(fn () => User::where('ruolo', Ruolo::Dsga)->where('attivo', true)->latest('id')->first()?->nominativo) ?? (impostazione('istituto_dsga') ?: null);
 }
 
 /** Comune della scuola senza CAP e provincia, per "luogo e data" sui documenti. */

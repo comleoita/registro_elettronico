@@ -40,16 +40,16 @@ class Allineamento
     public function voluto(): array
     {
         $radice = rtrim('/'.trim((string) impostazione('google_unita', ''), '/'), '/');
-        $utenti = User::with(['docente.contratti', 'alunno.iscrizioneCorrente.classe'])->where('attivo', true)->whereIn('ruolo', [Ruolo::Studente, Ruolo::Docente, Ruolo::Vicedirigente, Ruolo::Segreteria, Ruolo::Ata])->get()
+        $utenti = User::with(['docente.contratti', 'alunno.iscrizioneCorrente.classe'])->where('attivo', true)->whereIn('ruolo', [Ruolo::Studente, Ruolo::Docente, Ruolo::Vicedirigente, ...Ruolo::ATA])->get()
             ->filter(fn ($u) => match ($u->ruolo) {
-                Ruolo::Studente => (bool) $u->alunno?->classe, Ruolo::Segreteria, Ruolo::Ata => true, default => $u->docente && $u->docente->inServizio()
+                Ruolo::Studente => (bool) $u->alunno?->classe, Ruolo::Dsga, Ruolo::Segreteria, Ruolo::Ata => true, default => $u->docente && $u->docente->inServizio()
             });
         [$con, $senza] = $utenti->partition(fn ($u) => filled($u->account_scuola));
         $classi = Classe::correnti()->get();
         $doppie = $classi->countBy(fn ($c) => $c->anno.$c->sezione);
         $sigla = $classi->mapWithKeys(fn ($c) => [$c->id => $c->anno.$c->sezione.($doppie[$c->anno.$c->sezione] > 1 ? '-'.$c->id : '')]);
         $persone = $con->mapWithKeys(fn ($u) => [Str::lower($u->account_scuola) => ['nome' => $u->nome, 'cognome' => $u->cognome, 'unita' => $radice.match ($u->ruolo) {
-            Ruolo::Studente => '/Studenti/'.$sigla[$u->alunno->classe->id], Ruolo::Segreteria, Ruolo::Ata => '/ATA', default => '/Docenti'
+            Ruolo::Studente => '/Studenti/'.$sigla[$u->alunno->classe->id], Ruolo::Dsga, Ruolo::Segreteria, Ruolo::Ata => '/ATA', default => '/Docenti'
         }, 'ruolo' => $u->ruolo, 'classe' => $u->alunno?->classe?->id, 'docente' => $u->docente?->id]]);
 
         $gruppi = [];
@@ -58,7 +58,7 @@ class Allineamento
         };
         $gruppo('studenti', 'Studenti', $persone->where('ruolo', Ruolo::Studente));
         $gruppo('docenti', 'Docenti', $persone->whereNotNull('docente'));
-        $gruppo('ata', 'Personale ATA', $persone->whereIn('ruolo', [Ruolo::Segreteria, Ruolo::Ata]));
+        $gruppo('ata', 'Personale ATA', $persone->whereIn('ruolo', Ruolo::ATA));
         $consigli = Cattedra::valideIl()->with(['sostituzioni' => fn ($q) => $q->valideIl()])->whereIn('classe_id', $classi->pluck('id'))->get()->groupBy('classe_id')
             ->map(fn ($g) => $g->flatMap(fn ($c) => [$c->docente_id, ...$c->sostituzioni->pluck('supplente_id')])->filter()->unique());
         foreach ($classi as $c) {

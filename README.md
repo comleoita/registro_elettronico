@@ -168,6 +168,7 @@ L'accesso con SPID, CIE o CNS confronta solo il codice fiscale con quello in ana
 |---|---|
 | Dirigente | Tutto: gestione, tema, modelli, termini, riapertura di scrutini e verbali. Può correggere qualsiasi voto. |
 | Vicedirigente | Come il dirigente, tema escluso. Può avere anche cattedre proprie. |
+| DSGA | Tutto quello che vede la segreteria, più gli inventari e l'**Ufficio del DSGA**: compiti di legge, scadenze del programma annuale e del conto consuntivo, collegamenti. La contabilità si tiene sul SIDI. |
 | Segreteria | Anagrafiche, classi, cattedre, assenze e supplenze su cattedra, circolari e utenze. Non vede i voti giornalieri. |
 | Docente | Registro, voti e compiti per le proprie cattedre; comunicazioni in agenda per tutte le classi. |
 | Coordinatore | È un docente indicato nella classe: ne vede tutti i voti e ne gestisce lo scrutinio. |

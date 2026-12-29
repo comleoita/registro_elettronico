@@ -262,7 +262,7 @@ class ConvenzioniFsl
             if (! in_array($stato, ['in_scadenza', 'scaduta'], true) || $c->avvisata === $stato) {
                 continue;
             }
-            $chi ??= User::where('attivo', true)->where(fn ($q) => $q->whereIn('ruolo', ['dirigente', 'segreteria'])->orWhereIn('id', Incarico::attivi()->where('tipo', 'fsl_istituto')->select('user_id')))->pluck('id');
+            $chi ??= User::where('attivo', true)->where(fn ($q) => $q->whereIn('ruolo', ['dirigente', 'dsga', 'segreteria'])->orWhereIn('id', Incarico::attivi()->where('tipo', 'fsl_istituto')->select('user_id')))->pluck('id');
             app(Notifiche::class)->invia($chi, 'altro', $stato === 'scaduta' ? 'Convenzione scaduta' : 'Convenzione in scadenza', "{$c->struttura->nome}: ".($stato === 'scaduta' ? 'è scaduta' : 'scade').' il '.$c->al->format('d/m/Y').'.', route('scuola-lavoro.convenzioni.show', $c));
             $c->update(['avvisata' => $stato]);
             $n++;

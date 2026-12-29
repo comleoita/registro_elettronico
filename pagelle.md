@@ -91,6 +91,10 @@ Il registro propone i livelli partendo dai voti, ma decide il Consiglio di class
 
 ![Certificazione delle competenze al termine del primo ciclo](.github/schermate/pagella-competenze.jpg)
 
+## Tabellone da affiggere
+
+Quando lo scrutinio finale è chiuso, dirigenza, segreteria e docenti della classe possono stampare il foglio da esporre a scuola: solo nome ed esito (ammesso, non ammesso, sospensione del giudizio). Non riporta voti, crediti né il motivo della non ammissione. Non va pubblicato online. Per le classi dell'esame di Stato controlla l'ordinanza dell'anno, che può limitare gli esiti all'area riservata del registro.
+
 ## Tabellone
 
 Riassume i voti di tutta la classe. È un documento interno: contiene dati personali e non va affisso né pubblicato sul sito. L'asterisco del voto raggiunto con un lieve aiuto compare nel tabellone, non sulla pagella.

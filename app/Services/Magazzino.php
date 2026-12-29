@@ -101,7 +101,7 @@ class Magazzino
     public function gestori(): Collection
     {
         $attivi = User::where('attivo', true);
-        $ids = (clone $attivi)->where('ruolo', Ruolo::Segreteria)->pluck('id')
+        $ids = (clone $attivi)->whereIn('ruolo', Ruolo::UFFICIO)->pluck('id')
             ->merge((clone $attivi)->whereIn('id', Incarico::attivi()->where('tipo', 'magazzino')->select('user_id'))->get()->filter->gestisceMagazzino()->pluck('id'));
 
         return $ids->unique()->whenEmpty(fn () => (clone $attivi)->whereIn('ruolo', [Ruolo::Dirigente, Ruolo::Vicedirigente])->pluck('id'))->values();
@@ -242,7 +242,7 @@ class Magazzino
     /** Persone a cui si può affidare un bene: chi lavora a scuola adesso. */
     public function personale(): Collection
     {
-        return User::with('docente.contratti')->where('attivo', true)->whereIn('ruolo', [Ruolo::Dirigente, Ruolo::Vicedirigente, Ruolo::Segreteria, Ruolo::Ata, Ruolo::Docente])->orderBy('cognome')->orderBy('nome')->get()
+        return User::with('docente.contratti')->where('attivo', true)->whereIn('ruolo', [Ruolo::Dirigente, Ruolo::Vicedirigente, ...Ruolo::ATA, Ruolo::Docente])->orderBy('cognome')->orderBy('nome')->get()
             ->filter(fn ($u) => $u->ruolo !== Ruolo::Docente || $this->inServizio($u))->values();
     }
 
