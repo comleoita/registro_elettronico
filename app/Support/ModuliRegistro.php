@@ -57,7 +57,7 @@ class ModuliRegistro
     public const RICHIEDE = ['sostituzioni' => 'orario', 'corsi' => 'registro', 'firma' => 'protocollo'];
 
     /** Incarichi che hanno senso solo con il loro modulo. */
-    private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe'], 'magazzino' => ['magazzino']];
+    private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe'], 'magazzino' => ['magazzino', 'dsga', 'sostituto_consegnatario', 'sub_consegnatario']];
 
     public static function acceso(string $modulo): bool
     {

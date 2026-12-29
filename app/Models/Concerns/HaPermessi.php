@@ -341,7 +341,30 @@ trait HaPermessi
     /** Permesso "Magazzino": materiale, richieste, beni e affidamenti. Dirigenza e segreteria lo hanno di diritto. */
     public function gestisceMagazzino(): bool
     {
-        return $this->usaMagazzino() && ($this->gestione() || once(fn () => Incarico::attivi()->where('tipo', 'magazzino')->where('user_id', $this->id)->exists()));
+        return $this->usaMagazzino() && ($this->gestione() || $this->tieneInventario() || once(fn () => Incarico::attivi()->where('tipo', 'magazzino')->where('user_id', $this->id)->exists()));
+    }
+
+    private function incaricoInventario(string $tipo): bool
+    {
+        return $this->usaMagazzino() && Incarico::attivi()->where('tipo', $tipo)->where('user_id', $this->id)->exists();
+    }
+
+    /** Scrive negli inventari: il DSGA o il suo sostituto. La norma vieta altre deleghe (art. 30, c. 4, D.I. 129/2018); il dirigente può sempre intervenire. */
+    public function tieneInventario(): bool
+    {
+        return $this->usaMagazzino() && ($this->dirigente() || once(fn () => $this->incaricoInventario('dsga') || $this->incaricoInventario('sostituto_consegnatario')));
+    }
+
+    /** Plessi di cui è sub-consegnatario. @return list<string> */
+    public function plessiConsegnati(): array
+    {
+        return once(fn () => $this->usaMagazzino() ? Incarico::attivi()->where('tipo', 'sub_consegnatario')->where('user_id', $this->id)->whereNotNull('sede')->pluck('sede')->all() : []);
+    }
+
+    /** Legge tutti gli inventari: chi li tiene, dirigenza e segreteria. */
+    public function vedeInventario(): bool
+    {
+        return $this->tieneInventario() || ($this->usaMagazzino() && $this->gestione());
     }
 
     /** Pagine del sito affidate a chi non ha il permesso "Web". */

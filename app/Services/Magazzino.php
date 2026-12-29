@@ -260,13 +260,16 @@ class Magazzino
         $x = Cache::lock('magazzino-beni', 30)->block(10, function () use ($beni, $a, $dati, $u) {
             $beni = Bene::with('aperto.affidamento')->whereIn('id', $beni->pluck('id'))->orderBy('numero')->get();
             foreach ($beni as $b) {
+                if ($b->registro_id && ! $u->tieneInventario()) {
+                    $this->rifiuta('beni', "{$b->nome}: è un bene inventariato, lo affida il DSGA (art. 35, D.I. 129/2018).");
+                }
                 if ($b->aperto || $b->dismesso_il) {
                     $this->rifiuta('beni', "{$b->codice} {$b->nome}: ".($b->aperto ? "è già affidato a {$b->aperto->affidamento->persona}." : 'è stato dismesso.'));
                 }
             }
 
             return DB::transaction(function () use ($beni, $a, $dati, $u) {
-                $x = Affidamento::create($dati + ['user_id' => $a->id, 'persona' => $a->nominativo, 'autore_id' => $u->id, 'operatore' => $u->nominativo]);
+                $x = Affidamento::create($dati + ['user_id' => $a->id, 'persona' => $a->nominativo, 'autore_id' => $u->id, 'operatore' => $u->nominativo, 'dsga' => Inventario::dsga()]);
                 foreach ($beni as $b) {
                     $x->righe()->create(['bene_id' => $b->id, 'aperto_id' => $b->id, 'descrizione' => mb_substr("{$b->codice} {$b->nome}".($b->seriale ? ", matricola {$b->seriale}" : ''), 0, 300), 'stato_consegna' => $b->stato]);
                     if ($x->aula_id) {
@@ -288,8 +291,12 @@ class Magazzino
     {
         $n = Cache::lock('magazzino-beni', 30)->block(10, fn () => DB::transaction(function () use ($x, $righe, $dati, $u) {
             $fuori = BeneAffidato::with('bene')->where('affidamento_id', $x->id)->whereNotNull('aperto_id')->whereIn('id', $righe)->get();
+            $numero = (int) BeneAffidato::where('affidamento_id', $x->id)->max('riconsegna') + 1;
             foreach ($fuori as $r) {
-                $r->update(['aperto_id' => null, 'restituito_il' => $dati['restituito_il'], 'stato_restituzione' => $dati['stato'], 'note_restituzione' => $dati['note'] ?? null, 'ripreso_da' => $u->nominativo]);
+                if ($r->bene->registro_id && ! $u->tieneInventario()) {
+                    $this->rifiuta('righe', "{$r->bene->nome}: è un bene inventariato, si riconsegna al DSGA (art. 35, D.I. 129/2018).");
+                }
+                $r->update(['aperto_id' => null, 'restituito_il' => $dati['restituito_il'], 'stato_restituzione' => $dati['stato'], 'note_restituzione' => $dati['note'] ?? null, 'ripreso_da' => $u->nominativo, 'riconsegna' => $numero, 'riconsegna_dsga' => Inventario::dsga()]);
                 $r->bene->update(['stato' => $dati['stato'], 'aula_id' => $dati['aula_id'] ?? null, 'posto' => $dati['posto'] ?? null]);
             }
 
@@ -308,6 +315,9 @@ class Magazzino
     /** Toglie un bene dall'uso, o ve lo rimette. */
     public function dismetti(Bene $b, ?string $motivo): void
     {
+        if ($b->registro_id) {
+            $this->rifiuta('motivo', 'Il bene è inventariato: per toglierlo serve il provvedimento di discarico del dirigente.');
+        }
         Cache::lock('magazzino-beni', 30)->block(10, function () use ($b, $motivo) {
             if ($motivo !== null && BeneAffidato::where('aperto_id', $b->id)->exists()) {
                 $this->rifiuta('motivo', 'Il bene è affidato: prima registra la restituzione.');
