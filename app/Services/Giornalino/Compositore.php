@@ -53,7 +53,7 @@ class Compositore
                 $this->paginaDi[$b['id']] = $n + 1;
             }
         }
-        $id = collect($this->riquadri)->flatMap(fn ($b) => [$b['file'] ?? null, $b['logo'] ?? null])->filter()->unique();
+        $id = collect($this->riquadri)->flatMap(fn ($b) => [$b['file'] ?? null, $b['logo'] ?? null, ...Gioco::immagini($b['dati'] ?? [])])->filter()->unique();
         $this->file = $id->isEmpty() ? collect() : $minisito->file()->immagini()->findMany($id)->keyBy('id');
     }
 
@@ -293,7 +293,11 @@ class Compositore
 
     private function titoloGioco(array $b, float $x, float $y, float $w): float
     {
-        return $b['titolo'] === '' ? $y : $this->blocco($b['titolo'], $x, $y, $w, $this->titoli(), 16, $this->inchiostro($b)) + 2;
+        if ($b['titolo'] !== '') {
+            $y = $this->blocco($b['titolo'], $x, $y, $w, $this->titoli(), 16, $this->inchiostro($b)) + 2;
+        }
+
+        return ($b['istruzioni'] ?? '') === '' ? $y : $this->blocco($b['istruzioni'], $x, $y, $w, 'titillium', $b['corpo'], $this->inchiostro($b)) + 3;
     }
 
     private function faiCruciverba(array $b, float $x, float $y, float $w, float $h): array|bool|null
@@ -356,7 +360,12 @@ class Compositore
         $lato = min($w / $n, ($fondo - $y) * .72 / $n, 9);
         $this->lettere($s, $x + ($w - $lato * $n) / 2, $y, $lato, false);
         $y += $lato * $n + 4;
-        $elenco = array_map(fn ($p) => ['t' => 'p', 'n' => null, 'stretto' => true, 'p' => [[[$p, '']]]], $s['parole']);
+        if ($b['elenco'] === 'niente') {
+            return null;
+        }
+        $spiega = array_column(array_map(fn ($r) => [Giochi::lettere($r['p']), $r['d']], $b['righe']), 1, 0);
+        $voci = array_map(fn ($p) => $b['elenco'] === 'definizioni' && ($spiega[$p] ?? '') !== '' ? $spiega[$p].' ('.strlen($p).')' : $p, $s['parole']);
+        $elenco = array_map(fn ($v) => ['t' => 'p', 'n' => null, 'stretto' => true, 'p' => array_map(fn ($t) => [[$t, '']], preg_split('/\s+/', $v, -1, PREG_SPLIT_NO_EMPTY))], $voci);
 
         return $this->colonna($elenco, [0, 0], $this->colonne($x, $y, $w, $fondo - $y, (int) $b['colonne']), $b['corpo'], 'titillium', 'sinistra', $this->inchiostro($b), $this->accento($b)) ? true : null;
     }
@@ -389,8 +398,8 @@ class Compositore
         $fondo = $y + $h;
         $y = $this->titoloGioco($b, $x, $y, $w);
         if ($b['schema'] && $fondo - $y > 9) {
-            $lato = min($w, $fondo - $y) / 9;
-            $this->numeri($b['schema'], $x + ($w - $lato * 9) / 2, $y, $lato, false);
+            $tutto = min($w, $fondo - $y);
+            $this->numeri($b['schema'], $x + ($w - $tutto) / 2, $y, $tutto / sqrt(strlen($b['schema']['g'])), false);
         }
 
         return null;
@@ -398,18 +407,248 @@ class Compositore
 
     private function numeri(array $s, float $x, float $y, float $lato, bool $risolto): void
     {
-        $this->segni[] = ['r', $x, $y, $lato * 9, $lato * 9, '#ffffff'];
-        for ($i = 0; $i < 81; $i++) {
+        $n = strlen($s['g']) === 36 ? 6 : 9;
+        $segno = mb_str_split($s['c'] ?? '123456789');
+        $this->segni[] = ['r', $x, $y, $lato * $n, $lato * $n, '#ffffff'];
+        for ($i = 0; $i < $n * $n; $i++) {
             $dato = $s['g'][$i] !== '.';
             if ($dato || $risolto) {
-                $this->riga($s['s'][$i], $x + $i % 9 * $lato, $y + (intdiv($i, 9) + .73) * $lato, $lato, $dato ? 'titillium-b' : 'titillium', $lato * .68 / Caratteri::MM, self::NERO, 'centro');
+                $this->riga($segno[$s['s'][$i] - 1], $x + $i % $n * $lato, $y + (intdiv($i, $n) + .73) * $lato, $lato, $dato ? 'titillium-b' : 'titillium', $lato * .68 / Caratteri::MM, self::NERO, 'centro');
             }
         }
-        for ($i = 0; $i <= 9; $i++) {
-            $spesso = $i % 3 ? .15 : .5;
-            $this->segni[] = ['l', $x + $i * $lato, $y, $x + $i * $lato, $y + 9 * $lato, self::NERO, $spesso];
-            $this->segni[] = ['l', $x, $y + $i * $lato, $x + 9 * $lato, $y + $i * $lato, self::NERO, $spesso];
+        for ($i = 0; $i <= $n; $i++) {
+            $this->segni[] = ['l', $x + $i * $lato, $y, $x + $i * $lato, $y + $n * $lato, self::NERO, $i % 3 ? .15 : .5];
+            $this->segni[] = ['l', $x, $y + $i * $lato, $x + $n * $lato, $y + $i * $lato, self::NERO, $i % ($n / 3) ? .15 : .5];
         }
+    }
+
+    private function faiGioco(array $b, float $x, float $y, float $w, float $h): ?bool
+    {
+        $fondo = $y + $h;
+        if (Gioco::manca($b['genere'], $b['dati']) !== null) {
+            $this->titoloGioco($b, $x, $y, $w);
+
+            return null;
+        }
+        $y = $this->titoloGioco($b, $x, $y, $w);
+
+        return $this->{'stampa'.ucfirst($b['genere'])}($b, $b['dati'], $x, $y, $w, $fondo - $y);
+    }
+
+    /**
+     * Pezzi uno sotto l'altro, passando di colonna senza spezzarli. Vero se non ci stanno tutti.
+     *
+     * @param  list<\Closure(float, float, float): float>  $pezzi  disegnano a x, y, larghezza e dicono dove finiscono
+     */
+    private function pila(array $pezzi, array $colonne, float $stacco = 4): ?bool
+    {
+        $k = 0;
+        $y = $colonne[0][1];
+        foreach ($pezzi as $pezzo) {
+            while (true) {
+                [$cx, $cy, $cw, $ch] = $colonne[$k];
+                $prima = count($this->segni);
+                $fine = $pezzo($cx, $y, $cw);
+                if ($fine <= $cy + $ch + .5) {
+                    $y = $fine + $stacco;
+                    break;
+                }
+                array_splice($this->segni, $prima);
+                if (! isset($colonne[++$k])) {
+                    return true;
+                }
+                $y = $colonne[$k][1];
+            }
+        }
+
+        return null;
+    }
+
+    /** Un ordine a caso ma sempre uguale per lo stesso riquadro. @return list<int> */
+    private static function mescola(string $seme, int $n): array
+    {
+        $ordine = range(0, $n - 1);
+        usort($ordine, fn ($a, $b) => crc32("$seme-$a") <=> crc32("$seme-$b"));
+
+        return $ordine === range(0, $n - 1) && $n > 1 ? [...array_slice($ordine, 1), 0] : $ordine;
+    }
+
+    /** Le domande del riquadro con il loro numero. @return array<int, array> */
+    private static function domande(array $b): array
+    {
+        return array_filter($b['dati']['domande'], fn ($i) => $i + 1 >= $b['da'] && $i + 1 <= $b['a'], ARRAY_FILTER_USE_KEY);
+    }
+
+    private function stampaQuiz(array $b, array $d, float $x, float $y, float $w, float $h): ?bool
+    {
+        [$corpo, $colore] = [$b['corpo'], $this->inchiostro($b)];
+        $pezzi = [];
+        foreach (self::domande($b) as $i => $q) {
+            $pezzi[] = function (float $x, float $y, float $w) use ($i, $q, $d, $corpo, $colore): float {
+                $y = $this->blocco(($i + 1).'. '.$q['testo'], $x, $y, $w, 'titillium-b', $corpo, $colore) + 1;
+                if ($q['file'] && $this->file->has($q['file'])) {
+                    $alta = min(45, $w / $this->proporzione($q['file']));
+                    $this->immagine($q['file'], $x, $y, $w, $alta, 'intera', 0, 0);
+                    $y += $alta + 1.5;
+                }
+                $n = 0;
+                foreach ($q['risposte'] as $r) {
+                    if ($r['t'] !== '') {
+                        // Nei test con i profili la lettera è quella del profilo: alla fine si contano.
+                        $this->riga(chr(65 + ($d['genere'] === 'profili' ? $r['v'] : $n)), $x, $y + $corpo * Caratteri::MM, 5, 'titillium-b', $corpo, $colore);
+                        $y = $this->blocco($r['t'], $x + 5, $y, $w - 5, 'titillium', $corpo, $colore) + .6;
+                        $n++;
+                    }
+                }
+
+                return $y;
+            };
+        }
+
+        return $this->pila($pezzi, $this->colonne($x, $y, $w, $h, (int) $b['colonne']));
+    }
+
+    /** Sulla carta le lettere sono in disordine e si scrive la parola nelle caselle. */
+    private function stampaNascosta(array $b, array $d, float $x, float $y, float $w, float $h): ?bool
+    {
+        $colore = $this->inchiostro($b);
+        if ($d['indizio'] !== '') {
+            $y = $this->blocco('Indizio: '.$d['indizio'], $x, $y, $w, 'titillium', $b['corpo'], $colore) + 3;
+        }
+        $n = strlen($d['parola']);
+        $lato = min(14, $w / $n);
+        $da = $x + ($w - $lato * $n) / 2;
+        foreach (self::mescola($b['id'], $n) as $i => $k) {
+            $this->riga($d['parola'][$k], $da + $i * $lato, $y + $lato * .75, $lato, 'titillium-b', $lato * .7 / Caratteri::MM, $colore, 'centro');
+            $this->segni[] = ['r', $da + $i * $lato, $y + $lato * 1.2, $lato, $lato, '#ffffff'];
+            $this->segni[] = ['b', $da + $i * $lato, $y + $lato * 1.2, $lato, $lato, self::NERO, .3];
+        }
+
+        return null;
+    }
+
+    private function stampaCoppie(array $b, array $d, float $x, float $y, float $w, float $h): ?bool
+    {
+        [$corpo, $colore] = [$b['corpo'], $this->inchiostro($b)];
+        $coppie = Gioco::coppie($d);
+        $ordine = self::mescola($b['id'], count($coppie));
+        $larga = ($w - 24) / 2;
+        $foto = (bool) array_filter($coppie, fn ($c) => isset($c[0]['file']) || isset($c[1]['file']));
+        $lato = $foto ? min(22, ($h + 3) / count($coppie) - 3) : 0;
+        $faccia = function (array $f, float $x, float $y, float $w) use ($corpo, $colore, $lato): float {
+            if (isset($f['file'])) {
+                $this->immagine($f['file'], $x, $y, $w, max(8, $lato), 'intera', 0);
+
+                return $y + max(8, $lato);
+            }
+
+            return $this->blocco($f['t'], $x, $y, $w, 'titillium', $corpo, $colore);
+        };
+
+        return $this->pila(array_map(fn ($i) => function (float $x, float $y, float $w) use ($i, $coppie, $ordine, $larga, $faccia, $corpo, $colore): float {
+            $base = $y + $corpo * Caratteri::MM;
+            $this->riga(($i + 1).'.', $x, $base, 6, 'titillium-b', $corpo, $colore);
+            $destra = $x + $w - $larga;
+            $this->riga(chr(65 + $i).'.', $destra - 6, $base, 6, 'titillium-b', $corpo, $colore);
+
+            return max($faccia($coppie[$i][0], $x + 6, $y, $larga - 6), $faccia($coppie[$ordine[$i]][1], $destra, $y, $larga));
+        }, array_keys($coppie)), [[$x, $y, $w, $h]], 3);
+    }
+
+    private function stampaDifferenze(array $b, array $d, float $x, float $y, float $w, float $h): ?bool
+    {
+        // Affiancate o una sopra l'altra: come vengono più grandi.
+        $p = $this->file->has($d['file']) ? $this->proporzione($d['file']) : 1;
+        $accanto = min(($w - 4) / 2, $h * $p);
+        $sopra = min($w, ($h - 4) / 2 * $p);
+        $larga = max(5, $accanto, $sopra);
+        $alta = $larga / $p;
+        [$x1, $y1, $x2, $y2] = $accanto >= $sopra ? [$x + $w / 2 - 2 - $larga, $y, $x + $w / 2 + 2, $y] : [$x + ($w - $larga) / 2, $y, $x + ($w - $larga) / 2, $y + $alta + 4];
+        $this->immagine($d['file'], $x1, $y1, $larga, $alta, 'riempi');
+        $this->immagine($d['file2'], $x2, $y2, $larga, $alta, 'riempi');
+
+        return null;
+    }
+
+    private function stampaAlveare(array $b, array $d, float $x, float $y, float $w, float $h): ?bool
+    {
+        $s = $d['schema'];
+        $raggio = min(11, $w / 6, $h / 5.4);
+        [$cx, $cy] = [$x + $w / 2, $y + $raggio * 2.65];
+        $passo = $raggio * 1.8;
+        foreach ([[0, 0, $s['c']], ...array_map(fn ($i) => [cos(deg2rad(60 * $i + 30)) * $passo, sin(deg2rad(60 * $i + 30)) * $passo, $s['l'][$i]], range(0, 5))] as $n => [$dx, $dy, $lettera]) {
+            $punti = array_map(fn ($k) => [$cx + $dx + cos(deg2rad(60 * $k)) * $raggio, $cy + $dy + sin(deg2rad(60 * $k)) * $raggio], range(0, 6));
+            for ($k = 0; $k < 6; $k++) {
+                $this->segni[] = ['l', ...$punti[$k], ...$punti[$k + 1], $this->inchiostro($b), $n ? .3 : 1];
+            }
+            $this->riga($lettera, $cx + $dx - $raggio, $cy + $dy + $raggio * .33, $raggio * 2, 'titillium-b', $raggio * .95 / Caratteri::MM, $this->inchiostro($b), 'centro');
+        }
+        // Righe dove scrivere, finché c'è posto e servono.
+        $colonne = $this->colonne($x, $cy + $raggio * 2.9 + 4, $w, $y + $h - $cy - $raggio * 2.9 - 4, 3);
+        $quante = min((int) floor($colonne[0][3] / 8), (int) ceil(count($s['parole']) / count($colonne)));
+        foreach ($colonne as [$rx, $ry, $rw]) {
+            for ($i = 1; $i <= $quante; $i++) {
+                $this->segni[] = ['l', $rx, $ry + $i * 8, $rx + $rw, $ry + $i * 8, self::GRIGIO, .2];
+            }
+        }
+
+        return null;
+    }
+
+    private function stampaCrucinumero(array $b, array $d, float $x, float $y, float $w, float $h): ?bool
+    {
+        $lato = min(14, $w / 7, $h / 7);
+        $this->conti($d['schema'], $x + ($w - $lato * 7) / 2, $y, $lato, false, $this->inchiostro($b));
+
+        return null;
+    }
+
+    private function conti(array $s, float $x, float $y, float $lato, bool $risolto, string $colore): void
+    {
+        $corpo = $lato * .55 / Caratteri::MM;
+        $scrivi = fn (string $t, int $c, int $r, string $tinta, string $font = 'titillium') => $this->riga(strtr($t, ['x' => "\u{D7}", '-' => "\u{2013}"]), $x + $c * $lato, $y + ($r + .69) * $lato, $lato, $font, $corpo, $tinta, 'centro');
+        foreach ($s['n'] as $i => $n) {
+            [$c, $r] = [$i % 3 * 2, intdiv($i, 3) * 2];
+            $dato = in_array($i, $s['g'], true);
+            $this->segni[] = ['r', $x + $c * $lato, $y + $r * $lato, $lato, $lato, $dato ? '#e6e9ec' : '#ffffff'];
+            $this->segni[] = ['b', $x + $c * $lato, $y + $r * $lato, $lato, $lato, self::NERO, .3];
+            if ($dato || $risolto) {
+                $scrivi((string) $n, $c, $r, self::NERO, $dato ? 'titillium-b' : 'titillium');
+            }
+        }
+        foreach ([0, 1, 2] as $k) {
+            foreach ([0, 1] as $j) {
+                $scrivi($s['o'][$k][$j], $j * 2 + 1, $k * 2, $colore);
+                $scrivi($s['v'][$k][$j], $k * 2, $j * 2 + 1, $colore);
+            }
+            $scrivi('=', 5, $k * 2, $colore);
+            $scrivi('=', $k * 2, 5, $colore);
+            $scrivi((string) $s['r'][$k], 6, $k * 2, $colore, 'titillium-b');
+            $scrivi((string) $s['c'][$k], $k * 2, 6, $colore, 'titillium-b');
+        }
+    }
+
+    /** La soluzione di un gioco che si scrive a parole. @return list<string> */
+    private function risposte(array $b): array
+    {
+        $d = $b['dati'];
+
+        return match ($b['genere']) {
+            'nascosta' => [$d['parola']],
+            'alveare' => [implode(', ', $d['schema']['parole'])],
+            'coppie' => (function () use ($b, $d) {
+                $o = self::mescola($b['id'], count(Gioco::coppie($d)));
+
+                return [implode(', ', array_map(fn ($i) => ($i + 1).'-'.chr(65 + array_search($i, $o, true)), array_keys($o)))];
+            })(),
+            default => $d['genere'] === 'profili'
+                ? ['Quale lettera hai scelto di più?', ...array_map(fn ($p, $i) => chr(65 + $i).': '.$p['nome'].($p['testo'] === '' ? '' : '. '.$p['testo']), $d['profili'], array_keys($d['profili']))]
+                : array_values(array_map(function ($q, $i) {
+                    $r = array_values(array_filter($q['risposte'], fn ($x) => $x['t'] !== ''));
+
+                    return ($i + 1).': '.implode(' o ', array_map(fn ($k) => chr(65 + $k), array_keys(array_filter($r, fn ($x) => $x['v'] > 0))));
+                }, self::domande($b), array_keys(self::domande($b)))),
+        };
     }
 
     /** Le soluzioni di tutti i giochi del numero, affiancate. */
@@ -417,7 +656,7 @@ class Compositore
     {
         $fondo = $y + $h;
         $y = $this->titoloGioco($b, $x, $y, $w);
-        $giochi = array_values(array_filter($this->riquadri, fn ($r) => ! empty($r['schema'])));
+        $giochi = array_values(array_filter($this->riquadri, fn ($r) => ! empty($r['schema']) || ($r['tipo'] === 'gioco' && Gioco::manca($r['genere'], $r['dati']) === null)));
         if (! $giochi) {
             return null;
         }
@@ -436,15 +675,47 @@ class Compositore
             $gx = $x + $i % $c * $passo;
             $gy = $y + intdiv($i, $c) * ($lato + 8);
             $this->riga(($g['titolo'] ?: 'Gioco').', pagina '.$this->paginaDi[$g['id']], $gx, $gy + 3, $passo - 6, 'titillium', 8, $this->inchiostro($b));
-            $s = $g['schema'];
-            match ($g['tipo']) {
+            $s = $g['schema'] ?? $g['dati']['schema'] ?? null;
+            match ($g['tipo'] === 'gioco' ? $g['genere'] : $g['tipo']) {
                 'cruciverba' => $this->schema($s, $gx, $gy + 5, $lato / max($s['l'], $s['h']), true),
                 'parole' => $this->lettere($s, $gx, $gy + 5, $lato / count($s['g']), true),
-                default => $this->numeri($s, $gx, $gy + 5, $lato / 9, true),
+                'sudoku' => $this->numeri($s, $gx, $gy + 5, $lato / sqrt(strlen($s['g'])), true),
+                'crucinumero' => $this->conti($s, $gx, $gy + 5, min(14, $lato / 7), true, $this->inchiostro($b)),
+                'differenze' => $this->trovate($g['dati'], $gx, $gy + 5, $lato),
+                default => $this->scritte($this->risposte($g), $gx, $gy + 5, $passo - 6, $lato, $b),
             };
         }
 
         return null;
+    }
+
+    private function trovate(array $d, float $x, float $y, float $lato): void
+    {
+        $p = $this->proporzione($d['file2']);
+        [$w, $h] = $p > 1 ? [$lato, $lato / $p] : [$lato * $p, $lato];
+        $this->immagine($d['file2'], $x, $y, $w, $h, 'riempi');
+        foreach ($d['punti'] as $q) {
+            $r = max(1.5, $q['r'] / 100 * $w);
+            foreach ([['#ffffff', 1.1], ['#c00020', .6]] as [$colore, $spesso]) {
+                $this->segni[] = ['b', $x + $q['x'] / 100 * $w - $r, $y + $q['y'] / 100 * $h - $r, $r * 2, $r * 2, $colore, $spesso];
+            }
+        }
+    }
+
+    /** Le risposte scritte, rimpicciolite quanto basta perché ci stiano. */
+    private function scritte(array $righe, float $x, float $y, float $w, float $h, array $b): void
+    {
+        foreach ([$b['corpo'], 8, 7, 6, 5] as $corpo) {
+            $prima = count($this->segni);
+            $fine = $y;
+            foreach ($righe as $r) {
+                $fine = $this->blocco($r, $x, $fine, $w, 'titillium', $corpo, $this->inchiostro($b));
+            }
+            if ($fine <= $y + $h || $corpo === 5) {
+                return;
+            }
+            array_splice($this->segni, $prima);
+        }
     }
 
     // --- Testatina e piè di pagina

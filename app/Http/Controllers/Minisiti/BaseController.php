@@ -30,6 +30,7 @@ abstract class BaseController extends Controller
 
         return ['home' => 'Pagina iniziale', 'notizie' => $g ? 'Tutti gli articoli' : 'Elenco delle notizie']
             + ($g ? ['numeri' => 'Elenco dei numeri'] + collect($m->rubriche)->mapWithKeys(fn ($r) => ['r:'.$r['id'] => 'Rubrica: '.$r['nome']])->all() : [])
+            + ['giochi' => 'Giochi']
             + $m->contenuti()->where('tipo', '!=', 'home')->whereIn('tipo', $m->tipi())->orderByDesc('tipo')->orderBy('titolo')->get()->each->setRelation('minisito', $m)->mapWithKeys(fn ($c) => ["c:{$c->id}" => $c->tipo('nome').': '.$c->titolo.($c->inLinea() ? '' : ' (non in linea)')])->all()
             + ['url' => 'Un altro indirizzo'];
     }

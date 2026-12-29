@@ -24,6 +24,7 @@
     <link rel="canonical" href="{{ $m->canonico($indirizzo) }}">
     <link rel="stylesheet" href="{{ asset('themes/bootstrap-italia/css/bootstrap-italia.min.css') }}">
     <link rel="stylesheet" href="{{ risorsa('css/sito.css') }}">
+    <link rel="stylesheet" href="{{ risorsa('css/giochi.css') }}">
     @if ($giornale)<link rel="stylesheet" href="{{ risorsa('css/giornalino.css') }}">@endif
 </head>
 <body @class(['sito', 'minisito', 'giornalino' => $giornale]) style="{{ $m->stile() }}">

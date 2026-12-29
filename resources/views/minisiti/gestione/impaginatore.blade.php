@@ -4,7 +4,7 @@
     <link rel="stylesheet" href="{{ risorsa('css/impaginatore.css') }}">
     <noscript><div class="alert alert-warning">Per impaginare serve JavaScript.</div></noscript>
     <div class="gi" id="impaginatore" data-stato="{{ json_encode($stato) }}" data-modelli="{{ json_encode($modelli) }}" data-foglio="{{ json_encode($foglio) }}" data-numero="{{ json_encode(['titolo' => $i->titolo, 'data' => $i->data?->toDateString()]) }}"
-        data-percorsi="{{ json_encode(['salva' => route('gestione-minisiti.impaginatore.salva', [$m, $i], false), 'articoli' => route('gestione-minisiti.impaginatore.articoli', $m, false), 'gioco' => route('gestione-minisiti.impaginatore.gioco', $m, false), 'immagini' => route('gestione-minisiti.scegli', $m, false), 'carica' => route('gestione-minisiti.carica', $m, false)]) }}" data-segno="{{ csrf_token() }}" data-editor="{{ asset('vendor/tinymce') }}">
+        data-percorsi="{{ json_encode(['salva' => route('gestione-minisiti.impaginatore.salva', [$m, $i], false), 'articoli' => route('gestione-minisiti.impaginatore.articoli', $m, false), 'giochi' => route('gestione-minisiti.impaginatore.giochi', $m, false), 'gioco' => route('gestione-minisiti.impaginatore.gioco', $m, false), 'immagini' => route('gestione-minisiti.scegli', $m, false), 'carica' => route('gestione-minisiti.carica', $m, false)]) }}" data-segno="{{ csrf_token() }}" data-editor="{{ asset('vendor/tinymce') }}">
         <div class="gi-barra" role="toolbar" aria-label="Comandi">
             <button type="button" class="btn btn-outline-primary btn-xs" data-c="annulla" title="Ctrl+Z">Annulla</button><button type="button" class="btn btn-outline-primary btn-xs" data-c="ripeti" title="Ctrl+Y">Ripeti</button>
             <span class="gi-stacca"><button type="button" class="btn btn-outline-primary btn-xs" data-c="meno" aria-label="Rimpicciolisci">−</button><output id="gi-zoom">100%</output><button type="button" class="btn btn-outline-primary btn-xs" data-c="piu" aria-label="Ingrandisci">+</button></span>
@@ -19,6 +19,7 @@
                 <div id="gi-aggiungi" role="tabpanel" aria-labelledby="gi-t-aggiungi">
                     <div class="gi-tipi" id="gi-tipi"></div>
                     <label for="gi-cerca">Articoli del giornalino</label><input type="search" id="gi-cerca" placeholder="Titolo o firma"><ul class="gi-articoli" id="gi-articoli"></ul>
+                    <p class="gi-nome mt-3">Giochi del minisito</p><p class="small" id="gi-senza-giochi" hidden>Non ce ne sono ancora. <a href="{{ route('gestione-minisiti.giochi', $m) }}">Creane uno</a></p><ul class="gi-articoli" id="gi-giochi"></ul>
                 </div>
                 <div id="gi-riquadro" role="tabpanel" aria-labelledby="gi-t-riquadro" hidden></div>
                 <div id="gi-numero" role="tabpanel" aria-labelledby="gi-t-numero" hidden></div>

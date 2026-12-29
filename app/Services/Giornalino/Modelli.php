@@ -4,6 +4,7 @@ namespace App\Services\Giornalino;
 
 use App\Models\Sito\Minisito;
 use App\Models\Sito\MinisitoContenuto;
+use App\Models\Sito\MinisitoGioco;
 use Illuminate\Support\Collection;
 
 /** Pagine già pronte e prima impaginazione automatica: si parte da qualcosa di finito e poi si sposta. */
@@ -47,6 +48,44 @@ class Modelli
     public static function daArticolo(MinisitoContenuto $c): array
     {
         return ['articolo' => $c->id, 'etichetta' => (string) ($c->rubrica['nome'] ?? ''), 'titolo' => $c->titolo, 'sommario' => (string) $c->sommario, 'firma' => (string) $c->firma, 'testo' => (string) preg_replace('#<(/?)h[1-6]\b[^>]*>#i', '<$1h3>', (string) $c->testo), 'file' => $c->copertina_id];
+    }
+
+    /** Il riquadro di un gioco del minisito, con il suo "tipo". Da lì in poi si cambia senza toccare quello in linea. */
+    public static function daGioco(MinisitoGioco $g): array
+    {
+        $d = $g->dati;
+        $proprio = in_array($g->tipo, ['cruciverba', 'parole', 'sudoku'], true);
+        $istruzioni = $g->istruzioni ?: match ($g->tipo) {
+            'nascosta' => 'Rimetti in ordine le lettere e scrivi la parola.',
+            'coppie' => 'Unisci ogni numero alla lettera giusta.',
+            'quiz' => $d['genere'] === 'profili' ? 'Segna una risposta per ogni domanda e conta quale lettera hai scelto di più.' : 'Segna la risposta giusta.',
+            'differenze' => 'Trova le '.count($d['punti']).' differenze fra le due immagini.',
+            'alveare' => 'Componi parole di almeno '.$d['minime'].' lettere. Quella al centro ci vuole sempre; le lettere si possono ripetere. Le parole da trovare sono '.count($d['schema']['parole']).'.',
+            default => Gioco::TIPI[$g->tipo]['istruzioni'],
+        };
+
+        return ['tipo' => $proprio ? $g->tipo : 'gioco', 'titolo' => mb_substr($g->titolo, 0, 100), 'istruzioni' => $istruzioni]
+            + ($proprio ? array_intersect_key($d, array_flip(['righe', 'schema', 'elenco'])) + ['colonne' => $g->tipo === 'parole' ? 4 : 2] : ['genere' => $g->tipo, 'dati' => $d, 'colonne' => 2]);
+    }
+
+    /** Un gioco da stampare da solo, con le soluzioni in fondo. */
+    public function foglioGioco(MinisitoGioco $g): array
+    {
+        $dati = self::daGioco($g);
+        $blocco = fn (array $altro = []) => Documento::blocco($dati['tipo'], self::M, self::ALTO, $this->w, $this->fondo - self::ALTO, $altro + $dati);
+        $pagine = [];
+        if ($g->tipo === 'quiz') {
+            // Un quiz lungo prosegue nelle pagine dopo, senza spezzare le domande.
+            for ($da = 1, $n = count($g->dati['domande']); $da <= $n; $da = $a + 1) {
+                for ($a = $n; $a > $da && $this->altezza($blocco(['da' => $da, 'a' => $a])) > $this->a - self::ALTO; $a--);
+                $pagine[] = $this->pagina([$blocco(['da' => $da, 'a' => $a] + ($da > 1 ? ['titolo' => '', 'istruzioni' => ''] : []))]);
+            }
+        } else {
+            $pagine[] = $this->pagina([$blocco()]);
+        }
+        $pagine[] = $this->pagina([Documento::blocco('soluzioni', self::M, self::ALTO, $this->w, $this->fondo - self::ALTO, ['titolo' => 'Soluzioni'])]);
+
+        return Documento::pulisci(['pagine' => $pagine, 'sopra' => ['sx' => '{giornale}', 'riga' => true]] + $this->base(), $this->minisito);
     }
 
     private function testata(string $titolo, string $data): array

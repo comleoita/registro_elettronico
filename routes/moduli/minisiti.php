@@ -48,6 +48,7 @@ Route::middleware(['auth', 'utente', 'modulo:sito'])->prefix('gestione-minisiti'
         Route::get('/', 'index')->name('impaginatore');
         Route::post('/', 'crea')->name('impaginatore.crea');
         Route::get('articoli', 'articoli')->name('impaginatore.articoli');
+        Route::get('giochi', 'giochi')->name('impaginatore.giochi');
         Route::post('gioco', 'gioco')->middleware('throttle:60,1')->name('impaginatore.gioco');
         Route::get('{impaginato}', 'apri')->whereNumber('impaginato')->name('impaginatore.apri');
         Route::put('{impaginato}', 'salva')->name('impaginatore.salva');
@@ -55,6 +56,17 @@ Route::middleware(['auth', 'utente', 'modulo:sito'])->prefix('gestione-minisiti'
         Route::post('{impaginato}/pubblica', 'pubblica')->middleware('throttle:10,1')->name('impaginatore.pubblica');
         Route::post('{impaginato}/duplica', 'duplica')->name('impaginatore.duplica');
         Route::delete('{impaginato}', 'elimina')->name('impaginatore.elimina');
+    });
+    Route::controller(M\GiochiController::class)->prefix('{minisito}/giochi')->group(function () {
+        Route::get('/', 'index')->name('giochi');
+        Route::post('/', 'crea')->name('giochi.crea');
+        Route::post('genera', 'genera')->middleware('throttle:60,1')->name('giochi.genera');
+        Route::get('{gioco}', 'apri')->whereNumber('gioco')->name('giochi.apri');
+        Route::put('{gioco}', 'salva')->name('giochi.salva');
+        Route::get('{gioco}/pdf', 'pdf')->middleware('throttle:30,1')->name('giochi.pdf');
+        Route::post('{gioco}/stato', 'stato')->name('giochi.stato');
+        Route::post('{gioco}/duplica', 'duplica')->name('giochi.duplica');
+        Route::delete('{gioco}', 'elimina')->name('giochi.elimina');
     });
     Route::controller(M\ContenutiController::class)->prefix('{minisito}')->group(function () {
         Route::get('/', 'index')->name('show');

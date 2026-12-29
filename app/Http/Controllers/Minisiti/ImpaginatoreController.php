@@ -6,10 +6,11 @@ use App\Models\Sito\File;
 use App\Models\Sito\Impaginato;
 use App\Models\Sito\Minisito;
 use App\Models\Sito\MinisitoContenuto;
+use App\Models\Sito\MinisitoGioco;
 use App\Services\ArchivioSito;
 use App\Services\Giornalino\Compositore;
 use App\Services\Giornalino\Documento;
-use App\Services\Giornalino\Giochi;
+use App\Services\Giornalino\Gioco;
 use App\Services\Giornalino\Modelli;
 use App\Services\Giornalino\Stampa;
 use Illuminate\Http\Request;
@@ -112,14 +113,20 @@ class ImpaginatoreController extends BaseController
     public function gioco(Request $request, Minisito $minisito)
     {
         $this->entra($request, $minisito);
-        $d = $request->validate(['tipo' => 'required|in:cruciverba,parole,sudoku', 'livello' => 'nullable|in:facile,medio,difficile', 'righe' => 'nullable|array|max:40', 'righe.*.p' => 'nullable|string|max:40', 'righe.*.d' => 'nullable|string|max:300']);
-        $righe = array_map(fn ($r) => ['p' => (string) ($r['p'] ?? ''), 'd' => (string) ($r['d'] ?? '')], array_values($d['righe'] ?? []));
-        $g = match ($d['tipo']) {
-            'cruciverba' => Giochi::cruciverba($righe), 'parole' => Giochi::parole($righe), default => Giochi::sudoku($d['livello'] ?? 'facile'),
-        };
-        abort_if($g['schema'] === null, 422, $d['tipo'] === 'cruciverba' ? 'Servono almeno due parole con una lettera in comune.' : 'Scrivi almeno una parola di tre lettere.');
+        $d = $request->validate(['tipo' => 'required|in:cruciverba,parole,sudoku']);
 
-        return $g;
+        return Gioco::genera($d['tipo'], Gioco::pulisci($d['tipo'], $request->all(), $minisito, true));
+    }
+
+    /** I giochi del minisito da mettere in pagina; con "id" il riquadro già compilato. */
+    public function giochi(Request $request, Minisito $minisito)
+    {
+        $this->entra($request, $minisito);
+        if ($request->filled('id')) {
+            return Modelli::daGioco($minisito->giochi()->findOrFail($request->integer('id')));
+        }
+
+        return $minisito->giochi()->latest('id')->limit(100)->get()->reject(fn (MinisitoGioco $g) => Gioco::manca($g->tipo, $g->dati))->map(fn (MinisitoGioco $g) => ['id' => $g->id, 'titolo' => $g->titolo, 'nota' => $g->nome_tipo])->values();
     }
 
     public function pdf(Request $request, Minisito $minisito, Impaginato $impaginato)

@@ -25,7 +25,8 @@ class Documento
 
     /**
      * Campi di ogni riquadro. s:massimo testo semplice, h testo formattato, n:minimo:massimo:predefinito numero,
-     * e:a|b scelta (la prima è predefinita), c colore, b sì o no, f immagine del minisito.
+     * e:a|b scelta (la prima è predefinita), c colore, b sì o no, f immagine del minisito,
+     * r parole e definizioni, g schema di un gioco, q dati di un gioco.
      */
     public const TIPI = [
         'testata' => ['titolo' => 's:200', 'sotto' => 's:200', 'sx' => 's:80', 'ce' => 's:80', 'dx' => 's:80', 'logo' => 'f', 'corpo' => 'n:12:150:60', 'font' => 'e:|lora|titillium|mono'] + self::COMUNI,
@@ -35,9 +36,11 @@ class Documento
         'immagine' => ['file' => 'f', 'adatta' => 'e:riempi|intera', 'dida' => 's:250', 'fx' => 'n:0:100:50', 'fy' => 'n:0:100:50', 'bordo' => 'b'],
         'forma' => ['forma' => 'e:riquadro|linea', 'spesso' => 'n:0:5:0.4', 'colore' => 'c', 'sfondo' => 'c'],
         'sommario' => ['titolo' => 's:100', 'corpo' => 'n:6:24:10'] + self::COMUNI,
-        'cruciverba' => ['titolo' => 's:100', 'righe' => 'r', 'schema' => 'g', 'colonne' => 'n:1:4:2', 'corpo' => 'n:6:16:9'] + self::COMUNI,
-        'parole' => ['titolo' => 's:100', 'righe' => 'r', 'schema' => 'g', 'colonne' => 'n:1:4:3', 'corpo' => 'n:6:16:9'] + self::COMUNI,
-        'sudoku' => ['titolo' => 's:100', 'schema' => 'g', 'corpo' => 'n:6:16:9'] + self::COMUNI,
+        'cruciverba' => ['titolo' => 's:100', 'istruzioni' => 's:500', 'righe' => 'r', 'schema' => 'g', 'colonne' => 'n:1:4:2', 'corpo' => 'n:6:16:9'] + self::COMUNI,
+        'parole' => ['titolo' => 's:100', 'istruzioni' => 's:500', 'elenco' => 'e:parole|definizioni|niente', 'righe' => 'r', 'schema' => 'g', 'colonne' => 'n:1:4:3', 'corpo' => 'n:6:16:9'] + self::COMUNI,
+        'sudoku' => ['titolo' => 's:100', 'istruzioni' => 's:500', 'schema' => 'g', 'corpo' => 'n:6:16:9'] + self::COMUNI,
+        // Gli altri giochi del minisito; per i quiz si sceglie da quale domanda a quale.
+        'gioco' => ['titolo' => 's:100', 'istruzioni' => 's:500', 'genere' => 'e:quiz|nascosta|coppie|differenze|alveare|crucinumero', 'dati' => 'q', 'da' => 'n:1:40:1', 'a' => 'n:1:40:40', 'colonne' => 'n:1:4:2', 'corpo' => 'n:6:16:10'] + self::COMUNI,
         'soluzioni' => ['titolo' => 's:100', 'corpo' => 'n:6:16:9'] + self::COMUNI,
     ];
 
@@ -128,6 +131,7 @@ class Documento
                 'b' => (bool) $v,
                 'f' => is_numeric($v) && isset($file[(int) $v]) ? (int) $v : null,
                 'r' => array_values(array_map(fn ($r) => ['p' => self::testo($r['p'] ?? '', 24), 'd' => self::testo($r['d'] ?? '', 200)], array_slice(self::lista($v), 0, 40))),
+                'q' => Gioco::pulito($dati['genere'], is_array($v) ? $v : [], $file, true),
                 'g' => is_array($v) ? Giochi::schema($tipo, $v) : null,
             };
         }

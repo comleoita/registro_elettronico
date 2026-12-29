@@ -3,6 +3,7 @@
 namespace App\Models\Sito;
 
 use App\Models\User;
+use App\Services\Giornalino\Gioco;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -34,6 +35,6 @@ class Impaginato extends Model
     /** Immagini usate nelle pagine. @return list<int> */
     public function immagini(): array
     {
-        return collect($this->documento['pagine'] ?? [])->flatMap(fn ($p) => $p['blocchi'] ?? [])->flatMap(fn ($b) => [$b['file'] ?? null, $b['logo'] ?? null])->filter()->unique()->values()->all();
+        return collect($this->documento['pagine'] ?? [])->flatMap(fn ($p) => $p['blocchi'] ?? [])->flatMap(fn ($b) => [$b['file'] ?? null, $b['logo'] ?? null, ...Gioco::immagini($b['dati'] ?? [])])->filter()->unique()->values()->all();
     }
 }

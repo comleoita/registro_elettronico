@@ -8,6 +8,7 @@ use App\Models\Sito\File;
 use App\Models\Sito\Minisito;
 use App\Models\Sito\MinisitoContenuto;
 use App\Services\ArchivioSito;
+use App\Services\Giornalino\Gioco;
 use App\Services\Minisiti;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -68,8 +69,10 @@ class PubblicoController extends Controller
             ]),
             $parti === ['notizie'] => response()->view('minisiti.notizie', $comune + ['notizie' => tap($contenuti('notizia')->inLinea()->latest('pubblicato_il')->latest('id')->paginate(12), fn ($p) => $this->con($m, $p->getCollection()))]),
             count($parti) === 2 && in_array($parti[0], ['pagine', 'notizie'], true) => $this->contenuto($request, $m, $contenuti($parti[0] === 'pagine' ? 'pagina' : 'notizia')->where('slug', $parti[1])->first(), $comune),
+            $parti === ['giochi'] => response()->view('minisiti.giochi', $comune + ['giochi' => tap($m->giochi()->inLinea()->with('copertina')->latest('pubblicato_il')->latest('id')->paginate(24), fn ($p) => $this->con($m, $p->getCollection()))]),
+            count($parti) === 2 && $parti[0] === 'giochi' => $this->gioco($m, $parti[1], $comune),
             in_array($parti, [['privacy'], ['note-legali']], true) => ($c = $this->minisiti->legale($parti[0] === 'privacy' ? 'privacy' : 'note')) ? response()->view('minisiti.legale', $comune + ['c' => $c]) : abort(404),
-            $parti === ['sitemap.xml'] && $m->visibile() => response()->view('sito.mappa', ['indirizzi' => $this->con($m, $m->contenuti()->whereIn('tipo', $m->tipi())->inLinea()->get())->map(fn ($c) => [$m->canonico($c->percorso), $c->updated_at])])->header('Content-Type', 'application/xml'),
+            $parti === ['sitemap.xml'] && $m->visibile() => response()->view('sito.mappa', ['indirizzi' => $this->con($m, $m->contenuti()->whereIn('tipo', $m->tipi())->inLinea()->get())->map(fn ($c) => [$m->canonico($c->percorso), $c->updated_at])->concat($m->giochi()->inLinea()->get()->map(fn ($g) => [$m->canonico('giochi/'.$g->slug), $g->updated_at]))])->header('Content-Type', 'application/xml'),
             $parti === ['robots.txt'] && $m->sulDominio() => response("User-agent: *\nDisallow:\n\nSitemap: ".$m->canonico('sitemap.xml')."\n")->header('Content-Type', 'text/plain; charset=UTF-8'),
             default => abort(404),
         };
@@ -88,7 +91,7 @@ class PubblicoController extends Controller
             $visti = $accanto->pluck('id')->push($apertura?->id)->filter()->all();
             $blocchi = collect($m->rubriche)->map(fn ($r) => ['rubrica' => $r, 'articoli' => $this->con($m, $articoli()->where('rubrica_id', $r['id'])->whereNotIn('id', $visti)->limit(3)->get())])->filter(fn ($b) => $b['articoli']->isNotEmpty());
 
-            return response()->view('minisiti.giornalino.home', $comune + ['home' => $m->contenuti()->where('tipo', 'home')->first(), 'apertura' => $apertura?->setRelation('minisito', $m), 'accanto' => $this->con($m, $accanto), 'blocchi' => $blocchi, 'numeri' => $this->con($m, $numeri()->limit(4)->get())]);
+            return response()->view('minisiti.giornalino.home', $comune + ['home' => $m->contenuti()->where('tipo', 'home')->first(), 'apertura' => $apertura?->setRelation('minisito', $m), 'accanto' => $this->con($m, $accanto), 'blocchi' => $blocchi, 'numeri' => $this->con($m, $numeri()->limit(4)->get()), 'giochi' => $this->con($m, $m->giochi()->inLinea()->with('copertina')->latest('pubblicato_il')->latest('id')->limit(4)->get())]);
         }
         if ($parti === ['notizie']) {
             $cerca = mb_substr(trim((string) $request->string('cerca')), 0, 80);
@@ -123,6 +126,16 @@ class PubblicoController extends Controller
         $proposta = $comune['anteprima'] && $c->proposta && $request->boolean('proposta');
 
         return response()->view('minisiti.contenuto', $comune + ['c' => $proposta ? $c->conProposta() : $c, 'proposta' => $proposta]);
+    }
+
+    /** Chi cura il minisito prova qui anche i giochi in bozza. */
+    private function gioco(Minisito $m, string $slug, array $comune): Response
+    {
+        $g = $m->giochi()->where('slug', $slug)->with('copertina')->first();
+        abort_unless($g && ($g->inLinea() || $comune['anteprima']) && Gioco::manca($g->tipo, $g->dati) === null, 404);
+        $g->setRelation('minisito', $m);
+
+        return response()->view('minisiti.gioco', $comune + ['g' => $g, 'altri' => $this->con($m, $m->giochi()->inLinea()->whereKeyNot($g->id)->with('copertina')->latest('pubblicato_il')->limit(4)->get())]);
     }
 
     private function con(Minisito $m, $contenuti)

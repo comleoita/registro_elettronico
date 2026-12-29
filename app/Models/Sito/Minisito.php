@@ -89,6 +89,11 @@ class Minisito extends Model
         return $this->hasMany(Impaginato::class);
     }
 
+    public function giochi(): HasMany
+    {
+        return $this->hasMany(MinisitoGioco::class);
+    }
+
     public function file(): HasMany
     {
         return $this->hasMany(File::class);
@@ -177,7 +182,8 @@ class Minisito extends Model
         $segno = "/file/{$f->id}/";
 
         return str_contains(json_encode([$this->testata, $this->menu, $this->piede], JSON_UNESCAPED_SLASHES), $segno)
-            || $this->contenuti()->inLinea()->whereIn('tipo', $this->tipi())->where(fn ($q) => $q->where('copertina_id', $f->id)->orWhere('allegato_id', $f->id)->orWhere('testo', 'like', "%$segno%"))->exists();
+            || $this->contenuti()->inLinea()->whereIn('tipo', $this->tipi())->where(fn ($q) => $q->where('copertina_id', $f->id)->orWhere('allegato_id', $f->id)->orWhere('testo', 'like', "%$segno%"))->exists()
+            || ($f->immagine() && $this->giochi()->inLinea()->get()->contains(fn ($g) => in_array($f->id, $g->immagini(), true)));
     }
 
     /** Dove è usato un file, comprese bozze e proposte. @return list<string> */
@@ -189,7 +195,7 @@ class Minisito extends Model
             $dove[] = 'aspetto del minisito';
         }
         if ($f->immagine()) {
-            array_push($dove, ...$this->impaginati()->get()->filter(fn ($i) => in_array($f->id, $i->immagini(), true))->pluck('titolo')->all());
+            array_push($dove, ...$this->impaginati()->get()->filter(fn ($i) => in_array($f->id, $i->immagini(), true))->pluck('titolo')->all(), ...$this->giochi()->get()->filter(fn ($g) => in_array($f->id, $g->immagini(), true))->map(fn ($g) => 'gioco: '.$g->titolo)->all());
         }
 
         return $dove;
@@ -260,6 +266,7 @@ class Minisito extends Model
             ...($this->giornalino() ? [] : $pagine),
             ...($articoli->isNotEmpty() && ! $rubriche ? [['nome' => $this->giornalino() ? 'Articoli' : 'Notizie', 'apre' => 'notizie']] : []),
             ...($contenuti->where('tipo', 'numero')->filter->inLinea()->isNotEmpty() ? [['nome' => 'Numeri', 'apre' => 'numeri']] : []),
+            ...($this->giochi()->inLinea()->exists() ? [['nome' => 'Giochi', 'apre' => 'giochi']] : []),
             ...($this->giornalino() ? $pagine : []),
         ];
         $voci = [];
@@ -292,6 +299,7 @@ class Minisito extends Model
         return match (true) {
             $r['apre'] === 'home' => $m->url(),
             $r['apre'] === 'notizie' => $m->url('notizie'),
+            $r['apre'] === 'giochi' => $m->url('giochi'),
             $r['apre'] === 'numeri' => $m->giornalino() ? $m->url('numeri') : null,
             str_starts_with($r['apre'], 'r:') => ($x = $m->rubrica((int) substr($r['apre'], 2))) ? $m->urlRubrica($x) : null,
             str_starts_with($r['apre'], 'c:') => $contenuti->get((int) substr($r['apre'], 2))?->url,

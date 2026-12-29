@@ -135,7 +135,7 @@ class EsportaSito
                 $pagine[] = ['tipo' => $c->tipo, 'titolo' => $c->titolo, 'slug' => $c->slug, 'stato' => $c->stato, 'firma' => $c->firma, 'rubrica' => $c->rubrica['nome'] ?? null, 'pdf' => $nomi[$c->allegato_id] ?? null, 'testo_html' => SitoAperto::completo($c->testo), 'copia' => $nome];
                 $elenco[] = ['Minisito '.$m->nome, $c->titolo, null, $c->updated_at?->format('d/m/Y'), $c->stato, 'tutti', $m->canonico($c->percorso), $nome];
             }
-            $dati['minisiti'][] = ['nome' => $m->nome, 'slug' => $m->slug, 'tema' => $m->tema, 'rubriche' => $m->rubriche, 'colori' => $m->colori, 'menu' => $m->menu, 'testata' => $m->testata, 'piede' => $m->piede, 'pagine' => $pagine];
+            $dati['minisiti'][] = ['nome' => $m->nome, 'slug' => $m->slug, 'tema' => $m->tema, 'rubriche' => $m->rubriche, 'colori' => $m->colori, 'menu' => $m->menu, 'testata' => $m->testata, 'piede' => $m->piede, 'pagine' => $pagine, 'giochi' => $m->giochi()->when(! $tutto, fn ($q) => $q->inLinea())->get()->map(fn ($g) => ['tipo' => $g->tipo, 'titolo' => $g->titolo, 'slug' => $g->slug, 'istruzioni' => $g->istruzioni, 'dati' => $g->dati])->all()];
         }
         foreach ($file as $f) {
             $presente = Storage::exists($f->percorso);

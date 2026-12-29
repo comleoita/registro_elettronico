@@ -33,10 +33,11 @@
         cruciverba: ['Cruciverba', '<path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/>'],
         parole: ['Parole nascoste', '<path d="M3 3h18v18H3z"/><path d="M7 7l10 10M7 12h4M13 7h4"/>'],
         sudoku: ['Sudoku', '<path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/><path d="M5.5 5v3M12 11v3M18 17v3"/>'],
+        gioco: ['Gioco', ''],
         soluzioni: ['Soluzioni', '<path d="M4 12l5 5L20 6"/>'],
         seguito: ['Continua', ''],
     };
-    const MISURE = { articolo: [186, 110], testo: [90, 40], immagine: [90, 60], testata: [186, 46], sommario: [90, 60], forma: [90, 40], cruciverba: [186, 200], parole: [186, 150], sudoku: [90, 100], soluzioni: [186, 90] };
+    const MISURE = { articolo: [186, 110], testo: [90, 40], immagine: [90, 60], testata: [186, 46], sommario: [90, 60], forma: [90, 40], cruciverba: [186, 200], parole: [186, 150], sudoku: [90, 100], gioco: [186, 150], soluzioni: [186, 90] };
     const DATI = {
         testata: { titolo: '{giornale}', sx: '{numero}', dx: '{data}', corpo: 60 }, articolo: { colonne: 3, grande: 22, corpo: 9.5, alta: 55, posto: 'sotto', allinea: 'sinistra' }, testo: { testo: '<p>Scrivi qui.</p>', corpo: 10, colonne: 1, allinea: 'sinistra' },
         immagine: { adatta: 'riempi', fx: 50, fy: 50 }, forma: { forma: 'riquadro', spesso: 0.4 }, sommario: { titolo: 'In questo numero', corpo: 10 }, cruciverba: { titolo: 'Cruciverba', colonne: 2, corpo: 9, righe: [] },
@@ -510,7 +511,7 @@
     };
     const creaGioco = (b, livello) => async () => {
         try {
-            const r = await chiama(percorsi.gioco, { method: 'POST', body: JSON.stringify({ tipo: b.tipo, righe: b.righe ?? [], ...(livello ? { livello: livello() } : {}) }) });
+            const r = await chiama(percorsi.gioco, { method: 'POST', body: JSON.stringify({ tipo: b.tipo, righe: b.righe ?? [], ...(livello ? { livello: livello(), lato: b.schema?.g.length === 36 ? 6 : 9, segni: b.schema?.c ?? '' } : {}) }) });
             b.schema = r.schema;
             cambiato();
             opzioni();
@@ -549,9 +550,10 @@
             immagine: () => [sceltaImmagine(b, 'file', 'Immagine'), c.scelta('adatta', 'Adatta', { riempi: 'Riempi il riquadro', intera: 'Mostra tutta, come i loghi' }), due(c.numero('fx', 'Sposta di lato %', 0, 100, 5), c.numero('fy', 'Sposta in alto %', 0, 100, 5)), c.testo('dida', 'Didascalia'), c.spunta('bordo', 'Bordo')],
             forma: () => [c.scelta('forma', 'Forma', { riquadro: 'Riquadro', linea: 'Linea' }), c.numero('spesso', 'Spessore in mm', 0, 5, 0.1), due(c.colore('colore', 'Colore', '#1a1a1a'), c.colore('sfondo', 'Fondo', '#f3ead7', 'Nessuno'))],
             sommario: () => [c.testo('titolo', 'Titolo'), corpo(), aspetto('Colore dei numeri')],
-            cruciverba: () => [c.testo('titolo', 'Titolo'), righeGioco(b, true), crea(b), due(colonne(), corpo(6, 16)), aspetto()],
-            parole: () => [c.testo('titolo', 'Titolo'), righeGioco(b, false), crea(b), due(colonne(), corpo(6, 16)), aspetto()],
-            sudoku: () => { const l = el('select', {}, ...Object.entries({ facile: 'Facile', medio: 'Medio', difficile: 'Difficile' }).map(([value, textContent]) => el('option', { value, textContent }))); return [c.testo('titolo', 'Titolo'), campo('Difficoltà', l), crea(b, () => l.value), aspetto()]; },
+            cruciverba: () => [c.testo('titolo', 'Titolo'), c.area('istruzioni', 'Istruzioni'), righeGioco(b, true), crea(b), due(colonne(), corpo(6, 16)), aspetto()],
+            parole: () => [c.testo('titolo', 'Titolo'), c.area('istruzioni', 'Istruzioni'), righeGioco(b, b.elenco === 'definizioni'), c.scelta('elenco', 'Sotto la griglia', { parole: 'Le parole', definizioni: 'Le definizioni', niente: 'Niente' }), crea(b), due(colonne(), corpo(6, 16)), aspetto()],
+            sudoku: () => { const l = el('select', {}, ...Object.entries({ facile: 'Facile', medio: 'Medio', difficile: 'Difficile' }).map(([value, textContent]) => el('option', { value, textContent }))); return [c.testo('titolo', 'Titolo'), c.area('istruzioni', 'Istruzioni'), campo('Difficoltà', l), crea(b, () => l.value), aspetto()]; },
+            gioco: () => [c.testo('titolo', 'Titolo'), c.area('istruzioni', 'Istruzioni'), el('p', { className: 'small', textContent: 'Domande e parole si cambiano nella scheda Giochi del minisito: poi rimetti il gioco in pagina.' }), ...(b.genere === 'quiz' ? [due(c.numero('da', 'Dalla domanda', 1, 40), c.numero('a', 'Alla domanda', 1, 40))] : []), ...(b.genere === 'quiz' ? [due(colonne(), corpo(6, 16))] : [corpo(6, 16)]), aspetto()],
             soluzioni: () => [el('p', { className: 'small', textContent: 'Raccoglie da solo le soluzioni di tutti i giochi del numero.' }), c.testo('titolo', 'Titolo'), aspetto()],
         }[b.tipo]();
         const altrove = el('select', { 'aria-label': 'Sposta in un\'altra pagina', onchange: (e) => { const n = Number(e.target.value); pagina().blocchi = pagina().blocchi.filter((x) => x !== b); doc.pagine[n].blocchi.push(b); vai(n); cambiato(); scegli(b.id); } }, ...doc.pagine.map((p, n) => el('option', { value: n, textContent: `Pagina ${n + 1}`, selected: n === qui })));
@@ -575,7 +577,7 @@
     };
 
     // --- Aggiunte ed elenco degli articoli
-    Object.entries(TIPI).filter(([k]) => k !== 'seguito').forEach(([k, [n, i]]) => {
+    Object.entries(TIPI).filter(([k]) => k !== 'seguito' && k !== 'gioco').forEach(([k, [n, i]]) => {
         const b = el('button', { type: 'button', onclick: () => aggiungi(k) });
         b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg>`;
         b.append(n);
@@ -590,6 +592,14 @@
     };
     let pausa = null;
     $('gi-cerca').addEventListener('input', () => { clearTimeout(pausa); pausa = setTimeout(cercaArticoli, 250); });
+
+    // I giochi già pronti nel minisito.
+    chiama(percorsi.giochi).then((r) => {
+        $('gi-senza-giochi').hidden = r.length > 0;
+        $('gi-giochi').replaceChildren(...r.map((g) => el('li', {}, el('span', {}, g.titolo, el('small', { textContent: g.nota })), el('button', { type: 'button', className: 'btn btn-outline-primary btn-xs', textContent: 'Aggiungi', 'aria-label': `Aggiungi il gioco ${g.titolo}`, onclick: async () => {
+            try { const { tipo, ...dati } = await chiama(`${percorsi.giochi}?id=${g.id}`); aggiungi(tipo, dati); } catch (e) { window.avvisa(e.message); }
+        } }))));
+    }).catch(() => {});
 
     // --- Barra dei comandi
     $('gi-modello').append(...Object.entries(modelli).map(([value, m]) => el('option', { value, textContent: m.nome })));
