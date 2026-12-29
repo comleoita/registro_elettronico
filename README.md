@@ -43,6 +43,8 @@ Guide con le schermate:
 - **[Importazione da LAMPSchool](lampschool.md)**: un anno alla volta, dal file SQL o dal database, con anteprima, scelte da confermare e doppia conferma prima di sostituire i dati.
 - **[Importazione da giua@school](giuaschool.md)**: l'anno in corso, nella stessa pagina di quella da LAMPSchool, con scelte da confermare e doppia conferma.
 - **Cattedre** controllate con le classi di concorso del Ministero.
+- **Scuola primaria**: tempo scuola di 24, 27, 30 o 40 ore, giudizi sintetici, obiettivi di apprendimento facoltativi in [pagella](pagelle.md#scuola-primaria).
+- **Ritiro degli alunni** (primaria e medie): persone delegate dai genitori e approvate dalla segreteria, uscita da soli e avvertenze per chi è all'uscita. Documenti e telefoni sono cifrati.
 - **[Orario automatico](orario.md)**: genera l'orario da cattedre, vincoli, aule, laboratori e palestre con capienza. Consultazione aperta a tutti, ricerca e stampe per classe, docente e aula.
 - **[Aule e spazi](aule.md)**: disegno dei piani, anche sopra la mappa catastale dell'Agenzia delle Entrate, capienza proposta e confermata dalla scuola, ricerca "Dove si trova" per il registro e per il sito, disposizione automatica delle classi con regole personalizzate, aule per materia (DADA) collegate all'orario, piante in A4 e A3.
 - **Docenti a tempo determinato**: contratti, scadenze, accesso consentito solo durante il contratto.

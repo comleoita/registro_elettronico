@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 class ControllaUtente
 {
     /** Pagine aperte a collaboratori scolastici e tecnici: ciò che non è qui resta chiuso, anche se nuovo. Ognuna controlla comunque i suoi permessi. */
-    private const PAGINE_ATA = ['home', 'logout', 'password.*', 'profilo.*', 'accesso.*', 'avvisi.*', 'sso.*', 'circolari.index', 'circolari.show', 'circolari.pdf', 'circolari.rispondi', 'allegati.scarica',
+    private const PAGINE_ATA = ['home', 'logout', 'password.*', 'profilo.*', 'accesso.*', 'avvisi.*', 'sso.*', 'circolari.index', 'circolari.show', 'circolari.pdf', 'circolari.rispondi', 'allegati.scarica', 'ritiro.index',
         'riunioni.*', 'elezioni.*', 'incarichi.decreto', 'certificati.pdf', 'protocollo.documento*', 'protocollo.ricevuta', 'gestione-minisiti.*', 'immagini-testo.*', 'magazzino.*', 'dsga.*', 'erasmus.index', 'erasmus.mie*', 'erasmus.avvisi.show', 'erasmus.avvisi.pdf', 'erasmus.avvisi.graduatoria', 'erasmus.avvisi.candida', 'erasmus.candidature.*', 'erasmus.mobilita.show', 'erasmus.partecipanti.*', 'erasmus.atti.pdf', 'erasmus.documenti.*', 'erasmus.progetti.show'];
 
     /** Lo stesso elenco per le API, dalla prima parte dell'indirizzo. */

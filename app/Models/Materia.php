@@ -24,9 +24,15 @@ class Materia extends Model
     /** Tipi di attività svolte nell'ora di religione, ognuna con i propri alunni. */
     public const RELIGIONE = ['irc', 'alternativa', 'studio'];
 
+    /** Tipi senza voto e fuori dagli scrutini. */
+    public const SENZA_VOTO = ['sostegno', 'studio', 'mensa'];
+
+    /** Voce del tempo pieno: ore di scuola coperte dagli insegnanti, senza valutazione. */
+    public const MENSA = 'Mensa e ricreazione';
+
     public function conVoto(): bool
     {
-        return ! in_array($this->tipo, ['sostegno', 'studio'], true);
+        return ! in_array($this->tipo, self::SENZA_VOTO, true);
     }
 
     public function oraDiReligione(): bool

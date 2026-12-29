@@ -105,7 +105,7 @@ class Codici
     {
         $classi = $this->scuole()->flatten(1);
         $indirizzi = $classi->pluck('indirizzo_id')->merge($classi->flatMap->gruppi->pluck('indirizzo_id'))->filter()->unique();
-        $materie = Materia::whereIn('id', DB::table('cattedre')->whereIn('classe_id', $classi->pluck('id'))->select('materia_id'))->whereNotIn('tipo', ['sostegno', 'studio'])->orderBy('ordine')->orderBy('nome')->get();
+        $materie = Materia::whereIn('id', DB::table('cattedre')->whereIn('classe_id', $classi->pluck('id'))->select('materia_id'))->whereNotIn('tipo', Materia::SENZA_VOTO)->orderBy('ordine')->orderBy('nome')->get();
         $stati = [];
         foreach (Alunno::whereHas('iscrizioni', fn ($q) => $q->whereIn('classe_id', $classi->pluck('id')))->get(['id', 'cittadinanza', 'codice_fiscale', 'luogo_nascita']) as $a) {
             foreach ([$a->cittadinanza, self::natoAllEstero($a) ? $a->luogo_nascita : null] as $s) {

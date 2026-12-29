@@ -24,7 +24,7 @@ class Alunno extends Model
 
     protected function casts(): array
     {
-        return ['data_nascita' => Giorno::class, 'irc' => 'boolean', 'uscita_autonoma' => 'boolean', 'note_riservate' => 'encrypted'];
+        return ['data_nascita' => Giorno::class, 'irc' => 'boolean', 'uscita_autonoma' => 'boolean', 'note_riservate' => 'encrypted', 'avviso_ritiro' => 'encrypted'];
     }
 
     /** Scelta sull'ora di religione; irc resta come sì/no per importazione, esportazione e filtri. */
@@ -111,6 +111,11 @@ class Alunno extends Model
     public function genitori(): BelongsToMany
     {
         return $this->belongsToMany(Genitore::class, 'alunno_genitore')->withPivot('parentela');
+    }
+
+    public function delegheRitiro(): HasMany
+    {
+        return $this->hasMany(DelegaRitiro::class);
     }
 
     /** Iscrizione dell'anno corrente, ancora aperta o più recente. */

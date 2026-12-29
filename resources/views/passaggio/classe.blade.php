@@ -12,7 +12,7 @@
                         $e = $esiti[$p->alunno_id] ?? null;
                     @endphp
                     <tr><td><input type="checkbox" name="passaggi[]" value="{{ $p->id }}" aria-label="Scegli {{ $p->alunno->nominativo }}"></td><td>{{ $p->alunno->nominativo }}</td>
-                        <td>{{ $e?->esito ? config('registro.esiti')[$e->esito] : 'Non ancora' }}@if ($e?->esito_integrativo), poi {{ mb_strtolower(config('registro.esiti_integrativi')[$e->esito_integrativo]) }}@endif</td>
+                        <td>{{ $e?->esito ? $classe->nomeEsito($e->esito) : 'Non ancora' }}@if ($e?->esito_integrativo), poi {{ mb_strtolower(config('registro.esiti_integrativi')[$e->esito_integrativo]) }}@endif</td>
                         <td>@if ($p->incompleto())<span class="insufficiente">{{ \App\Models\Passaggio::ESITI[$p->esito] }}</span>@else{{ \App\Models\Passaggio::ESITI[$p->esito] }}{{ $p->classe ? ': '.$p->classe->nome : '' }}@endif</td><td>{{ $p->manuale ? 'Scelto a mano' : '' }}</td></tr>
                 @endforeach
             </x-tabella>

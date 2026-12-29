@@ -87,7 +87,7 @@ class Indirizzo extends Model
     {
         $esistenti = Materia::pluck('nome')->all();
         foreach ($this->quadro($anno)->reject(fn ($q) => in_array($q->materia, $esistenti, true)) as $q) {
-            Materia::create(['nome' => $q->materia, 'sigla' => self::sigla($q->materia), 'ordine' => 90 + $q->posizione])
+            Materia::create(['nome' => $q->materia, 'tipo' => $q->materia === Materia::MENSA ? 'mensa' : 'ordinaria', 'sigla' => self::sigla($q->materia), 'ordine' => 90 + $q->posizione])
                 ->classiConcorso()->sync(ClasseConcorso::whereIn('codice', $q->codici())->pluck('id'));
         }
     }

@@ -15,6 +15,7 @@ table.r td { border: 0 !important; padding: 3pt 5pt; vertical-align: top; } tabl
 .f td { padding: 0; } .f .s { border-top: .6pt solid #000; font-size: 6.5pt; padding-top: 2pt; }
 .fondo { position: absolute; bottom: 0; left: 0; right: 0; border-top: 2.5pt double #000; padding-top: 3pt; font-size: 7pt; }
 .q { display: inline-block; width: 8pt; height: 8pt; border: .8pt solid #000; text-align: center; font-size: 8pt; line-height: 7pt; margin-right: 6pt; }
+.obiettivi td { padding: 2.5pt 5pt !important; } .ob { font-size: 7pt; line-height: 1.2; padding-left: 6pt; text-indent: -6pt; }
 .note td { font-size: 6.5pt; padding: 1pt 3pt; vertical-align: top; }
 </style>
 @foreach ($alunni as $a)
@@ -22,13 +23,13 @@ table.r td { border: 0 !important; padding: 3pt 5pt; vertical-align: top; } tabl
     $materie = $pagella->materie($classe, $a, $discipline, $scrutini);
     $religione = $pagella->religione($a, $discipline);
     $indirizzo = $classe->gruppoDi($a)?->denominazione ?? $classe->indirizzo;
-    $pagine = array_values(array_filter(['frontespizio', $secondo ? ($intermedi->isNotEmpty() ? 'periodiche' : null) : 'valutazioni', $secondo && $finale ? 'scrutinio' : null, $secondo && ! $finale ? null : 'attestazione', $religione ? 'religione' : null]));
+    $pagine = array_values(array_filter(['frontespizio', $secondo ? ($intermedi->isNotEmpty() ? 'periodiche' : null) : 'valutazioni', ...array_map(fn ($k) => "obiettivi:$k", array_keys($obiettiviAlunno = $pagella->pagineObiettivi($materie, $obiettivi))), $secondo && $finale ? 'scrutinio' : null, $secondo && ! $finale ? null : 'attestazione', $religione ? 'religione' : null]));
 @endphp
 @foreach ($pagine as $p)
 <div @class(['pagina', 'salto' => ! ($loop->last && $loop->parent->last)])>
 @unless ($scrutinio->chiuso())<p class="bozza">BOZZA - scrutinio non chiuso</p>@endunless
 @unless ($p === 'frontespizio')<table class="r"><tr>@foreach (['cognome' => $a->cognome, 'nome' => $a->nome, 'codice fiscale' => $a->codice_fiscale, 'codice istituto' => $classe->plesso?->codice ?: impostazione('istituto_codice'), 'anno scolastico' => $classe->annoScolastico->nome] as $e => $v)<td><span class="g">{{ $v ?: ' ' }}</span><br><span class="e">{{ $e }}</span></td>@endforeach</tr></table>@endunless
-@include("pdf.pagella.$p")
+@if (str_starts_with($p, 'obiettivi:'))@include('pdf.pagella.obiettivi', ['elenco' => $obiettiviAlunno[(int) substr($p, 10)]])@else @include("pdf.pagella.$p") @endif
 <div class="fondo"><table><tr><td>{{ impostazione('istituto_nome') }}</td><td style="text-align:right">Pag. {{ $loop->iteration }} di {{ count($pagine) }}</td></tr></table></div>
 </div>
 @endforeach

@@ -152,7 +152,7 @@ class SeduteScrutinio
             $e = $esiti[$a->id] ?? null;
             $celle = $r->integrativo
                 ? [$elenco($v->filter(fn ($x) => $x->voto_recupero !== null), 'voto_recupero'), e(etichetta('esiti_integrativi', $e?->esito_integrativo) ?: 'Da deliberare')]
-                : [e(Valutazione::formatta($e?->comportamento, $s->classe->ordine)), $elenco($v->filter->insufficiente(), 'definitivo'), e($v->filter(fn ($x) => $x->asterisco() !== '')->map(fn ($x) => $x->materia->nome)->join(', ')) ?: '-', ...($s->periodo->finale ? [e(etichetta('esiti', $e?->esito) ?: 'Da deliberare')] : [])];
+                : [e(Valutazione::formatta($e?->comportamento, $s->classe->ordine)), $elenco($v->filter->insufficiente(), 'definitivo'), e($v->filter(fn ($x) => $x->asterisco() !== '')->map(fn ($x) => $x->materia->nome)->join(', ')) ?: '-', ...($s->periodo->finale ? [e($s->classe->nomeEsito($e?->esito) ?: 'Da deliberare')] : [])];
 
             return '<tr><td>'.e($a->nominativo).'</td>'.implode('', array_map(fn ($c) => "<td>$c</td>", $celle)).'</tr>';
         });

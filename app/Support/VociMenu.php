@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Http\Controllers\FamigliaController;
 use App\Models\Partecipante;
 use App\Models\User;
+use App\Services\Obiettivi;
 
 /**
  * Voci di menu consentite a un utente, uguali per tutti i temi.
@@ -30,7 +31,7 @@ class VociMenu
     private const DIRETTE = ['insegnante' => ['Registro', 'Voti', 'Agenda', 'Orario'], 'gestione' => ['Orario'], 'famiglia' => ['Voti', 'Assenze', 'Agenda', 'Orario']];
 
     private const GRUPPI = [
-        'Didattica' => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Pagelle e documenti', 'Le mie classi', 'Materiali', 'Libri di testo', 'Attività', 'Documenti', 'Dove si trova', 'Materiale e beni'],
+        'Didattica' => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Pagelle e documenti', 'Le mie classi', 'Materiali', 'Libri di testo', 'Attività', 'Documenti', 'Dove si trova', 'Ritiro degli alunni', 'Materiale e beni'],
         'Comunicazioni' => ['Circolari', 'Colloqui', 'Moduli', 'Riunioni', 'Elezioni', 'Protocollo', 'Firma digitale', 'Certificati'],
         'Persone' => ['Anagrafiche', 'Personale', 'Ufficio del DSGA', 'Scambio con il SIDI'],
         'Aule e magazzino' => ['Aule e spazi', 'Magazzino'],
@@ -162,7 +163,7 @@ class VociMenu
         if (Partecipante::where('user_id', $u->id)->exists()) {
             $voci[] = self::voce('Riunioni', 'riunioni', 'Convocazioni, votazioni e verbali', route('riunioni.index'));
         }
-        foreach ([Menu\Aule::class, Menu\Elezioni::class, Menu\Minisiti::class, Menu\Magazzino::class, Menu\Erasmus::class, Menu\Dsga::class] as $m) {
+        foreach ([Menu\Aule::class, Menu\Elezioni::class, Menu\Minisiti::class, Menu\Magazzino::class, Menu\Erasmus::class, Menu\Dsga::class, Menu\RitiroAlunni::class] as $m) {
             foreach ($m::voci($u) as $nome => $v) {
                 $voci[] = self::voce($nome, $v['icona'], $v['descrizione'], $v['url'] ?? $v['voci']);
             }
@@ -186,7 +187,7 @@ class VociMenu
         }
         $voci[] = self::voce('Circolari', 'circolari', 'Circolari e comunicazioni della scuola', route('circolari.index'));
         if ($registro) {
-            $voci[] = self::voce('Scrutini', 'scrutini', 'Proposte di voto, tabelloni e prove di recupero', ['Tabelloni e proposte' => route('scrutini.index'), 'Calendario di scrutini e consigli' => route('riunioni.calendario'), 'Prove di recupero' => route('recuperi.index')]);
+            $voci[] = self::voce('Scrutini', 'scrutini', 'Proposte di voto, tabelloni e prove di recupero', ['Tabelloni e proposte' => route('scrutini.index'), 'Calendario di scrutini e consigli' => route('riunioni.calendario'), 'Prove di recupero' => route('recuperi.index'), 'Obiettivi della primaria' => app(Obiettivi::class)->vede($u) ? route('scrutini.obiettivi') : null]);
         }
         $voci[] = self::voce('Riunioni', 'riunioni', 'Convocazioni, votazioni, verbali e firme', ['Le tue riunioni' => route('riunioni.index'), 'Documenti da firmare' => route('riunioni.firma'), 'Delibere' => route('riunioni.delibere'), 'Documenti delle riunioni' => route('riunioni.documenti'), 'Calendario di scrutini e consigli' => route('riunioni.calendario'), 'Tutte le riunioni' => $u->gestisceRiunioni() || $u->classiCoordinate()->isNotEmpty() ? route('riunioni.index', ['vista' => 'tutte']) : null, 'Tipi di riunione' => $u->gestione() ? route('riunioni.tipi.index') : null]);
         $voci[] = self::voce('Attività', 'extra', 'Corsi e progetti extrascolastici, presenze e attestati', route('attivita.index'));

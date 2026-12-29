@@ -22,6 +22,6 @@ trait Tracciabile
 
     public function datiPerLog(array $dati): array
     {
-        return array_diff_key($dati, array_flip(['password', 'remember_token', 'created_at', 'updated_at', 'note_riservate', 'bes', 'irc', 'religione', 'verbale', 'ultimo_accesso']));
+        return array_diff_key($dati, array_flip(['password', 'remember_token', 'created_at', 'updated_at', 'note_riservate', 'avviso_ritiro', 'bes', 'irc', 'religione', 'verbale', 'ultimo_accesso']));
     }
 }

@@ -249,6 +249,28 @@ class Classe extends Model
         return ($this->ordine === 'secondo_grado' && $this->anno === 5) || ($this->ordine === 'primo_grado' && $this->anno === 3);
     }
 
+    /** Quinta della primaria: chi è ammesso passa alla secondaria di I grado. */
+    public function finePrimaria(): bool
+    {
+        return $this->ordine === 'primaria' && $this->anno === 5;
+    }
+
+    /** Esiti fra cui scegliere nello scrutinio finale, o nome di uno solo, secondo la classe. */
+    public function esiti(): array
+    {
+        $esiti = config('registro.esiti');
+        if ($this->finePrimaria()) {
+            $esiti = ['ammesso' => 'Ammesso al successivo grado dell\'istruzione obbligatoria', 'non_ammesso' => 'Non ammesso al successivo grado dell\'istruzione obbligatoria'] + $esiti;
+        }
+
+        return $esiti;
+    }
+
+    public function nomeEsito(?string $esito): string
+    {
+        return $esito === null ? '' : ($this->esiti()[$esito] ?? $esito);
+    }
+
     public function haCredito(): bool
     {
         return $this->ordine === 'secondo_grado' && $this->anno >= 3;
@@ -263,6 +285,6 @@ class Classe extends Model
     /** Materie con voto insegnate nella classe. */
     public function materie(): Collection
     {
-        return Materia::whereIn('id', $this->cattedre()->select('materia_id'))->whereNotIn('tipo', ['sostegno', 'studio'])->orderBy('ordine')->orderBy('nome')->get();
+        return Materia::whereIn('id', $this->cattedre()->select('materia_id'))->whereNotIn('tipo', Materia::SENZA_VOTO)->orderBy('ordine')->orderBy('nome')->get();
     }
 }

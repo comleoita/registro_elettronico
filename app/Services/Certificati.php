@@ -119,7 +119,7 @@ class Certificati
 
         return [
             'voti' => new HtmlString('<table><tbody><tr><th>Disciplina</th><th>Valutazione</th></tr>'.$righe->implode('').'</tbody></table>'),
-            'esito' => $e->esito_integrativo ? etichetta('esiti_integrativi', $e->esito_integrativo) : ($e->esito ? etichetta('esiti', $e->esito) : $m),
+            'esito' => $e->esito_integrativo ? etichetta('esiti_integrativi', $e->esito_integrativo) : ($e->esito ? $s->classe->nomeEsito($e->esito) : $m),
             'credito' => $e->credito ? "Credito scolastico dell'anno: {$e->credito}.".$this->triennio($s, $a) : '',
         ];
     }

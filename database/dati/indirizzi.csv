@@ -72,4 +72,7 @@ PR-OTT;Arti ausiliarie delle professioni sanitarie: ottico;secondo_grado;Istitut
 SM-30;Scuola secondaria di primo grado - 30 ore;primo_grado;Primo ciclo;;;;;30 30 30;;D.P.R. 89/2009, D.M. 259/2017 all. B, D.M. 255/2023
 SM-TP;Scuola secondaria di primo grado - tempo prolungato;primo_grado;Primo ciclo;;;;;38 38 38;;D.P.R. 89/2009, D.M. 259/2017 all. B, D.M. 255/2023
 SM-MU;Scuola secondaria di primo grado - indirizzo musicale;primo_grado;Primo ciclo;;;;;33 33 33;;D.P.R. 89/2009, D.M. 259/2017 all. B, D.M. 255/2023, D.I. 176/2022
-SP;Scuola primaria;primaria;Primo ciclo;;;;;27 27 27 29 29;;D.P.R. 89/2009, L. 234/2021
+SP-24;Scuola primaria - 24 ore;primaria;Primo ciclo;;;;;24 24 24 26 26;;D.P.R. 89/2009, L. 234/2021
+SP;Scuola primaria - 27 ore;primaria;Primo ciclo;;;;;27 27 27 29 29;;D.P.R. 89/2009, L. 234/2021
+SP-30;Scuola primaria - 30 ore;primaria;Primo ciclo;;;;;30 30 30 32 32;;D.P.R. 89/2009, L. 234/2021
+SP-40;Scuola primaria - tempo pieno 40 ore;primaria;Primo ciclo;;;;;40 40 40 40 40;;D.P.R. 89/2009, L. 234/2021

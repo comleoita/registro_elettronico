@@ -22,7 +22,7 @@ class Scrutinio extends Model
 
     protected function casts(): array
     {
-        return ['civica_discussa' => 'boolean', 'verbale' => Formattato::class, 'data' => Giorno::class, 'data_integrativo' => Giorno::class, 'chiuso_il' => 'datetime', 'pubblicato_il' => 'datetime', 'integrativo_chiuso_il' => 'datetime'];
+        return ['civica_discussa' => 'boolean', 'obiettivi' => 'array', 'verbale' => Formattato::class, 'data' => Giorno::class, 'data_integrativo' => Giorno::class, 'chiuso_il' => 'datetime', 'pubblicato_il' => 'datetime', 'integrativo_chiuso_il' => 'datetime'];
     }
 
     /**
