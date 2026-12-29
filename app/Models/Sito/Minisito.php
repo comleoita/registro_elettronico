@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -29,20 +30,32 @@ class Minisito extends Model
 
     public const COLORI = ['principale' => '#0066cc', 'testata' => '#17324d', 'piede' => '#2f475e'];
 
+    public const TEMI = ['standard' => 'Standard', 'giornalino' => 'Giornalino'];
+
+    /** Colori di partenza di un giornalino: testata bianca come la carta. */
+    public const CARTA = ['principale' => '#a3123a', 'testata' => '#ffffff', 'piede' => '#1f2328'];
+
     protected $table = 'minisiti';
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['stato' => 'bozza'];
+    protected $attributes = ['stato' => 'bozza', 'tema' => 'standard', 'barra_scuola' => true];
 
     protected function casts(): array
     {
-        return ['colori' => 'array', 'testata' => 'array', 'menu' => 'array', 'piede' => 'array', 'sospeso' => 'boolean', 'studenti_pubblicano' => 'boolean', 'dominio_principale' => 'boolean', 'dominio_verificato_il' => 'datetime'];
+        return ['colori' => 'array', 'testata' => 'array', 'menu' => 'array', 'piede' => 'array', 'rubriche' => 'array', 'barra_scuola' => 'boolean', 'sospeso' => 'boolean', 'studenti_pubblicano' => 'boolean', 'dominio_principale' => 'boolean', 'dominio_verificato_il' => 'datetime'];
     }
 
     protected static function booted(): void
     {
         static::creating(fn (self $m) => $m->slug ??= self::slugLibero($m->nome));
+        // Un giornalino nasce con qualche rubrica: nel menu compaiono solo quelle che hanno articoli.
+        static::saving(function (self $m) {
+            if ($m->giornalino()) {
+                $m->rubriche ??= array_map(fn ($n, $nome) => ['id' => $n + 1, 'nome' => $nome], range(0, 3), ['Scuola', 'Attualità', 'Cultura', 'Sport']);
+                $m->colori ??= self::CARTA;
+            }
+        });
         static::created(fn (self $m) => $m->contenuti()->create(['tipo' => 'home', 'titolo' => 'Pagina iniziale', 'slug' => 'home', 'stato' => 'pubblicato', 'autore_id' => auth()->id()]));
         foreach (['saved', 'deleted', 'restored'] as $evento) {
             static::$evento(fn () => Minisiti::dimentica());
@@ -83,6 +96,31 @@ class Minisito extends Model
     public function copertina(): BelongsTo
     {
         return $this->belongsTo(File::class);
+    }
+
+    // --- Giornalino
+
+    public function giornalino(): bool
+    {
+        return $this->tema === 'giornalino';
+    }
+
+    /** Tipi di contenuto che il tema mostra: i numeri in PDF esistono solo nel giornalino. @return list<string> */
+    public function tipi(): array
+    {
+        return $this->giornalino() ? ['pagina', 'notizia', 'numero', 'home'] : ['pagina', 'notizia', 'home'];
+    }
+
+    /** @return array{id: int, nome: string}|null */
+    public function rubrica(int|string|null $quale): ?array
+    {
+        return ! $this->giornalino() || $quale === null ? null
+            : Arr::first($this->rubriche ?? [], fn ($r) => is_int($quale) ? $r['id'] === $quale : Str::slug($r['nome']) === $quale);
+    }
+
+    public function urlRubrica(array $rubrica): string
+    {
+        return $this->url('rubriche/'.Str::slug($rubrica['nome']));
     }
 
     // --- Permessi
@@ -133,14 +171,14 @@ class Minisito extends Model
         $segno = "/file/{$f->id}/";
 
         return str_contains(json_encode([$this->testata, $this->menu, $this->piede], JSON_UNESCAPED_SLASHES), $segno)
-            || $this->contenuti()->inLinea()->where(fn ($q) => $q->where('copertina_id', $f->id)->orWhere('testo', 'like', "%$segno%"))->exists();
+            || $this->contenuti()->inLinea()->whereIn('tipo', $this->tipi())->where(fn ($q) => $q->where('copertina_id', $f->id)->orWhere('allegato_id', $f->id)->orWhere('testo', 'like', "%$segno%"))->exists();
     }
 
     /** Dove è usato un file, comprese bozze e proposte. @return list<string> */
     public function usi(File $f): array
     {
         $segno = "/file/{$f->id}/";
-        $dove = $this->contenuti()->get()->filter(fn ($c) => $c->copertina_id === $f->id || ($c->proposta['copertina_id'] ?? null) === $f->id || str_contains($c->testo.($c->proposta['testo'] ?? ''), $segno))->pluck('titolo')->all();
+        $dove = $this->contenuti()->get()->filter(fn ($c) => $c->copertina_id === $f->id || ($c->proposta['copertina_id'] ?? null) === $f->id || $c->allegato_id === $f->id || ($c->proposta['allegato_id'] ?? null) === $f->id || str_contains($c->testo.($c->proposta['testo'] ?? ''), $segno))->pluck('titolo')->all();
         if (in_array($f->id, [$this->logo_id, $this->copertina_id], true) || str_contains(json_encode([$this->testata, $this->menu, $this->piede], JSON_UNESCAPED_SLASHES), $segno)) {
             $dove[] = 'aspetto del minisito';
         }
@@ -196,17 +234,24 @@ class Minisito extends Model
     }
 
     /**
-     * Voci da mostrare. Senza un menu scelto a mano: inizio, pagine in linea e notizie.
+     * Voci da mostrare. Senza un menu scelto a mano: inizio, pagine in linea e notizie;
+     * in un giornalino le rubriche che hanno articoli, le pagine e i numeri.
      *
      * @return Collection<int, array{nome: string, url: string, voci: list<array{nome: string, url: string}>}>
      */
     public function voci(bool $anteprima = false): Collection
     {
-        $contenuti = $this->contenuti()->when(! $anteprima, fn ($q) => $q->inLinea())->orderBy('ordine')->orderBy('titolo')->get()->each->setRelation('minisito', $this)->keyBy('id');
+        $contenuti = $this->contenuti()->whereIn('tipo', $this->tipi())->when(! $anteprima, fn ($q) => $q->inLinea())->orderBy('ordine')->orderBy('titolo')->get()->each->setRelation('minisito', $this)->keyBy('id');
+        $pagine = $contenuti->where('tipo', 'pagina')->filter->inLinea()->map(fn ($c) => ['nome' => Str::limit($c->titolo, 40), 'apre' => 'c:'.$c->id])->values();
+        $articoli = $contenuti->where('tipo', 'notizia')->filter->inLinea();
+        $rubriche = array_filter($this->giornalino() ? $this->rubriche ?? [] : [], fn ($r) => $articoli->contains('rubrica_id', $r['id']));
         $righe = $this->menu ?: [
-            ['nome' => 'Inizio', 'apre' => 'home'],
-            ...$contenuti->where('tipo', 'pagina')->filter->inLinea()->map(fn ($c) => ['nome' => Str::limit($c->titolo, 40), 'apre' => 'c:'.$c->id])->values(),
-            ...($contenuti->where('tipo', 'notizia')->filter->inLinea()->isNotEmpty() ? [['nome' => 'Notizie', 'apre' => 'notizie']] : []),
+            ['nome' => $this->giornalino() ? 'Prima pagina' : 'Inizio', 'apre' => 'home'],
+            ...array_map(fn ($r) => ['nome' => $r['nome'], 'apre' => 'r:'.$r['id']], array_values($rubriche)),
+            ...($this->giornalino() ? [] : $pagine),
+            ...($articoli->isNotEmpty() && ! $rubriche ? [['nome' => $this->giornalino() ? 'Articoli' : 'Notizie', 'apre' => 'notizie']] : []),
+            ...($contenuti->where('tipo', 'numero')->filter->inLinea()->isNotEmpty() ? [['nome' => 'Numeri', 'apre' => 'numeri']] : []),
+            ...($this->giornalino() ? $pagine : []),
         ];
         $voci = [];
         foreach ($righe as $r) {
@@ -228,7 +273,7 @@ class Minisito extends Model
     /** Collegamenti di testata e piè di pagina. @return list<array{nome: string, url: string}> */
     public function collegamenti(array $righe, bool $anteprima = false): array
     {
-        $contenuti = $this->contenuti()->when(! $anteprima, fn ($q) => $q->inLinea())->get()->each->setRelation('minisito', $this)->keyBy('id');
+        $contenuti = $this->contenuti()->whereIn('tipo', $this->tipi())->when(! $anteprima, fn ($q) => $q->inLinea())->get()->each->setRelation('minisito', $this)->keyBy('id');
 
         return array_values(array_filter(array_map(fn ($r) => ($u = self::destinazione($this, $r, $contenuti)) ? ['nome' => $r['nome'], 'url' => $u] : null, $righe)));
     }
@@ -238,6 +283,8 @@ class Minisito extends Model
         return match (true) {
             $r['apre'] === 'home' => $m->url(),
             $r['apre'] === 'notizie' => $m->url('notizie'),
+            $r['apre'] === 'numeri' => $m->giornalino() ? $m->url('numeri') : null,
+            str_starts_with($r['apre'], 'r:') => ($x = $m->rubrica((int) substr($r['apre'], 2))) ? $m->urlRubrica($x) : null,
             str_starts_with($r['apre'], 'c:') => $contenuti->get((int) substr($r['apre'], 2))?->url,
             // Un percorso senza dominio è una pagina del sito della scuola, tranne i file del minisito.
             default => match (true) {

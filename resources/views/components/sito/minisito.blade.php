@@ -8,6 +8,7 @@
     $voci = $m->voci();
     $pulsanti = $m->collegamenti($m->testata['pulsanti'] ?? []);
     $qui = url()->current();
+    $giornale = $m->giornalino();
     $dove = array_filter([impostazione('istituto_indirizzo'), impostazione('istituto_comune')]);
 @endphp
 <!DOCTYPE html>
@@ -23,18 +24,19 @@
     <link rel="canonical" href="{{ $m->canonico($indirizzo) }}">
     <link rel="stylesheet" href="{{ asset('themes/bootstrap-italia/css/bootstrap-italia.min.css') }}">
     <link rel="stylesheet" href="{{ risorsa('css/sito.css') }}">
+    @if ($giornale)<link rel="stylesheet" href="{{ risorsa('css/giornalino.css') }}">@endif
 </head>
-<body class="sito minisito" style="{{ $m->stile() }}">
+<body @class(['sito', 'minisito', 'giornalino' => $giornale]) style="{{ $m->stile() }}">
 <div class="skiplinks"><a class="visually-hidden-focusable" href="#contenuto">Vai al contenuto</a><a class="visually-hidden-focusable" href="#piede">Vai al piè di pagina</a></div>
 @if ($anteprima)<div class="sito-spento non-stampare">@if ($m->sospeso)Minisito sospeso: lo vede solo chi lo cura.@elseif (! $visibile)Anteprima: il minisito non è ancora in linea.@else Curi questo minisito.@endif <a href="{{ route('gestione-minisiti.show', $m) }}">Vai alla gestione</a></div>@endif
 <header class="sito-testata non-stampare">
-    <div class="sito-fascia"><div class="container">
+    @if ($m->barra_scuola)<div class="sito-fascia"><div class="container">
         @if ($sito->attivo())<a href="{{ $servizio->scuola('/') }}">{{ $scuola['nome'] }}</a>@else<span>{{ $scuola['nome'] }}</span>@endif
         @if ($m->testata['sopra'] ?? null)<span>{{ $m->testata['sopra'] }}</span>@endif
-    </div></div>
-    <div class="sito-centro mini-testata"><div class="container">
+    </div></div>@endif
+    <div @class(['sito-centro', 'mini-testata', 'testata-giornale' => $giornale])><div class="container">
         <button class="sito-apri" type="button" aria-expanded="false" aria-controls="menu-sito" data-apri-menu><x-sito.icona nome="burger" /><span class="visually-hidden">Apri il menu</span></button>
-        <a class="sito-marchio" href="{{ $m->url() }}">@if ($m->logo)<img src="{{ $m->logo->indirizzo }}" alt="">@endif<span><strong>{{ $m->nome }}</strong>@if ($m->testata['motto'] ?? null)<span class="riga">{{ $m->testata['motto'] }}</span>@endif</span></a>
+        <a class="sito-marchio" href="{{ $m->url() }}">@if ($m->logo)<img src="{{ $m->logo->indirizzo }}" alt="">@endif<span>@if ($giornale && ! $titolo)<h1>{{ $m->nome }}</h1>@else<strong>{{ $m->nome }}</strong>@endif @if ($m->testata['motto'] ?? null)<span class="riga">{{ $m->testata['motto'] }}</span>@endif</span></a>
         @if ($pulsanti)<div class="mini-pulsanti">@foreach ($pulsanti as $p)<a href="{{ $p['url'] }}">{{ $p['nome'] }}</a>@endforeach</div>@endif
     </div></div>
     <nav class="sito-menu" id="menu-sito" aria-label="Principale"><div class="container">

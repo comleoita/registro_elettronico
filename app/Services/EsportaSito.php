@@ -132,10 +132,10 @@ class EsportaSito
                 $c->setRelation('minisito', $m);
                 $nome = "minisiti/{$m->slug}/{$c->tipo}-{$c->slug}.html";
                 $zip->addFromString($nome, $this->pagina($c->titolo, $locale((string) $c->testo, 2)));
-                $pagine[] = ['tipo' => $c->tipo, 'titolo' => $c->titolo, 'slug' => $c->slug, 'stato' => $c->stato, 'testo_html' => SitoAperto::completo($c->testo), 'copia' => $nome];
+                $pagine[] = ['tipo' => $c->tipo, 'titolo' => $c->titolo, 'slug' => $c->slug, 'stato' => $c->stato, 'firma' => $c->firma, 'rubrica' => $c->rubrica['nome'] ?? null, 'pdf' => $nomi[$c->allegato_id] ?? null, 'testo_html' => SitoAperto::completo($c->testo), 'copia' => $nome];
                 $elenco[] = ['Minisito '.$m->nome, $c->titolo, null, $c->updated_at?->format('d/m/Y'), $c->stato, 'tutti', $m->canonico($c->percorso), $nome];
             }
-            $dati['minisiti'][] = ['nome' => $m->nome, 'slug' => $m->slug, 'colori' => $m->colori, 'menu' => $m->menu, 'testata' => $m->testata, 'piede' => $m->piede, 'pagine' => $pagine];
+            $dati['minisiti'][] = ['nome' => $m->nome, 'slug' => $m->slug, 'tema' => $m->tema, 'rubriche' => $m->rubriche, 'colori' => $m->colori, 'menu' => $m->menu, 'testata' => $m->testata, 'piede' => $m->piede, 'pagine' => $pagine];
         }
         foreach ($file as $f) {
             $presente = Storage::exists($f->percorso);

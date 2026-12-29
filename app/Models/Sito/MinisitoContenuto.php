@@ -22,10 +22,10 @@ class MinisitoContenuto extends Model
 {
     use SoftDeletes, Tracciabile;
 
-    public const TIPI = ['pagina' => ['Pagina', 'pagine'], 'notizia' => ['Notizia', 'notizie'], 'home' => ['Pagina iniziale', '']];
+    public const TIPI = ['pagina' => ['Pagina', 'pagine'], 'notizia' => ['Notizia', 'notizie'], 'numero' => ['Numero in PDF', 'numeri'], 'home' => ['Pagina iniziale', '']];
 
     /** Campi che un redattore può proporre su un contenuto già in linea. */
-    public const CAMPI = ['titolo', 'sommario', 'testo', 'copertina_id'];
+    public const CAMPI = ['titolo', 'sommario', 'testo', 'copertina_id', 'rubrica_id', 'firma', 'allegato_id'];
 
     protected $table = 'minisito_contenuti';
 
@@ -35,7 +35,7 @@ class MinisitoContenuto extends Model
 
     protected function casts(): array
     {
-        return ['testo' => FormattatoSito::class, 'pubblicato_il' => 'datetime', 'proposta' => 'array'];
+        return ['testo' => FormattatoSito::class, 'pubblicato_il' => 'datetime', 'proposta' => 'array', 'in_evidenza' => 'boolean', 'rubrica_id' => 'integer', 'allegato_id' => 'integer'];
     }
 
     protected static function booted(): void
@@ -74,6 +74,12 @@ class MinisitoContenuto extends Model
     public function copertina(): BelongsTo
     {
         return $this->belongsTo(File::class, 'copertina_id');
+    }
+
+    /** Il PDF di un numero del giornalino. */
+    public function allegato(): BelongsTo
+    {
+        return $this->belongsTo(File::class, 'allegato_id');
     }
 
     public function autore(): BelongsTo
@@ -117,7 +123,7 @@ class MinisitoContenuto extends Model
     {
         $c = clone $this;
         if ($this->proposta) {
-            $c->fill(array_intersect_key($this->proposta, array_flip(self::CAMPI)))->unsetRelation('copertina');
+            $c->fill(array_intersect_key($this->proposta, array_flip(self::CAMPI)))->unsetRelation('copertina')->unsetRelation('allegato');
         }
 
         return $c;
@@ -125,12 +131,18 @@ class MinisitoContenuto extends Model
 
     public function tipo(string $voce): ?string
     {
-        return ['nome' => self::TIPI[$this->tipo][0]][$voce] ?? null;
+        return $voce !== 'nome' ? null : ($this->tipo === 'notizia' && $this->minisito?->giornalino() ? 'Articolo' : self::TIPI[$this->tipo][0]);
     }
 
     public function getPercorsoAttribute(): string
     {
         return $this->tipo === 'home' ? '' : self::TIPI[$this->tipo][1].'/'.$this->slug;
+    }
+
+    /** @return array{id: int, nome: string}|null */
+    public function getRubricaAttribute(): ?array
+    {
+        return $this->minisito->rubrica($this->rubrica_id);
     }
 
     public function getUrlAttribute(): string

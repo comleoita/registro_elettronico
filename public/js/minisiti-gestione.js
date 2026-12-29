@@ -4,7 +4,7 @@ document.querySelectorAll('[data-righe]').forEach((box) => {
     const nuova = box.querySelector('[data-nuova]');
     let n = lista.children.length;
     // L'indirizzo serve solo per la scelta "Un altro indirizzo".
-    const mostra = (li) => { li.querySelector('[name$="[url]"]').hidden = li.querySelector('select').value !== 'url'; };
+    const mostra = (li) => { const url = li.querySelector('[name$="[url]"]'); if (url) url.hidden = li.querySelector('select').value !== 'url'; };
     const conta = () => { nuova.hidden = lista.children.length >= Number(box.dataset.righe); };
     [...lista.children].forEach(mostra);
     conta();
@@ -24,7 +24,7 @@ document.querySelectorAll('[data-righe]').forEach((box) => {
         lista.append(li);
         mostra(li);
         conta();
-        li.querySelector('input').focus();
+        li.querySelector('input:not([type=hidden])').focus();
     });
 });
 
@@ -50,6 +50,15 @@ if (aspetto) {
         aspetto.querySelector('[data-contrasto]').textContent = principale !== campi.principale.value ? 'Il colore dei collegamenti è troppo chiaro per leggersi su bianco: useremo questa tinta più scura, come nell\'anteprima.' : 'I colori scelti si leggono bene.';
     };
     aspetto.addEventListener('input', (e) => { if (e.target.dataset.colore) disegna(); });
+    // Il giornalino ha le rubriche e parte da colori suoi, se nessuno li aveva ancora scelti.
+    const rubriche = aspetto.querySelector('[data-rubriche]');
+    aspetto.querySelectorAll('[name=tema]').forEach((t) => t.addEventListener('change', () => {
+        const giornalino = aspetto.querySelector('[name=tema]:checked').value === 'giornalino';
+        rubriche.hidden = !giornalino;
+        const valori = Object.values(campi).map((c) => c.value).join(' ');
+        const [da, a] = giornalino ? [rubriche.dataset.standard, rubriche.dataset.carta] : [rubriche.dataset.carta, rubriche.dataset.standard];
+        if (valori === da) { a.split(' ').forEach((c, i) => { campi[['principale', 'testata', 'piede'][i]].value = c; }); disegna(); }
+    }));
     aspetto.querySelectorAll('[data-tavolozza]').forEach((b) => b.addEventListener('click', () => {
         b.dataset.tavolozza.split(' ').forEach((c, i) => { campi[['principale', 'testata', 'piede'][i]].value = c; });
         disegna();

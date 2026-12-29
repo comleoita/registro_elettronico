@@ -1,4 +1,4 @@
-@php($nuovo = ['pagina' => 'Nuova pagina', 'notizia' => 'Nuova notizia', 'home' => ''][$c->tipo])
+@php($nuovo = ['pagina' => 'Nuova pagina', 'notizia' => $m->giornalino() ? 'Nuovo articolo' : 'Nuova notizia', 'numero' => 'Nuovo numero', 'home' => ''][$c->tipo])
 <x-layout :titolo="$c->exists ? $c->titolo : $nuovo" :percorso="['Minisiti' => route('gestione-minisiti.index'), $m->nome => route('gestione-minisiti.show', $m)]">
     <x-slot:azioni>@if ($c->exists)<a class="btn btn-outline-primary btn-sm" href="{{ route('minisito', [$m->slug, $c->percorso ?: null]) }}">{{ $c->inLinea() && $m->visibile() ? 'Vedi' : 'Anteprima' }}</a>@endif</x-slot:azioni>
     @include('minisiti.gestione.nav')
@@ -10,12 +10,16 @@
         <div class="row"><div class="col-lg-8"><x-scheda><div class="row">
             @if ($c->tipo === 'home')<input type="hidden" name="titolo" value="{{ $c->titolo }}"><p class="col-12">Nome, descrizione e copertina si cambiano in Aspetto. Sotto il testo compaiono da sole le ultime notizie e le pagine.</p>
             @else<x-campo nome="titolo" etichetta="Titolo" :valore="$f->titolo" col="col-12" maxlength="200" required />
-                <x-area nome="sommario" etichetta="Descrizione breve" :valore="$f->sommario" righe="2" maxlength="400" aiuto="Una o due frasi: compare negli elenchi." />@endif
+                <x-area nome="sommario" etichetta="Descrizione breve" :valore="$f->sommario" righe="2" maxlength="400" aiuto="Una o due frasi: compare negli elenchi." />
+                @if ($c->tipo === 'notizia' && $m->giornalino())<x-campo nome="firma" etichetta="Firma" :valore="$f->firma" maxlength="120" aiuto="La leggono tutti. Per gli studenti bastano nome e classe, per esempio Anna, 3ª A." /><x-scelta nome="rubrica_id" etichetta="Rubrica" :opzioni="array_column($m->rubriche ?? [], 'nome', 'id')" :valore="$f->rubrica_id" vuoto="Nessuna" />@endif
+                @if ($c->tipo === 'numero')@if ($pdf->isEmpty())<p class="col-12">Prima carica il PDF in <a href="{{ route('gestione-minisiti.file', $m) }}">File</a>.</p>@else<x-scelta nome="allegato_id" etichetta="PDF del numero" :opzioni="$pdf" :valore="$f->allegato_id" vuoto="Scegli" col="col-12" required aiuto="Si carica prima in File." />@endif @endif
+            @endif
             <x-area nome="testo" etichetta="Testo" :valore="$f->testo" righe="14" data-editor="sito" :data-elenchi="url('gestione-minisiti/'.$m->id.'/elenchi')" :data-carica="route('gestione-minisiti.carica', $m)" :data-raccolta="route('gestione-minisiti.scegli', $m)" />
         </div></x-scheda></div>
         <div class="col-lg-4"><x-scheda titolo="Pubblicazione"><div class="row">
             @if ($c->exists && $c->tipo !== 'home')<p class="col-12">Stato: <strong>{{ ['bozza' => 'Bozza', 'da_approvare' => 'Da approvare', 'pubblicato' => 'In linea'][$c->stato] }}</strong></p>@endif
             @if ($c->tipo === 'pagina' && $pubblica)<x-campo nome="ordine" etichetta="Posizione negli elenchi" tipo="number" min="0" max="9999" :valore="$c->ordine ?? 0" col="col-12" aiuto="I numeri più bassi vengono prima." />@endif
+            @if ($c->tipo === 'notizia' && $m->giornalino() && $pubblica)<x-spunta nome="in_evidenza" etichetta="In evidenza" :valore="old('titolo') !== null ? old('in_evidenza') : $c->in_evidenza" col="col-12 mb-3" aiuto="Apre la prima pagina. Se sono più di uno vale il più recente." />@endif
             <div class="col-12 d-grid gap-2"><button class="btn btn-primary" name="azione" value="pubblica">{{ $pubblica ? ($c->stato === 'pubblicato' ? 'Salva' : 'Pubblica') : 'Invia per la pubblicazione' }}</button>@if ($c->stato !== 'pubblicato')<button class="btn btn-outline-primary" name="azione" value="bozza">Salva la bozza</button>@endif</div>
         </div></x-scheda>
         @if ($c->tipo !== 'home')<x-scheda titolo="Immagine di copertina"><div class="row"><x-scegli-immagine nome="copertina_id" etichetta="Dalle immagini del minisito" :valore="$f->copertina_id" :da="route('gestione-minisiti.scegli', $m)" /></div></x-scheda>@endif

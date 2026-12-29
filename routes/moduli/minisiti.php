@@ -46,8 +46,8 @@ Route::middleware(['auth', 'utente', 'modulo:sito'])->prefix('gestione-minisiti'
     });
     Route::controller(M\ContenutiController::class)->prefix('{minisito}')->group(function () {
         Route::get('/', 'index')->name('show');
-        Route::get('nuovo/{tipo}', 'nuovo')->whereIn('tipo', ['pagina', 'notizia'])->name('nuovo');
-        Route::post('contenuti/{tipo}', 'crea')->whereIn('tipo', ['pagina', 'notizia'])->name('contenuti.crea');
+        Route::get('nuovo/{tipo}', 'nuovo')->whereIn('tipo', ['pagina', 'notizia', 'numero'])->name('nuovo');
+        Route::post('contenuti/{tipo}', 'crea')->whereIn('tipo', ['pagina', 'notizia', 'numero'])->name('contenuti.crea');
         Route::get('contenuti/{contenuto}', 'modifica')->whereNumber('contenuto')->name('contenuti.modifica');
         Route::put('contenuti/{contenuto}', 'aggiorna')->name('contenuti.aggiorna');
         Route::post('contenuti/{contenuto}/proposta', 'proposta')->name('contenuti.proposta');

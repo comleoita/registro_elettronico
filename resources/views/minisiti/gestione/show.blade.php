@@ -1,5 +1,5 @@
 <x-layout :titolo="$m->nome" :percorso="['Minisiti' => route('gestione-minisiti.index')]">
-    <x-slot:azioni><a class="btn btn-outline-primary btn-sm" href="{{ route('minisito', $m->slug) }}">{{ $m->visibile() ? 'Apri il minisito' : 'Anteprima' }}</a> <a class="btn btn-outline-primary btn-sm" href="{{ route('gestione-minisiti.nuovo', [$m, 'pagina']) }}">Nuova pagina</a> <a class="btn btn-primary btn-sm" href="{{ route('gestione-minisiti.nuovo', [$m, 'notizia']) }}">Nuova notizia</a></x-slot:azioni>
+    <x-slot:azioni><a class="btn btn-outline-primary btn-sm" href="{{ route('minisito', $m->slug) }}">{{ $m->visibile() ? 'Apri il minisito' : 'Anteprima' }}</a> <a class="btn btn-outline-primary btn-sm" href="{{ route('gestione-minisiti.nuovo', [$m, 'pagina']) }}">Nuova pagina</a> @if ($m->giornalino())<a class="btn btn-outline-primary btn-sm" href="{{ route('gestione-minisiti.nuovo', [$m, 'numero']) }}">Nuovo numero</a>@endif <a class="btn btn-primary btn-sm" href="{{ route('gestione-minisiti.nuovo', [$m, 'notizia']) }}">{{ $m->giornalino() ? 'Nuovo articolo' : 'Nuova notizia' }}</a></x-slot:azioni>
     @include('minisiti.gestione.nav')
     <div @class(['alert', $m->visibile() ? 'alert-success' : 'alert-warning'])><div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
         <span>@if ($m->sospeso)<strong>Il minisito è sospeso</strong> da chi gestisce il sito della scuola.@elseif ($m->visibile())<strong>Il minisito è in linea</strong> all'indirizzo {{ $m->canonico() }}@else<strong>Il minisito è in bozza:</strong> lo vede solo chi lo cura.@endif</span>
@@ -10,7 +10,7 @@
     <x-tabella :colonne="['Titolo', 'Tipo', 'Stato', 'Ultima modifica']" vuoto="Nessun contenuto.">
         @foreach ($contenuti as $c)<tr>
             <td><a href="{{ route('gestione-minisiti.contenuti.modifica', [$m, $c]) }}">{{ $c->titolo }}</a></td>
-            <td>{{ $c->tipo('nome') }}</td>
+            <td>{{ $c->tipo('nome') }}@if ($c->rubrica)<br><span class="small text-secondary">{{ $c->rubrica['nome'] }}{{ $c->in_evidenza ? ', in evidenza' : '' }}</span>@endif</td>
             <td>@if ($c->proposta)<span class="badge bg-warning">Modifiche da approvare</span>@elseif ($c->stato === 'da_approvare')<span class="badge bg-warning">Da approvare</span>@else{{ $c->inLinea() ? 'In linea' : 'Bozza' }}@endif</td>
             <td>{{ $c->updated_at->format('d/m/Y H:i') }}<br><span class="small text-secondary">{{ ($c->proponente ?? $c->redattore)?->nominativo }}</span></td>
         </tr>@endforeach

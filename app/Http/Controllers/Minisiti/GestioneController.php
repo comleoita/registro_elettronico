@@ -8,7 +8,9 @@ use App\Services\Minisiti;
 use App\Support\Contrasto;
 use App\Support\TestoFormattato;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Creazione, aspetto, menu, indirizzo e pubblicazione dei minisiti. */
 class GestioneController extends BaseController
@@ -30,7 +32,7 @@ class GestioneController extends BaseController
 
     public function crea(Request $request)
     {
-        $m = Minisito::create($request->validate(['nome' => 'required|string|max:120', 'descrizione' => 'nullable|string|max:400']) + ['autore_id' => $request->user()->id]);
+        $m = Minisito::create($request->validate(['nome' => 'required|string|max:120', 'tema' => ['sometimes', Rule::in(array_keys(Minisito::TEMI))], 'descrizione' => 'nullable|string|max:400']) + ['autore_id' => $request->user()->id]);
 
         return $this->fatto('Minisito creato, ancora in bozza: scegli aspetto e persone, poi pubblicalo.', 'gestione-minisiti.show', $m);
     }
@@ -80,7 +82,7 @@ class GestioneController extends BaseController
     public function salvaAspetto(Request $request, Minisito $minisito)
     {
         $this->amministra($request, $minisito);
-        $regole = ['nome' => 'required|string|max:120', 'descrizione' => 'nullable|string|max:400', 'sopra' => 'nullable|string|max:120', 'motto' => 'nullable|string|max:200', 'testo_piede' => 'nullable|string|max:5000', 'colonne' => 'nullable|array|max:3', 'colonne.*.titolo' => 'nullable|string|max:60', 'logo_id' => ['nullable', File::esiste($minisito)], 'copertina_id' => ['nullable', File::esiste($minisito)]];
+        $regole = ['nome' => 'required|string|max:120', 'descrizione' => 'nullable|string|max:400', 'tema' => ['sometimes', Rule::in(array_keys(Minisito::TEMI))], 'rubriche' => 'nullable|array|max:15', 'rubriche.*.id' => 'nullable|integer|min:1', 'rubriche.*.nome' => 'nullable|string|max:40', 'sopra' => 'nullable|string|max:120', 'motto' => 'nullable|string|max:200', 'testo_piede' => 'nullable|string|max:5000', 'colonne' => 'nullable|array|max:3', 'colonne.*.titolo' => 'nullable|string|max:60', 'logo_id' => ['nullable', File::esiste($minisito)], 'copertina_id' => ['nullable', File::esiste($minisito)]];
         foreach (array_keys(Minisito::COLORI) as $k) {
             $regole["colori.$k"] = ['required', 'regex:/^#[0-9a-f]{6}$/i'];
         }
@@ -95,13 +97,41 @@ class GestioneController extends BaseController
         $scelto = strtolower($d['colori']['principale']);
         $d['colori'] = array_map('strtolower', $d['colori']);
         $d['colori']['principale'] = Contrasto::suBianco($scelto);
-        $minisito->update([
+        $minisito->update((($d['tema'] ?? $minisito->tema) === 'giornalino' && $request->has('rubriche') ? ['rubriche' => $this->rubriche($minisito, (array) $request->input('rubriche'))] : []) + [
+            'tema' => $d['tema'] ?? $minisito->tema, 'barra_scuola' => $request->boolean('barra_scuola'),
             'nome' => $d['nome'], 'descrizione' => $d['descrizione'] ?? null, 'logo_id' => $d['logo_id'] ?? null, 'copertina_id' => $d['copertina_id'] ?? null, 'colori' => $d['colori'],
             'testata' => array_filter(['sopra' => $d['sopra'] ?? null, 'motto' => $d['motto'] ?? null, 'pulsanti' => $this->righe($request, $minisito, 'pulsanti', 2)]),
             'piede' => array_filter(['testo' => TestoFormattato::pulisci($d['testo_piede'] ?? null, true), 'colonne' => $colonne]),
         ]);
 
         return $this->fatto('Aspetto aggiornato.'.($d['colori']['principale'] !== $scelto ? ' Il colore principale era troppo chiaro per i collegamenti: lo abbiamo scurito perché si leggano.' : ''));
+    }
+
+    /**
+     * Le rubriche tengono il loro numero anche quando cambiano nome, così gli articoli restano al loro posto.
+     *
+     * @return list<array{id: int, nome: string}>
+     */
+    private function rubriche(Minisito $m, array $righe): array
+    {
+        $note = array_column($m->rubriche ?? [], 'id');
+        $prossimo = max([0, ...$note, (int) $m->contenuti()->withTrashed()->max('rubrica_id')]) + 1;
+        $x = [];
+        foreach ($righe as $r) {
+            $nome = trim((string) ($r['nome'] ?? ''));
+            if ($nome === '') {
+                continue;
+            }
+            $slug = Str::slug($nome);
+            if ($slug === '' || isset($x[$slug])) {
+                throw ValidationException::withMessages(['rubriche' => $slug === '' ? "Il nome \"$nome\" deve contenere almeno una lettera." : "La rubrica \"$nome\" c'è già."]);
+            }
+            $id = (int) ($r['id'] ?? 0);
+            $libero = in_array($id, $note, true) && ! in_array($id, array_column($x, 'id'), true);
+            $x[$slug] = ['id' => $libero ? $id : $prossimo++, 'nome' => $nome];
+        }
+
+        return array_values($x);
     }
 
     // --- Menu
@@ -124,7 +154,7 @@ class GestioneController extends BaseController
         }
         $minisito->update(['menu' => $righe ?: null]);
 
-        return $this->fatto($righe ? 'Menu aggiornato.' : 'Il menu torna automatico: pagina iniziale, pagine in linea e notizie.');
+        return $this->fatto($righe ? 'Menu aggiornato.' : 'Il menu torna automatico.');
     }
 
     // --- Indirizzo: solo chi gestisce il sito della scuola

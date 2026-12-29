@@ -1,4 +1,7 @@
 /* Sito pubblico della scuola: colori e disposizione del modello per le scuole di Designers Italia. */
+@font-face { font-family: "Titillium Web"; font-weight: 400; font-display: swap; src: url(../themes/bootstrap-italia/fonts/Titillium_Web/titillium-web-v10-latin-ext_latin-regular.woff2) format("woff2"); }
+@font-face { font-family: "Titillium Web"; font-weight: 600; font-display: swap; src: url(../themes/bootstrap-italia/fonts/Titillium_Web/titillium-web-v10-latin-ext_latin-600.woff2) format("woff2"); }
+@font-face { font-family: "Titillium Web"; font-weight: 700; font-display: swap; src: url(../themes/bootstrap-italia/fonts/Titillium_Web/titillium-web-v10-latin-ext_latin-700.woff2) format("woff2"); }
 :root { --scuola: #d1344c; --servizi: #b21dd0; --novita: #0e865c; --didattica: #2f41c9; --ardesia: #455b71; --petrolio: #51758d; --bordo: #d9dadb; --chiaro: #f5f6f7; --sezione: #06c; }
 .sezione-scuola { --sezione: var(--scuola); } .sezione-servizi { --sezione: var(--servizi); } .sezione-novita { --sezione: #0b7a53; } .sezione-didattica { --sezione: var(--didattica); }
 .sito { background: #fff; font-family: "Titillium Web", Geneva, Tahoma, sans-serif; }

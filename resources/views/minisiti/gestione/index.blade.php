@@ -10,5 +10,5 @@
         </tr>@endforeach
     </x-tabella>
     @if ($eliminati->isNotEmpty())<details class="scheda pannello"><summary>Minisiti eliminati ({{ $eliminati->count() }})</summary><ul class="da-fare mt-3">@foreach ($eliminati as $m)<li class="d-flex justify-content-between gap-3"><span>{{ $m->nome }}</span><x-azione :url="route('gestione-minisiti.ripristina', $m)">Ripristina</x-azione></li>@endforeach</ul></details>@endif
-    @if ($web)<x-modale id="nuovo-minisito" titolo="Nuovo minisito" :azione="route('gestione-minisiti.crea')" salva="Crea"><x-campo nome="nome" etichetta="Nome" col="col-12" maxlength="120" required /><x-area nome="descrizione" etichetta="Descrizione breve" righe="2" maxlength="400" /></x-modale>@endif
+    @if ($web)<x-modale id="nuovo-minisito" titolo="Nuovo minisito" :azione="route('gestione-minisiti.crea')" salva="Crea"><x-campo nome="nome" etichetta="Nome" col="col-12" maxlength="120" required /><x-scelta nome="tema" etichetta="Tema" :opzioni="\App\Models\Sito\Minisito::TEMI" valore="standard" col="col-12" aiuto="Giornalino: prima pagina, rubriche e articoli firmati. Si può cambiare in Aspetto." /><x-area nome="descrizione" etichetta="Descrizione breve" righe="2" maxlength="400" /></x-modale>@endif
 </x-layout>

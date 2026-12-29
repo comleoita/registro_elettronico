@@ -26,8 +26,11 @@ abstract class BaseController extends Controller
     /** Che cosa può aprire una voce di menu o un pulsante. @return array<string, string> */
     protected function destinazioni(Minisito $m): array
     {
-        return ['home' => 'Pagina iniziale', 'notizie' => 'Elenco delle notizie']
-            + $m->contenuti()->where('tipo', '!=', 'home')->orderByDesc('tipo')->orderBy('titolo')->get()->mapWithKeys(fn ($c) => ["c:{$c->id}" => $c->tipo('nome').': '.$c->titolo.($c->inLinea() ? '' : ' (non in linea)')])->all()
+        $g = $m->giornalino();
+
+        return ['home' => 'Pagina iniziale', 'notizie' => $g ? 'Tutti gli articoli' : 'Elenco delle notizie']
+            + ($g ? ['numeri' => 'Elenco dei numeri'] + collect($m->rubriche)->mapWithKeys(fn ($r) => ['r:'.$r['id'] => 'Rubrica: '.$r['nome']])->all() : [])
+            + $m->contenuti()->where('tipo', '!=', 'home')->whereIn('tipo', $m->tipi())->orderByDesc('tipo')->orderBy('titolo')->get()->each->setRelation('minisito', $m)->mapWithKeys(fn ($c) => ["c:{$c->id}" => $c->tipo('nome').': '.$c->titolo.($c->inLinea() ? '' : ' (non in linea)')])->all()
             + ['url' => 'Un altro indirizzo'];
     }
 

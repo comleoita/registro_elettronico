@@ -11,6 +11,7 @@ use App\Models\VersioneTesto;
 use App\Services\Notifiche;
 use App\Support\TestoFormattato;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -28,14 +29,16 @@ class ContenutiController extends BaseController
 
         return view('minisiti.gestione.show', [
             'm' => $minisito, 'pubblica' => $minisito->pubblica($u), 'amministra' => $minisito->amministra($u), 'web' => $u->gestisceSito(),
-            'contenuti' => $minisito->contenuti()->with(['redattore', 'proponente'])->orderByRaw("case tipo when 'home' then 0 when 'pagina' then 1 else 2 end")->orderBy('ordine')->orderByDesc('updated_at')->get(),
+            'contenuti' => $minisito->contenuti()->whereIn('tipo', $minisito->tipi())->with(['redattore', 'proponente'])->orderByRaw("case tipo when 'home' then 0 when 'pagina' then 1 when 'numero' then 2 else 3 end")->orderBy('ordine')->orderByDesc('updated_at')->get()->each->setRelation('minisito', $minisito),
             'cestino' => $minisito->pubblica($u) ? $minisito->contenuti()->onlyTrashed()->latest('deleted_at')->limit(20)->get() : collect(),
         ]);
     }
 
     private function modulo(Request $request, Minisito $m, MinisitoContenuto $c)
     {
-        return view('minisiti.gestione.contenuto', ['m' => $m, 'c' => $c, 'f' => $c->conProposta(), 'pubblica' => $m->pubblica($request->user()), 'elimina' => $this->eliminabile($request->user(), $m, $c)]);
+        $c->setRelation('minisito', $m);
+
+        return view('minisiti.gestione.contenuto', ['pdf' => $c->tipo === 'numero' ? $m->file()->where('mime', 'application/pdf')->latest('id')->pluck('nome', 'id') : null, 'm' => $m, 'c' => $c, 'f' => $c->conProposta(), 'pubblica' => $m->pubblica($request->user()), 'elimina' => $this->eliminabile($request->user(), $m, $c)]);
     }
 
     private function suo(Minisito $m, MinisitoContenuto $c): void
@@ -47,6 +50,7 @@ class ContenutiController extends BaseController
     public function nuovo(Request $request, Minisito $minisito, string $tipo)
     {
         $this->redige($request, $minisito);
+        abort_unless(in_array($tipo, $minisito->tipi(), true), 404);
 
         return $this->modulo($request, $minisito, new MinisitoContenuto(['tipo' => $tipo, 'minisito_id' => $minisito->id]));
     }
@@ -62,6 +66,7 @@ class ContenutiController extends BaseController
     public function crea(Request $request, Minisito $minisito, string $tipo)
     {
         $this->redige($request, $minisito);
+        abort_unless(in_array($tipo, $minisito->tipi(), true), 404);
 
         return $this->salva($request, $minisito, new MinisitoContenuto(['tipo' => $tipo, 'minisito_id' => $minisito->id, 'autore_id' => $request->user()->id]));
     }
@@ -81,13 +86,20 @@ class ContenutiController extends BaseController
         $d = $request->validate([
             'titolo' => 'required|string|max:200', 'sommario' => 'nullable|string|max:400', 'testo' => 'nullable|string|max:200000', 'copertina_id' => ['nullable', File::esiste($m)],
             'ordine' => 'nullable|integer|between:0,9999', 'azione' => 'nullable|in:bozza,pubblica', 'letto' => 'nullable|string|max:40',
-        ]);
+            'firma' => 'nullable|string|max:120', 'rubrica_id' => ['nullable', Rule::in(array_column($m->rubriche ?? [], 'id'))], 'allegato_id' => [$c->tipo === 'numero' ? 'required' : 'exclude', File::esiste($m)->where('mime', 'application/pdf')],
+        ], ['allegato_id.required' => 'Scegli il PDF del numero.']);
         // Più persone lavorano sullo stesso minisito: nessuno cancella senza saperlo il lavoro di un altro.
         if ($c->exists && isset($d['letto']) && $d['letto'] !== (string) $c->updated_at?->timestamp) {
             throw ValidationException::withMessages(['testo' => 'Nel frattempo '.($c->redattore?->nominativo ?? 'un\'altra persona').' ha salvato questa pagina. Apri la pagina in un\'altra scheda e confronta: se premi di nuovo Salva, vale il tuo testo.']);
         }
         $this->controllaImmagini([$d['testo'] ?? '']);
         $campi = ['titolo' => $d['titolo'], 'sommario' => $d['sommario'] ?? null, 'testo' => TestoFormattato::pulisci($d['testo'] ?? null, true), 'copertina_id' => isset($d['copertina_id']) ? (int) $d['copertina_id'] : null];
+        // Col tema standard questi dati non si vedono nel modulo: restano com'erano.
+        if ($m->giornalino() && $c->tipo === 'notizia') {
+            $campi += ['firma' => $d['firma'] ?? null, 'rubrica_id' => isset($d['rubrica_id']) ? (int) $d['rubrica_id'] : null];
+        } elseif ($c->tipo === 'numero') {
+            $campi['allegato_id'] = (int) $d['allegato_id'];
+        }
         $manda = ($d['azione'] ?? 'bozza') === 'pubblica';
 
         if ($c->stato === 'pubblicato' && ! $pubblica) {
@@ -100,6 +112,9 @@ class ContenutiController extends BaseController
         $c->fill($campi + ['proposta' => null, 'proposta_da' => null]);
         if ($pubblica) {
             $c->ordine = $d['ordine'] ?? $c->ordine ?? 0;
+            if ($m->giornalino() && $c->tipo === 'notizia') {
+                $c->in_evidenza = $request->boolean('in_evidenza');
+            }
         }
         if ($c->exists && $c->isDirty('titolo') && ! $c->pubblicato_il && $c->tipo !== 'home') {
             $c->slug = MinisitoContenuto::slugLibero($c);
