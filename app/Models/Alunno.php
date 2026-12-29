@@ -6,6 +6,8 @@ use App\Casts\Giorno;
 use App\Models\Concerns\ConAnagrafica;
 use App\Models\Concerns\Tracciabile;
 use App\Models\Fsl\Percorso;
+use App\Models\Mensa\Dieta;
+use App\Services\ArchivioProtocollo;
 use App\Services\GestoreScrutinio;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -24,12 +26,14 @@ class Alunno extends Model
 
     protected function casts(): array
     {
-        return ['data_nascita' => Giorno::class, 'irc' => 'boolean', 'uscita_autonoma' => 'boolean', 'note_riservate' => 'encrypted'];
+        return ['data_nascita' => Giorno::class, 'irc' => 'boolean', 'uscita_autonoma' => 'boolean', 'note_riservate' => 'encrypted', 'avviso_ritiro' => 'encrypted'];
     }
 
     /** Scelta sull'ora di religione; irc resta come sì/no per importazione, esportazione e filtri. */
     protected static function booted(): void
     {
+        // I certificati della mensa sono file: la cancellazione a catena del database non li toglie.
+        static::deleting(fn (self $a) => app(ArchivioProtocollo::class)->scarta(Dieta::where('alunno_id', $a->id)->whereNotNull('percorso')->pluck('percorso')->all()));
         static::saving(function (self $a) {
             if ($a->isDirty('religione') && $a->religione !== null) {
                 $a->irc = $a->religione === 'avvale';
@@ -111,6 +115,11 @@ class Alunno extends Model
     public function genitori(): BelongsToMany
     {
         return $this->belongsToMany(Genitore::class, 'alunno_genitore')->withPivot('parentela');
+    }
+
+    public function delegheRitiro(): HasMany
+    {
+        return $this->hasMany(DelegaRitiro::class);
     }
 
     /** Iscrizione dell'anno corrente, ancora aperta o più recente. */

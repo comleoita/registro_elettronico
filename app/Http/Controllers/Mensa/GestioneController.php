@@ -51,7 +51,7 @@ class GestioneController extends Controller
                 if ($togli) {
                     if ($i = Iscrizione::where(['alunno_id' => $id, 'anno_scolastico_id' => $anno->id])->first()) {
                         // Chi ha già usato il servizio conserva il periodo; chi non ha ancora iniziato si cancella.
-                        $i->dal < today() ? $i->update(['al' => today()->subDay()]) : $i->delete();
+                        $i->dal < today() ? $i->update(['al' => $i->al && $i->al < today() ? $i->al : today()->subDay()]) : $i->delete();
                     }
 
                     continue;

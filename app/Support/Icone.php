@@ -20,7 +20,7 @@ class Icone
         'Riunioni' => 'riunioni', 'Le tue riunioni' => 'riunioni', 'Documenti da firmare' => 'firma', 'Delibere' => 'delibere', 'Tutte le riunioni' => 'riunioni', 'Calendario di scrutini e consigli' => 'calendario', 'Tabelloni e proposte' => 'scrutini', 'Prove di recupero' => 'scrutini', 'Tipi di riunione' => 'modelli',
         'Le mie classi' => 'classi', 'Anagrafiche' => 'classi', 'Studenti' => 'studenti', 'Genitori' => 'genitori', 'Classi' => 'classi', 'Utenze e credenziali' => 'utenze',
         'Personale' => 'docenti', 'Docenti' => 'docenti', 'Tempo determinato' => 'determinato', 'Cattedre' => 'cattedre', 'Assenze e supplenze' => 'supplenze', 'Sostituzioni' => 'sostituzioni', 'Ore a disposizione' => 'disposizione', 'Documenti delle riunioni' => 'documenti', 'Incarichi e rappresentanti' => 'incarichi',
-        'Assenze' => 'assenze',
+        'Assenze' => 'assenze', 'Ritiro degli alunni' => 'genitori', 'Obiettivi della primaria' => 'competenze',
         'Documenti' => 'fascicolo', 'I tuoi documenti' => 'documenti', 'Documenti pubblicati' => 'documenti', 'Quadro delle consegne' => 'quadro', 'Osservazioni' => 'osservazioni', 'Appunti personali' => 'appunti', 'Certificazione delle competenze' => 'competenze', 'Fascicoli PEI e PDP' => 'fascicolo',
         'Moduli' => 'moduli', 'Richieste' => 'richieste', 'Gite e autorizzazioni' => 'gite', 'Assemblee' => 'riunioni', 'Consultazioni' => 'consultazioni', 'Prove di evacuazione' => 'evacuazione', 'Tipi di modulo' => 'moduli',
         'Libri di testo' => 'libri', 'Adozioni per classe' => 'libri', 'Catalogo dei libri' => 'libri', 'Tetti di spesa' => 'libri', 'Importa dal Ministero' => 'libri', 'Protocollo' => 'protocollo', 'Certificati' => 'competenze', 'Elezioni' => 'elezioni',
@@ -34,7 +34,7 @@ class Icone
 
     /** Nome della rotta => icona del titolo di pagina; vale la prima riga che corrisponde. */
     private const PAGINE = [
-        'erasmus.*' => 'erasmus', 'mensa.*' => 'mensa', 'sidi.*' => 'accessi', 'dsga.*' => 'quadro', 'aule.disegno*' => 'istituto', 'aule.disposizione*' => 'classi', 'aule.dada*' => 'materie', 'aule.*' => 'aule',
+        'ritiro.*' => 'genitori', 'scrutini.obiettivi*' => 'competenze', 'erasmus.*' => 'erasmus', 'mensa.*' => 'mensa', 'sidi.*' => 'accessi', 'dsga.*' => 'quadro', 'aule.disegno*' => 'istituto', 'aule.disposizione*' => 'classi', 'aule.dada*' => 'materie', 'aule.*' => 'aule',
         'magazzino.movimenti*' => 'cronologia', 'magazzino.richieste.*' => 'richieste', 'magazzino.beni.*' => 'laboratori', 'magazzino.affidamenti.*' => 'delibere', 'magazzino.*' => 'materiali',
         'scuola-lavoro.percorsi.*' => 'incarichi', 'scuola-lavoro.strutture.*' => 'delibere', 'scuola-lavoro.convenzioni.*' => 'delibere', 'scuola-lavoro.*' => 'scuola-lavoro',
         'corsi.*' => 'aula-virtuale', 'certificati.*' => 'competenze', 'libri.*' => 'libri', 'protocollo.*' => 'protocollo', 'firma-tessera.*' => 'firma', 'elezioni.*' => 'elezioni',

@@ -116,7 +116,7 @@ class ElencoLibri extends Model
         }
         $tutte = $this->consiglio?->materie() ?? collect();
         if ($this->curatoDa($u)) {
-            return $tutte->isNotEmpty() ? $tutte : Materia::whereNotIn('tipo', ['sostegno', 'studio'])->orderBy('nome')->get();
+            return $tutte->isNotEmpty() ? $tutte : Materia::whereNotIn('tipo', Materia::SENZA_VOTO)->orderBy('nome')->get();
         }
 
         return $tutte->filter(fn ($m) => $u->insegnaMateria($this->consiglio, $m->id))->values();

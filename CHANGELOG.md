@@ -4,6 +4,10 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Primaria: obiettivi di apprendimento nel documento di valutazione, se la dirigenza lo sceglie. [Guida](pagelle.md#scuola-primaria).
+- Pagelle di fine ciclo: in quinta primaria l'ammissione è al successivo grado dell'istruzione obbligatoria, in terza media all'esame di Stato conclusivo del primo ciclo.
+- Primaria: tempo scuola di 24, 27, 30 e 40 ore, con le due ore in più di educazione motoria in quarta e quinta dove previste. Le ore di mensa contano nell'orario e non hanno voto.
+- Ritiro degli alunni (primaria e medie): i genitori indicano le persone delegate, la segreteria approva, docenti e collaboratori vedono chi può ritirare ogni alunno.
 - Scuola-lavoro (ex PCTO): non compare e non si può attivare nelle scuole senza secondaria di II grado.
 - Erasmus ed eTwinning: progetti, selezioni con graduatoria, mobilità, autorizzazioni, documenti, conti e scadenze, con uno o più referenti nominati dal dirigente. È un modulo che la dirigenza attiva o disattiva. [Guida](erasmus.md).
 - Scambio con il SIDI: confronto con gli elenchi del Ministero, file di frequenze, scrutini ed esiti nei tracciati pubblicati, prospetti per chi scrive sul portale. È un modulo che la dirigenza attiva o disattiva. [Guida](sidi.md).

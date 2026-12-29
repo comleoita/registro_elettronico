@@ -13,7 +13,7 @@
     @if ($gr = $classe->gruppoDi($alunno))<p>Gruppo <strong>{{ $gr->nome }}</strong>, {{ $gr->denominazione }}.</p>@endif
     @if ($sostegno->isNotEmpty())<p>Docente di sostegno: {{ $sostegno->join(', ') }}. Dato riservato.</p>@endif
     @if ($estero)<div class="alert alert-info">Studia all'estero ({{ $estero->destinazione }}) dal @giorno($estero->dal) al @giorno($estero->al).{{ $finale ? '' : ' In questo periodo non servono voti.' }}</div>@endif
-    @if ($suggerimento)<div class="alert alert-info"><strong>Indicazione: {{ etichetta('esiti', $suggerimento[0]) }}.</strong> {{ $suggerimento[1] }} La decisione spetta al Consiglio di classe.</div>@endif
+    @if ($suggerimento)<div class="alert alert-info"><strong>Indicazione: {{ $classe->nomeEsito($suggerimento[0]) }}.</strong> {{ $suggerimento[1] }} La decisione spetta al Consiglio di classe.</div>@endif
     <form method="post" action="{{ route('scrutini.alunno', [$scrutinio, $alunno]) }}">@csrf @method('put')
         <x-scheda titolo="Voti"><x-tabella :colonne="['Materia', 'Proposto', 'Definitivo', 'NC', 'Ore assenza', 'Recupero', ...($scrutinio->differibile() ? ['Prova'] : []), 'Carenze']">
             @foreach ($materie as $m)
@@ -31,7 +31,7 @@
             <x-scelta nome="comportamento" etichetta="Comportamento" :opzioni="\App\Support\Valutazione::scala($classe->ordine)" :valore="$esito?->comportamento" vuoto="Da assegnare" col="col-md-3" /><x-area nome="giudizio_comportamento" etichetta="Motivazione del comportamento" :valore="$esito?->giudizio_comportamento" col="col-md-9" righe="2" /><x-area nome="giudizio" etichetta="Giudizio globale" :valore="$esito?->giudizio" />
         </div></fieldset></x-scheda>
         @if ($finale)<x-scheda titolo="Esito"><fieldset @disabled($nd)><div class="row">
-            <x-scelta nome="esito" etichetta="Esito" :opzioni="$classe->terminale() ? \Illuminate\Support\Arr::except(config('registro.esiti'), ['ammesso', 'non_ammesso', 'sospeso', 'estero']) : \Illuminate\Support\Arr::except(config('registro.esiti'), array_merge(['ammesso_esame', 'non_ammesso_esame'], $classe->ordine === 'secondo_grado' ? [] : ['sospeso', 'estero']))" :valore="$esito?->esito" vuoto="Da deliberare" /><x-scelta nome="votazione" etichetta="Delibera" :opzioni="['unanimita' => 'All\'unanimità', 'maggioranza' => 'A maggioranza']" :valore="$esito?->votazione" vuoto="Non indicata" />
+            <x-scelta nome="esito" etichetta="Esito" :opzioni="$classe->terminale() ? \Illuminate\Support\Arr::except($classe->esiti(), ['ammesso', 'non_ammesso', 'sospeso', 'estero']) : \Illuminate\Support\Arr::except($classe->esiti(), array_merge(['ammesso_esame', 'non_ammesso_esame'], $classe->ordine === 'secondo_grado' ? [] : ['sospeso', 'estero']))" :valore="$esito?->esito" vuoto="Da deliberare" /><x-scelta nome="votazione" etichetta="Delibera" :opzioni="['unanimita' => 'All\'unanimità', 'maggioranza' => 'A maggioranza']" :valore="$esito?->votazione" vuoto="Non indicata" />
             @includeWhen($conCredito, 'scrutini.credito')
             <x-spunta nome="deroga_frequenza" etichetta="Deroga motivata al limite di assenze" :valore="$esito?->deroga_frequenza" col="col-12" />
         </div></fieldset></x-scheda>@endif

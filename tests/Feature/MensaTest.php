@@ -349,4 +349,41 @@ class MensaTest extends TestCase
         $this->get('/mensa')->assertOk();
         $this->assertStringContainsString('/mensa', json_encode(VociMenu::per(auth()->user()), JSON_UNESCAPED_SLASHES));
     }
+
+    public function test_annullare_una_disdetta_non_segna_presente_un_assente(): void
+    {
+        $classe = $this->classe();
+        [$a, $b] = [$this->alunno(0), $this->alunno(1)];
+        $url = fn (Alunno $x) => "/mensa/alunni/{$x->id}/disdette";
+        foreach ([$a, $b] as $x) {
+            Iscrizione::updateOrCreate(['alunno_id' => $x->id, 'anno_scolastico_id' => $classe->anno_scolastico_id], ['giorni' => [1, 2, 3, 4, 5], 'dal' => '2026-09-14', 'al' => null, 'da_casa' => false]);
+            EventoPresenza::where(['alunno_id' => $x->id, 'data' => self::OGGI_DATA])->delete();
+            Pasto::create(['alunno_id' => $x->id, 'classe_id' => $classe->id, 'data' => self::OGGI_DATA, 'presente' => $x->is($b)]);
+        }
+        $presente = fn (Alunno $x) => Pasto::firstWhere(['alunno_id' => $x->id, 'data' => self::OGGI_DATA])->presente;
+        // Senza disdetta non cambia nulla: chi non era a pasto resta fuori.
+        $this->come('segreteria');
+        $this->delete($url($a), ['data' => self::OGGI_DATA])->assertSessionHasNoErrors();
+        $this->assertFalse($presente($a));
+        $this->post($url($b), ['data' => self::OGGI_DATA])->assertSessionHasNoErrors();
+        $this->assertFalse($presente($b));
+        $this->delete($url($b), ['data' => self::OGGI_DATA])->assertSessionHasNoErrors();
+        $this->assertTrue($presente($b));
+    }
+
+    public function test_togliere_non_allunga_un_periodo_finito_e_il_certificato_segue_l_alunno(): void
+    {
+        $a = $this->alunno(0);
+        $i = Iscrizione::updateOrCreate(['alunno_id' => $a->id, 'anno_scolastico_id' => $this->classe()->anno_scolastico_id], ['giorni' => [1], 'dal' => '2026-09-14', 'al' => '2026-10-31', 'da_casa' => false]);
+        $this->come('segreteria');
+        $this->post('/mensa/iscritti', ['classe_id' => $this->classe()->id, 'alunni' => [$a->id], 'azione' => 'togli'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-10-31', $i->fresh()->al->format('Y-m-d'));
+
+        Storage::put('prova/certificato', 'x');
+        $nuovo = $a->replicate(['matricola', 'codice_sidi', 'user_id', 'codice_fiscale'])->fill(['codice_fiscale' => $this->fiscale('Prova', 'Zeno')]);
+        $nuovo->save();
+        Dieta::create(['alunno_id' => $nuovo->id, 'tipo' => 'sanitaria', 'indicazione' => 'x', 'percorso' => 'prova/certificato']);
+        $nuovo->delete();
+        Storage::assertMissing('prova/certificato');
+    }
 }

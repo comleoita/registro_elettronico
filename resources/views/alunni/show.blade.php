@@ -24,7 +24,8 @@
                     <dt class="col-5">Recapiti</dt><dd class="col-7">{{ $alunno->email }} {{ $alunno->cellulare }} {{ $alunno->telefono }}</dd>
                 @endif
                 <dt class="col-5">Ora di religione</dt><dd class="col-7">{{ etichetta('religione', $alunno->religione) }}</dd>
-                <dt class="col-5">Uscita autonoma</dt><dd class="col-7">{{ $alunno->uscita_autonoma ? 'Autorizzata' : 'Non autorizzata' }}</dd>
+                <dt class="col-5">Uscita autonoma</dt><dd class="col-7">{{ $alunno->uscita_autonoma ? 'Autorizzata' : 'Non autorizzata' }}@if ($alunno->classe && \App\Services\RitiroAlunni::riguarda($alunno)) - <a href="{{ route('ritiro.index', ['classe' => $alunno->classe->id]) }}">chi può ritirarlo</a>@endif</dd>
+                @if (auth()->user()->vedeMensa($alunno))<dt class="col-5">Mensa</dt><dd class="col-7"><a href="{{ route('mensa.alunno', $alunno) }}">Pasti e diete</a></dd>@endif
                 <dt class="col-5">BES</dt><dd class="col-7">{{ $alunno->bes ? etichetta('bes', $alunno->bes) : 'Nessuna segnalazione' }}</dd>
                 @if ($gestione && $alunno->note_riservate)<dt class="col-5">Note riservate</dt><dd class="col-7 testo-libero">{{ $alunno->note_riservate }}</dd>@endif
             </dl></x-scheda>

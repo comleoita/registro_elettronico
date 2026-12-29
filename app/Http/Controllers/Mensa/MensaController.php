@@ -150,8 +150,14 @@ class MensaController extends Controller
     public function riattiva(Request $request, Alunno $alunno)
     {
         $giorno = $this->disdetta($request, $alunno);
-        Disdetta::where(['alunno_id' => $alunno->id, 'data' => $giorno->format('Y-m-d')])->get()->each->delete();
-        Pasto::where(['alunno_id' => $alunno->id, 'data' => $giorno->format('Y-m-d')])->update(['presente' => true]);
+        $chiave = ['alunno_id' => $alunno->id, 'data' => $giorno->format('Y-m-d')];
+        $disdette = Disdetta::where($chiave)->get()->each->delete();
+        // Torna a pasto solo chi era stato tolto dalla disdetta: un assente resta assente.
+        $classe = $alunno->classe;
+        $atteso = $disdette->isNotEmpty() && $classe && ($this->mensa->attesi(collect([$classe]), $giorno)[$classe->id] ?? collect())->contains(fn ($r) => $r->alunno->id === $alunno->id && $r->motivo === null);
+        if ($atteso) {
+            Pasto::where($chiave)->update(['presente' => true]);
+        }
 
         return $this->fatto('Disdetta del '.$giorno->format('d/m').' annullata.');
     }

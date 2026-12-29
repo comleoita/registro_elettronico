@@ -192,6 +192,9 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::post('apertura', 'apertura')->name('apertura');
             Route::get('credito', [C\CriteriCreditoController::class, 'edit'])->name('credito');
             Route::put('credito', [C\CriteriCreditoController::class, 'update']);
+            Route::get('obiettivi', [C\ObiettiviController::class, 'index'])->name('obiettivi');
+            Route::put('obiettivi', [C\ObiettiviController::class, 'attiva'])->name('obiettivi.attiva');
+            Route::put('obiettivi/{anno}/{materia}', [C\ObiettiviController::class, 'update'])->where('anno', '[1-5]')->name('obiettivi.salva');
             Route::get('{scrutinio}', 'show')->name('show');
             Route::put('{scrutinio}/civica', 'civica')->name('civica');
             Route::post('{scrutinio}/importa', 'importa')->name('importa');

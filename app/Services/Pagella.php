@@ -16,7 +16,7 @@ class Pagella
 {
     private const LETTERE = [1 => 'UNO', 2 => 'DUE', 3 => 'TRE', 4 => 'QUATTRO', 5 => 'CINQUE', 6 => 'SEI', 7 => 'SETTE', 8 => 'OTTO', 9 => 'NOVE', 10 => 'DIECI'];
 
-    public function __construct(private Frequenza $frequenza, private GestoreScrutinio $gestore, private CreditiTriennio $triennio) {}
+    public function __construct(private Frequenza $frequenza, private GestoreScrutinio $gestore, private CreditiTriennio $triennio, private Obiettivi $obiettivi) {}
 
     /** @return array dati per la vista pdf.pagella */
     public function dati(Scrutinio $s, Collection $alunni): array
@@ -36,6 +36,7 @@ class Pagella
             'intermedi' => $scrutini->reject(fn ($x) => $x->periodo->finale)->values(),
             'discipline' => $classe->materie()->reject(fn ($m) => $m->tipo === 'civica' && $scrutini->every(fn ($x) => $x->chiuso() && ! $x->voti->contains('materia_id', $m->id)))->values(),
             'frequenza' => $this->frequenza->riepilogo($classe, $alunni),
+            'obiettivi' => $this->obiettivi->dello($s),
             'alunni' => $alunni, 'pagella' => $this, 'triennio' => $s->periodo->finale ? $this->triennio->riepilogo($classe, $alunni, $s->esiti->keyBy('alunno_id')) : collect(),
             'comune' => trim(preg_replace('/^\s*\d{5}\s*/', '', (string) impostazione('istituto_comune'))),
             'data' => ($s->data_integrativo ?? $s->data ?? today())->format('d/m/Y'),
@@ -76,6 +77,12 @@ class Pagella
     public function religione(Alunno $a, Collection $discipline): ?Materia
     {
         return $discipline->first(fn ($m) => $m->aGiudizio() && $a->segue($m->tipo));
+    }
+
+    /** Obiettivi delle discipline seguite dall'alunno, già divisi in pagine. */
+    public function pagineObiettivi(Collection $materie, array $obiettivi): array
+    {
+        return $obiettivi ? $this->obiettivi->pagine($materie, $obiettivi) : [];
     }
 
     public function voto(Scrutinio $s, Alunno $a, int $materia): ?object
@@ -119,7 +126,7 @@ class Pagella
     }
 
     /** Formula dell'attestazione, concordata con il sesso indicato in anagrafica. */
-    public function attestazione(Alunno $a, ?ScrutinioEsito $e): string
+    public function attestazione(Alunno $a, ?ScrutinioEsito $e, ?Classe $classe = null): string
     {
         $o = ['M' => 'o', 'F' => 'a'][$a->sesso] ?? 'o/a';
         $soggetto = ['M' => "l'alunno", 'F' => "l'alunna"][$a->sesso] ?? "l'alunno/a";
@@ -127,14 +134,17 @@ class Pagella
         if (! $e?->esito) {
             return 'ESITO DA DELIBERARE';
         }
+        // Fine della primaria e fine del primo ciclo: si passa a un altro grado di scuola o all'esame, non a un'altra classe.
+        $dove = $classe?->finePrimaria() ? "AL SUCCESSIVO GRADO DELL'ISTRUZIONE OBBLIGATORIA" : 'ALLA CLASSE SUCCESSIVA';
+        $esame = "ALL'ESAME DI STATO".($classe?->ordine === 'primo_grado' ? ' CONCLUSIVO DEL PRIMO CICLO DI ISTRUZIONE' : '');
         $formula = match ($e->esito_integrativo ?? $e->esito) {
-            'ammesso' => "AMMESS$O ALLA CLASSE SUCCESSIVA",
-            'ammesso_esame' => "AMMESS$O ALL'ESAME DI STATO",
-            'non_ammesso_esame' => "NON AMMESS$O ALL'ESAME DI STATO",
+            'ammesso' => "AMMESS$O $dove",
+            'ammesso_esame' => "AMMESS$O $esame",
+            'non_ammesso_esame' => "NON AMMESS$O $esame",
             'non_validato' => "NON AMMESS$O PER MANCATA VALIDITÀ DELL'ANNO SCOLASTICO",
             'sospeso' => null,
             'estero' => 'IN MOBILITÀ ALL\'ESTERO E SARÀ VALUTAT'.$O.' AL RIENTRO',
-            default => "NON AMMESS$O ALLA CLASSE SUCCESSIVA",
+            default => "NON AMMESS$O $dove",
         };
 
         return $formula === null ? "per $soggetto la formulazione del giudizio finale è SOSPESA" : "$soggetto è stat$o $formula";

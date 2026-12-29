@@ -21,6 +21,7 @@ use App\Services\CriteriCredito;
 use App\Services\DocumentiProtocollo;
 use App\Services\Frequenza;
 use App\Services\GestoreScrutinio;
+use App\Services\Obiettivi;
 use App\Services\Pagella;
 use App\Services\Protocollo;
 use App\Services\SeduteScrutinio;
@@ -433,7 +434,7 @@ class ScrutinioController extends Controller
         if ($problemi = $this->gestore->problemi($scrutinio)) {
             return back()->withErrors('Non si può chiudere lo scrutinio: '.count($problemi).' elementi da completare, elencati nel tabellone.');
         }
-        $scrutinio->update(['stato' => 'chiuso', 'chiuso_il' => now()]);
+        $scrutinio->update(['stato' => 'chiuso', 'chiuso_il' => now(), 'obiettivi' => app(Obiettivi::class)->attuali($scrutinio) ?: null]);
         $riunione = $this->conRiunione($scrutinio);
         $this->protocolla($scrutinio, $riunione ? ['tabellone'] : ['tabellone', 'verbale_scrutinio']);
         // Le certificazioni già spuntate per il rilascio diventano definitive adesso.

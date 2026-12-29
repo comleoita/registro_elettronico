@@ -29,6 +29,8 @@ Il documento ha il frontespizio, i giudizi sintetici, il giudizio globale con l'
 - **Sei giudizi:** ottimo, distinto, buono, discreto, sufficiente, non sufficiente. Sotto la tabella c'è la descrizione di ognuno, presa dall'Allegato A dell'O.M. 3/2025.
 - **Niente voti né medie:** non compaiono numeri, nemmeno nel tabellone.
 - **Non ammissione:** il registro la accetta solo se decisa all'unanimità e con il giudizio che la motiva.
+- **Obiettivi di apprendimento:** si scrivono in **Scrutini > Obiettivi della primaria**, per anno di corso e disciplina, uno per riga. Li scrivono la dirigenza, la segreteria e chi insegna la disciplina. Riportarli è facoltativo (art. 3, comma 3, O.M. 3/2025): compaiono solo se la dirigenza lo sceglie. Alla chiusura dello scrutinio restano quelli del momento.
+- **Classe quinta:** l'attestazione dice "ammesso al successivo grado dell'istruzione obbligatoria".
 
 ![Documento di valutazione della primaria: frontespizio, giudizi, giudizio globale e religione](.github/schermate/pagella-primaria.jpg)
 
@@ -37,7 +39,7 @@ Il documento ha il frontespizio, i giudizi sintetici, il giudizio globale con l'
 La struttura è la stessa della primaria, con i voti in decimi al posto dei giudizi sintetici.
 
 - **Validità dell'anno:** il registro calcola la frequenza e segna da solo la casella giusta, compresa quella per chi ha avuto una deroga.
-- **Classe terza:** c'è lo spazio per il voto di ammissione all'esame di Stato, **da scrivere a mano**.
+- **Classe terza:** l'attestazione dice "ammesso all'esame di Stato conclusivo del primo ciclo di istruzione"; c'è lo spazio per il voto di ammissione all'esame di Stato, **da scrivere a mano**.
 
 ![Documento di valutazione della classe terza, con l'ammissione all'esame di Stato](.github/schermate/pagella-primo-grado.jpg)
 
@@ -131,7 +133,5 @@ Alcuni spazi dei modelli restano vuoti finché non si inserisce il dato:
 - **Dirigente e direttore dei servizi (DSGA):** i nomi si scrivono nella pagina **Istituto** delle impostazioni.
 - **Provenienza, titolo di ammissione e numero di iscrizioni** (superiori): si scrivono a mano.
 - **Esami di qualifica** (professionali): si scrivono a mano.
-- **Obiettivi di apprendimento** (primaria): il documento non li riporta.
-- **Quinta primaria:** l'attestazione usa la formula "classe successiva" anche per il passaggio alla secondaria di primo grado.
 
 Prima di consegnare i documenti confronta un esempio con i modelli adottati dalla tua scuola.

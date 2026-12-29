@@ -147,4 +147,27 @@ class PlessiTest extends TestCase
         $this->assertSame(0, $urti);
         $this->assertTrue($lezioni->groupBy('cattedra.docente_id')->contains(fn ($x) => $x->pluck('cattedra.classe.sede')->unique()->count() > 1), 'Nessun docente lavora in tutti e due i plessi');
     }
+
+    public function test_tempo_scuola_della_primaria(): void
+    {
+        $ore = ['SP-24' => [24, 26], 'SP' => [27, 29], 'SP-30' => [30, 32], 'SP-40' => [40, 40]];
+        foreach ($ore as $codice => [$prima, $quinta]) {
+            $i = Indirizzo::firstWhere('codice', $codice);
+            $this->assertSame([$prima, $quinta], [$i->oreAnno(1), $i->oreAnno(5)], $codice);
+            $this->assertSame($codice === 'SP-40', $i->quadro(1)->contains('materia', Materia::MENSA));
+        }
+        // La mensa conta come ore di scuola ma non ha voto né posto nello scrutinio.
+        $pieno = Indirizzo::firstWhere('codice', 'SP-40');
+        $pieno->preparaMaterie(1);
+        $m = Materia::firstWhere('nome', Materia::MENSA);
+        $this->assertSame('mensa', $m->tipo);
+        $this->assertFalse($m->conVoto());
+        $c = Classe::firstOrFail();
+        $c->update(['ordine' => 'primaria', 'indirizzo_id' => $pieno->id, 'ore_settimanali' => 40]);
+        Cattedra::create(['docente_id' => $c->cattedre()->value('docente_id'), 'classe_id' => $c->id, 'materia_id' => $m->id, 'tipo' => 'titolare', 'ore_settimanali' => 5]);
+        $this->assertFalse($c->materie()->contains('id', $m->id));
+        $this->come('dirigente');
+        $this->get("/classi/{$c->id}")->assertOk()->assertSee(Materia::MENSA);
+        $this->get('/impostazioni/materie')->assertOk();
+    }
 }
