@@ -483,7 +483,7 @@ class ScuolaLavoroTest extends TestCase
         Avviso::query()->delete();
         $this->artisan('registro:scuola-lavoro')->assertSuccessful();
         $n = Avviso::where('titolo', 'Convenzione in scadenza')->count();
-        $this->assertSame(3, $n, 'dirigente, segreteria e referente di istituto');
+        $this->assertSame(4, $n, 'dirigente, DSGA, segreteria e referente di istituto');
         $this->artisan('registro:scuola-lavoro');
         $this->assertSame($n, Avviso::where('titolo', 'Convenzione in scadenza')->count(), 'un solo avviso');
         Carbon::setTestNow($scade->al->copy()->addDay()->setTime(10, 0));
@@ -491,7 +491,7 @@ class ScuolaLavoroTest extends TestCase
         $this->assertFalse(Convenzione::inVigore()->whereKey($scade->id)->exists());
         $this->artisan('registro:scuola-lavoro');
         $this->artisan('registro:scuola-lavoro');
-        $this->assertSame(3, Avviso::where('titolo', 'Convenzione scaduta')->count());
+        $this->assertSame(4, Avviso::where('titolo', 'Convenzione scaduta')->count());
         Carbon::setTestNow(self::OGGI);
         // Chiusa in anticipo: niente nuovi percorsi.
         $this->come('segreteria');

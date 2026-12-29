@@ -279,8 +279,8 @@ class MagazzinoTest extends TestCase
     public function test_senza_segreteria_ne_addetti_avvisa_la_dirigenza(): void
     {
         $m = app(Magazzino::class);
-        $this->assertSame(['segreteria'], User::whereIn('id', $m->gestori())->pluck('username')->all());
-        User::where('ruolo', 'segreteria')->update(['attivo' => false]);
+        $this->assertEqualsCanonicalizing(['dsga', 'segreteria'], User::whereIn('id', $m->gestori())->pluck('username')->all());
+        User::whereIn('ruolo', ['dsga', 'segreteria'])->update(['attivo' => false]);
         $this->assertEqualsCanonicalizing(['dirigente', 'vicedirigente'], User::whereIn('id', $m->gestori())->pluck('username')->all());
         $u = $this->ata(true);
         $this->assertSame([$u->id], $m->gestori()->all());
