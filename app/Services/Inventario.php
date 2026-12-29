@@ -281,10 +281,11 @@ class Inventario
         if ($c === 'vendita' && $d->offerte && (float) $d->corrispettivo > 0 && (float) $d->corrispettivo < max(array_map(fn ($o) => (float) ($o['importo'] ?? 0), $d->offerte))) {
             $manca['L\'aggiudicazione alla migliore offerta: il prezzo indicato è più basso'] = true;
         }
+        $affidati = BeneAffidato::whereIn('aperto_id', $d->righe->pluck('bene_id'))->pluck('aperto_id')->flip();
         foreach ($d->righe as $r) {
             if ($r->bene->dismesso_il) {
                 $manca["{$r->bene->nome}: è già fuori dall'inventario"] = true;
-            } elseif (! in_array($c, self::SPARITI, true) && BeneAffidato::where('aperto_id', $r->bene_id)->exists()) {
+            } elseif (! in_array($c, self::SPARITI, true) && $affidati->has($r->bene_id)) {
                 $manca["{$r->bene->nome}: è affidato, prima registra la riconsegna"] = true;
             }
         }
