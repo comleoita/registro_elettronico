@@ -53,6 +53,15 @@ return [
     ],
     // Giudizi sintetici per la primaria (O.M. 3/2025), conservati internamente su scala 5-10.
     'giudizi_primaria' => [10 => 'Ottimo', 9 => 'Distinto', 8 => 'Buono', 7 => 'Discreto', 6 => 'Sufficiente', 5 => 'Non sufficiente'],
+    // Descrizione dei giudizi sintetici: Allegato A dell'O.M. 3/2025, riportata nel documento di valutazione.
+    'descrizioni_primaria' => [
+        10 => 'L\'alunno svolge e porta a termine le attività con autonomia e consapevolezza, riuscendo ad affrontare anche situazioni complesse e non proposte in precedenza. È in grado di utilizzare conoscenze, abilità e competenze per svolgere con continuità compiti e risolvere problemi, anche difficili, in modo originale e personale. Si esprime correttamente, con particolare proprietà di linguaggio, capacità critica e di argomentazione, in modalità adeguate al contesto.',
+        9 => 'L\'alunno svolge e porta a termine le attività con autonomia e consapevolezza, riuscendo ad affrontare anche situazioni complesse. È in grado di utilizzare conoscenze, abilità e competenze per svolgere con continuità compiti e risolvere problemi anche difficili. Si esprime correttamente, con proprietà di linguaggio e capacità di argomentazione, in modalità adeguate al contesto.',
+        8 => 'L\'alunno svolge e porta a termine le attività con autonomia e consapevolezza. È in grado di utilizzare conoscenze, abilità e competenze per svolgere con continuità compiti e risolvere problemi. Si esprime correttamente, collegando le principali informazioni e usando un linguaggio adeguato al contesto.',
+        7 => 'L\'alunno svolge e porta a termine le attività con parziale autonomia e consapevolezza. È in grado di utilizzare alcune conoscenze, abilità e competenze per svolgere compiti e risolvere problemi non particolarmente complessi. Si esprime correttamente, con un lessico semplice e adeguato al contesto.',
+        6 => 'L\'alunno svolge le attività principalmente sotto la guida e con il supporto del docente. È in grado di applicare alcune conoscenze e abilità per svolgere semplici compiti e problemi, solo se già affrontati in precedenza. Si esprime con un lessico limitato e con qualche incertezza.',
+        5 => 'L\'alunno non riesce abitualmente a svolgere le attività proposte, anche se guidato dal docente. Applica solo saltuariamente conoscenze e abilità per svolgere alcuni semplici compiti. Si esprime con incertezza e in maniera non adeguata al contesto.',
+    ],
     // Religione cattolica e alternativa: giudizio e non voto (art. 309 D.Lgs. 297/1994), con sigla per il tabellone.
     'giudizi_irc' => [10 => 'Ottimo', 9 => 'Distinto', 8 => 'Buono', 7 => 'Discreto', 6 => 'Sufficiente', 5 => 'Insufficiente'],
     'sigle_irc' => [10 => 'OTT', 9 => 'DIST', 8 => 'BUO', 7 => 'DISC', 6 => 'SUF', 5 => 'INS'],

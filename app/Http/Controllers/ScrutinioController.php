@@ -304,7 +304,11 @@ class ScrutinioController extends Controller
         $esito = $finale ? ($dati['esito'] ?? null) : null;
         $classe = $scrutinio->classe;
 
-        if ($errori = $this->incongruenze($classe, $comp, $esito)) {
+        $errori = $this->incongruenze($classe, $comp, $esito);
+        if ($classe->ordine === 'primaria' && $esito === 'non_ammesso' && (($dati['votazione'] ?? null) !== 'unanimita' || blank($dati['giudizio'] ?? null))) {
+            $errori[] = 'Nella primaria la non ammissione si decide all\'unanimità e va motivata nel giudizio globale (art. 3 D.Lgs. 62/2017).';
+        }
+        if ($errori) {
             return back()->withInput()->withErrors($errori);
         }
 

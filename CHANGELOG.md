@@ -7,6 +7,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 - La firma digitale, [ancora in sviluppo](firma.md) e con possibili problemi di sicurezza, entra nella versione principale come modulo spento: chi lo attiva vede un avviso. Usa il pacchetto indipendente `firma-tessera`: firma nel PDF anche dei file di Word, Chrome ed Edge, che prima diventavano `.p7m`.
 - Firma elettronica qualificata dei documenti protocollati, uno o molti insieme: con la tessera, tramite un piccolo programma per Windows, oppure caricando il file già firmato. Il registro controlla documento, certificato, certificatore e revoca.
 - Circolari: a scelta della dirigenza vanno in coda per la firma digitale del dirigente e si pubblicano da sole appena firmate.
+- Scuola primaria: il documento di valutazione riporta la descrizione dei giudizi sintetici (O.M. 3/2025); la non ammissione richiede unanimità e motivazione; nello scrutinio non compare più una media in numeri.
 - Codice fiscale: per chi è nato all'estero compila anche lo Stato di nascita.
 - Anagrafica completa in una finestra, per dirigenza e segreteria: foto, codice fiscale, residenza e contatti di studenti, genitori, docenti e personale.
 - Codice fiscale obbligatorio per ogni persona, anche in installazione e importazione: è controllato, omocodia compresa, e compila da solo sesso, data e luogo di nascita. Un avviso elenca chi non lo ha ancora.
