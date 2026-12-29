@@ -22,6 +22,7 @@ use App\Models\Fsl\Convenzione;
 use App\Models\Fsl\Documento;
 use App\Models\Fsl\Percorso;
 use App\Models\Incarico;
+use App\Models\Magazzino\Affidamento;
 use App\Models\Modulo;
 use App\Models\Nota;
 use App\Models\Protocollo\Regola;
@@ -106,6 +107,7 @@ class DocumentiProtocollo
             $m instanceof Elezione => $this->elezione($tipo, $m),
             $m instanceof Nomina => $this->nomina($m),
             $m instanceof Incarico => $this->incarico($m),
+            $m instanceof Affidamento => $this->affidamento($m),
             $m instanceof Convenzione => $this->convenzione($m),
             $m instanceof Percorso => $this->patto($m),
             default => throw new InvalidArgumentException('Documento non previsto dal protocollo.'),
@@ -150,6 +152,7 @@ class DocumentiProtocollo
             'verbale_elezione', 'eletti_elezione' => Elezione::where('anno_scolastico_id', $anno)->where('stato', 'proclamata'),
             'nomina_elezione' => Nomina::whereHas('collegio.elezione', fn ($q) => $q->where('anno_scolastico_id', $anno)),
             'nomina_incarico' => Incarico::where('anno_scolastico_id', $anno)->whereNotNull('decreto'),
+            'verbale_affidamento' => Affidamento::where('dal', '>=', anno_corrente()?->inizio->format('Y-m-d') ?? today()->format('Y-m-d')),
             'convenzione_fsl' => Convenzione::whereHas('documenti', $firmati),
             'patto_fsl' => Percorso::whereHas('documenti', $firmati)->where('dal', '>=', anno_corrente()?->inizio->format('Y-m-d') ?? today()->format('Y-m-d')),
             'documento_riservato' => DocumentoAlunno::where(fn ($q) => $q->where('riservato', true)->orWhereIn('tipo', DocumentoAlunno::SEMPRE_RISERVATI)),
@@ -478,6 +481,21 @@ class DocumentiProtocollo
             'documenti' => fn () => [self::pdf('nomina-'.$i->user->nominativo, 'pdf.incarico', ['i' => $i])],
             'corrispondenti' => [Protocollo::persona($i->user, 'destinatario', $studente)],
             'fascicoli' => fn () => array_filter([$studente ? $fascicoli->studente($studente) : $fascicoli->personale($i->user)]),
+        ];
+    }
+
+    private function affidamento(Affidamento $a): array
+    {
+        $a->loadMissing(['user', 'righe']);
+        $righe = $a->righe->sortBy('id')->map(fn ($r) => [$r->descrizione, $r->stato_consegna])->values();
+
+        // Le restituzioni non cambiano il verbale: resta quello della consegna.
+        return [
+            'oggetto' => "Verbale di consegna n. {$a->id} del {$a->dal->format('d/m/Y')}: ".($righe->count() === 1 ? 'un bene affidato' : "{$righe->count()} beni affidati")." a {$a->persona}".($a->luogo ? ", {$a->luogo}" : ''),
+            'versione' => self::impronta($a->persona, $a->luogo, $a->dal->format('Y-m-d'), $a->note, $righe->all()), 'nome' => 'Verbale di consegna',
+            'documenti' => fn () => [self::pdf("verbale-consegna-{$a->id}", 'pdf.magazzino.verbale', ['a' => $a])],
+            'corrispondenti' => [$a->user ? Protocollo::persona($a->user, 'destinatario') : ['ruolo' => 'destinatario', 'tipo' => 'persona', 'nome' => $a->persona]],
+            'fascicoli' => fn () => [app(Fascicoli::class)->serie('Consegne di beni della scuola', anno_corrente(), 'VI.10')],
         ];
     }
 

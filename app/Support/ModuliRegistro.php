@@ -11,6 +11,8 @@ use App\Models\Elezioni\Elezione;
 use App\Models\Fsl\Percorso;
 use App\Models\Impostazione;
 use App\Models\LogAttivita;
+use App\Models\Magazzino\BeneAffidato;
+use App\Models\Magazzino\RichiestaMateriale;
 use App\Models\OrarioLezione;
 use App\Models\Protocollo\Attesa;
 use App\Models\Protocollo\Pubblicazione;
@@ -43,6 +45,7 @@ class ModuliRegistro
         'fsl' => ['Scuola-lavoro (ex PCTO)', 'scuola-lavoro', 'Ore degli studenti, percorsi in azienda, strutture e convenzioni.'],
         'sito' => ['Sito web', 'sito', 'Sito pubblico della scuola e minisiti.'],
         'elezioni' => ['Elezioni', 'elezioni', 'Voto per gli organi collegiali, online e al seggio.'],
+        'magazzino' => ['Magazzino', 'materiali', 'Materiale di consumo, richieste del personale, beni affidati ed etichette.'],
     ];
 
     /** Moduli non ancora affidabili: partono disattivi e chi li attiva vede un avviso. */
@@ -54,7 +57,7 @@ class ModuliRegistro
     public const RICHIEDE = ['sostituzioni' => 'orario', 'corsi' => 'registro', 'firma' => 'protocollo'];
 
     /** Incarichi che hanno senso solo con il loro modulo. */
-    private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe']];
+    private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe'], 'magazzino' => ['magazzino']];
 
     public static function acceso(string $modulo): bool
     {
@@ -201,6 +204,12 @@ class ModuliRegistro
                 'Non si possono indire elezioni e il seggio non è raggiungibile.',
                 'Chi è già stato eletto resta in carica. Verbali e decreti si rivedono riattivando il modulo.',
             ],
+            'magazzino' => array_values(array_filter([
+                'Docenti e personale non possono più chiedere materiale né vedere i beni affidati a loro.',
+                'I codici QR delle etichette non aprono più la scheda del bene.',
+                ($n = RichiestaMateriale::whereIn('stato', ['inviata', 'approvata'])->count()) ? $q($n, 'richiesta di materiale è', 'richieste di materiale sono').' ancora da chiudere.' : null,
+                ($n = BeneAffidato::whereNotNull('aperto_id')->count()) ? $q($n, 'bene è affidato', 'beni sono affidati').' a qualcuno: la restituzione si registra solo riattivando il modulo.' : null,
+            ])),
         };
     }
 }

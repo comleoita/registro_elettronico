@@ -9,6 +9,7 @@ use App\Models\Chiusura;
 use App\Models\Classe;
 use App\Models\Consultazione;
 use App\Models\EventoPresenza;
+use App\Models\Magazzino\RichiestaMateriale;
 use App\Models\Modulo;
 use App\Models\Richiesta;
 use App\Models\User;
@@ -46,6 +47,11 @@ class ModuliFamiglie
             }
             $aggiungi(Richiesta::daDecidere($u)->count(), 'Una richiesta da gestire', 'richieste da gestire', route('moduli.richieste.index', ['vista' => 'gestione']));
             $aggiungi($u->dirigenza() ? Assemblea::where('stato', 'inviata')->where('data', '>=', today()->format('Y-m-d'))->count() : 0, 'Un\'assemblea degli studenti da approvare', 'assemblee degli studenti da approvare', route('moduli.assemblee.index'));
+            if ($u->gestisceMagazzino()) {
+                $materiale = RichiestaMateriale::whereIn('stato', ['inviata', 'approvata'])->toBase()->selectRaw('stato, count(*) as n')->groupBy('stato')->pluck('n', 'stato');
+                $aggiungi((int) ($materiale['inviata'] ?? 0), 'Una richiesta di materiale da decidere', 'richieste di materiale da decidere', route('magazzino.richieste.index', ['stato' => 'inviata']));
+                $aggiungi((int) ($materiale['approvata'] ?? 0), 'Materiale da consegnare per una richiesta', 'richieste con materiale da consegnare', route('magazzino.richieste.index', ['stato' => 'approvata']));
+            }
             $mie = Autorizzazione::with(['alunni', 'risposte'])->aperte()->where('scadenza', '<=', today()->addDays(3)->format('Y-m-d'))->where('autore_id', $u->id)->get();
             foreach ($mie as $a) {
                 $mancano = $a->esiti()->filter(fn ($e) => $e === 'manca')->count();

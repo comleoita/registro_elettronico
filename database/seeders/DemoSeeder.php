@@ -34,6 +34,8 @@ use App\Models\Incarico;
 use App\Models\Indirizzo;
 use App\Models\Iscrizione;
 use App\Models\Lezione;
+use App\Models\Magazzino\Articolo;
+use App\Models\Magazzino\RichiestaMateriale;
 use App\Models\Materia;
 use App\Models\Modello;
 use App\Models\Modulo;
@@ -61,6 +63,7 @@ use App\Services\Documenti;
 use App\Services\DocumentiProtocollo;
 use App\Services\EducazioneCivica;
 use App\Services\Elezioni;
+use App\Services\Magazzino;
 use App\Services\Notifiche;
 use App\Services\Protocollo;
 use App\Services\Riunioni;
@@ -194,6 +197,7 @@ class DemoSeeder extends Seeder
         $this->minisiti();
         $this->disegnoAule();
         $this->classeVirtuale($docenti);
+        $this->magazzino($docenti, $aule[3]);
         $this->command?->info('Demo pronta. Password di tutti gli utenti: '.self::PASSWORD);
         if (! app()->runningUnitTests()) {
             // I test usano nomi fissi (docente.italiano, studente1...); fuori dai test valgono quelli reali.
@@ -647,6 +651,26 @@ class DemoSeeder extends Seeder
         $b = Minisito::create($autore + ['nome' => 'Biblioteca (esempio)', 'slug' => 'biblioteca', 'descrizione' => 'Minisito dimostrativo, ancora in bozza.', 'colori' => ['principale' => '#00703c', 'testata' => '#0b4f36', 'piede' => '#17324d']]);
         $b->contenuti()->create($autore + ['tipo' => 'pagina', 'titolo' => 'Orari e prestito', 'testo' => '<p>Orari dimostrativi: da sostituire con quelli veri.</p>', 'stato' => 'pubblicato']);
         $b->persone()->create($autore + ['user_id' => $chi('docente.italiano')->id, 'ruolo' => 'amministratore']);
+    }
+
+    /** Un po' di cancelleria, una richiesta in attesa e alcuni beni, in parte affidati a chi segue il laboratorio. */
+    private function magazzino(array $docenti, Aula $laboratorio): void
+    {
+        $m = app(Magazzino::class);
+        $segreteria = User::firstWhere('username', 'segreteria');
+        $articoli = [];
+        foreach ([['Penne blu', 'Cancelleria', 'pezzi', 50, 120, 'Armadio A'], ['Gessi bianchi', 'Aula', 'scatole', 10, 24, 'Armadio A'], ['Carta A4', 'Carta', 'risme', 20, 12, 'Deposito'], ['Pennarelli per lavagna', 'Aula', 'pezzi', 15, 40, 'Armadio B'], ['Toner per stampante', 'Uffici', 'pezzi', 2, 3, 'Segreteria']] as $i => [$nome, $categoria, $unita, $minima, $n, $posto]) {
+            $a = $articoli[] = Articolo::create(['nome' => $nome, 'categoria' => $categoria, 'unita' => $unita, 'scorta_minima' => $minima, 'posto' => $posto, 'richiedibile' => $categoria !== 'Uffici', 'codice_barre' => $i === 0 ? '2000000000015' : null]);
+            $m->muovi($a, 'carico', $n, ['fornitore' => 'Cartoleria Esempio', 'documento' => 'Bolla '.(101 + $i), 'motivo' => 'Prima fornitura'], $segreteria);
+        }
+        $m->muovi($articoli[1], 'scarico', -4, ['motivo' => 'Aule del primo piano'], $segreteria);
+        $u = $docenti['matematica']->user;
+        $r = RichiestaMateriale::create(['autore_id' => $u->id, 'richiedente' => $u->nominativo, 'destinazione' => 'Aula 1', 'note' => 'Per la verifica di venerdì.']);
+        $r->righe()->createMany([['articolo_id' => $articoli[1]->id, 'chiesti' => 2], ['articolo_id' => $articoli[3]->id, 'chiesti' => 4]]);
+        $microscopi = $m->registraBeni(['nome' => 'Microscopio didattico', 'categoria' => 'Laboratorio', 'aula_id' => $laboratorio->id, 'stato' => 'buono', 'valore' => 145, 'fornitore' => 'Forniture Esempio'], 3);
+        $m->registraBeni(['nome' => 'Cassa altoparlante portatile', 'categoria' => 'Audio e video', 'posto' => 'Segreteria', 'stato' => 'nuovo', 'valore' => 89.9]);
+        $m->affida($microscopi->slice(1), $docenti['scienze']->user, ['aula_id' => $laboratorio->id, 'luogo' => $laboratorio->nome, 'dal' => today()], $segreteria);
+        Avviso::where('evento', Magazzino::EVENTO)->delete(); // la demo parte senza avvisi in sospeso
     }
 
     /** Un corso con annuncio, lezione, compito da correggere e quiz. Senza avvisi: li manderebbe a tutta la classe. */

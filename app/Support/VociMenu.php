@@ -30,10 +30,10 @@ class VociMenu
     private const DIRETTE = ['insegnante' => ['Registro', 'Voti', 'Agenda', 'Orario'], 'gestione' => ['Orario'], 'famiglia' => ['Voti', 'Assenze', 'Agenda', 'Orario']];
 
     private const GRUPPI = [
-        'Didattica' => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Pagelle e documenti', 'Le mie classi', 'Materiali', 'Libri di testo', 'Attività', 'Documenti', 'Dove si trova'],
+        'Didattica' => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Pagelle e documenti', 'Le mie classi', 'Materiali', 'Libri di testo', 'Attività', 'Documenti', 'Dove si trova', 'Materiale e beni'],
         'Comunicazioni' => ['Circolari', 'Colloqui', 'Moduli', 'Riunioni', 'Elezioni', 'Protocollo', 'Firma digitale', 'Certificati'],
         'Persone' => ['Anagrafiche', 'Personale'],
-        'Aule e spazi' => ['Aule e spazi'],
+        'Aule e magazzino' => ['Aule e spazi', 'Magazzino'],
         'Sito web' => ['Sito web', 'Minisiti'],
         'Impostazioni' => ['Impostazioni'],
     ];
@@ -64,7 +64,8 @@ class VociMenu
                 $colonne[] = ['titolo' => $v['nome'], 'voci' => $v['voci']];
             }
             if ($colonne) {
-                $barra[] = ['nome' => $gruppo, 'url' => null, 'colonne' => $colonne];
+                // Con uno solo dei due moduli il gruppo prende il suo nome.
+                $barra[] = ['nome' => $gruppo === 'Aule e magazzino' && $trovate->count() === 1 ? $trovate->first()['nome'] : $gruppo, 'url' => null, 'colonne' => $colonne];
             }
         }
 
@@ -158,9 +159,9 @@ class VociMenu
         if (Partecipante::where('user_id', $u->id)->exists()) {
             $voci[] = self::voce('Riunioni', 'riunioni', 'Convocazioni, votazioni e verbali', route('riunioni.index'));
         }
-        foreach ([Menu\Aule::class, Menu\Elezioni::class, Menu\Minisiti::class] as $m) {
+        foreach ([Menu\Aule::class, Menu\Elezioni::class, Menu\Minisiti::class, Menu\Magazzino::class] as $m) {
             foreach ($m::voci($u) as $nome => $v) {
-                $voci[] = self::voce($nome, $v['icona'], $v['descrizione'], $v['url']);
+                $voci[] = self::voce($nome, $v['icona'], $v['descrizione'], $v['url'] ?? $v['voci']);
             }
         }
 

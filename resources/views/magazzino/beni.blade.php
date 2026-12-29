@@ -1,0 +1,13 @@
+@use('App\Models\Magazzino\Bene')
+<x-layout titolo="Beni della scuola" :percorso="['Magazzino' => route('magazzino.index')]">
+    <x-slot:azioni><button type="button" class="btn btn-primary btn-sm" data-modale="#modale-bene">Nuovo bene</button> <a class="btn btn-outline-primary btn-sm" href="{{ route('magazzino.etichette', request()->query()) }}">Etichette</a> <x-esporta rotta="magazzino.beni.esporta" /></x-slot:azioni>
+    <p>Beni che durano nel tempo e valgono fino a 200 euro, IVA compresa. Quelli di valore superiore vanno nell'inventario ufficiale della scuola, che qui non si tiene.</p>
+    <form class="row align-items-end"><x-campo nome="q" etichetta="Nome, numero, matricola o persona" :valore="request('q')" col="col-md-4" /><x-scelta nome="aula" etichetta="Aula" :opzioni="$aule" :valore="request('aula')" vuoto="Tutte" col="col-md-3" data-invia /><x-scelta nome="mostra" etichetta="Mostra" :opzioni="['liberi' => 'Non affidati', 'affidati' => 'Affidati', 'inventario' => 'Oltre 200 euro', 'dismessi' => 'Dismessi']" :valore="request('mostra')" vuoto="In uso" col="col-md-3" data-invia /><div class="col-md-2 mb-4"><button class="btn btn-primary btn-sm">Cerca</button></div></form>
+    <form action="{{ route('magazzino.affidamenti.nuovo') }}">
+        <x-tabella :colonne="['Numero', 'Bene', 'Dove', 'Affidato a', 'Stato']" vuoto="Nessun bene.">
+            @foreach ($beni as $b)<tr><td><x-spunta nome="beni[]" :val="$b->id" :etichetta="$b->codice" col="text-nowrap" /></td><td><a href="{{ route('magazzino.beni.show', $b) }}">{{ $b->nome }}</a>@if ($b->seriale)<br><small class="text-secondary">Matricola {{ $b->seriale }}</small>@endif @if ($b->daInventario())<br><span class="stato stato-mag-inviata">Oltre 200 euro</span>@endif</td><td>{{ $b->dove }}</td><td>@if ($b->aperto)<a href="{{ route('magazzino.affidamenti.show', $b->aperto->affidamento_id) }}">{{ $b->aperto->affidamento->persona }}</a>@endif</td><td>{{ $b->dismesso_il ? 'Dismesso' : Bene::STATI[$b->stato] }}</td></tr>@endforeach
+        </x-tabella>
+        @if ($beni->isNotEmpty())<p class="d-flex flex-wrap gap-2 align-items-center">Con i beni spuntati: <button class="btn btn-primary btn-sm">Affida</button><button class="btn btn-outline-primary btn-sm" formaction="{{ route('magazzino.etichette') }}">Stampa le etichette</button></p>@endif
+    </form>{{ $beni->links('pagine') }}
+    <x-modale id="modale-bene" titolo="Nuovo bene" :azione="route('magazzino.beni.store')" larga>@include('magazzino.bene-campi', ['b' => null])<x-campo nome="quanti" etichetta="Quanti uguali" tipo="number" min="1" max="100" step="1" valore="1" aiuto="Ognuno riceve il suo numero." /></x-modale>
+</x-layout>

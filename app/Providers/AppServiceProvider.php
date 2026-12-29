@@ -33,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
         }
         Gate::define('sito', fn ($u) => $u->gestisceSito());
         Gate::define('protocollo', fn ($u) => $u->gestisceProtocollo());
+        Gate::define('magazzino', fn ($u) => $u->usaMagazzino());
+        Gate::define('gestisce-magazzino', fn ($u) => $u->gestisceMagazzino());
         Mail::extend('gmail_registro', fn (array $c) => new TrasportoGmail($this->app->make(Directory::class), $c['indirizzo']));
         ImmaginiTesto::osserva();
         EducazioneCivica::osserva();

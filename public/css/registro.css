@@ -286,3 +286,7 @@ main .scheda.prossimo-passo, main .scheda.da-votare { border-left: 4px solid var
 /* Le finestre lunghe devono contare il margine vero, altrimenti i pulsanti in fondo escono dallo schermo. */
 .modal .modal-dialog-scrollable { --bs-modal-margin: 48px; }
 @media (max-width: 575.98px) { .modal .modal-dialog-scrollable { --bs-modal-margin: 16px; margin: 16px; } .anagrafica { overflow-x: hidden; } .anagrafica-testa { gap: 1rem; } .anagrafica-foto { width: 72px !important; height: 72px !important; } }
+/* Magazzino */
+.magazzino-catalogo { list-style: none; padding: 0; margin: 0; max-height: 32rem; overflow: auto; border-top: 1px solid var(--re-bordo); } .magazzino-catalogo li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--re-bordo); } .magazzino-catalogo li[hidden] { display: none; }
+.magazzino-catalogo label { position: static; transform: none; flex: 1; min-width: 0; font-size: 1rem; white-space: normal; cursor: pointer; } .magazzino-catalogo label small { display: block; color: #455b71; } .magazzino-catalogo input { border: 1px solid #5c6f82; } .magazzino-catalogo input, .magazzino-quantita { width: 6rem; min-width: 5rem; flex: none; }
+.stato-mag-inviata { background: #fdeec2; color: #5a4200; } .stato-mag-approvata { background: #dce9f7; color: #17324d; } .stato-mag-consegnata { background: #d3ecdf; color: #00452e; } .stato-mag-respinta { background: #f7cfd5; color: #6d1020; }

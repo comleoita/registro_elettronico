@@ -332,6 +332,18 @@ trait HaPermessi
         return modulo('protocollo') && ($this->gestione() || once(fn () => $this->personale() && Incarico::attivi()->where('tipo', 'protocollo')->where('user_id', $this->id)->exists()));
     }
 
+    /** Magazzino: chi lavora a scuola chiede materiale e vede i beni affidati a sé. Studenti e famiglie mai. */
+    public function usaMagazzino(): bool
+    {
+        return modulo('magazzino') && ($this->personale() || $this->ata());
+    }
+
+    /** Permesso "Magazzino": materiale, richieste, beni e affidamenti. Dirigenza e segreteria lo hanno di diritto. */
+    public function gestisceMagazzino(): bool
+    {
+        return $this->usaMagazzino() && ($this->gestione() || once(fn () => Incarico::attivi()->where('tipo', 'magazzino')->where('user_id', $this->id)->exists()));
+    }
+
     /** Pagine del sito affidate a chi non ha il permesso "Web". */
     public function pagineAssegnate(): Collection
     {

@@ -16,7 +16,7 @@ class ControllaUtente
 {
     /** Pagine aperte a collaboratori scolastici e tecnici: ciò che non è qui resta chiuso, anche se nuovo. Ognuna controlla comunque i suoi permessi. */
     private const PAGINE_ATA = ['home', 'logout', 'password.*', 'profilo.*', 'accesso.*', 'avvisi.*', 'sso.*', 'circolari.index', 'circolari.show', 'circolari.pdf', 'circolari.rispondi', 'allegati.scarica',
-        'riunioni.*', 'elezioni.*', 'incarichi.decreto', 'certificati.pdf', 'protocollo.documento*', 'protocollo.ricevuta', 'gestione-minisiti.*', 'immagini-testo.*'];
+        'riunioni.*', 'elezioni.*', 'incarichi.decreto', 'certificati.pdf', 'protocollo.documento*', 'protocollo.ricevuta', 'gestione-minisiti.*', 'immagini-testo.*', 'magazzino.*'];
 
     /** Lo stesso elenco per le API, dalla prima parte dell'indirizzo. */
     private const API_ATA = ['io', 'istituto', 'avvisi', 'circolari', 'riunioni', 'delibere', 'elezioni', 'allegati', 'certificati', 'orario'];

@@ -1,0 +1,7 @@
+<x-layout titolo="Affidamenti" :percorso="['Magazzino' => route('magazzino.index')]">
+    <x-slot:azioni><a class="btn btn-primary btn-sm" href="{{ route('magazzino.beni.index', ['mostra' => 'liberi']) }}">Affida dei beni</a></x-slot:azioni>
+    <form class="row align-items-end"><x-campo nome="q" etichetta="Persona, aula o bene" :valore="request('q')" col="col-md-5" /><x-scelta nome="mostra" etichetta="Mostra" :opzioni="['aperti' => 'In corso', 'cessati' => 'In corso, persone non più in servizio', 'conclusi' => 'Conclusi', 'tutti' => 'Tutti']" :valore="$mostra" col="col-md-4" data-invia /><div class="col-md-3 mb-4"><button class="btn btn-primary btn-sm">Cerca</button></div></form>
+    <x-tabella :colonne="['A chi', 'Beni', 'Dal', 'Ancora fuori']" vuoto="Nessun affidamento.">
+        @foreach ($affidamenti as $a)<tr><td><a href="{{ route('magazzino.affidamenti.show', $a) }}">{{ $a->persona }}</a>@if ($a->luogo)<br><small class="text-secondary">{{ $a->luogo }}</small>@endif @if ($cessati->contains($a->id))<br><span class="stato stato-mag-respinta">Non più in servizio</span>@endif</td><td>{{ $a->righe->take(3)->pluck('descrizione')->join('; ') }}{{ $a->righe->count() > 3 ? ' e altri '.($a->righe->count() - 3) : '' }}</td><td>@giorno($a->dal) @include('protocollo.inriga', ['di' => $a])</td><td>{{ $a->righe->whereNotNull('aperto_id')->count() }} su {{ $a->righe->count() }}</td></tr>@endforeach
+    </x-tabella>{{ $affidamenti->links('pagine') }}
+</x-layout>

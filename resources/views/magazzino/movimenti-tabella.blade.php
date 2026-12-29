@@ -1,0 +1,8 @@
+@use('App\Models\Magazzino\Movimento')
+<x-tabella :colonne="['N.', 'Data', ...($articolo ? ['Articolo'] : []), 'Movimento', 'Quantità', 'Giacenza', 'Dettagli', '']" vuoto="Nessun movimento.">
+    @foreach ($movimenti as $m)<tr><td>{{ $m->id }}</td><td>{{ $m->created_at->format('d/m/Y') }}<br><small class="text-secondary">{{ $m->created_at->format('H:i') }}</small></td>@if ($articolo)<td><a href="{{ route('magazzino.articoli.show', $m->articolo) }}">{{ $m->articolo->nome }}</a></td>@endif
+        <td>{{ Movimento::TIPI[$m->tipo] }}{{ $m->annulla_id ? ' del n. '.$m->annulla_id : '' }}@if ($m->annullato)<br><small class="text-secondary">Annullato dal n. {{ $m->annullato->id }}</small>@endif</td><td class="text-nowrap">{{ $m->quantita > 0 ? '+' : '' }}{{ $m->quantita }}</td><td>{{ $m->saldo }}</td>
+        <td>{{ implode(', ', array_filter([$m->fornitore, $m->documento, $m->prezzo === null ? null : \App\Services\Magazzino::euro($m->prezzo).' l\'uno', $m->motivo])) }}<br><small class="text-secondary">{{ $m->operatore }}</small></td>
+        <td>@if ($m->richiesta_id)<a href="{{ route('magazzino.richieste.show', $m->richiesta_id) }}">Richiesta</a>@elseif ($m->annullabile())<button type="button" class="btn btn-link btn-xs" data-modale="#modale-annulla" data-dati="{{ json_encode(['azione' => route('magazzino.movimenti.annulla', $m), 'titolo' => 'Annulla il movimento n. '.$m->id]) }}">Annulla</button>@endif</td></tr>@endforeach
+</x-tabella>{{ $movimenti->links('pagine') }}
+<x-modale id="modale-annulla" titolo="Annulla il movimento" azione="" salva="Annulla il movimento"><p class="col-12">Il movimento non si cancella: se ne aggiunge uno contrario.</p><x-campo nome="motivo" etichetta="Motivo" maxlength="200" required col="col-12" /></x-modale>
