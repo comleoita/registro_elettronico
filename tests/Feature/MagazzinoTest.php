@@ -174,6 +174,8 @@ class MagazzinoTest extends TestCase
         $this->get('/')->assertOk()->assertSee('Giornale dei movimenti');
         $this->post("/magazzino/richieste/{$r->id}/approva", ['approvati' => [$r->righe[0]->id => 1], 'consegna' => 1])->assertSessionHasNoErrors();
         $this->assertSame(9, $a->fresh()->giacenza);
+        // Consegnato subito: nessun avviso di passare a ritirarlo.
+        $this->assertFalse(Avviso::where('titolo', 'Materiale approvato')->where('url', "/magazzino/richieste/{$r->id}")->exists());
     }
 
     // --- Giacenze
@@ -392,6 +394,7 @@ class MagazzinoTest extends TestCase
         $this->post("/magazzino/richieste/{$r->id}/approva", ['approvati' => $r->righe->mapWithKeys(fn ($x) => [$x->id => 2])->all(), 'consegna' => 1])->assertSessionHasErrors('quantita');
         $this->assertSame([10, 1, 'approvata'], [$a->fresh()->giacenza, $b->fresh()->giacenza, $r->fresh()->stato]);
         $this->assertSame(0, Movimento::where('richiesta_id', $r->id)->count());
+        $this->assertTrue(Avviso::where('titolo', 'Materiale approvato')->where('url', "/magazzino/richieste/{$r->id}")->exists());
     }
 
     public function test_rifiuto_con_motivo_e_annullamento_di_chi_ha_chiesto(): void

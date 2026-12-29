@@ -84,9 +84,15 @@ class RichiesteController extends Controller
     public function approva(Request $request, RichiestaMateriale $richiesta)
     {
         $d = $request->validate(['approvati' => 'required|array', 'approvati.*' => 'nullable|integer|between:0,1000', 'risposta' => 'nullable|string|max:500']);
-        $this->magazzino->approva($richiesta, array_map('intval', $d['approvati']), $d['risposta'] ?? null, $request->user());
+        $this->magazzino->approva($richiesta, array_map('intval', $d['approvati']), $d['risposta'] ?? null, $request->user(), ! $request->boolean('consegna'));
         if ($request->boolean('consegna')) {
-            return $this->consegna($request, $richiesta);
+            try {
+                return $this->consegna($request, $richiesta);
+            } catch (ValidationException $e) {
+                // Approvata ma non consegnata, per esempio perché la giacenza non basta: chi l'ha fatta deve saperlo.
+                $this->magazzino->avvisaPronto($richiesta->refresh());
+                throw $e;
+            }
         }
 
         return $this->fatto('Richiesta approvata: chi l\'ha fatta riceve un avviso.');

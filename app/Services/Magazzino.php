@@ -161,7 +161,7 @@ class Magazzino
     }
 
     /** @param array<int, int> $quantita riga => quantità approvata; si può correggere finché non è consegnata */
-    public function approva(RichiestaMateriale $r, array $quantita, ?string $risposta, User $u): void
+    public function approva(RichiestaMateriale $r, array $quantita, ?string $risposta, User $u, bool $avvisa = true): void
     {
         $this->sulla($r, ['inviata', 'approvata'], function ($r) use ($quantita, $risposta, $u) {
             $totale = 0;
@@ -178,9 +178,15 @@ class Magazzino
                 $this->rifiuta('approvati', 'Approva almeno un articolo, oppure rifiuta la richiesta indicando il motivo.');
             }
         });
-        $url = route('magazzino.richieste.show', $r);
-        $this->spegni($url);
-        $this->avvisa([$r->autore_id], $r->inParte() ? 'Materiale approvato in parte' : 'Materiale approvato', 'Lo puoi ritirare in magazzino.', $url);
+        $this->spegni(route('magazzino.richieste.show', $r));
+        if ($avvisa) {
+            $this->avvisaPronto($r);
+        }
+    }
+
+    public function avvisaPronto(RichiestaMateriale $r): void
+    {
+        $this->avvisa([$r->autore_id], $r->inParte() ? 'Materiale approvato in parte' : 'Materiale approvato', 'Lo puoi ritirare in magazzino.', route('magazzino.richieste.show', $r));
     }
 
     public function respingi(RichiestaMateriale $r, string $risposta, User $u): void
