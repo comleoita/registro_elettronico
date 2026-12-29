@@ -15,6 +15,7 @@ use App\Services\CaselleInArrivo;
 use App\Services\Protocollo;
 use App\Services\Sito;
 use App\Support\ModuliRegistro;
+use Illuminate\Support\Once;
 use Tests\TestCase;
 
 class ModuliRegistroTest extends TestCase
@@ -116,6 +117,7 @@ class ModuliRegistroTest extends TestCase
     {
         Impostazione::scrivi('istituto_tipo', '');
         Classe::query()->update(['ordine' => 'primaria', 'anno' => 1]);
+        Once::flush(); // Come in una nuova pagina.
         $this->assertFalse(ModuliRegistro::adatto('fsl'));
         $this->assertTrue(ModuliRegistro::adatto('erasmus'));
         $this->assertSame(['fsl'], ModuliRegistro::superflui(['primaria', 'primo_grado']));

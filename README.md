@@ -22,6 +22,7 @@ Guide con le schermate:
 - **[Orario](orario.md)**: da aule e disponibilità alla generazione automatica, fino alle stampe.
 - **[Pagelle](pagelle.md)**: i documenti di valutazione di primaria, medie e superiori, con competenze, giudizio sospeso e tabellone.
 - **[Magazzino](magazzino.md)** e **[inventario](inventario.md)**: materiale di consumo, richieste del personale, beni affidati, etichette e inventario della scuola secondo il D.I. 129/2018.
+- **[Mensa](mensa.md)**: iscritti, presenze a pasto, diete, menu, foglio per la cucina e conteggi del mese. Senza pagamenti.
 - **[Scambio con il SIDI](sidi.md)**: elenchi del Ministero confrontati con il registro, file nei tracciati pubblicati e prospetti. Si scarica e si carica a mano.
 - **[Erasmus ed eTwinning](erasmus.md)**: progetti, selezioni, mobilità, autorizzazioni, documenti, conti e scadenze, con uno o più referenti nominati dal dirigente.
 - **[Aule e spazi](aule.md)**: disegno della scuola, capienza, disposizione delle classi, aule per materia (DADA) e piante da stampare.
@@ -44,6 +45,7 @@ Guide con le schermate:
 - **[Importazione da giua@school](giuaschool.md)**: l'anno in corso, nella stessa pagina di quella da LAMPSchool, con scelte da confermare e doppia conferma.
 - **Cattedre** controllate con le classi di concorso del Ministero.
 - **Scuola primaria**: tempo scuola di 24, 27, 30 o 40 ore, giudizi sintetici, obiettivi di apprendimento facoltativi in [pagella](pagelle.md#scuola-primaria).
+- **[Mensa](mensa.md)** (modulo a scelta): presenze a pasto dal registro di classe, diete speciali con certificato cifrato, menu con allergeni, disdette delle famiglie e foglio per la cucina.
 - **Ritiro degli alunni** (primaria e medie): persone delegate dai genitori e approvate dalla segreteria, uscita da soli e avvertenze per chi è all'uscita. Documenti e telefoni sono cifrati.
 - **[Orario automatico](orario.md)**: genera l'orario da cattedre, vincoli, aule, laboratori e palestre con capienza. Consultazione aperta a tutti, ricerca e stampe per classe, docente e aula.
 - **[Aule e spazi](aule.md)**: disegno dei piani, anche sopra la mappa catastale dell'Agenzia delle Entrate, capienza proposta e confermata dalla scuola, ricerca "Dove si trova" per il registro e per il sito, disposizione automatica delle classi con regole personalizzate, aule per materia (DADA) collegate all'orario, piante in A4 e A3.

@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Mensa: iscritti e turni, presenze a pasto prese dal registro, diete con certificato cifrato, menu con allergeni, foglio per la cucina e conteggi del mese, senza pagamenti. È un modulo spento finché la dirigenza non lo attiva. [Guida](mensa.md).
 - Primaria: obiettivi di apprendimento nel documento di valutazione, se la dirigenza lo sceglie. [Guida](pagelle.md#scuola-primaria).
 - Pagelle di fine ciclo: in quinta primaria l'ammissione è al successivo grado dell'istruzione obbligatoria, in terza media all'esame di Stato conclusivo del primo ciclo.
 - Primaria: tempo scuola di 24, 27, 30 e 40 ore, con le due ore in più di educazione motoria in quarta e quinta dove previste. Le ore di mensa contano nell'orario e non hanno voto.

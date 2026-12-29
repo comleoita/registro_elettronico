@@ -35,6 +35,8 @@ L'elenco del giorno parte dagli iscritti. Se il registro di classe è acceso, ri
 
 Dopo l'**ora limite** (le 10:00, se non la cambi) solo chi gestisce la mensa può correggere: la pagina mostra chi l'ha fatto e la modifica resta nel registro delle attività.
 
+![Presenze a pasto di una classe, con la dieta indicata accanto al nome](.github/schermate/mensa-classe.jpg)
+
 ## Diete
 
 La famiglia indica che cosa serve e il motivo: salute, etico o religioso, vegetariana, altro. Per la salute è obbligatorio il certificato medico, e chi approva scrive fino a quando vale.
@@ -43,6 +45,8 @@ La famiglia indica che cosa serve e il motivo: salute, etico o religioso, vegeta
 - Docenti e cucina leggono solo l'indicazione pratica.
 - Testi e certificato sono salvati cifrati e non finiscono nel registro delle attività.
 - Un certificato scaduto **non toglie la dieta**: chi gestisce la vede segnalata e chiede quello nuovo.
+
+![Diete da approvare e approvate](.github/schermate/mensa-diete.jpg)
 
 ## Menu
 
@@ -54,6 +58,8 @@ Il **foglio per la cucina** riporta, per plesso, turno e classe, i pasti da prep
 
 I nomi compaiono solo per le diete di salute (nome e iniziale del cognome), per non scambiare i piatti. Le altre diete sono solo contate.
 
+![Foglio per la cucina con pasti, turni e diete](.github/schermate/mensa-cucina.jpg)
+
 ## Pasti del mese
 
 Conta i pasti confermati per ogni alunno. Il prezzo è facoltativo: uno generale, oppure fasce assegnate a mano. La pagina segnala i giorni senza conferme.
@@ -62,8 +68,12 @@ Conta i pasti confermati per ogni alunno. Il prezzo è facoltativo: uno generale
 
 Vedono il menu, i prossimi giorni, i pasti consumati e le diete. Possono disdire un pasto, per il giorno stesso entro l'ora limite.
 
+<img src=".github/schermate/mensa-famiglia.jpg" width="320" alt="Pagina della famiglia dal telefono: prossimi pasti, pasti consumati e diete">
+
 ## Limiti
 
+- Il modulo è stato provato solo con dati inventati, non ancora in una scuola vera.
+- Le iscrizioni valgono per un anno: con il nuovo anno scolastico si rifanno.
 - Nessun pagamento, saldo, buono pasto o ISEE.
 - Il menu non si pubblica sul sito pubblico della scuola.
 - Un solo menu per tutta la scuola: non cambia per plesso o per ordine.
