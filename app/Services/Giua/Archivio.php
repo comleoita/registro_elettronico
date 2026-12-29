@@ -20,6 +20,7 @@ class Archivio extends Base
         'utente' => ['id', 'ruolo', 'cognome', 'nome', 'sesso', 'data_nascita', 'comune_nascita', 'provincia_nascita', 'codice_fiscale', 'citta', 'provincia', 'indirizzo', 'numeri_telefono', 'email', 'abilitato',
             'bes', 'note_bes', 'autorizza_entrata', 'autorizza_uscita', 'note', 'frequenza_estero', 'religione', 'credito3', 'credito4', 'classe_id', 'alunno_id'],
         'cattedra' => ['id', 'attiva', 'supplenza', 'tipo', 'materia_id', 'docente_id', 'classe_id', 'alunno_id', 'docente_supplenza_id'],
+        'orario_docente' => ['orario_id', 'cattedra_id'],
         'cambio_classe' => ['id', 'alunno_id', 'inizio', 'fine', 'classe_id'],
         'lezione' => ['id', 'data', 'ora', 'classe_id', 'gruppo', 'tipo_gruppo', 'materia_id', 'argomento', 'attivita', 'sostituzione'],
         'firma' => ['id', 'lezione_id', 'docente_id', 'tipo', 'argomento', 'attivita', 'alunno_id'],

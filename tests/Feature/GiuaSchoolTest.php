@@ -39,6 +39,7 @@ class GiuaSchoolTest extends TestCase
         'materia' => 'id creato modificato nome nome_breve tipo valutazione media ordinamento',
         'utente' => 'id responsabile_bes_sede_id classe_id alunno_id creato modificato username password email token token_creato prelogin prelogin_creato abilitato spid ultimo_accesso otp ultimo_otp dispositivo nome cognome sesso data_nascita comune_nascita provincia_nascita codice_fiscale citta provincia indirizzo numeri_telefono notifica rappresentante dati ruolo responsabile_bes rspp bes note_bes autorizza_entrata autorizza_uscita note frequenza_estero religione credito3 credito4 giustifica_online richiesta_certificato foto',
         'cattedra' => 'id materia_id docente_id classe_id alunno_id docente_supplenza_id creato modificato attiva supplenza tipo',
+        'orario_docente' => 'id orario_id cattedra_id creato modificato giorno ora',
         'cambio_classe' => 'id alunno_id classe_id creato modificato inizio fine note',
         'lezione' => 'id classe_id materia_id modulo_formativo_id creato modificato data ora gruppo tipo_gruppo argomento attivita sostituzione',
         'firma' => 'id lezione_id docente_id alunno_id creato modificato argomento attivita tipo',
@@ -134,6 +135,13 @@ class GiuaSchoolTest extends TestCase
                 ['id' => 5, 'materia_id' => 6, 'docente_id' => 11, 'classe_id' => 1, 'alunno_id' => 20, 'attiva' => 1, 'supplenza' => 0, 'tipo' => 'N'],
                 ['id' => 6, 'materia_id' => 2, 'docente_id' => 12, 'classe_id' => 1, 'attiva' => 1, 'supplenza' => 0, 'tipo' => 'A'],
                 ['id' => 7, 'materia_id' => 8, 'docente_id' => 11, 'classe_id' => 5, 'attiva' => 0, 'supplenza' => 0, 'tipo' => 'N'],
+            ],
+            // Due orari: vale quello più pieno. Il secondo ha tre ore per la prima cattedra.
+            'orario_docente' => [
+                ['id' => 1, 'orario_id' => 1, 'cattedra_id' => 1, 'giorno' => 1, 'ora' => 1],
+                ['id' => 2, 'orario_id' => 2, 'cattedra_id' => 1, 'giorno' => 1, 'ora' => 1],
+                ['id' => 3, 'orario_id' => 2, 'cattedra_id' => 1, 'giorno' => 2, 'ora' => 3],
+                ['id' => 4, 'orario_id' => 2, 'cattedra_id' => 1, 'giorno' => 4, 'ora' => 2],
             ],
             'cambio_classe' => [
                 ['id' => 1, 'alunno_id' => 21, 'classe_id' => 1, 'inizio' => "$anno-09-01", 'fine' => "$anno-10-15"],
@@ -282,6 +290,8 @@ class GiuaSchoolTest extends TestCase
         $s = Sostituzione::where('cattedra_id', $titolare->id)->sole();
         $this->assertSame(['Supplenti', "$y-11-10"], [$s->supplente->cognome, $s->dal->format('Y-m-d')]);
         $this->assertSame($inf, Cattedra::where(['classe_id' => $r->id, 'tipo' => 'compresenza'])->sole()->gruppo_id);
+        $this->assertSame(3, Cattedra::where(['classe_id' => $q->id, 'tipo' => 'titolare'])->max('ore_settimanali'));
+        $this->assertSame(1, Cattedra::where(['classe_id' => $r->id, 'tipo' => 'compresenza'])->sole()->ore_settimanali);
         $this->assertSame([$aldo->id], Cattedra::where(['classe_id' => $q->id, 'tipo' => 'sostegno'])->sole()->alunniSeguiti->pluck('id')->all());
         $alternativa = Materia::where('tipo', 'alternativa')->first();
         $this->assertTrue(Cattedra::where(['classe_id' => $q->id, 'materia_id' => $alternativa->id])->exists());

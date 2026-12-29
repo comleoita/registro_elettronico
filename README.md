@@ -26,6 +26,7 @@ Guide con le schermate:
 - **[Aule e spazi](aule.md)**: disegno della scuola, capienza, disposizione delle classi, aule per materia (DADA) e piante da stampare.
 - **[Sito della scuola](sito-web.md)**: contenuti, dati presi dal registro, albo online e minisiti.
 - **[Importare da LAMPSchool](lampschool.md)**: dal file SQL o dal database, con anteprima e doppia conferma.
+- **[Importare da giua@school](giuaschool.md)**: l'anno in corso, dal file SQL o dal database, con anteprima e doppia conferma.
 - **[Scuola-lavoro, ex PCTO](scuola-lavoro.md)**: ore e percentuali per classe, convenzioni, percorsi in azienda e ore automatiche dalle attività.
 - **[API per un'app](api.md)**: funzioni per famiglie, docenti e dirigenza con gli stessi permessi delle pagine, accesso dal browser e dispositivi scollegabili. Spente finché il dirigente non le accende.
 - **[Elezioni](elezioni.md)**: dalla preparazione al seggio, fino ai decreti di nomina.
@@ -38,6 +39,7 @@ Guide con le schermate:
 - **Classi e indirizzi**: elenco degli indirizzi con il quadro orario di ogni anno, le materie e le classi di concorso. Le materie della classe derivano dall'indirizzo e dall'anno.
 - **Istituti comprensivi e plessi**: ordini di scuola diversi nello stesso registro, con indirizzi, materie, voti o giudizi e pagelle dell'ordine di ogni classe; per ogni plesso codice, orario delle lezioni e responsabile. Un docente può lavorare in più plessi. La scuola dell'infanzia non è compresa.
 - **[Importazione da LAMPSchool](lampschool.md)**: un anno alla volta, dal file SQL o dal database, con anteprima, scelte da confermare e doppia conferma prima di sostituire i dati.
+- **[Importazione da giua@school](giuaschool.md)**: l'anno in corso, nella stessa pagina di quella da LAMPSchool, con scelte da confermare e doppia conferma.
 - **Cattedre** controllate con le classi di concorso del Ministero.
 - **[Orario automatico](orario.md)**: genera l'orario da cattedre, vincoli, aule, laboratori e palestre con capienza. Consultazione aperta a tutti, ricerca e stampe per classe, docente e aula.
 - **[Aule e spazi](aule.md)**: disegno dei piani, anche sopra la mappa catastale dell'Agenzia delle Entrate, capienza proposta e confermata dalla scuola, ricerca "Dove si trova" per il registro e per il sito, disposizione automatica delle classi con regole personalizzate, aule per materia (DADA) collegate all'orario, piante in A4 e A3.
@@ -324,6 +326,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | SPID e CIE installati a scuola | Un server pubblico e l'accreditamento presso AgID e Ministero dell'Interno |
 | CNS | Una carta, un lettore e un server web che chiede il certificato |
 | [Importazione da LAMPSchool](lampschool.md) | I dati di una vera scuola: è stata provata con lo schema originale della versione 2026.2 e dati inventati |
+| [Importazione da giua@school](giuaschool.md) | I dati di una vera scuola: è stata provata con la struttura della versione 1.6.3 e dati inventati |
 | [Aule e spazi](aule.md): disegno | L'uso da parte di chi lavora in una scuola; il tocco con due dita su telefoni e tablet veri |
 | Aule e spazi: mappa catastale | Molte zone d'Italia: il servizio dell'Agenzia delle Entrate è stato provato solo in pochi punti e può essere fermo |
 | Aule e spazi: disposizione e DADA | Un vero inizio d'anno. Finora solo prove con 46 classi inventate; la capienza proposta va sempre verificata con chi si occupa della sicurezza |

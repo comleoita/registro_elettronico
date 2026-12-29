@@ -6,7 +6,7 @@
         @endforeach
     </nav>
     @if ($da === 'giua')
-        <p>Dall'anno in corso di giua@school arrivano sedi, classi (anche articolate), materie, cattedre, docenti, studenti, genitori, lezioni, voti, assenze, note e scrutini. Degli anni passati restano solo i crediti del triennio. La funzione è stata provata con dati inventati, non con quelli di una vera scuola.</p>
+        <p>Dall'anno in corso di giua@school arrivano sedi, classi (anche articolate), materie, cattedre, docenti, studenti, genitori, lezioni, voti, assenze, note e scrutini. Degli anni passati restano solo i crediti del triennio.</p>
     @else
         <p>Da LAMPSchool arrivano classi, persone, lezioni, voti, presenze, note e scrutini. LAMPSchool tiene un database per ogni anno: se ne hai più di uno, ripeti l'importazione cominciando dal più vecchio.</p>
     @endif

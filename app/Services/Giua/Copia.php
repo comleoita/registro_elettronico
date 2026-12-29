@@ -359,6 +359,12 @@ class Copia extends Base
             $this->periodiFirme["{$f['docente_id']}|{$f['classe_id']}|{$f['materia_id']}"] = [$f['prima'], $f['ultima']];
         }
         $righe = $this->a->perNumero('cattedra');
+        // Le ore non sono scritte nella cattedra: si contano nell'orario, prendendo quello più pieno se ce n'è più di uno.
+        $conto = $ore = [];
+        foreach ($this->a->righe('orario_docente') as $o) {
+            $n = $conto[(int) $o['cattedra_id']][(int) $o['orario_id']] = ($conto[(int) $o['cattedra_id']][(int) $o['orario_id']] ?? 0) + 1;
+            $ore[(int) $o['cattedra_id']] = max($ore[(int) $o['cattedra_id']] ?? 1, $n);
+        }
         $chiave = fn (array $c, string $docente) => "$docente|{$c['classe_id']}|{$c['materia_id']}";
         $proprie = $sostituiti = [];
         foreach ($righe as $c) {
@@ -398,7 +404,7 @@ class Copia extends Base
             }
             $tipo = $materia === $sostegno ? 'sostegno' : (['I' => 'compresenza', 'P' => 'potenziamento'][$c['tipo']] ?? 'titolare');
             $nostra = Cattedra::firstOrCreate(['docente_id' => $docente->id, 'classe_id' => $classe->id, 'materia_id' => $materia, 'gruppo_id' => $tipo === 'sostegno' ? null : $this->gruppi[(int) $c['classe_id']] ?? null],
-                ['tipo' => $tipo, 'ore_settimanali' => 1, 'al' => $al]);
+                ['tipo' => $tipo, 'ore_settimanali' => min(40, $ore[(int) $c['id']] ?? 1), 'al' => $al]);
             $this->conta('Cattedre nuove', (int) $nostra->wasRecentlyCreated);
             $titolari[$k] = $nostra;
             if (isset($this->alunni[(int) $c['alunno_id']])) {

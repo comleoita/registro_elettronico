@@ -82,7 +82,8 @@ class Analisi extends Base
     /** Solo gli esiti presenti; il rinvio a un'altra data si risolve con lo scrutinio successivo e non si chiede. */
     private function esiti(Archivio $a): array
     {
-        $nomi = ['A' => ['Ammesso', 'ammesso'], 'N' => ['Non ammesso', 'non_ammesso'], 'S' => ['Giudizio sospeso', 'sospeso']];
+        $nomi = ['A' => ['Ammesso', 'ammesso'], 'N' => ['Non ammesso', 'non_ammesso'], 'S' => ['Giudizio sospeso', 'sospeso'],
+            'L' => ['Superato il limite delle assenze', 'non_validato'], 'E' => ['Anno all\'estero', 'estero'], 'R' => ['Non scrutinato, ritirato d\'ufficio', null]];
         $fuori = [];
         foreach ($a->righe('esito', 'esito') as $e) {
             if (($codice = (string) $e['esito']) !== '' && $codice !== 'X') {

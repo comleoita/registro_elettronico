@@ -97,7 +97,7 @@ Alla fine trovi che cosa è stato copiato, che cosa è stato tolto e che cosa va
 
 - **Codici fiscali:** completa quelli mancanti, che servono anche per creare le utenze e per l'accesso con SPID e CIE.
 - **Password:** quelle di giua@school non valgono qui. Per genitori e studenti prepara le lettere con le credenziali; per i docenti crea la password dalla loro scheda.
-- **Ore delle cattedre:** qui sono tutte a 1. Correggile prima di generare l'[orario](orario.md).
+- **Ore delle cattedre:** si contano dall'orario dei docenti di giua@school; senza orario valgono 1. Controllale prima di generare l'[orario](orario.md).
 - **Supplenze:** giua@school non ne registra le date, che si ricavano dalla prima e dall'ultima firma del supplente. Controllale.
 - **Studenti all'estero:** indica il periodo nella loro scheda.
 - **Segreteria e ATA:** crea gli account del personale.
