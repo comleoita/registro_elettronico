@@ -20,8 +20,9 @@
     </div></x-scheda>
     <x-scheda titolo="Sito web: canali social"><div class="row">@foreach (config('sito.sociali') as $k => $n)<x-campo :nome="'sito_'.$k" :etichetta="$n" tipo="url" :valore="impostazione('sito_'.$k)" placeholder="https://" />@endforeach</div></x-scheda>
     <x-scheda titolo="Sito web: accessibilità e privacy" id="accessibilita"><div class="row">
-        <x-campo nome="sito_accessibilita" etichetta="Dichiarazione di accessibilità" tipo="url" :valore="impostazione('sito_accessibilita')" placeholder="https://form.agid.gov.it/" aiuto="La compila la scuola sul sito di AgID entro il 23 settembre." />
-        <x-campo nome="sito_obiettivi" etichetta="Obiettivi di accessibilità" tipo="url" :valore="impostazione('sito_obiettivi')" placeholder="https://" aiuto="Entro il 31 marzo di ogni anno." />
+        <x-campo nome="sito_accessibilita" etichetta="Dichiarazione di accessibilità" tipo="url" :valore="impostazione('sito_accessibilita')" placeholder="https://form.agid.gov.it/" aiuto="Il responsabile per la transizione digitale la compila su form.agid.gov.it e la riconferma ogni anno entro il 23 settembre. Qui va il collegamento che riceve." />
+        <x-campo nome="sito_obiettivi" etichetta="Obiettivi di accessibilità" tipo="url" :valore="impostazione('sito_obiettivi')" placeholder="https://" aiuto="Si pubblicano ogni anno entro il 31 marzo, con form.agid.gov.it." />
+        <x-campo nome="sito_accessibilita_email" etichetta="Email per segnalare problemi di accessibilità" tipo="email" :valore="impostazione('sito_accessibilita_email')" aiuto="Se è vuota si usa quella della scuola. Bisogna rispondere entro 30 giorni." />
         <x-campo nome="sito_whistleblowing" etichetta="Segnalazione di illeciti" tipo="url" :valore="impostazione('sito_whistleblowing')" placeholder="https://" />
         @if ($pagine->isNotEmpty())<div class="w-100"></div>
         <x-scelta nome="sito_pagina_privacy" etichetta="Pagina della privacy" :opzioni="$pagine" :valore="impostazione('sito_pagina_privacy')" /><x-scelta nome="sito_pagina_note" etichetta="Pagina delle note legali" :opzioni="$pagine" :valore="impostazione('sito_pagina_note')" />@endif

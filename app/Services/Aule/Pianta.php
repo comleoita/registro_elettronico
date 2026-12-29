@@ -76,7 +76,8 @@ class Pianta
         $alto = $misura($righe);
         $r = '';
         foreach ($righe as $i => $t) {
-            $r .= '<text x="'.$px($cx).'" y="'.$py($cy + ($i - (count($righe) - 1) / 2) * $alto * 1.25 + $alto * 0.35).'" font-size="'.$this->n($i ? $alto * 0.85 : $alto).'" text-anchor="middle" font-family="DejaVu Sans, Titillium Web, sans-serif" fill="'.$colore.'"'.($i ? '' : ' font-weight="bold"').'>'.e($t).'</text>';
+            // Lo spazio fra le righe tiene separate le parole anche per chi ascolta la pagina.
+            $r .= ($i ? ' ' : '').'<text x="'.$px($cx).'" y="'.$py($cy + ($i - (count($righe) - 1) / 2) * $alto * 1.25 + $alto * 0.35).'" font-size="'.$this->n($i ? $alto * 0.85 : $alto).'" text-anchor="middle" font-family="DejaVu Sans, Titillium Web, sans-serif" fill="'.$colore.'"'.($i ? '' : ' font-weight="bold"').'>'.e($t).'</text>';
         }
 
         return $r;

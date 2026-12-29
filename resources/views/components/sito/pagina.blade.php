@@ -94,7 +94,7 @@
         <a class="sito-marchio" href="{{ $u ? route('sito.home') : url('/') }}">@if ($logo)<img src="{{ $logo }}" alt="">@endif<span>@if ($scuola['tipo'])<span class="riga">{{ $scuola['tipo'] }}</span>@endif<strong>{{ $scuola['nome'] }}</strong>@if ($scuola['citta'])<span class="riga">{{ $scuola['citta'] }}</span>@endif</span></a></div>
     <div class="sito-colonne">
         <div><h2>Collegamenti esterni</h2><ul>@foreach ($sito->esterni() as $n => $url)<li><a href="{{ $url }}">{{ $n }}</a></li>@endforeach</ul></div>
-        @foreach ($menu->whereNotNull('chiave') as $v)<div><h2>{{ $v->nome }}</h2><ul>@if ($v->url)<li><a href="{{ $v->destinazione }}">Panoramica</a></li>@endif @foreach ($v->voci as $x)<li><a href="{{ $x->destinazione }}">{{ $x->nome }}</a></li>@endforeach</ul></div>@endforeach
+        @foreach ($menu->whereNotNull('chiave') as $v)<div><h2>{{ $v->nome }}</h2><ul>@if ($v->url)<li><a href="{{ $v->destinazione }}">Panoramica<span class="visually-hidden"> di {{ $v->nome }}</span></a></li>@endif @foreach ($v->voci as $x)<li><a href="{{ $x->destinazione }}">{{ $x->nome }}</a></li>@endforeach</ul></div>@endforeach
     </div>
     <ul class="sito-legali">
         @if ($note?->inLinea())<li><a href="{{ $note->url }}" data-element="legal-notes">Note legali</a></li>@endif
@@ -103,6 +103,7 @@
         <li><a href="{{ route('sito.dati') }}">Dati aperti</a></li>
         @if ($x = impostazione('sito_accessibilita'))<li><a href="{{ $x }}" data-element="accessibility-link">Dichiarazione di accessibilità</a></li>@endif
         @if ($x = impostazione('sito_obiettivi'))<li><a href="{{ $x }}">Obiettivi di accessibilità</a></li>@endif
+        <li><a href="{{ route('sito.accessibilita') }}">Segnala un problema di accessibilità</a></li>
         @if ($x = impostazione('sito_whistleblowing'))<li><a href="{{ $x }}">Segnalazione di illeciti</a></li>@endif
         @if (config('sito.sorgente'))<li><a href="{{ config('sito.sorgente') }}">Codice sorgente (AGPL v3)</a></li>@endif
     </ul>

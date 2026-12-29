@@ -33,6 +33,7 @@ Route::middleware(['utente', 'sito'])->controller(S\SitoController::class)->grou
     Route::get('argomenti/{slug}', 'argomento')->name('sito.argomento');
     Route::get('ricerca', 'ricerca')->middleware('throttle:60,1')->name('sito.ricerca');
     Route::get('minisiti', 'minisiti')->name('sito.minisiti');
+    Route::view('accessibilita', 'sito.accessibilita')->name('sito.accessibilita');
 });
 
 // Il sito letto da altri programmi: solo ciò che è già pubblico.
@@ -120,6 +121,7 @@ Route::middleware(['auth', 'utente', 'modulo:sito', 'can:personale'])->prefix('g
         Route::get('argomenti', 'argomenti')->name('argomenti');
         Route::put('argomenti/{argomento}', 'aggiornaArgomento')->name('argomenti.aggiorna');
         Route::delete('argomenti/{argomento}', 'eliminaArgomento')->name('argomenti.elimina');
+        Route::get('controllo-accessibilita', 'accessibilita')->name('accessibilita');
         Route::get('registro', 'registro')->name('registro');
         Route::put('registro', 'salvaRegistro');
         Route::post('importa', 'importa')->name('importa');

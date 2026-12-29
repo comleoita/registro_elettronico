@@ -65,7 +65,7 @@ class ImpostazioniController extends Controller
         $pagina = ['nullable', Rule::exists('sito_contenuti', 'id')->where('tipo', 'pagina')->whereNull('deleted_at')];
         $dati = $request->validate(($u->dirigenza() ? array_fill_keys(array_keys(self::ISTITUTO), 'nullable|string|max:200') + [
             'logo' => 'nullable|image|mimes:png,jpg,jpeg|max:1024', 'voti_giorni_modifica' => 'nullable|integer|between:1,365', 'sito_motto' => 'nullable|string|max:300',
-        ] : []) + array_fill_keys($collegamenti, ['nullable', 'url:http,https', 'max:500']) + ['sito_testo_piede' => 'nullable|string|max:500', 'sito_pagina_privacy' => $pagina, 'sito_pagina_note' => $pagina]);
+        ] : []) + array_fill_keys($collegamenti, ['nullable', 'url:http,https', 'max:500']) + ['sito_testo_piede' => 'nullable|string|max:500', 'sito_accessibilita_email' => 'nullable|email|max:200', 'sito_pagina_privacy' => $pagina, 'sito_pagina_note' => $pagina]);
         if ($u->dirigenza()) {
             $request->validate(['istituto_nome' => 'required', 'protocollo_ipa' => ['nullable', 'max:20', 'regex:/^[A-Za-z0-9_]+$/']], [], ['protocollo_ipa' => 'codice IPA', 'istituto_nome' => 'denominazione']);
             foreach ([...array_keys(self::ISTITUTO), 'sito_motto'] as $c) {
@@ -84,7 +84,7 @@ class ImpostazioniController extends Controller
                 Impostazione::scrivi('istituto_logo', $request->hasFile('logo') ? $request->file('logo')->store('istituto') : null);
             }
         }
-        foreach ([...$collegamenti, 'sito_testo_piede'] as $k) {
+        foreach ([...$collegamenti, 'sito_testo_piede', 'sito_accessibilita_email'] as $k) {
             Impostazione::scrivi($k, $dati[$k] ?? null);
         }
         foreach (['sito_pagina_privacy', 'sito_pagina_note'] as $k) {

@@ -147,10 +147,29 @@ Altri programmi possono seguire il sito da soli, senza registrarsi. Gli indirizz
 
 Le pagine hanno anche i dati strutturati di schema.org. Ovunque compare solo ciò che è già pubblico. Le schede delle persone non si scaricano in blocco. Amministrazione trasparente si può trovare con i motori di ricerca, come chiede l'art. 9 del D.Lgs. 33/2013; l'albo online resta fuori, come indica il Garante per la privacy.
 
+## Accessibilità
+
+Il sito di una scuola pubblica deve rispettare la [legge 4/2004](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2004-01-09;4) e le [Linee guida AgID](https://www.agid.gov.it/it/linee-guida), cioè le WCAG 2.1 al livello AA. Una parte la cura il programma, il resto spetta alla scuola.
+
+| Obbligo | Che cosa fa il registro | Che cosa fa la scuola |
+|---|---|---|
+| Pagine conformi alle WCAG 2.1 AA | Struttura, colori, menu, uso da tastiera, schermi piccoli | Testi, immagini, video e documenti |
+| Dichiarazione di accessibilità, riesaminata ogni anno entro il 23 settembre | Collegamento nel piè di pagina e promemoria a settembre | La compila il responsabile per la transizione digitale su form.agid.gov.it |
+| Obiettivi di accessibilità, ogni anno entro il 31 marzo | Collegamento nel piè di pagina e promemoria a marzo | Li compila su form.agid.gov.it |
+| Un modo per segnalare i problemi | Pagina pubblica `/accessibilita`, collegata da ogni pagina e dai minisiti | Risponde entro 30 giorni |
+
+**Sito web > Accessibilità** elenca i contenuti in linea da correggere: foto senza una vera descrizione, collegamenti come "clicca qui", titoli vuoti o che saltano un livello, tabelle senza intestazioni. Il controllo riguarda notizie, pagine e schede, non circolari e minisiti.
+
+I collegamenti e l'email per le segnalazioni si scrivono in **Impostazioni > Dati dell'istituto**.
+
+Le pagine sono state controllate con [axe-core](https://github.com/dequelabs/axe-core), a 1400 e a 320 pixel, e percorse con la tastiera. Un controllo automatico trova solo una parte dei problemi e non basta per dichiararsi conformi: prima di compilare la dichiarazione serve anche una verifica a mano, per esempio con un lettore di schermo.
+
+**PDF:** quelli prodotti dal registro non hanno i segni di struttura che servono ai lettori di schermo. Circolari, orario e libri di testo si leggono anche come pagina del sito; gli atti di albo e trasparenza ci sono solo come file, e su richiesta la scuola deve darli in un formato accessibile.
+
 ## Prima di andare in linea
 
 - Scrivere o rivedere **informativa privacy** e **note legali**.
-- Compilare la **dichiarazione di accessibilità** su form.agid.gov.it e aggiungere il collegamento, come per gli obiettivi di accessibilità.
+- Compilare la **dichiarazione di accessibilità** su form.agid.gov.it e aggiungere il collegamento, come per gli obiettivi di accessibilità ([dettagli](#accessibilità)). Correggere ciò che elenca **Sito web > Accessibilità**.
 - Controllare indirizzo, contatti e logo nei dati dell'istituto.
 - Decidere quali dati del registro mostrare.
 

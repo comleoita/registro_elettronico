@@ -32,6 +32,9 @@ class TestoFormattato
         // Delle immagini non ammesse resterebbe il segno vuoto.
         $html = trim(preg_replace('#<img(?![^>]*\ssrc=)[^>]*>#', '', self::filtro($sito)->sanitizeFor('div', $testo)));
 
+        // Un titolo senza testo confonde chi naviga con il lettore di schermo.
+        $html = preg_replace('#<(h[234])\b[^>]*>(?:\s|&nbsp;|&\#160;|\x{A0}|<br\s*/?>)*</\1>#iu', '', $html) ?? $html;
+
         return self::vuoto($html) && ! str_contains($html, '<img') ? null : $html;
     }
 

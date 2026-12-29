@@ -163,6 +163,13 @@ class Sito
         };
         $serve(! impostazione('sito_accessibilita'), 'Aggiungi il collegamento alla dichiarazione di accessibilità (si compila su form.agid.gov.it entro il 23 settembre di ogni anno).', route('impostazioni.istituto').'#accessibilita');
         $serve(! impostazione('sito_obiettivi'), 'Aggiungi il collegamento agli obiettivi di accessibilità (entro il 31 marzo di ogni anno).', route('impostazioni.istituto').'#accessibilita');
+        // Le due scadenze tornano ogni anno: si ricordano nelle settimane prima.
+        $oggi = today()->format('m-d');
+        $serve((bool) impostazione('sito_accessibilita') && $oggi >= '09-01' && $oggi <= '09-23', 'Entro il 23 settembre va riesaminata la dichiarazione di accessibilità su form.agid.gov.it.', route('impostazioni.istituto').'#accessibilita');
+        $serve((bool) impostazione('sito_obiettivi') && $oggi >= '03-01' && $oggi <= '03-31', 'Entro il 31 marzo vanno pubblicati gli obiettivi di accessibilità di quest\'anno: aggiorna il collegamento.', route('impostazioni.istituto').'#accessibilita');
+        $serve(! impostazione('sito_accessibilita_email') && ! impostazione('istituto_email'), 'Aggiungi un\'email a cui segnalare i problemi di accessibilità.', route('impostazioni.istituto').'#accessibilita');
+        $n = count(app(AccessibilitaSito::class)->controlla());
+        $serve($n > 0, $n === 1 ? 'Un contenuto ha qualcosa da correggere per l\'accessibilità.' : "$n contenuti hanno qualcosa da correggere per l'accessibilità.", route('gestione-sito.accessibilita'));
         foreach (['privacy' => 'Scrivi l\'informativa privacy insieme al responsabile della protezione dei dati e pubblicala.', 'note' => 'Rileggi e pubblica le note legali.'] as $k => $t) {
             $p = Contenuto::find(impostazione("sito_pagina_$k"));
             $serve(! $p?->inLinea(), $t, $p ? route('gestione-sito.contenuti.modifica', $p) : route('gestione-sito.contenuti.nuovo', 'pagina'));

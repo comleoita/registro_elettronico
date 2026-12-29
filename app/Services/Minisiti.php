@@ -61,7 +61,7 @@ class Minisiti
         }
 
         return $x + array_filter(['Dichiarazione di accessibilità' => impostazione('sito_accessibilita'), 'Obiettivi di accessibilità' => impostazione('sito_obiettivi')])
-            + ($acceso ? ['Amministrazione trasparente' => $this->scuola('/amministrazione-trasparente')] : []);
+            + ($acceso ? ['Segnala un problema di accessibilità' => $this->scuola('/accessibilita'), 'Amministrazione trasparente' => $this->scuola('/amministrazione-trasparente')] : []);
     }
 
     public function legale(string $quale): ?Contenuto

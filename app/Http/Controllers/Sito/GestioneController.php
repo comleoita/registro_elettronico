@@ -14,6 +14,7 @@ use App\Models\Sito\Elemento;
 use App\Models\Sito\File;
 use App\Models\Sito\Voce;
 use App\Models\User;
+use App\Services\AccessibilitaSito;
 use App\Services\ArchivioSito;
 use App\Services\Sito;
 use App\Support\TestoFormattato;
@@ -49,6 +50,11 @@ class GestioneController extends Controller
         $this->sito->attiva($si);
 
         return $this->fatto($si ? 'Il sito è in linea: chi apre questo indirizzo senza accesso ora lo vede.' : 'Il sito è spento: chi apre questo indirizzo trova la pagina di accesso.');
+    }
+
+    public function accessibilita(AccessibilitaSito $controllo)
+    {
+        return view('sito.gestione.accessibilita', ['trovati' => $controllo->controlla(), 'quanti' => Contenuto::query()->inLinea()->count()]);
     }
 
     // --- Home e pagine a riquadri
