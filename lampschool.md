@@ -11,7 +11,7 @@ Le immagini mostrano una scuola inventata: persone e dati non esistono.
 
 ## In breve
 
-- **Chi può farlo:** il dirigente e i vicedirigenti, da **Impostazioni > Importa da LAMPSchool**.
+- **Chi può farlo:** il dirigente e i vicedirigenti, da **Impostazioni > Importa da un altro registro**, scegliendo LAMPSchool. Dalla stessa pagina si importa anche [da giua@school](giuaschool.md).
 - **Un anno alla volta:** LAMPSchool tiene un database per ogni anno scolastico. Se ne hai più di uno, comincia dal più vecchio.
 - **Che cosa si cancella:** lezioni, voti, presenze, note e scrutini di quell'anno già scritti nel registro, dall'inizio fino alla data che scegli. Il resto non si tocca.
 - **LAMPSchool resta com'è:** il registro legge soltanto.

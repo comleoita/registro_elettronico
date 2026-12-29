@@ -5,9 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\ImportazioneLamp;
 use App\Models\Indirizzo;
 use App\Models\Materia;
-use App\Services\Lamp\Analisi;
-use App\Services\Lamp\Archivio;
-use App\Services\Lamp\Copia;
+use App\Services\Importazione\Archivio;
+use App\Services\Importazione\Copia;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,41 +14,59 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
-/** Trasferimento dei dati da LAMPSchool: si legge, si controlla, si conferma due volte, si copia. */
-class LampSchoolController extends Controller
+/** Trasferimento dei dati da un altro registro: si legge, si controlla, si conferma due volte, si copia. */
+class ImportaRegistroController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('lampschool.index', ['importazioni' => ImportazioneLamp::with('autore')->latest('id')->get(), 'massimo' => ini_get('upload_max_filesize')]);
+        $da = $request->query('da');
+
+        return view('importa.index', ['da' => is_string($da) && isset(ImportazioneLamp::PROVENIENZE[$da]) ? $da : 'lampschool',
+            'importazioni' => ImportazioneLamp::with('autore')->latest('id')->get(), 'massimo' => ini_get('upload_max_filesize')]);
     }
 
-    public function file(Request $request, Analisi $analisi)
+    public function file(Request $request)
     {
+        $da = $this->provenienza($request);
         $d = $request->validate(['file' => 'required|file|extensions:sql,gz,txt', 'prefisso' => ['nullable', 'regex:/^[\w-]{1,30}$/']], ['file.uploaded' => 'Il file supera il limite del server ('.ini_get('upload_max_filesize').'): comprimilo in .gz oppure usa il collegamento al database.']);
         $file = $request->file('file');
 
-        return $this->apri($request, $file->getClientOriginalName(), fn (Archivio $a) => $a->daFile($file->getRealPath(), $d['prefisso'] ?? null), $analisi);
+        return $this->apri($request, $da, $file->getClientOriginalName(), fn (Archivio $a) => $a->daFile($file->getRealPath(), $d['prefisso'] ?? null));
     }
 
-    public function database(Request $request, Analisi $analisi)
+    public function database(Request $request)
     {
+        $da = $this->provenienza($request);
         $d = $request->validate([
             'host' => ['required', 'regex:/^[\w.:-]{1,200}$/'], 'porta' => 'required|integer|between:1,65535', 'database' => ['required', 'regex:/^[\w$-]{1,64}$/'],
             'utente' => 'required|string|max:80', 'password' => 'nullable|string|max:200', 'prefisso' => ['nullable', 'regex:/^[\w-]{1,30}$/'],
         ]);
 
-        return $this->apri($request, "{$d['database']} su {$d['host']}", fn (Archivio $a) => $a->daDatabase($d, $d['prefisso'] ?? null), $analisi);
+        return $this->apri($request, $da, "{$d['database']} su {$d['host']}", fn (Archivio $a) => $a->daDatabase($d, $d['prefisso'] ?? null));
     }
 
-    private function apri(Request $request, string $origine, Closure $leggi, Analisi $analisi)
+    /** Senza indicazione vale LAMPSchool, l'unico registro di partenza di prima. */
+    private function provenienza(Request $request): string
+    {
+        return $request->validate(['da' => ['nullable', Rule::in(array_keys(ImportazioneLamp::PROVENIENZE))]])['da'] ?? 'lampschool';
+    }
+
+    /** Pagina successiva, sotto lo stesso indirizzo da cui si è arrivati. */
+    private function vai(Request $request, string $pagina, ImportazioneLamp $i)
+    {
+        return redirect()->route(($request->routeIs('lampschool.*') ? 'lampschool.' : 'importa.').$pagina, $i);
+    }
+
+    private function apri(Request $request, string $da, string $origine, Closure $leggi)
     {
         set_time_limit(1800);
-        $i = ImportazioneLamp::create(['origine' => mb_substr($origine, 0, 150), 'nome_anno' => '-', 'analisi' => [], 'autore_id' => $request->user()->id]);
+        [, $lettore, $analisi] = ImportazioneLamp::PROVENIENZE[$da];
+        $i = ImportazioneLamp::create(['provenienza' => $da, 'origine' => mb_substr($origine, 0, 150), 'nome_anno' => '-', 'analisi' => [], 'autore_id' => $request->user()->id]);
         try {
             $i->pulisci();
-            $archivio = new Archivio($i->percorso());
+            $archivio = new $lettore($i->percorso());
             $leggi($archivio);
-            $dati = $analisi->esegui($archivio);
+            $dati = app($analisi)->esegui($archivio);
             $i->update(['analisi' => $dati, 'nome_anno' => $dati['anno'].'/'.($dati['anno'] + 1), 'fino' => $dati['ultima']]);
         } catch (Throwable $e) {
             unset($archivio, $leggi);
@@ -58,15 +75,15 @@ class LampSchoolController extends Controller
             throw $e;
         }
 
-        return redirect()->route('lampschool.mostra', $i);
+        return $this->vai($request, 'mostra', $i);
     }
 
     public function mostra(ImportazioneLamp $importazione)
     {
         $a = $importazione->analisi;
 
-        return view('lampschool.mostra', [
-            'i' => $importazione, 'a' => $a, 'materie' => Materia::orderBy('nome')->pluck('nome', 'id'),
+        return view('importa.mostra', [
+            'i' => $importazione, 'a' => $a, 'da' => $importazione->nomeProvenienza(), 'materie' => Materia::orderBy('nome')->pluck('nome', 'id'),
             'indirizzi' => Indirizzo::orderBy('id')->get()->groupBy('ordine'), 'nuove' => array_filter($a['materie'] ?? [], fn ($m) => ! $m['uguale']),
             'persone' => array_map(fn ($t) => array_filter($a[$t] ?? [], fn ($p) => ! $p['uguale']), ['docenti' => 'docenti', 'alunni' => 'alunni']),
         ]);
@@ -86,7 +103,7 @@ class LampSchoolController extends Controller
             $scelti = array_filter($d[$t] ?? []);
             $certi = array_filter(array_column($importazione->analisi[$t], 'uguale'));
             if (count($scelti) !== count(array_unique($scelti)) || array_intersect($scelti, $certi)) {
-                throw ValidationException::withMessages([$t => 'Hai abbinato due persone di LAMPSchool alla stessa scheda del registro.']);
+                throw ValidationException::withMessages([$t => "Hai abbinato due persone di {$importazione->nomeProvenienza()} alla stessa scheda del registro."]);
             }
         }
         // Gli indirizzi hanno per chiave un nome libero: nella pagina sono numerati.
@@ -94,14 +111,14 @@ class LampSchoolController extends Controller
         $d['indirizzi'] = collect($d['indirizzi'] ?? [])->mapWithKeys(fn ($v, $n) => [$chiavi[$n] ?? '' => $v])->all();
         $importazione->update(['fino' => $d['fino'], 'scelte' => array_diff_key($d, ['fino' => 1]), 'messaggio' => null]);
 
-        return redirect()->route('lampschool.conferma', $importazione);
+        return $this->vai($request, 'conferma', $importazione);
     }
 
     public function conferma(ImportazioneLamp $importazione)
     {
         abort_unless($importazione->stato === 'scelte' && $importazione->scelte !== null, 409);
 
-        return view('lampschool.conferma', ['i' => $importazione, 'togliere' => Copia::daTogliere($importazione), 'automatica' => DB::getDriverName() === 'sqlite']);
+        return view('importa.conferma', ['i' => $importazione, 'da' => $importazione->nomeProvenienza(), 'togliere' => Copia::daTogliere($importazione), 'automatica' => DB::getDriverName() === 'sqlite']);
     }
 
     public function avvia(Request $request, ImportazioneLamp $importazione)
@@ -113,12 +130,12 @@ class LampSchoolController extends Controller
         abort_if(ImportazioneLamp::where('stato', 'copia')->exists(), 409, 'C\'è già un\'altra importazione in corso.');
         $importazione->update(['stato' => 'copia']);
 
-        return redirect()->route('lampschool.mostra', $importazione);
+        return $this->vai($request, 'mostra', $importazione);
     }
 
-    public function avanza(ImportazioneLamp $importazione, Copia $copia)
+    public function avanza(ImportazioneLamp $importazione)
     {
-        $fatto = $copia->esegui($importazione);
+        $fatto = $importazione->copiatore()->esegui($importazione);
         $importazione->refresh();
 
         return response()->json(['inCorso' => $importazione->stato === 'copia', 'aspetta' => ! $fatto, 'stato' => ImportazioneLamp::STATI[$importazione->stato], 'testo' => 'Copia in corso']);
@@ -129,6 +146,6 @@ class LampSchoolController extends Controller
         abort_if($importazione->stato === 'copia', 409);
         $importazione->delete();
 
-        return $this->fatto('Tolta dall\'elenco. I dati già copiati nel registro restano.', 'lampschool.index');
+        return $this->fatto('Tolta dall\'elenco. I dati già copiati nel registro restano.', 'importa.index');
     }
 }
