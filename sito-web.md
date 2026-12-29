@@ -100,6 +100,8 @@ Si può affidare a docenti, personale e studenti:
 
 ![Gestione di un minisito con una notizia da approvare](.github/schermate/minisito-gestione.jpg)
 
+La barra in alto con il nome della scuola si può togliere. Per il giornalino degli studenti c'è un tema apposito, con un impaginatore per il PDF: [guida al giornalino](giornalino.md).
+
 ### Un dominio proprio
 
 Un minisito può avere un indirizzo suo, per esempio `erasmus.scuola.edu.it`:

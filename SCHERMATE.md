@@ -79,7 +79,7 @@ Tutti i passaggi, dal manifesto al seggio: [Elezioni](elezioni.md).
 ### Minisiti tematici
 ![Minisito di un progetto con colori e menu propri](.github/schermate/minisito.jpg)
 
-Come si gestisce: [Sito della scuola](sito-web.md).
+Come si gestisce: [Sito della scuola](sito-web.md). Il giornale degli studenti, in rete e in PDF: [guida al giornalino](giornalino.md).
 
 ## Documenti in PDF
 

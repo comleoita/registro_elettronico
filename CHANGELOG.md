@@ -4,6 +4,8 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 
 ## In preparazione
 
+- Giornalino della scuola: tema per i minisiti con rubriche, firme e numeri in PDF; un impaginatore compone le pagine da stampare con articoli, foto, testata, cruciverba, parole nascoste e sudoku. [Guida](giornalino.md).
+- Minisiti: la barra in alto con il nome della scuola si può togliere.
 - Sito web e accessibilità (WCAG 2.1, livello AA): corretti contrasto, uso da tastiera e nomi letti dagli ausili; nuova pagina pubblica per segnalare un problema; una pagina di gestione elenca i contenuti da correggere; promemoria per le due scadenze annuali. [Guida](sito-web.md#accessibilità).
 - Il DSGA è un ruolo, con la sua utenza: ha i permessi della segreteria, tiene gli inventari e ha una pagina con compiti di legge, scadenze dell'anno e collegamenti. Chi aveva l'incarico cambia ruolo da solo.
 - Scrutinio finale: tabellone da affiggere a scuola con nomi ed esiti, senza voti.
