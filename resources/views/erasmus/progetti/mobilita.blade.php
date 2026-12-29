@@ -1,0 +1,2 @@
+@if ($contabilita && $mobilita->isNotEmpty())<div class="mb-3"><x-esporta rotta="erasmus.progetti.esporta" :parametri="['progetto' => $p->id, 'cosa' => 'partecipanti']" /></div>@endif
+<x-scheda titolo="Mobilità">@include('erasmus.mobilita.tabella')@if ($contabilita && $mobilita->isNotEmpty())<p class="small text-secondary mb-0">"Esporta" prepara l'elenco dei partecipanti con i dati da riportare a mano nel Beneficiary Module.</p>@endif</x-scheda>

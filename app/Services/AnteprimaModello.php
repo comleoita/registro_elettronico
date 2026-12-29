@@ -15,6 +15,12 @@ use App\Models\DocumentoDidattico;
 use App\Models\Elezioni\Collegio;
 use App\Models\Elezioni\Elezione;
 use App\Models\Elezioni\Nomina;
+use App\Models\Erasmus\Atto;
+use App\Models\Erasmus\Avviso;
+use App\Models\Erasmus\Mobilita;
+use App\Models\Erasmus\Partecipante as PartecipanteErasmus;
+use App\Models\Erasmus\Partner;
+use App\Models\Erasmus\Progetto;
 use App\Models\Fsl\Convenzione;
 use App\Models\Fsl\Percorso;
 use App\Models\Fsl\Struttura;
@@ -43,6 +49,8 @@ class AnteprimaModello
             $tipo === 'decreto_incarico' => ['incarico', ['i' => (new Incarico)->forceFill(['decreto' => $testo])->setRelation('user', $this->persona())], null],
             $tipo === 'convenzione_fsl' => ['fsl.convenzione', ['c' => $this->convenzione()->forceFill(['testo' => $testo])], null],
             $tipo === 'patto_fsl' => ['fsl.patto', ['p' => (new Percorso)->forceFill(['codice' => 'FSL-2026-0001', 'patto' => $testo])->setRelation('alunno', $this->alunno())->setRelation('convenzione', $this->convenzione())], null],
+            $tipo === 'avviso_erasmus' => ['erasmus.avviso', ['a' => (new Avviso)->forceFill(['titolo' => 'Mobilità a Lisbona', 'testo' => $testo, 'pubblicato_il' => now()])], null],
+            str_ends_with($tipo, '_erasmus') => ['erasmus.atto', ['a' => $this->attoErasmus($tipo, $testo)], null],
             str_starts_with($tipo, 'certificato_') => ['certificato', ['c' => $this->certificato(substr($tipo, 12), $testo)], null],
             $tipo === 'lettera_credenziali' => ['credenziali', ['testi' => collect([$testo])], null],
             $tipo === 'manuale_protocollo' => ['protocollo.manuale', ['testo' => $testo], null],
@@ -94,6 +102,11 @@ class AnteprimaModello
             $tipo === 'convenzione_fsl' => ['codice' => 'CONV-2026-0001', 'struttura' => 'Azienda Esempio srl', 'sede' => 'Via delle Prove 1, Roma', 'codice_fiscale' => '00000000000', 'rappresentante' => 'Neri Paola', 'referente' => 'Verdi Luca', 'posti' => '5', 'dal' => $oggi, 'al' => today()->addYear()->format('d/m/Y')],
             $tipo === 'patto_fsl' => $classe + ['codice' => 'FSL-2026-0001', 'convenzione' => 'CONV-2026-0001', 'alunno' => 'Rossi Mario', 'nascita' => 'nascita: Roma, 01/01/2009', 'attivita' => 'Affiancamento in ufficio e uso dei programmi di lavoro.',
                 'dati' => $html('<table><tbody><tr><th>Struttura ospitante</th><td>Azienda Esempio srl, Via delle Prove 1, Roma</td></tr><tr><th>Periodo</th><td>dal 01/02/2027 al 12/02/2027</td></tr><tr><th>Ore previste</th><td>40</td></tr><tr><th>Tutor interno (scuola)</th><td>Bianchi Anna</td></tr><tr><th>Tutor esterno (struttura)</th><td>Verdi Luca</td></tr></tbody></table>')],
+            str_ends_with($tipo, '_erasmus') => $classe + ['numero' => 'ERA-2027-0001', 'titolo' => 'Mobilità a Lisbona', 'progetto' => 'Una scuola aperta all\'Europa', 'codice_progetto' => '2026-1-IT02-KA122-SCH-000000000', 'cup' => 'A00B26000000000', 'destinatari' => 'studenti', 'posti' => '15', 'scadenza' => today()->addWeeks(2)->format('d/m/Y'),
+                'mobilita' => $tipo === 'avviso_erasmus' ? $html('<p>Lisbona, Portogallo, dal 12/04/2027 al 18/04/2027.</p>') : 'Una settimana a Lisbona', 'criteri' => $html('<table><thead><tr><th>Criterio</th><th>Punti, al massimo</th></tr></thead><tbody><tr><td>Motivazione</td><td>30</td></tr><tr><td>Conoscenza delle lingue</td><td>30</td></tr></tbody></table>'), 'reclami' => '5', 'referente' => 'Bianchi Anna',
+                'tipo' => 'Mobilità di gruppo degli studenti', 'dal' => '12/04/2027', 'al' => '18/04/2027', 'luogo' => 'Lisbona, Portogallo', 'ospitante' => 'Escola de Exemplo', 'obiettivi' => $html('<p>Migliorare la lingua inglese e conoscere un altro sistema scolastico.</p>'), 'partecipanti' => $html('<ul><li>Rossi Mario (4ª A)</li><li>Viola Sara (4ª A)</li></ul>'), 'accompagnatori' => $html('<ul><li>Bianchi Anna</li></ul>'),
+                'nominativo' => 'Rossi Mario', 'nascita' => 'Roma, 01/01/2009', 'ruolo' => 'studente', 'dati' => $html('<table><tbody><tr><th>Partecipante</th><td>Rossi Mario</td></tr><tr><th>Periodo</th><td>12/04/2027 - 18/04/2027</td></tr><tr><th>Dove</th><td>Lisbona, Portogallo</td></tr><tr><th>Ente ospitante</th><td>Escola de Exemplo</td></tr></tbody></table>'),
+                'risultati' => $html('<p>Sa presentare la propria scuola in inglese e lavorare in gruppo con coetanei stranieri.</p>'), 'attivita' => $html('<p>Lezioni con la classe ospitante e laboratorio di scienze.</p>'), 'valutazione' => $html('<p>Diario di bordo e colloquio con i tutor.</p>'), 'riconoscimento' => $html('<p>Il consiglio di classe valuta l\'esperienza al rientro.</p>'), 'tutor' => 'Bianchi Anna', 'tutor_ospitante' => 'Silva Maria'],
             $tipo === 'certificato_sostitutivo' => ['voto' => '8/10'] + $certificato,
             str_starts_with($tipo, 'certificato_') => $certificato,
             $tipo === 'lettera_credenziali' => ['nominativo' => 'Rossi Mario', 'ruolo' => 'studente', 'studenti' => 'Rossi Mario, classe 4ª A', 'indirizzo' => route('login'), 'utente' => 'mario.rossi', 'password' => 'Esempio-1234', 'google' => 'mario.rossi@esempio.edu.it',
@@ -151,6 +164,14 @@ class AnteprimaModello
             'verbale' => ['riunione-verbale', ['r' => $r->forceFill(['verbale' => $testo]), 'intestazione' => true], null],
             'delibera' => ['delibera', ['r' => $r, 'd' => (new Delibera)->forceFill(['numero' => 1]), 'testo' => $testo], null],
         };
+    }
+
+    private function attoErasmus(string $tipo, string $testo): Atto
+    {
+        $m = (new Mobilita)->forceFill(['titolo' => 'Mobilità a Lisbona', 'tipo' => 'affiancamento', 'paese' => 'PT'])->setRelation('partner', (new Partner)->forceFill(['nome' => 'Escola de Exemplo', 'paese' => 'PT']))->setRelation('progetto', (new Progetto)->forceFill(['titolo' => 'Una scuola aperta all\'Europa', 'tipo' => 'ka122']));
+        $p = (new PartecipanteErasmus)->forceFill(['ruolo' => 'partecipante'])->setRelation('alunno', $this->alunno())->setRelation('user', null)->setRelation('mobilita', $m);
+
+        return (new Atto)->forceFill(['tipo' => explode('_', $tipo)[0], 'codice' => 'ERA-2027-0001', 'testo' => $testo, 'emesso_il' => now()])->setRelation('soggetto', $tipo === 'programma_erasmus' ? $m : $p);
     }
 
     private function elezione(string $tipo, string $testo): array

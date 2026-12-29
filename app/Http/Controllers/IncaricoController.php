@@ -64,7 +64,7 @@ class IncaricoController extends Controller
         $iscritto = fn ($q) => $q->where('classe_id', $classe?->id)->where(fn ($w) => $w->whereNull('al')->orWhere('al', '>=', $oggi));
 
         return User::where('attivo', true)->whereIn('ruolo', Incarico::TIPI[$tipo][1])
-            ->when(in_array($tipo, ['responsabile_bes', 'fsl_istituto', 'fsl_classe'], true), fn ($q) => $q->whereHas('docente'))
+            ->when(in_array($tipo, ['responsabile_bes', 'fsl_istituto', 'fsl_classe', 'erasmus'], true), fn ($q) => $q->whereHas('docente'))
             ->when($tipo === 'rappresentante_studenti', fn ($q) => $q->whereHas('alunno.iscrizioni', $iscritto))
             ->when($tipo === 'rappresentante_genitori', fn ($q) => $q->whereHas('genitore.alunni.iscrizioni', $iscritto))
             ->orderBy('cognome')->orderBy('nome');

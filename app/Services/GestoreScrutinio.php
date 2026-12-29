@@ -48,7 +48,7 @@ class GestoreScrutinio
     /** Chi alla fine del periodo studia all'estero: il Consiglio non gli assegna voti e lo valuta al rientro. @return Collection<int, PeriodoEstero> per alunno */
     public function estero(Scrutinio $s): Collection
     {
-        return $s->classe->ordine === 'secondo_grado' ? PeriodoEstero::nelGiorno($this->alunni($s)->modelKeys(), $this->riferimento($s)) : collect();
+        return $s->classe->ordine === 'secondo_grado' ? PeriodoEstero::nelGiorno($this->alunni($s)->modelKeys(), $this->riferimento($s))->reject(fn ($p) => $p->breve()) : collect();
     }
 
     /** Componenti del Consiglio: i titolari, o chi li supplisce alla data della seduta. */

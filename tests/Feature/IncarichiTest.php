@@ -63,7 +63,7 @@ class IncarichiTest extends TestCase
         $vecchio = AnnoScolastico::create(['nome' => '2025/2026', 'inizio' => '2025-09-01', 'fine' => '2026-08-31']);
         Incarico::query()->update(['anno_scolastico_id' => $vecchio->id]);
         // Gli incarichi annuali decadono, Consiglio di istituto e RSU restano.
-        $this->assertSame(['consiglio_istituto', 'rsu'], Incarico::attivi()->distinct()->orderBy('tipo')->pluck('tipo')->all());
+        $this->assertSame(['consiglio_istituto', 'erasmus', 'rsu'], Incarico::attivi()->distinct()->orderBy('tipo')->pluck('tipo')->all());
         $this->assertFalse(User::find($this->id('docente.motoria'))->responsabileBes());
     }
 

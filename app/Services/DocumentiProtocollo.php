@@ -18,6 +18,12 @@ use App\Models\DocumentoAlunno;
 use App\Models\DocumentoDidattico;
 use App\Models\Elezioni\Elezione;
 use App\Models\Elezioni\Nomina;
+use App\Models\Erasmus\Atto;
+use App\Models\Erasmus\Avviso;
+use App\Models\Erasmus\Candidatura;
+use App\Models\Erasmus\Documento as DocumentoErasmus;
+use App\Models\Erasmus\Partecipante as PartecipanteErasmus;
+use App\Models\Erasmus\Progetto as ProgettoErasmus;
 use App\Models\Fsl\Convenzione;
 use App\Models\Fsl\Documento;
 use App\Models\Fsl\Percorso;
@@ -31,6 +37,7 @@ use App\Models\Protocollo\Regola;
 use App\Models\Richiesta;
 use App\Models\Riunione;
 use App\Models\Scrutinio;
+use App\Services\Erasmus\Archivio as ArchivioErasmus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -114,6 +121,10 @@ class DocumentiProtocollo
             $m instanceof Ricognizione => $this->ricognizione($m),
             $m instanceof Convenzione => $this->convenzione($m),
             $m instanceof Percorso => $this->patto($m),
+            $m instanceof Avviso => $this->avvisoErasmus($tipo, $m),
+            $m instanceof Candidatura => $this->candidaturaErasmus($m),
+            $m instanceof Atto => $this->attoErasmus($m),
+            $m instanceof DocumentoErasmus => $this->documentoErasmus($m),
             default => throw new InvalidArgumentException('Documento non previsto dal protocollo.'),
         };
     }
@@ -129,6 +140,8 @@ class DocumentiProtocollo
         $scrutini = Scrutinio::where('stato', 'chiuso')->whereHas('classe', fn ($q) => $q->where('anno_scolastico_id', $anno));
 
         $firmati = fn ($q) => $q->where('tipo', 'firmato')->whereNull('sostituito_il');
+
+        $inizio = fn () => anno_corrente()?->inizio->format('Y-m-d') ?? today()->format('Y-m-d');
 
         return match ($tipo) {
             'circolare', 'comunicazione' => Circolare::where('anno_scolastico_id', $anno)->whereNotNull('pubblicata_il')->where('tipo', $tipo === 'circolare' ? '=' : '!=', 'circolare'),
@@ -162,6 +175,11 @@ class DocumentiProtocollo
             'verbale_ricognizione' => Ricognizione::whereNotNull('chiusa_il'),
             'convenzione_fsl' => Convenzione::whereHas('documenti', $firmati),
             'patto_fsl' => Percorso::whereHas('documenti', $firmati)->where('dal', '>=', anno_corrente()?->inizio->format('Y-m-d') ?? today()->format('Y-m-d')),
+            'avviso_erasmus' => Avviso::pubblicati()->whereDate('pubblicato_il', '>=', $inizio()),
+            'graduatoria_erasmus' => Avviso::whereDate('definitiva_il', '>=', $inizio()),
+            'candidatura_erasmus' => Candidatura::whereDate('confermata_il', '>=', $inizio())->whereNull('ritirata_il'),
+            'atto_erasmus' => Atto::whereDate('emesso_il', '>=', $inizio()),
+            'documento_erasmus' => DocumentoErasmus::whereIn('tipo', DocumentoErasmus::DA_PROTOCOLLARE)->whereDate('created_at', '>=', $inizio()),
             'documento_riservato' => DocumentoAlunno::where(fn ($q) => $q->where('riservato', true)->orWhereIn('tipo', DocumentoAlunno::SEMPRE_RISERVATI)),
             'documento_studente' => DocumentoAlunno::where('riservato', false)->whereNotIn('tipo', DocumentoAlunno::SEMPRE_RISERVATI),
         };
@@ -191,6 +209,65 @@ class DocumentiProtocollo
     private static function impronta(mixed ...$valori): string
     {
         return hash('sha256', json_encode($valori));
+    }
+
+    private function avvisoErasmus(string $tipo, Avviso $a): array
+    {
+        $a->loadMissing('progetto');
+        $graduatoria = $tipo === 'graduatoria_erasmus';
+        $nome = $graduatoria ? 'Graduatoria' : 'Avviso di selezione';
+
+        return [
+            'oggetto' => "$nome: {$a->titolo} ({$a->progetto->nome})", 'versione' => $graduatoria ? self::impronta((string) $a->definitiva_il, '') : self::impronta($a->titolo, $a->testo), 'nome' => $nome,
+            'documenti' => fn () => [$graduatoria ? self::pdf("graduatoria-{$a->id}", 'pdf.erasmus.graduatoria', ['a' => $a, 'elenco' => $a->candidature()->valide()->orderByRaw('posizione is null')->orderBy('posizione')->get()]) : self::pdf("avviso-{$a->id}", 'pdf.erasmus.avviso', ['a' => $a])],
+            'corrispondenti' => [['ruolo' => 'destinatario', 'nome' => $a::DESTINATARI[$a->destinatari]]],
+            'fascicoli' => fn () => [$this->fascicoloErasmus($a->progetto)],
+        ];
+    }
+
+    private function candidaturaErasmus(Candidatura $c): array
+    {
+        $c->loadMissing(['avviso.progetto', 'alunno', 'user']);
+
+        return [
+            'oggetto' => "Candidatura di {$c->nominativo}: {$c->avviso->titolo}", 'versione' => self::impronta($c->motivazione, (string) $c->titoli.$c->lingue), 'nome' => 'Candidatura',
+            'documenti' => fn () => [self::pdf("candidatura-{$c->codice}", 'pdf.erasmus.candidatura', ['c' => $c])],
+            'corrispondenti' => [Protocollo::persona($c->alunno ?? $c->user)],
+            'fascicoli' => fn () => [$this->fascicoloErasmus($c->avviso->progetto)],
+        ];
+    }
+
+    private function attoErasmus(Atto $a): array
+    {
+        $s = $a->soggetto;
+        $p = $a->mobilitaDi()->progetto;
+        $chi = $s instanceof PartecipanteErasmus ? $s : null;
+
+        return [
+            'oggetto' => "{$a->nome} {$a->codice}: ".($chi ? $chi->nominativo : $s->titolo)." ({$p->nome})", 'versione' => self::impronta($a->codice, $a->testo), 'nome' => $a->nome,
+            'documenti' => fn () => [self::pdf($a->codice, 'pdf.erasmus.atto', ['a' => $a])],
+            'corrispondenti' => $chi && ! $chi->esterno() ? [Protocollo::persona($chi->alunno ?? $chi->user, 'destinatario')] : [['ruolo' => 'destinatario', 'nome' => $chi?->nominativo ?? $s->partner?->nome ?? $s->titolo]],
+            'fascicoli' => fn () => array_values(array_filter([$this->fascicoloErasmus($p), $chi?->alunno ? app(Fascicoli::class)->studente($chi->alunno) : ($chi?->user ? app(Fascicoli::class)->personale($chi->user) : null)])),
+        ];
+    }
+
+    private function documentoErasmus(DocumentoErasmus $d): array
+    {
+        $s = $d->soggetto;
+        $p = $d->progettoDi();
+        $chi = $s instanceof PartecipanteErasmus && ! $s->esterno() ? ($s->alunno ?? $s->user) : null;
+
+        return [
+            'oggetto' => "{$d->descrizione}: ".($s instanceof PartecipanteErasmus ? "{$s->nominativo}, " : '').$p->nome, 'versione' => $d->sha256, 'nome' => $d->descrizione,
+            'documenti' => fn () => [['nome' => $d->nome, 'mime' => $d->mime, 'contenuto' => app(ArchivioErasmus::class)->leggi($d)]],
+            'corrispondenti' => [$chi ? Protocollo::persona($chi) : ['ruolo' => 'mittente', 'tipo' => 'ente', 'nome' => 'Progetto '.$p->titolo]],
+            'fascicoli' => fn () => array_values(array_filter([$this->fascicoloErasmus($p), $chi instanceof Alunno ? app(Fascicoli::class)->studente($chi) : null])),
+        ];
+    }
+
+    private function fascicoloErasmus(ProgettoErasmus $p): Fascicolo
+    {
+        return app(Fascicoli::class)->affare($p, "Erasmus ed eTwinning: {$p->nome}", 'IV.6');
     }
 
     /** La copia firmata così com'è arrivata, scansione o file firmato digitalmente. */

@@ -1,0 +1,7 @@
+<x-scheda titolo="Studenti del progetto">@if ($gestisce)<x-slot:azioni><button type="button" class="btn btn-outline-primary btn-xs" data-modale="#studenti">Aggiungi una classe</button></x-slot:azioni> @endif
+    <p>Crea gli account del TwinSpace solo per chi ha il consenso. Consensi: {{ $studenti->where('consenso', true)->count() }} su {{ $studenti->count() }}.</p>
+    <x-tabella :colonne="['Studente', 'Classe', 'Consenso', 'Immagini e voce', '']" vuoto="Nessuno studente.">
+        @foreach ($studenti as $s)<tr><td>{{ $s->alunno->nominativo }}</td><td>{{ $s->alunno->classe?->nome }}</td><td>{{ $s->consenso === null ? 'In attesa' : ($s->consenso ? 'Sì' : 'No') }}@if ($s->risposta_il)<small class="d-block text-secondary">{{ $s->rispondente?->nominativo }}, {{ $s->risposta_il->format('d/m/Y') }}</small>@endif</td><td>{{ $s->consenso ? ($s->immagini ? 'Sì' : 'No') : '-' }}</td>
+            <td>@if ($gestisce)<x-azione :url="route('erasmus.progetti.studenti.destroy', $s)" metodo="delete" conferma="Togliere lo studente dal progetto?" classe="btn btn-link btn-xs text-danger p-0">Togli</x-azione>@endif</td></tr>@endforeach
+    </x-tabella></x-scheda>
+@if ($gestisce)<x-modale id="studenti" titolo="Aggiungi una classe" :azione="route('erasmus.progetti.studenti', $p)" salva="Aggiungi e chiedi il consenso"><x-scelta nome="classe_id" etichetta="Classe" :opzioni="$classi->pluck('nome', 'id')" col="col-12" required /><p class="col-12 small text-secondary mb-0">Le famiglie ricevono una notifica. Chi non partecipa si può togliere dall'elenco.</p></x-modale>@endif

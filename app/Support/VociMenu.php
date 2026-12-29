@@ -162,7 +162,7 @@ class VociMenu
         if (Partecipante::where('user_id', $u->id)->exists()) {
             $voci[] = self::voce('Riunioni', 'riunioni', 'Convocazioni, votazioni e verbali', route('riunioni.index'));
         }
-        foreach ([Menu\Aule::class, Menu\Elezioni::class, Menu\Minisiti::class, Menu\Magazzino::class, Menu\Dsga::class] as $m) {
+        foreach ([Menu\Aule::class, Menu\Elezioni::class, Menu\Minisiti::class, Menu\Magazzino::class, Menu\Erasmus::class, Menu\Dsga::class] as $m) {
             foreach ($m::voci($u) as $nome => $v) {
                 $voci[] = self::voce($nome, $v['icona'], $v['descrizione'], $v['url'] ?? $v['voci']);
             }

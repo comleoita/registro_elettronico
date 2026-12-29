@@ -40,6 +40,7 @@ class Notifiche
         'documento' => ['Documenti didattici e certificazioni', null, 'Novità su un documento', false],
         'protocollo' => ['Protocollo: documenti assegnati', 'personale', 'Documento da vedere nel protocollo', false],
         'magazzino' => ['Magazzino: richieste, scorte e beni affidati', 'magazzino', 'Novità dal magazzino', false],
+        'erasmus' => ['Erasmus ed eTwinning', null, 'Novità su un progetto europeo', false],
         'osservazione' => ['Osservazioni dei docenti', 'famiglia', 'Nuova osservazione di un docente', false],
         'corso' => ['Classe virtuale', null, 'Novità nella classe virtuale', false],
         'altro' => ['Altri avvisi', null, 'Nuovo avviso', false],

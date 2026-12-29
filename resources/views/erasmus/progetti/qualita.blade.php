@@ -1,0 +1,7 @@
+@use('App\Services\Erasmus\Regole')
+@php($a = $p->autovalutazione ?? [])
+<x-scheda titolo="Prepara la domanda"><p>Il Certificato di qualità valuta sei aspetti. Assegna un punteggio da 0 a 5 e annota le prove da mostrare: serve solo a voi, la domanda la presenta ogni docente dalla piattaforma europea.</p>
+    <form method="post" action="{{ route('erasmus.progetti.autovalutazione', $p) }}">@csrf @method('put')<fieldset @disabled(! $gestisce)>
+        @foreach (Regole::CRITERI_ETWINNING as $k => $c)<div class="row"><div class="col-12"><h3 class="h6 mb-1">{{ $c[0] }}</h3><p class="small text-secondary">{{ $c[1] }}</p></div><x-campo :nome="'punti['.$k.']'" etichetta="Punteggio" tipo="number" min="0" max="5" :valore="$a['punti'][$k] ?? null" col="col-md-2" /><x-area :nome="'note['.$k.']'" etichetta="Prove e punti da migliorare" :valore="$a['note'][$k] ?? null" righe="2" maxlength="1000" col="col-md-10" /></div>@endforeach
+        <p><strong>Totale: {{ array_sum($a['punti'] ?? []) }} su 30</strong></p>@if ($gestisce)<button class="btn btn-primary btn-sm">Salva</button>@endif</fieldset></form></x-scheda>
+<x-scheda titolo="Riconoscimenti"><x-tabella :colonne="['Riconoscimento', 'Docente', 'Data', 'Stato']" vuoto="Nessun riconoscimento. Si aggiungono dalla pagina eTwinning.">@foreach ($riconoscimenti as $r)<tr><td>{{ $r::TIPI[$r->tipo] }}</td><td>{{ $r->user?->nominativo }}</td><td>@giorno($r->data)</td><td><span class="stato stato-era-{{ $r->stato }}">{{ $r::STATI[$r->stato] }}</span></td></tr>@endforeach</x-tabella></x-scheda>

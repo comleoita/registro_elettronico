@@ -24,6 +24,7 @@ class Icone
         'Documenti' => 'fascicolo', 'I tuoi documenti' => 'documenti', 'Documenti pubblicati' => 'documenti', 'Quadro delle consegne' => 'quadro', 'Osservazioni' => 'osservazioni', 'Appunti personali' => 'appunti', 'Certificazione delle competenze' => 'competenze', 'Fascicoli PEI e PDP' => 'fascicolo',
         'Moduli' => 'moduli', 'Richieste' => 'richieste', 'Gite e autorizzazioni' => 'gite', 'Assemblee' => 'riunioni', 'Consultazioni' => 'consultazioni', 'Prove di evacuazione' => 'evacuazione', 'Tipi di modulo' => 'moduli',
         'Libri di testo' => 'libri', 'Adozioni per classe' => 'libri', 'Catalogo dei libri' => 'libri', 'Tetti di spesa' => 'libri', 'Importa dal Ministero' => 'libri', 'Protocollo' => 'protocollo', 'Certificati' => 'competenze', 'Elezioni' => 'elezioni',
+        'Erasmus ed eTwinning' => 'erasmus', 'eTwinning' => 'erasmus',
         'Scuola-lavoro (ex PCTO)' => 'scuola-lavoro', 'Percorsi in azienda' => 'incarichi', 'Strutture e convenzioni' => 'delibere',
         'Magazzino' => 'materiali', 'Materiale e beni' => 'materiali', 'Panoramica del magazzino' => 'materiali', 'Materiale di consumo' => 'materiali', 'Giornale dei movimenti' => 'cronologia', 'Richieste di materiale' => 'richieste', 'Beni della scuola' => 'laboratori', 'Affidamenti' => 'delibere', 'Le tue richieste e i tuoi beni' => 'persona',
         'Nuovo anno scolastico' => 'nuovo-anno', 'Archivio dei registri' => 'archivio-registri',
@@ -32,7 +33,7 @@ class Icone
 
     /** Nome della rotta => icona del titolo di pagina; vale la prima riga che corrisponde. */
     private const PAGINE = [
-        'sidi.*' => 'accessi', 'dsga.*' => 'quadro', 'aule.disegno*' => 'istituto', 'aule.disposizione*' => 'classi', 'aule.dada*' => 'materie', 'aule.*' => 'aule',
+        'erasmus.*' => 'erasmus', 'sidi.*' => 'accessi', 'dsga.*' => 'quadro', 'aule.disegno*' => 'istituto', 'aule.disposizione*' => 'classi', 'aule.dada*' => 'materie', 'aule.*' => 'aule',
         'magazzino.movimenti*' => 'cronologia', 'magazzino.richieste.*' => 'richieste', 'magazzino.beni.*' => 'laboratori', 'magazzino.affidamenti.*' => 'delibere', 'magazzino.*' => 'materiali',
         'scuola-lavoro.percorsi.*' => 'incarichi', 'scuola-lavoro.strutture.*' => 'delibere', 'scuola-lavoro.convenzioni.*' => 'delibere', 'scuola-lavoro.*' => 'scuola-lavoro',
         'corsi.*' => 'aula-virtuale', 'certificati.*' => 'competenze', 'libri.*' => 'libri', 'protocollo.*' => 'protocollo', 'firma-tessera.*' => 'firma', 'elezioni.*' => 'elezioni',

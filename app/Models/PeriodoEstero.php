@@ -34,6 +34,12 @@ class PeriodoEstero extends Model
         return self::whereIn('alunno_id', collect($alunni))->orderBy('dal')->get()->groupBy('alunno_id')->toBase();
     }
 
+    /** Viaggio Erasmus di pochi giorni: conta per le presenze, ma lo studente si valuta come sempre. */
+    public function breve(): bool
+    {
+        return $this->mobilita_id !== null && $this->dal->diffInDays($this->al) < 29;
+    }
+
     public function comprende(mixed $data): bool
     {
         $g = Carbon::parse($data)->format('Y-m-d');

@@ -187,6 +187,7 @@ class AlunnoController extends Controller
     public function eliminaEstero(Alunno $alunno, PeriodoEstero $periodo)
     {
         abort_unless($periodo->alunno_id === $alunno->id, 404);
+        abort_if($periodo->mobilita_id, 422, 'Il periodo viene da una mobilità Erasmus: si cambia da lì.');
         $periodo->delete();
 
         return $this->fatto('Periodo all\'estero eliminato.');

@@ -1,0 +1,4 @@
+{{-- Certificati e titoli allegati a una candidatura, finché l'avviso è aperto --}}
+<p class="mb-1"><strong>Certificati e titoli</strong></p>
+@if ($c->documenti->isNotEmpty())<ul class="mb-2">@foreach ($c->documenti as $d)<li><a href="{{ route('erasmus.documenti.show', $d) }}">{{ $d->nome }}</a> @if ($d->autore_id === auth()->id())<x-azione :url="route('erasmus.documenti.destroy', $d)" metodo="delete" conferma="Eliminare il file?" classe="btn btn-link btn-xs text-danger p-0">Elimina</x-azione>@endif</li>@endforeach</ul>@endif
+<form method="post" action="{{ route('erasmus.documenti.store', ['candidatura', $c->id]) }}" enctype="multipart/form-data">@csrf<input type="hidden" name="tipo" value="titolo"><div class="row"><x-campo nome="file" etichetta="Aggiungi un file" tipo="file" accept=".pdf,.jpg,.jpeg,.png" aiuto="PDF, JPG o PNG, al massimo 10 MB." required /></div><button class="btn btn-outline-primary btn-xs">Carica</button></form>

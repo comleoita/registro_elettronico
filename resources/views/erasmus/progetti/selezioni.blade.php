@@ -1,0 +1,3 @@
+<x-scheda titolo="Avvisi di selezione"><x-tabella :colonne="['Avviso', 'Per chi', 'Candidature entro', 'Candidature', 'Stato']" vuoto="Nessun avviso. Con un avviso raccogli le candidature, assegni i punteggi e pubblichi la graduatoria.">
+    @foreach ($avvisi as $a)<tr><td><a href="{{ route('erasmus.avvisi.show', $a) }}"><strong>{{ $a->titolo }}</strong></a></td><td>{{ $a::DESTINATARI[$a->destinatari] }}</td><td>@giorno($a->scade_il)</td><td>{{ $a->candidature_count }} per {{ $a->posti }} posti</td><td><span class="stato stato-era-{{ $a->stato }}">{{ $a::STATI[$a->stato] }}</span></td></tr>@endforeach
+</x-tabella></x-scheda>

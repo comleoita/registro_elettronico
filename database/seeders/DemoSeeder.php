@@ -24,6 +24,8 @@ use App\Models\DisponibilitaColloquio;
 use App\Models\Docente;
 use App\Models\DocumentoDidattico;
 use App\Models\Elezioni\Nomina;
+use App\Models\Erasmus\DocenteEtwinning;
+use App\Models\Erasmus\Progetto;
 use App\Models\EventoAgenda;
 use App\Models\EventoPresenza;
 use App\Models\Fsl\Struttura;
@@ -63,6 +65,7 @@ use App\Services\Documenti;
 use App\Services\DocumentiProtocollo;
 use App\Services\EducazioneCivica;
 use App\Services\Elezioni;
+use App\Services\Erasmus\Regole;
 use App\Services\Inventario;
 use App\Services\Magazzino;
 use App\Services\Notifiche;
@@ -196,6 +199,7 @@ class DemoSeeder extends Seeder
         $this->protocollo();
         $this->scuolaLavoro($anno);
         $this->minisiti();
+        $this->erasmus($anno);
         $this->disegnoAule();
         $this->classeVirtuale($docenti);
         $this->magazzino($docenti, $aule[3]);
@@ -631,6 +635,29 @@ class DemoSeeder extends Seeder
             }
         }
         Regola::create(['tipo' => 'dentro', 'parametri' => ['chi' => ['a1'], 'dove' => ['p'.$e->piani()->where('livello', 0)->value('id')]], 'peso' => 3]);
+    }
+
+    /** Un progetto di mobilità con un gruppo in preparazione e uno eTwinning. Nomi e codici sono inventati. */
+    private function erasmus(AnnoScolastico $anno): void
+    {
+        $chi = fn (string $u) => User::firstWhere('username', $u)->id;
+        Incarico::create(['anno_scolastico_id' => $anno->id, 'tipo' => 'erasmus', 'user_id' => $chi('docente.inglese'), 'dal' => $anno->inizio, 'autore_id' => $chi('dirigente')]);
+        $p = Progetto::create(['tipo' => 'ka122', 'titolo' => 'Una scuola aperta all\'Europa', 'codice' => '2026-1-IT02-KA122-SCH-000000000', 'cup' => 'A00B26000000000', 'stato' => 'attivo', 'inizio' => $anno->inizio, 'fine' => $anno->fine->copy()->addMonths(6), 'contributo' => 30000,
+            'descrizione' => 'Progetto dimostrativo: nomi e codici sono inventati.', 'obiettivi' => 'Migliorare le lingue e conoscere altri sistemi scolastici.', 'referente_id' => $chi('docente.inglese'), 'minisito_id' => Minisito::where('slug', 'erasmus')->value('id'), 'autore_id' => $chi('dirigente')]);
+        foreach (app(Regole::class)->scadenze($p) as $i => $s) {
+            $p->scadenze()->create(['titolo' => $s[0], 'nota' => $s[1], 'ordine' => $i + 1, 'fatta_il' => $i < 4 ? $anno->inizio : null]);
+        }
+        $p->persone()->attach($chi('vicedirigente'), ['ruolo' => 'commissione']);
+        $o = $p->partner()->create(['nome' => 'Escola de Exemplo', 'ruolo' => 'ospitante', 'paese' => 'PT', 'citta' => 'Lisbona', 'oid' => 'E00000000', 'referente' => 'Maria Silva', 'email' => 'escola@example.org']);
+        $dal = Carbon::parse($anno->fine)->subWeeks(8)->startOfWeek();
+        $m = $p->mobilita()->create(['partner_id' => $o->id, 'tipo' => 'gruppo', 'titolo' => 'Una settimana a Lisbona', 'paese' => 'PT', 'citta' => 'Lisbona', 'dal' => $dal, 'al' => $dal->copy()->addDays(4), 'partenza' => $dal->copy()->subDay(), 'rientro' => $dal->copy()->addDays(5), 'distanza' => 'c', 'obiettivi' => 'Lezioni con la classe ospitante, laboratorio di scienze e diario di bordo in inglese.']);
+        foreach (Alunno::orderBy('id')->limit(3)->pluck('id') as $id) {
+            $m->partecipanti()->create(['alunno_id' => $id, 'ore_fsl' => null]);
+        }
+        $m->partecipanti()->create(['user_id' => $chi('docente.inglese'), 'ruolo' => 'accompagnatore']);
+        $e = Progetto::create(['tipo' => 'etwinning', 'titolo' => 'Lettere dal futuro', 'stato' => 'attivo', 'inizio' => $anno->inizio, 'fine' => $anno->fine, 'referente_id' => $chi('docente.inglese'), 'autore_id' => $chi('docente.inglese')]);
+        $e->partner()->create(['nome' => 'Escuela de Ejemplo', 'ruolo' => 'partner', 'paese' => 'ES', 'citta' => 'Siviglia']);
+        DocenteEtwinning::create(['user_id' => $chi('docente.inglese'), 'dal' => $anno->inizio->copy()->subYears(3)]);
     }
 
     private function minisiti(): void

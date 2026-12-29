@@ -344,6 +344,18 @@ trait HaPermessi
         return modulo('sito') && ($this->dirigenza() || once(fn () => $this->personale() && Incarico::attivi()->where('tipo', 'web')->where('user_id', $this->id)->exists()));
     }
 
+    /** Permesso "Erasmus": uno o più referenti nominati dal dirigente gestiscono tutti i progetti. La dirigenza lo ha di diritto. */
+    public function gestisceErasmus(): bool
+    {
+        return modulo('erasmus') && ($this->dirigenza() || once(fn () => $this->personale() && Incarico::attivi()->where('tipo', 'erasmus')->where('user_id', $this->id)->exists()));
+    }
+
+    /** Vede tutti i progetti; la segreteria ne cura conti, scadenze e documenti. */
+    public function vedeErasmus(): bool
+    {
+        return $this->gestisceErasmus() || (modulo('erasmus') && $this->segreteria());
+    }
+
     /** Permesso "Protocollo": registra i documenti e cura l'archivio. Dirigenza e segreteria lo hanno di diritto. */
     public function gestisceProtocollo(): bool
     {

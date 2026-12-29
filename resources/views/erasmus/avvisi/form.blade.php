@@ -1,0 +1,13 @@
+@use('App\Models\Erasmus\Avviso')
+@php($criteri = array_values(old('criteri', $a->criteri ?? [])))
+<x-layout :titolo="$a->exists ? 'Modifica l\'avviso' : 'Nuovo avviso di selezione'" :percorso="['Erasmus ed eTwinning' => route('erasmus.index'), $p->titolo => route('erasmus.progetti.show', [$p, 'selezioni'])]">
+    <x-scheda><form method="post" action="{{ $a->exists ? route('erasmus.avvisi.update', $a) : route('erasmus.progetti.avvisi.store', $p) }}">@csrf @if ($a->exists) @method('put') @endif
+        <div class="row"><x-campo nome="titolo" etichetta="Titolo" :valore="$a->titolo" maxlength="200" col="col-12" required />
+            <x-scelta nome="destinatari" etichetta="Per chi" :opzioni="Avviso::DESTINATARI" :valore="$a->destinatari" required /><x-scelta nome="classi[]" etichetta="Classi" :opzioni="$classi" :valore="$a->classi" multiple aiuto="Solo per gli studenti. Se non ne scegli nessuna, vale per tutte." />
+            <x-scelta nome="mobilita_id" etichetta="Mobilità" :opzioni="$mobilita" :valore="$a->mobilita_id" vuoto="Da definire" aiuto="Gli ammessi ne diventano partecipanti con la graduatoria definitiva." /><x-campo nome="posti" etichetta="Posti" tipo="number" min="1" max="500" :valore="$a->posti" required />
+            <x-campo nome="scade_il" etichetta="Candidature fino al" tipo="date" :valore="$a->scade_il" col="col-md-4" required /><x-campo nome="soglia" etichetta="Punteggio minimo" tipo="number" min="0" step="0.5" :valore="$a->soglia" col="col-md-4" /><x-campo nome="reclami_giorni" etichetta="Giorni per i reclami" tipo="number" min="1" max="30" :valore="$a->reclami_giorni" col="col-md-4" required />
+            @unless ($a->exists)<x-modello tipo="avviso_erasmus" />@endunless</div>
+        <fieldset class="mb-4" data-costruttore><legend class="h6">Criteri e punteggi</legend><div class="righe-domanda" data-righe>@foreach ($criteri as $i => $c)@include('erasmus.avvisi.riga-criterio')@endforeach</div><template>@include('erasmus.avvisi.riga-criterio', ['i' => '__n__', 'c' => []])</template><button type="button" class="btn btn-outline-primary btn-xs" data-aggiungi-riga>Aggiungi un criterio</button><small class="form-text d-block">Sono proposte: scrivi quelli deliberati dagli organi collegiali.</small></fieldset>
+        @if ($a->exists)<div class="row"><x-area nome="testo" etichetta="Testo dell'avviso" :valore="$a->testo" righe="18" data-editor="completo" /><x-spunta nome="rifai" etichetta="Riscrivi il testo dal modello con i dati qui sopra" col="col-12 mb-3" aiuto="Le correzioni fatte a mano si perdono." /><x-modello tipo="avviso_erasmus" /></div>@endif
+        <button class="btn btn-primary btn-sm">{{ $a->exists ? 'Salva la bozza' : 'Prepara l\'avviso' }}</button></form></x-scheda>
+</x-layout>

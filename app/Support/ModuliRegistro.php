@@ -8,6 +8,8 @@ use App\Models\Corsi\Elemento;
 use App\Models\Corsi\Tentativo;
 use App\Models\ElencoLibri;
 use App\Models\Elezioni\Elezione;
+use App\Models\Erasmus\Avviso;
+use App\Models\Erasmus\Mobilita;
 use App\Models\Fsl\Percorso;
 use App\Models\Impostazione;
 use App\Models\LogAttivita;
@@ -44,6 +46,7 @@ class ModuliRegistro
         'corsi' => ['Classe virtuale', 'aula-virtuale', 'Corsi delle classi con lezioni, compiti, quiz e commenti.'],
         'libri' => ['Libri di testo', 'libri', 'Adozioni, tetti di spesa ed elenchi per le famiglie, i verbali e il sito.'],
         'fsl' => ['Scuola-lavoro (ex PCTO)', 'scuola-lavoro', 'Ore degli studenti, percorsi in azienda, strutture e convenzioni.'],
+        'erasmus' => ['Erasmus ed eTwinning', 'erasmus', 'Progetti europei, selezioni, mobilità di studenti e personale, documenti, conti e certificati di qualità.'],
         'sito' => ['Sito web', 'sito', 'Sito pubblico della scuola e minisiti.'],
         'elezioni' => ['Elezioni', 'elezioni', 'Voto per gli organi collegiali, online e al seggio.'],
         'magazzino' => ['Magazzino e inventario', 'materiali', 'Materiale di consumo, richieste del personale, beni affidati, etichette e inventario della scuola.'],
@@ -58,7 +61,7 @@ class ModuliRegistro
     public const RICHIEDE = ['sostituzioni' => 'orario', 'corsi' => 'registro', 'firma' => 'protocollo'];
 
     /** Incarichi che hanno senso solo con il loro modulo. */
-    private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe'], 'magazzino' => ['magazzino', 'sub_consegnatario']];
+    private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe'], 'erasmus' => ['erasmus'], 'magazzino' => ['magazzino', 'sub_consegnatario']];
 
     public static function acceso(string $modulo): bool
     {
@@ -198,6 +201,12 @@ class ModuliRegistro
                 'Le attività extrascolastiche non mostrano più le ore di scuola-lavoro.',
                 'Nel documento del 15 maggio la parte sulla scuola-lavoro va scritta a mano.',
                 ($n = Percorso::whereDate('dal', '<=', today())->whereDate('al', '>=', today())->count()) ? $q($n, 'percorso in azienda è in corso', 'percorsi in azienda sono in corso').': i tutor non possono più registrare le presenze.' : null,
+            ])),
+            'erasmus' => array_values(array_filter([
+                'Progetti, selezioni, mobilità e documenti non si vedono più, ma si conservano.',
+                'Chi è all\'estero continua a non risultare assente e le ore dei docenti in viaggio restano da coprire.',
+                ($n = Avviso::pubblicati()->whereNull('definitiva_il')->count()) ? $q($n, 'selezione è ancora aperta', 'selezioni sono ancora aperte').': i candidati non possono più seguirla.' : null,
+                ($n = Mobilita::where('stato', 'confermata')->count()) ? $q($n, 'mobilità è confermata', 'mobilità sono confermate').' e non ancora conclusa.' : null,
             ])),
             'sito' => array_values(array_filter([
                 app(Sito::class)->attivo() ? 'Il sito non è più in linea: chi apre questo indirizzo trova la pagina di accesso.' : 'Non si può più preparare il sito.',

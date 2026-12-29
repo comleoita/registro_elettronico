@@ -299,3 +299,10 @@ main .scheda.prossimo-passo, main .scheda.da-votare { border-left: 4px solid var
 .codici-sidi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr));gap:.75rem 1.5rem}.codici-sidi>div{display:flex;flex-direction:column;justify-content:flex-end}.codici-sidi label{position:static;transform:none;font-size:.9rem;font-weight:600;padding:0;width:auto}.codici-sidi input{border:1px solid #5c6f82;font-family:"Roboto Mono",monospace;text-transform:uppercase}
 .scelta-classi { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .1rem 1rem; max-height: 16rem; overflow: auto; }
 select.form-select{appearance:auto}
+
+/* Erasmus ed eTwinning */
+.era-passi { list-style: none; padding: 0; margin: 0; } .era-passi li { display: flex; align-items: flex-start; gap: .5rem; padding: .25rem 0; } .era-passi svg { width: 1.1rem; height: 1.1rem; flex: none; margin-top: .2rem; fill: #007a4d; } .era-passi .manca svg { fill: #995c00; }
+.stato-era-confermata, .stato-era-attivo, .stato-era-aperto, .stato-era-ammesso, .stato-era-definitiva, .stato-era-fatta, .stato-era-ottenuto { background: #d3ecdf; color: #00452e; }
+.stato-era-candidato, .stato-era-valutazione, .stato-era-provvisoria, .stato-era-riserva, .stato-era-richiesto { background: #dce9f7; color: #17406d; }
+.stato-era-vicina, .stato-era-da_confermare { background: #ffe9c2; color: #5c3a00; } .stato-era-scaduta, .stato-era-annullata, .stato-era-respinto { background: #f7cfd5; color: #6d1020; }
+.era-cofinanziato { display: flex; align-items: center; gap: .75rem; color: #455b71; font-size: .9rem; } .era-cofinanziato img { height: 2rem; width: auto; }

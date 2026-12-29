@@ -54,13 +54,13 @@ class AssenzaDocente extends Model
     }
 
     /**
-     * Assenza già registrata che si sovrappone a questa, oppure null. Non contano le uscite da accompagnatore
+     * Assenza già registrata che si sovrappone a questa, oppure null. Non contano le uscite da accompagnatore e le mobilità Erasmus
      * (chi si ammala va comunque registrato) né uno scambio di un'ora, se il docente manca anche nelle altre.
      */
     public function doppione(): ?self
     {
         return self::where('docente_id', $this->docente_id)->where('dal', '<=', $this->al->format('Y-m-d'))->where('al', '>=', $this->dal->format('Y-m-d'))
-            ->whereNull('autorizzazione_id')->orderBy('dal')->get()
+            ->whereNull('autorizzazione_id')->whereNull('mobilita_id')->orderBy('dal')->get()
             ->first(fn ($a) => $a->id !== $this->id && ($this->richiesta_id === null || $a->richiesta_id !== $this->richiesta_id) && $this->stesseOre($a) && ($a->motivo !== 'scambio' || $this->dentro($a)));
     }
 

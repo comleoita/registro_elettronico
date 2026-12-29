@@ -6,6 +6,7 @@ use App\Casts\Formattato;
 use App\Models\Concerns\ConVersioni;
 use App\Models\Concerns\Tracciabile;
 use App\Models\Elezioni\Elezione;
+use App\Models\Erasmus\Atto;
 use App\Models\Fsl\Percorso;
 use App\Support\TestoFormattato;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,6 +22,10 @@ class Modello extends Model
     public const CAMPO_TESTO = 'testo';
 
     /** Tipo => [nome, segnaposto => spiegazione]. */
+    private const MOBILITA = ['numero' => 'Codice del documento', 'progetto' => 'Progetto', 'codice_progetto' => 'Codice del progetto', 'cup' => 'CUP', 'mobilita' => 'Titolo della mobilità', 'tipo' => 'Tipo di mobilità', 'dal' => 'Inizio', 'al' => 'Fine', 'luogo' => 'Città e Paese', 'ospitante' => 'Ente ospitante', 'referente' => 'Docente responsabile', 'obiettivi' => 'Obiettivi e programma'];
+
+    private const PARTECIPANTE = ['nominativo' => 'Cognome e nome', 'nascita' => 'Luogo e data di nascita', 'classe' => 'Classe', 'ruolo' => 'Studente, docente, accompagnatore', 'dati' => 'Tabella con periodo, luogo, ente e tutor', 'risultati' => 'Risultati di apprendimento', 'attivita' => 'Attività e compiti', 'valutazione' => 'Monitoraggio e valutazione', 'riconoscimento' => 'Riconoscimento al rientro', 'tutor' => 'Tutor della scuola', 'tutor_ospitante' => 'Tutor dell\'ente ospitante'];
+
     public const TIPI = [
         'attestato' => ['Attestato di attività extrascolastica', ['alunno' => 'Cognome e nome', 'nascita' => 'Luogo e data di nascita', 'classe' => 'Classe', 'attivita' => 'Titolo dell\'attività', 'dal' => 'Inizio', 'al' => 'Fine', 'ore' => 'Ore frequentate', 'ore_totali' => 'Ore svolte', 'percentuale' => 'Frequenza', 'gruppo' => 'Gruppo', 'referente' => 'Docente referente']],
         'convocazione' => ['Convocazione', ['titolo' => 'Titolo della riunione', 'classe' => 'Classe', 'materia' => 'Materia', 'data' => 'Data', 'orario' => 'Orario', 'luogo' => 'Aula o luogo', 'collegamento' => 'Collegamento a distanza', 'odg' => 'Ordine del giorno', 'partecipanti' => 'Elenco dei convocati']],
@@ -37,6 +42,13 @@ class Modello extends Model
         'decreto_incarico' => ['Decreto di nomina per un incarico', ['nominativo' => 'Cognome e nome', 'incarico' => 'Incarico, con la classe se c\'è', 'classe' => 'Classe', 'decorrenza' => 'Data di inizio', 'durata' => 'Durata dell\'incarico', 'note' => 'Note scritte alla nomina']],
         'convenzione_fsl' => ['Convenzione per la formazione scuola-lavoro', ['codice' => 'Codice della convenzione', 'struttura' => 'Struttura ospitante', 'sede' => 'Sede', 'codice_fiscale' => 'Codice fiscale o partita IVA', 'rappresentante' => 'Legale rappresentante', 'referente' => 'Referente della struttura', 'posti' => 'Numero di studenti', 'dal' => 'Inizio', 'al' => 'Fine']],
         'patto_fsl' => ['Patto formativo per la formazione scuola-lavoro', ['codice' => 'Codice del percorso', 'convenzione' => 'Codice della convenzione', 'alunno' => 'Cognome e nome', 'nascita' => 'Luogo e data di nascita', 'classe' => 'Classe', 'dati' => 'Tabella con struttura, periodo, orario, ore e tutor', 'attivita' => 'Attività e obiettivi']],
+        'avviso_erasmus' => ['Avviso di selezione Erasmus', ['titolo' => 'Titolo', 'progetto' => 'Progetto', 'codice_progetto' => 'Codice del progetto', 'cup' => 'CUP', 'destinatari' => 'A chi è rivolto', 'posti' => 'Numero di posti', 'scadenza' => 'Ultimo giorno per candidarsi', 'mobilita' => 'Destinazione e date', 'criteri' => 'Tabella di criteri e punteggi', 'reclami' => 'Giorni per i reclami', 'referente' => 'Docente responsabile']],
+        'accordo_erasmus' => ['Accordo di apprendimento Erasmus', self::MOBILITA + self::PARTECIPANTE],
+        'contratto_erasmus' => ['Contratto formativo per lo studio all\'estero', self::MOBILITA + self::PARTECIPANTE],
+        'programma_erasmus' => ['Programma di una mobilità di gruppo', self::MOBILITA + ['partecipanti' => 'Elenco dei partecipanti', 'accompagnatori' => 'Elenco degli accompagnatori']],
+        'risultati_erasmus' => ['Certificato dei risultati di apprendimento Erasmus', self::MOBILITA + self::PARTECIPANTE],
+        'attestato_erasmus' => ['Attestato di partecipazione Erasmus', self::MOBILITA + self::PARTECIPANTE],
+        'incarico_erasmus' => ['Lettera di incarico Erasmus', self::MOBILITA + self::PARTECIPANTE],
         'certificato_iscrizione' => ['Certificato di iscrizione', self::PERSONA + self::CLASSE],
         'certificato_frequenza' => ['Certificato di iscrizione e frequenza', self::PERSONA + self::CLASSE + ['frequenza' => '"frequenta" oppure "ha frequentato"', 'periodo' => 'Periodo di frequenza']],
         'certificato_esito' => ['Certificato con voti e risultato finale', self::PERSONA + self::CLASSE + ['iscritto' => '"iscritto" o "iscritta"', 'voti' => 'Tabella dei voti finali', 'esito' => 'Risultato dello scrutinio finale', 'credito' => 'Credito scolastico']],
@@ -114,7 +126,7 @@ class Modello extends Model
     public function inUso(): bool
     {
         return Attivita::where('modello_id', $this->id)->exists() || TipoRiunione::where('modello_convocazione_id', $this->id)->orWhere('modello_verbale_id', $this->id)->exists()
-            || Delibera::where('modello_id', $this->id)->exists() || Incarico::where('modello_id', $this->id)->exists() || Percorso::where('modello_id', $this->id)->exists()
+            || Delibera::where('modello_id', $this->id)->exists() || Incarico::where('modello_id', $this->id)->exists() || Percorso::where('modello_id', $this->id)->exists() || Atto::where('modello_id', $this->id)->exists()
             || ConsegnaCredenziali::where('modello_id', $this->id)->where('stato', 'in_coda')->exists() || Elezione::where("modelli->{$this->tipo}", $this->id)->exists();
     }
 

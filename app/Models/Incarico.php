@@ -26,6 +26,7 @@ class Incarico extends Model
         'fsl_classe' => ['Referente FSL di classe', [Ruolo::Docente, Ruolo::Vicedirigente], true, false],
         'web' => ['Web: cura il sito della scuola', [Ruolo::Docente, ...Ruolo::UFFICIO], false, true],
         'protocollo' => ['Protocollo: registra i documenti e cura l\'archivio', [Ruolo::Docente], false, true],
+        'erasmus' => ['Referente Erasmus ed eTwinning', [Ruolo::Docente, Ruolo::Vicedirigente], false, true],
         'magazzino' => ['Magazzino: cura il materiale e i beni della scuola', [Ruolo::Docente, Ruolo::Ata], false, true],
         'sostituto_consegnatario' => ['Sostituto del DSGA', [Ruolo::Segreteria, Ruolo::Ata], false, true],
         'sub_consegnatario' => ['Sub-consegnatario dei beni di un plesso', self::PERSONALE, false, true],
@@ -36,7 +37,7 @@ class Incarico extends Model
         'consiglio_istituto' => ['Consiglio di istituto', [...self::PERSONALE, Ruolo::Genitore, Ruolo::Studente], false, true],
         'organo_garanzia' => ['Organo di garanzia', [Ruolo::Genitore, Ruolo::Studente, Ruolo::Docente, Ruolo::Vicedirigente], false, true],
         'rsu' => ['RSU', self::PERSONALE, false, true],
-        // Il nome lo scrive la scuola, per esempio "Referente progetti Erasmus". Non dà permessi.
+        // Il nome lo scrive la scuola, per esempio "Referente per il teatro". Non dà permessi.
         'altro' => ['Altro', [...self::PERSONALE, Ruolo::Genitore, Ruolo::Studente], false, false],
     ];
 
@@ -53,7 +54,7 @@ class Incarico extends Model
     }
 
     /** Incarichi che solo la dirigenza può dare o togliere. */
-    public const DELLA_DIRIGENZA = ['responsabile_bes', 'web', 'protocollo', 'magazzino', 'sostituto_consegnatario', 'sub_consegnatario', 'fsl_istituto', 'fsl_classe'];
+    public const DELLA_DIRIGENZA = ['responsabile_bes', 'web', 'protocollo', 'magazzino', 'erasmus', 'sostituto_consegnatario', 'sub_consegnatario', 'fsl_istituto', 'fsl_classe'];
 
     public static function nomi(): array
     {

@@ -8,6 +8,7 @@ use App\Models\Docente;
 use App\Models\Incontro;
 use App\Models\OraLezione;
 use App\Models\Partecipante;
+use App\Models\PeriodoEstero;
 use App\Models\Richiesta;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -85,6 +86,10 @@ class ControlliUscita
             if ($comuni) {
                 $errori[] = ($comuni === 1 ? 'Uno studente partecipa' : "$comuni studenti partecipano")." già a \"{$x->titolo}\" ({$x->periodo}).";
             }
+        }
+
+        foreach (PeriodoEstero::whereIn('alunno_id', $a->alunni->pluck('id'))->where('dal', '<=', $p['al'])->where('al', '>=', $p['dal'])->with('alunno')->get() as $x) {
+            $errori[] = "{$x->alunno->nominativo} in quei giorni è all'estero ({$x->destinazione}).";
         }
 
         return ['errori' => array_values(array_unique($errori)), 'avvisi' => [...$avvisi, ...$this->impegni($a, $p, $ids)]];
