@@ -161,6 +161,40 @@ class DominioTest extends TestCase
         $this->assertNotSame('1', impostazione('dominio_pronto'));
     }
 
+    public function test_il_sito_della_scuola_usa_il_dominio_principale(): void
+    {
+        Impostazione::scrivi('sito_attivo', '1');
+        $this->dns(['scuola.edu.it' => ['x.ns.cloudflare.com']]);
+        $this->come('dirigente');
+        $this->post('/impostazioni/dominio', ['dominio' => 'scuola.edu.it'])->assertSessionHasNoErrors();
+        $this->put('/impostazioni/dominio', ['registro' => 'registro.scuola.edu.it', 'ip' => self::IP, 'sito' => 1, 'minisiti' => 1])->assertSessionHasNoErrors();
+        $this->get('/impostazioni/dominio')->assertSee('APP_URL=https://scuola.edu.it')->assertSee('REGISTRO_HOST=www.scuola.edu.it,registro.scuola.edu.it')->assertSee('www.scuola.edu.it');
+        $this->assertSame('registro.scuola.edu.it', impostazione('dominio_registro'));
+
+        // Finché APP_URL non è quello nuovo non si rimanda nessuno.
+        $this->get('http://registro.scuola.edu.it/login')->assertRedirect();
+        $this->assertStringNotContainsString('https://scuola.edu.it', (string) $this->get('http://registro.scuola.edu.it/')->headers->get('Location'));
+        config(['app.url' => 'https://scuola.edu.it']);
+        $this->get('http://registro.scuola.edu.it/')->assertRedirect('https://scuola.edu.it/login');
+        $this->get('http://registro.scuola.edu.it/circolari?q=a')->assertRedirect('https://scuola.edu.it/circolari?q=a');
+        $this->get('http://www.scuola.edu.it/')->assertRedirect('https://scuola.edu.it/');
+        $this->get('http://scuola.edu.it/')->assertOk();
+        $this->assertStringNotContainsString('scuola.edu.it', (string) $this->getJson('http://registro.scuola.edu.it/api/v1/niente')->headers->get('Location'));
+        // Un percorso strano non porta fuori dal dominio.
+        $this->assertStringStartsWith('https://scuola.edu.it/', $this->get('http://www.scuola.edu.it//esempio.org')->headers->get('Location'));
+    }
+
+    public function test_non_sostituisce_il_nome_a_cui_arriva_la_posta(): void
+    {
+        $this->cloudflare();
+        $this->presenti = [$this->record('a', 'A', 'scuola.edu.it', '93.184.216.1'), $this->record('b', 'CNAME', 'www.scuola.edu.it', 'scuola.edu.it'), $this->record('c', 'CNAME', 'ftp.scuola.edu.it', 'scuola.edu.it'), $this->record('d', 'MX', 'scuola.edu.it', 'aspmx.l.google.com')];
+        $confronta = fn () => app(Cloudflare::class)->confronta(self::TOKEN, self::ZONA, app(Dominio::class)->record('scuola.edu.it', 'registro.scuola.edu.it', self::IP, true, false, true))['record'];
+        $this->assertSame(['cambia', 'cambia', 'crea', 'crea'], array_column($confronta(), 'stato'));
+        $this->assertSame(['ftp.scuola.edu.it'], $confronta()[0]['seguono']);
+        $this->presenti[3]['content'] = 'scuola.edu.it';
+        $this->assertSame(['posta', null], [$confronta()[0]['stato'], $confronta()[0]['id']]);
+    }
+
     public function test_token_rifiutato_o_scaduto(): void
     {
         $this->pronto();

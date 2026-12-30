@@ -17,7 +17,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 - Protocollo: marca temporale, sigillo elettronico e invio automatico al conservatore, con fornitori esterni. Spenti finché non si configurano.
 - Accesso agli atti e accesso civico: scadenze, controinteressati, riesame, lettere in PDF e registro degli accessi pubblicabile. [Guida](protocollo.md#accesso-agli-atti).
 - Manuale di gestione documentale: modello completo in 24 capitoli. Il testo già modificato da una scuola non cambia.
-- Dominio della scuola: il registro riconosce chi gestisce il DNS e propone i record per registro, minisiti e CNS. Se è Cloudflare li crea lui, dopo una conferma. [Guida](dominio.md).
+- Dominio della scuola: il registro riconosce chi gestisce il DNS e propone i record per sito, registro, minisiti e CNS. Se è Cloudflare li crea lui, dopo una conferma. [Guida](dominio.md).
 - Minisiti: con il DNS già pronto ogni minisito riceve il suo indirizzo, per esempio `erasmus.scuola.edu.it`.
 - Dopo l'aggiornamento serve `php artisan migrate`. Chi non usa `schedule:run` aggiunga ogni notte `registro:accesso-atti`.
 

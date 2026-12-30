@@ -6,8 +6,9 @@
                 @switch($r['stato'])
                     @case('crea')Si crea<input type="hidden" name="crea[]" value="{{ $r['nome'] }}">@break
                     @case('presente')Già a posto @break
-                    @case('cambia')<x-spunta nome="sostituisci[]" etichetta="Sostituisci" :val="$r['chiave']" aiuto="Quello che oggi si apre da questo nome smetterà di funzionare." col="" />@break
-                    @default Da sistemare a mano su Cloudflare: ci sono più record o un indirizzo IPv6. Il registro non li tocca.
+                    @case('cambia')<x-spunta nome="sostituisci[]" etichetta="Sostituisci" :val="$r['chiave']" :aiuto="'Quello che oggi si apre da questo nome non si aprirà più.'.($r['seguono'] ? ' Cambiano anche: '.implode(', ', $r['seguono']).'.' : '')" col="" />@break
+                    @case('posta')Non si tocca: la posta della scuola arriva a questo nome. Prima va dato alla posta un nome diverso.@break
+                    @default Da sistemare a mano: ci sono più record o un indirizzo IPv6 (AAAA). Se non servono più, eliminali su Cloudflare e ripeti.
                 @endswitch
             </td></tr>@endforeach
         </tbody></table></div>

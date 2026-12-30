@@ -45,7 +45,7 @@ class Minisiti
         $d = $m->slug.'.'.impostazione('dominio_scuola');
         // Nomi che di solito hanno già un loro uso, e quelli del registro.
         $occupati = in_array($m->slug, ['www', 'mail', 'smtp', 'imap', 'pop', 'webmail', 'ftp', 'cns', 'registro', 'autodiscover'], true)
-            || in_array($d, [impostazione('dominio_registro'), self::hostPrincipale(), ...config('sito.host')], true);
+            || in_array($d, [...Dominio::altri(), impostazione('dominio_registro'), self::hostPrincipale(), ...config('sito.host')], true);
 
         return $occupati || strlen($m->slug) > 63 || Minisito::withTrashed()->where('dominio', $d)->whereKeyNot($m->getKey())->exists() ? null : $d;
     }

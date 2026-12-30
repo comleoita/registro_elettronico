@@ -71,11 +71,35 @@ class Dominio
         return null;
     }
 
-    public function registro(string $zona): string
+    /** Con il sito della scuola il nome principale è del sito: al registro si propone un nome suo. */
+    public function registro(string $zona, bool $sito): string
     {
         $h = Minisiti::hostPrincipale();
+        $suo = $h === $zona || str_ends_with($h, '.'.$zona);
 
-        return $h === $zona || str_ends_with($h, '.'.$zona) ? $h : "registro.$zona";
+        return $suo && ! ($sito && in_array($h, [$zona, "www.$zona"], true)) ? $h : "registro.$zona";
+    }
+
+    /** Sito e registro sono lo stesso programma: un solo indirizzo è quello vero (APP_URL), gli altri nomi ci portano. */
+    public static function principale(): ?string
+    {
+        if (! $zona = impostazione('dominio_scuola')) {
+            return null;
+        }
+
+        return match (true) {
+            impostazione('dominio_sito') !== '1' => impostazione('dominio_registro'),
+            Minisiti::hostPrincipale() === "www.$zona" => "www.$zona",
+            default => $zona,
+        };
+    }
+
+    /** Altri nomi del sito e del registro, che portano a quello principale. @return list<string> */
+    public static function altri(): array
+    {
+        $zona = impostazione('dominio_scuola');
+
+        return $zona && impostazione('dominio_sito') === '1' ? array_values(array_diff(array_unique([$zona, "www.$zona", impostazione('dominio_registro')]), [self::principale()])) : [];
     }
 
     /** Finché il registro è su un computer locale l'indirizzo trovato sarebbe quello della linea di casa: non si propone niente. */
@@ -107,10 +131,12 @@ class Dominio
      *
      * @return list<array{nome: string, valore: string, perche: string}>
      */
-    public function record(string $zona, string $registro, string $ip, bool $minisiti, bool $cns): array
+    public function record(string $zona, string $registro, string $ip, bool $minisiti, bool $cns, bool $sito = false): array
     {
         return array_values(array_filter([
-            ['nome' => $registro, 'valore' => $ip, 'perche' => 'Indirizzo del registro'],
+            $sito ? ['nome' => $zona, 'valore' => $ip, 'perche' => 'Sito della scuola'] : null,
+            $sito ? ['nome' => "www.$zona", 'valore' => $ip, 'perche' => 'Sito della scuola, con www'] : null,
+            $sito && in_array($registro, [$zona, "www.$zona"], true) ? null : ['nome' => $registro, 'valore' => $ip, 'perche' => $sito ? 'Porta alla pagina di accesso del registro' : 'Indirizzo del registro'],
             $minisiti ? ['nome' => "*.$zona", 'valore' => $ip, 'perche' => 'Minisiti e accesso con la CNS, senza altri record'] : null,
             $cns && ! $minisiti ? ['nome' => "cns.$zona", 'valore' => $ip, 'perche' => 'Accesso con la CNS'] : null,
         ]));

@@ -11,6 +11,7 @@
         <form method="post" action="{{ route('impostazioni.dominio.salva') }}">@csrf @method('put')<div class="row">
             <x-campo nome="registro" etichetta="Indirizzo del registro" :valore="impostazione('dominio_registro')" required maxlength="190" />
             <x-campo nome="ip" etichetta="Indirizzo IP del server" :valore="impostazione('dominio_ip')" required maxlength="15" placeholder="203.0.114.10" :aiuto="impostazione('dominio_ip') && ! $locale ? 'Controlla che sia quello del server del registro.' : 'Lo trovi nel pannello del fornitore del server.'" />
+            <x-spunta nome="sito" :etichetta="'Sito della scuola: '.$zona.' e www.'.$zona" :valore="impostazione('dominio_sito') === '1'" :aiuto="$sitoAttivo ? 'Se oggi c\'è un altro sito, lo sostituisce: prima controlla che il nuovo sia completo.' : 'Il sito in questo registro è spento: attivalo solo se vuoi usarlo al posto di quello attuale.'" col="col-12" />
             <x-spunta nome="minisiti" :etichetta="'Indirizzi dei minisiti: *.'.$zona" :valore="impostazione('dominio_minisiti') === '1'" :aiuto="'Ogni minisito avrà il suo, per esempio erasmus.'.$zona.'. I nomi che esistono già, come www o la posta, restano come sono.'" col="col-12" />
             <x-spunta nome="cns" :etichetta="'Solo l\'accesso con la CNS: cns.'.$zona" :valore="impostazione('dominio_cns') === '1'" aiuto="Non serve se è attiva la voce precedente." col="col-12" />
         </div><button class="btn btn-outline-primary btn-sm">Salva</button></form>
@@ -27,11 +28,12 @@
     @if ($record)<x-scheda titolo="Controllo e server">
         <p>@if (impostazione('dominio_pronto') === '1')I record sono a posto.@if (impostazione('dominio_minisiti') === '1') Ogni nuovo minisito riceve da solo il suo indirizzo.@endif @else Quando i record sono stati creati, controlla che rispondano.@endif</p>
         <x-azione :url="route('impostazioni.dominio.verifica')" classe="btn btn-outline-primary btn-sm">Controlla i record</x-azione>
+        @if ($altri)<p class="mt-3 mb-0">Sito e registro stanno insieme: l'indirizzo vero è <strong>{{ $nuovo }}</strong>. Da <strong>{{ impostazione('dominio_registro') }}</strong> si arriva subito alla pagina di accesso.</p>@endif
         <h3 class="h6 mt-4">Da fare una volta sul server</h3>
         <ul class="mb-0">
-            @if ($principale !== impostazione('dominio_registro'))<li>Nel file <code>.env</code>: <code>APP_URL=https://{{ impostazione('dominio_registro') }}</code></li>@endif
-            @if (! $noti && impostazione('dominio_minisiti') === '1')<li>Nel file <code>.env</code>: <code>REGISTRO_HOST={{ impostazione('dominio_registro') }}</code>. Senza questa riga anche un nome inventato aprirebbe il registro.</li>@endif
-            @if (impostazione('dominio_minisiti') === '1')<li>Nel server web, il nome in più: <code>ServerAlias *.{{ $zona }}</code> in Apache, <code>server_name {{ impostazione('dominio_registro') }} *.{{ $zona }};</code> in Nginx.</li>@endif
+            @if ($principale !== $nuovo)<li>Nel file <code>.env</code>: <code>APP_URL=https://{{ $nuovo }}</code></li>@endif
+            @if (! $noti && impostazione('dominio_minisiti') === '1')<li>Nel file <code>.env</code>: <code>REGISTRO_HOST={{ implode(',', $altri ?: [$nuovo]) }}</code>. Senza questa riga anche un nome inventato aprirebbe il registro.</li>@endif
+            @if (impostazione('dominio_minisiti') === '1')<li>Nel server web, i nomi: <code>ServerAlias {{ $zona }} *.{{ $zona }}</code> in Apache, <code>server_name {{ $zona }} *.{{ $zona }};</code> in Nginx.</li>@endif
             <li>Un certificato HTTPS valido per @if (impostazione('dominio_minisiti') === '1')<code>{{ $zona }}</code> e <code>*.{{ $zona }}</code>@else{{ implode(' e ', array_column($record, 'nome')) }}@endif.</li>
             @if (impostazione('dominio_minisiti') === '1' || impostazione('dominio_cns') === '1')<li>Per la CNS serve anche un sito a parte sul server, che chieda la carta. Poi scrivi <code>https://cns.{{ $zona }}</code> in <a href="{{ route('impostazioni.accessi') }}">Accessi e sicurezza</a>.</li>@endif
         </ul>

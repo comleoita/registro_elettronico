@@ -14,10 +14,16 @@ Da **Impostazioni > Dominio della scuola** il dirigente collega il dominio al se
 
 | Nome | A cosa serve |
 |---|---|
-| `registro.scuola.edu.it` | Il registro |
+| `scuola.edu.it` e `www.scuola.edu.it` | Il sito della scuola, se è quello del registro |
+| `registro.scuola.edu.it` | La pagina di accesso del registro |
 | `*.scuola.edu.it` | Un indirizzo per ogni minisito e per l'accesso con la CNS, senza altri record |
 
 Sono record A verso l'indirizzo IP del server. I nomi che esistono già, come `www` o quelli della posta, hanno la precedenza sull'asterisco e non cambiano. Chi non vuole l'asterisco può creare solo `cns.scuola.edu.it`.
+
+Sito e registro sono lo stesso programma, quindi l'indirizzo vero è uno solo: `scuola.edu.it`. Gli altri due nomi ci portano da soli, e `registro.scuola.edu.it` apre subito la pagina di accesso. Se la scuola tiene il sito altrove, togli la spunta dal sito: resta solo `registro.scuola.edu.it`.
+
+> [!IMPORTANT]
+> Se oggi su `scuola.edu.it` c'è un altro sito, i nuovi record lo sostituiscono. Prima [importa i contenuti](sito-web.md#importare-il-vecchio-sito) e controlla che il nuovo sito sia completo.
 
 ## Con Cloudflare
 
@@ -29,7 +35,7 @@ Sono record A verso l'indirizzo IP del server. I nomi che esistono già, come `w
 
 ![Elenco delle modifiche da confermare](.github/schermate/dominio-conferma.jpg)
 
-Il token resta cifrato nella sessione per dieci minuti al massimo e non viene conservato. Il registro legge i record del dominio, ma scrive soltanto quelli dell'elenco. Se un nome ha più record o un indirizzo IPv6, non lo tocca e lo segnala.
+Il token resta cifrato nella sessione per dieci minuti al massimo e non viene conservato. Il registro legge i record del dominio, ma scrive soltanto quelli dell'elenco. Se un nome ha più record, ha un indirizzo IPv6 o riceve la posta della scuola, non lo tocca e lo segnala.
 
 I record hanno la nuvola grigia (solo DNS). Con quella arancione il traffico passerebbe da Cloudflare: la CNS non funzionerebbe e il registro vedrebbe gli indirizzi di Cloudflare al posto di quelli degli utenti.
 
@@ -44,11 +50,11 @@ Il registro crea solo i record DNS. Chi gestisce il server deve:
 1. nel file `.env` scrivere l'indirizzo e i nomi ammessi; senza `REGISTRO_HOST` anche un nome inventato aprirebbe il registro:
 
    ```ini
-   APP_URL=https://registro.scuola.edu.it
-   REGISTRO_HOST=registro.scuola.edu.it
+   APP_URL=https://scuola.edu.it
+   REGISTRO_HOST=www.scuola.edu.it,registro.scuola.edu.it
    ```
 
-2. aggiungere i nomi al server web: `ServerAlias *.scuola.edu.it` in Apache, `server_name registro.scuola.edu.it *.scuola.edu.it;` in Nginx;
+2. aggiungere i nomi al server web: `ServerAlias scuola.edu.it *.scuola.edu.it` in Apache, `server_name scuola.edu.it *.scuola.edu.it;` in Nginx;
 3. avere un certificato HTTPS con l'asterisco. Con Let's Encrypt e il componente di Certbot per Cloudflare si rinnova da solo:
 
    ```bash

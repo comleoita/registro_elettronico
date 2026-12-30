@@ -7,6 +7,7 @@ use App\Models\LogAttivita;
 use App\Services\Cloudflare;
 use App\Services\Dominio;
 use App\Services\Minisiti;
+use App\Services\Sito;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +27,7 @@ class DominioController extends Controller
 
         return view('impostazioni.dominio', [
             'zona' => $zona, 'proposto' => $this->dominio->proposto(), 'dns' => $zona ? $this->dominio->gestione($zona) : null, 'record' => $this->record(),
+            'nuovo' => Dominio::principale(), 'altri' => Dominio::altri(), 'sitoAttivo' => app(Sito::class)->attivo(),
             'locale' => ! Dominio::valido(Minisiti::hostPrincipale()), 'principale' => Minisiti::hostPrincipale(), 'noti' => (bool) config('sito.host'),
         ]);
     }
@@ -42,7 +44,8 @@ class DominioController extends Controller
         }
         $zona = $dns['zona'];
         if ($zona !== impostazione('dominio_scuola')) {
-            $this->scrivi(['dominio_scuola' => $zona, 'dominio_registro' => $this->dominio->registro($zona), 'dominio_ip' => $this->dominio->indirizzoServer(), 'dominio_minisiti' => '1', 'dominio_cns' => '0', 'dominio_pronto' => '0']);
+            $sito = app(Sito::class)->attivo();
+            $this->scrivi(['dominio_scuola' => $zona, 'dominio_sito' => $sito ? '1' : '0', 'dominio_registro' => $this->dominio->registro($zona, $sito), 'dominio_ip' => $this->dominio->indirizzoServer(), 'dominio_minisiti' => '1', 'dominio_cns' => '0', 'dominio_pronto' => '0']);
         }
         $this->dimenticaToken($request);
 
@@ -58,7 +61,7 @@ class DominioController extends Controller
             'ip' => ['required', 'string', fn ($a, $v, $no) => Dominio::pubblico($v) ? null : $no('Serve l\'indirizzo IPv4 pubblico del server, per esempio 203.0.114.10.')],
         ], attributes: ['registro' => 'indirizzo del registro', 'ip' => 'indirizzo IP']);
         $prima = $this->record();
-        $this->scrivi(['dominio_registro' => $d['registro'], 'dominio_ip' => $d['ip'], 'dominio_minisiti' => $request->boolean('minisiti') ? '1' : '0', 'dominio_cns' => $request->boolean('cns') ? '1' : '0']);
+        $this->scrivi(['dominio_registro' => $d['registro'], 'dominio_ip' => $d['ip'], 'dominio_sito' => $request->boolean('sito') ? '1' : '0', 'dominio_minisiti' => $request->boolean('minisiti') ? '1' : '0', 'dominio_cns' => $request->boolean('cns') ? '1' : '0']);
         if ($prima !== $this->record()) {
             Impostazione::scrivi('dominio_pronto', '0');
         }
@@ -167,7 +170,7 @@ class DominioController extends Controller
     {
         $ip = impostazione('dominio_ip');
 
-        return $ip && impostazione('dominio_scuola') ? $this->dominio->record($this->zona(), impostazione('dominio_registro'), $ip, impostazione('dominio_minisiti') === '1', impostazione('dominio_cns') === '1') : [];
+        return $ip && impostazione('dominio_scuola') ? $this->dominio->record($this->zona(), impostazione('dominio_registro'), $ip, impostazione('dominio_minisiti') === '1', impostazione('dominio_cns') === '1', impostazione('dominio_sito') === '1') : [];
     }
 
     private function zona(): string

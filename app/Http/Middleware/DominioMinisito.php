@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Http\Controllers\Minisiti\PubblicoController;
 use App\Models\Sito\Minisito;
 use App\Services\Cns;
+use App\Services\Dominio;
 use App\Services\Minisiti;
 use Closure;
 use Illuminate\Http\Request;
@@ -29,6 +30,10 @@ class DominioMinisito
                 return $request->is('accesso/cns/carta') ? $next($request) : $this->protetta(response('', 404));
             }
         }
+        // scuola.edu.it, www e registro: un solo indirizzo vero, così accesso, cookie e collegamenti restano gli stessi.
+        if ($request->isMethodCacheable() && ! $request->is('api', 'api/*') && ($a = rescue(fn () => $this->principale($request, $host), null, false))) {
+            return $this->protetta(redirect()->away($a));
+        }
         // Durante l'installazione il database può non esserci ancora.
         $id = rescue(Minisiti::domini(...), [], false)[$host] ?? null;
         if ($id === null) {
@@ -46,6 +51,17 @@ class DominioMinisito
         $m = Minisito::find($id);
 
         return $this->protetta($m?->visibile() ? app(PubblicoController::class)->daDominio($request, $m) : response()->view('minisiti.assente', status: 404));
+    }
+
+    /** Si rimanda solo quando il registro è già configurato sull'indirizzo principale: altrimenti si finirebbe su un nome che non risponde. */
+    private function principale(Request $request, string $host): ?string
+    {
+        if (! in_array($host, Dominio::altri(), true) || Dominio::principale() !== Minisiti::hostPrincipale()) {
+            return null;
+        }
+        $accesso = $host === impostazione('dominio_registro') && $request->path() === '/';
+
+        return rtrim((string) config('app.url'), '/').($accesso ? '/login' : $request->getRequestUri());
     }
 
     private function protetta(Response $r): Response

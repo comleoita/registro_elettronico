@@ -27,7 +27,7 @@ Guide con le schermate:
 - **[Erasmus ed eTwinning](erasmus.md)**: progetti, selezioni, mobilità, autorizzazioni, documenti, conti e scadenze, con uno o più referenti nominati dal dirigente.
 - **[Aule e spazi](aule.md)**: disegno della scuola, capienza, disposizione delle classi, aule per materia (DADA) e piante da stampare.
 - **[Sito della scuola](sito-web.md)**: contenuti, dati presi dal registro, albo online e minisiti.
-- **[Dominio della scuola](dominio.md)**: riconosce chi gestisce il DNS e, con Cloudflare, crea i record per registro, minisiti e CNS.
+- **[Dominio della scuola](dominio.md)**: riconosce chi gestisce il DNS e, con Cloudflare, crea i record per sito, registro, minisiti e CNS.
 - **[Giornalino](giornalino.md)**: il giornale degli studenti, in rete e in PDF, con un impaginatore e nove tipi di [giochi](giochi.md).
 - **[Importare da LAMPSchool](lampschool.md)**: dal file SQL o dal database, con anteprima e doppia conferma.
 - **[Importare da giua@school](giuaschool.md)**: l'anno in corso, dal file SQL o dal database, con anteprima e doppia conferma.

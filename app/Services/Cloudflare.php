@@ -39,7 +39,7 @@ class Cloudflare
     }
 
     /**
-     * Confronta i record consigliati con quelli presenti. "mano": la situazione non si può risolvere senza rischi.
+     * Confronta i record consigliati con quelli presenti. "mano" e "posta": la situazione non si può risolvere senza rischi.
      *
      * @param  list<array{nome: string, valore: string, perche: string}>  $consigliati
      * @return array{record: list<array<string, mixed>>, caa: bool}
@@ -54,17 +54,23 @@ class Cloudflare
         }
         $caa = collect($tutti)->where('type', 'CAA');
 
-        return ['record' => array_map(function ($c) use ($tutti) {
+        return ['record' => array_map(function ($c) use ($tutti, $consigliati) {
             $ci = collect($tutti)->filter(fn ($r) => strtolower($r['name']) === $c['nome'] && in_array($r['type'], ['A', 'AAAA', 'CNAME', 'NS'], true))->values();
             $uno = $ci->first();
+            // La posta della scuola arriva a questo nome: cambiandolo smetterebbe di arrivare.
+            $posta = collect($tutti)->contains(fn ($r) => $r['type'] === 'MX' && rtrim(strtolower($r['content']), '.') === $c['nome']);
             $stato = match (true) {
                 $ci->isEmpty() => 'crea',
                 $ci->count() > 1 || in_array($uno['type'], ['AAAA', 'NS'], true) || ($uno['meta']['read_only'] ?? false) => 'mano',
                 $uno['type'] === 'A' && $uno['content'] === $c['valore'] => ($uno['proxied'] ?? false) ? 'cambia' : 'presente',
+                $posta => 'posta',
                 default => 'cambia',
             };
 
-            return $c + ['stato' => $stato, 'id' => $stato === 'cambia' ? $uno['id'] : null, 'chiave' => $stato === 'cambia' ? self::chiave($uno) : null,
+            // Chi punta a questo nome lo segue sul nuovo server.
+            $seguono = $stato === 'cambia' ? collect($tutti)->filter(fn ($r) => $r['type'] === 'CNAME' && rtrim(strtolower($r['content']), '.') === $c['nome'] && ! in_array(strtolower($r['name']), array_column($consigliati, 'nome'), true))->pluck('name')->values()->all() : [];
+
+            return $c + ['seguono' => $seguono, 'stato' => $stato, 'id' => $stato === 'cambia' ? $uno['id'] : null, 'chiave' => $stato === 'cambia' ? self::chiave($uno) : null,
                 'ora' => $ci->map(fn ($r) => $r['type'].' '.$r['content'].(($r['proxied'] ?? false) ? ' (nuvola arancione)' : ''))->all()];
         }, $consigliati),
             // Con record CAA che non lo nominano, Let's Encrypt rifiuta il certificato.
