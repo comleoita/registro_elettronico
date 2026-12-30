@@ -19,6 +19,7 @@
         <div class="col-lg-8">
             <div class="atti-riuso"><x-sito.icona nome="info-circle" /><p>I dati personali pubblicati si possono riutilizzare solo alle condizioni previste dalla normativa sul riuso dei dati pubblici (direttiva 2003/98/CE e D.Lgs. 36/2006), in termini compatibili con gli scopi per cui sono stati raccolti e registrati (art. 5, par. 1, lett. b, del Regolamento UE 2016/679).</p></div>
             @if ($sezione && ! config('sito.trasparenza')[$sezione][1])<p>Questa sezione non riguarda le istituzioni scolastiche.</p>@endif
+            @if ($voce === 'Accesso civico' && impostazione('accessi_pubblicato') === '1')<p><a class="btn btn-outline-primary btn-sm" href="{{ route('accesso-atti.pubblico') }}">Registro degli accessi</a></p>@endif
             @include('sito.parti.atti', ['azione' => url()->current()])
         </div>
     </div></div></x-sito.pagina>

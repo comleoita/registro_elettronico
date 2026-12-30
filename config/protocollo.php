@@ -50,6 +50,8 @@ return [
         'atto_erasmus' => ['breve' => 'documento', 'nome' => 'Lettere di incarico, programmi e attestati Erasmus', 'quando' => 'quando si emettono', 'verso' => 'uscita', 'voce' => 'IV.6', 'modo' => 'automatico', 'conservazione' => null],
         'documento_erasmus' => ['nome' => 'Convenzioni, accordi e rapporti Erasmus firmati', 'quando' => 'quando lo chiede chi carica il file', 'verso' => 'entrata', 'voce' => 'IV.6', 'modo' => 'automatico', 'conservazione' => null],
         'documento_riservato' => ['nome' => 'PEI, PDP e documenti riservati degli studenti', 'quando' => 'al caricamento', 'verso' => 'interno', 'voce' => null, 'modo' => 'automatico', 'conservazione' => 9999, 'riservata' => true, 'sempre_riservata' => true],
+        'richiesta_accesso' => ['breve' => 'richiesta', 'nome' => 'Richieste di accesso ai documenti', 'quando' => 'quando si registrano', 'verso' => 'entrata', 'voce' => 'I.4', 'modo' => 'automatico', 'conservazione' => null, 'riservata' => true, 'sempre_riservata' => true],
+        'esito_accesso' => ['breve' => 'provvedimento', 'nome' => 'Provvedimenti sulle richieste di accesso', 'quando' => 'quando si decide', 'verso' => 'uscita', 'voce' => 'I.4', 'modo' => 'automatico', 'conservazione' => null, 'riservata' => true, 'sempre_riservata' => true],
         'documento_studente' => ['nome' => 'Altri documenti degli studenti', 'quando' => 'al caricamento', 'verso' => 'interno', 'voce' => 'V.4', 'modo' => 'proposta', 'conservazione' => 9999],
     ],
 

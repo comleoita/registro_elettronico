@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Http\Controllers\CompetenzeController;
 use App\Http\Controllers\RiunioneController;
 use App\Http\Controllers\ScrutinioController;
+use App\Models\AccessoAtti;
 use App\Models\Alunno;
 use App\Models\Assemblea;
 use App\Models\Attestato;
@@ -101,6 +102,7 @@ class DocumentiProtocollo
     {
         return match (true) {
             $m instanceof Circolare => $this->circolare($m),
+            $m instanceof AccessoAtti => app(\App\Services\AccessoAtti::class)->protocollo($tipo, $m),
             $m instanceof Richiesta => $this->richiesta($tipo, $m, $fase),
             $m instanceof Assemblea => $this->assemblea($tipo, $m),
             $m instanceof Autorizzazione => $tipo === 'autorizzazione' ? $this->autorizzazione($m) : $this->gita($tipo, $m),
@@ -144,6 +146,8 @@ class DocumentiProtocollo
         $inizio = fn () => anno_corrente()?->inizio->format('Y-m-d') ?? today()->format('Y-m-d');
 
         return match ($tipo) {
+            'richiesta_accesso' => AccessoAtti::whereNull('annullata_il')->whereYear('arrivata_il', now()->year),
+            'esito_accesso' => AccessoAtti::whereNull('annullata_il')->whereNotNull('esito')->whereYear('arrivata_il', now()->year),
             'circolare', 'comunicazione' => Circolare::where('anno_scolastico_id', $anno)->whereNotNull('pubblicata_il')->where('tipo', $tipo === 'circolare' ? '=' : '!=', 'circolare'),
             'richiesta_docente', 'esito_docente' => $richieste($docente, $tipo === 'esito_docente'),
             'richiesta_gita', 'esito_gita' => $richieste($gita, $tipo === 'esito_gita'),

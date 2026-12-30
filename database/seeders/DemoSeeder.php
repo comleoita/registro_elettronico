@@ -59,6 +59,7 @@ use App\Models\Sso\Applicazione;
 use App\Models\TipoRiunione;
 use App\Models\User;
 use App\Models\Voto;
+use App\Services\AccessoAtti;
 use App\Services\ArchivioProtocollo;
 use App\Services\ClasseVirtuale;
 use App\Services\ConvenzioniFsl;
@@ -202,6 +203,7 @@ class DemoSeeder extends Seeder
         $this->elezioneIstituto();
         $this->avvisi();
         $this->protocollo();
+        $this->accessoAtti();
         $this->scuolaLavoro($anno);
         $this->minisiti();
         $this->erasmus($anno);
@@ -531,6 +533,21 @@ class DemoSeeder extends Seeder
         if ($r = Richiesta::where('stato', 'inviata')->whereNotNull('alunno_id')->first()) {
             $p->proponi(DocumentiProtocollo::tipoRichiesta($r), $r);
         }
+    }
+
+    /** Due richieste di accesso di esempio: una di un genitore sugli atti del figlio, una civica già decisa. */
+    private function accessoAtti(): void
+    {
+        $servizio = app(AccessoAtti::class);
+        $segreteria = User::firstWhere('username', 'segreteria');
+        $genitore = User::firstWhere('username', 'genitore1');
+        $servizio->registra([
+            'tipo' => 'documentale', 'richiedente' => $genitore->nominativo, 'oggetto' => 'Verifiche scritte di matematica del primo periodo', 'motivazione' => 'Per capire come è stata data la valutazione.',
+            'arrivata_il' => today()->subDays(3)->format('Y-m-d'), 'mezzo' => 'email', 'alunno_id' => $genitore->alunniSeguiti()->first()?->id,
+        ], [], $segreteria);
+        $r = $servizio->registra(['tipo' => 'generalizzato', 'richiedente' => 'Paolo Esempio', 'oggetto' => 'Spese per le uscite didattiche dell\'anno scorso', 'arrivata_il' => today()->subDays(20)->format('Y-m-d'), 'mezzo' => 'pec'], [], $segreteria);
+        $r->update(['esito' => 'accolta', 'esito_il' => today()->subDays(2)->format('Y-m-d'), 'deciso_da' => User::firstWhere('username', 'dirigente')->id, 'oggetto_pubblico' => 'Spese per le uscite didattiche']);
+        $servizio->annota($r, 'Decisione: Accolta', null, $segreteria);
     }
 
     /** Voto dei rappresentanti della 1ª A già concluso: due genitori e due studenti eletti, con verbale e nomine protocollati. */
