@@ -362,6 +362,12 @@ trait HaPermessi
         return modulo('protocollo') && ($this->gestione() || once(fn () => $this->personale() && Incarico::attivi()->where('tipo', 'protocollo')->where('user_id', $this->id)->exists()));
     }
 
+    /** Richieste di accesso ai documenti: dirigenza, DSGA, segreteria e chi ha il permesso Protocollo, anche a modulo spento. Decide la dirigenza. */
+    public function gestisceAccessoAtti(): bool
+    {
+        return $this->gestione() || once(fn () => $this->personale() && Incarico::attivi()->where('tipo', 'protocollo')->where('user_id', $this->id)->exists());
+    }
+
     /** Mensa: menu e presenze per chi lavora a scuola, iscrizione e diete dei figli per le famiglie. */
     public function usaMensa(): bool
     {
