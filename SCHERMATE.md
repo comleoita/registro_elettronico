@@ -19,7 +19,8 @@ Per settimana o per mese, da stampare o esportare.
 
 ![Prospetto mensile delle assenze](.github/schermate/prospetto-assenze.jpg)
 
-**Scrutini per le famiglie**: pagella, recuperi e pagellina, con la conferma di lettura.
+### Scrutini per le famiglie
+Pagella, recuperi e pagellina, con la conferma di lettura di ogni persona.
 
 ![Sezione Scrutini vista da un genitore](.github/schermate/famiglia-scrutini.jpg)
 
