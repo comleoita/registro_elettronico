@@ -42,10 +42,10 @@ class ProtocolloTest extends TestCase
         $note = collect($this->getJson('/protocollo/fascicoli/cerca?q='.urlencode($uno->nominativo))->assertOk()->json())->pluck('nota')->join(' | ');
         $this->assertStringContainsString('15/01/2012', $note);
         $this->assertStringContainsString('23/11/2012', $note);
-        $due->update(['codice_fiscale' => 'BTALCA12S63H501X']);
+        $due->update(['codice_fiscale' => 'BTALCA12S63H501F']);
         $r = $this->registra('Domanda', ['corrispondenti' => [Protocollo::persona($due)]]);
         foreach (["/protocollo/{$r->id}", '/protocollo/registro', '/protocollo/fascicoli/cerca?q='.urlencode($uno->nominativo)] as $pagina) {
-            $this->get($pagina)->assertOk()->assertSee('BTALCA12S63H501X');
+            $this->get($pagina)->assertOk()->assertSee('BTALCA12S63H501F');
         }
     }
 

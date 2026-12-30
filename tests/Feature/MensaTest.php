@@ -108,7 +108,7 @@ class MensaTest extends TestCase
 
     public function test_chi_gestisce_dirigenza_segreteria_e_incaricati(): void
     {
-        $tecnico = User::create(['username' => 'tecnico', 'cognome' => 'Bruni', 'nome' => 'Carla', 'password' => 'Registro2026', 'ruolo' => Ruolo::Ata, 'attivo' => true, 'cambio_password' => false]);
+        $tecnico = User::create(['username' => 'tecnico', 'cognome' => 'Bruni', 'nome' => 'Carla', 'codice_fiscale' => $this->fiscale('Bruni', 'Carla', '1970-01-01', 'F'), 'password' => 'Registro2026', 'ruolo' => Ruolo::Ata, 'attivo' => true, 'cambio_password' => false]);
         $this->actingAs($tecnico);
         foreach (['iscritti', 'cucina', 'diete', 'conteggi', 'impostazioni', "classi/{$this->classe()->id}"] as $x) {
             $this->get("/mensa/$x")->assertForbidden();

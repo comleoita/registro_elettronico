@@ -54,7 +54,7 @@ class FamiglieTest extends TestCase
     /** Aggiunge un secondo genitore con utenza. */
     private function secondoGenitore(int $alunno): User
     {
-        $u = User::create(['username' => "altro$alunno", 'cognome' => 'Altro', 'nome' => 'Genitore', 'ruolo' => 'genitore', 'password' => 'x', 'cambio_password' => false]);
+        $u = User::create(['username' => "altro$alunno", 'cognome' => 'Altro', 'nome' => 'Genitore', 'codice_fiscale' => $this->fiscale('Altro', 'Genitore', '1980-01-01'), 'ruolo' => 'genitore', 'password' => 'x', 'cambio_password' => false]);
         Genitore::create(['cognome' => 'Altro', 'nome' => 'Genitore', 'user_id' => $u->id])->alunni()->attach($alunno, ['parentela' => 'genitore']);
 
         return $u;

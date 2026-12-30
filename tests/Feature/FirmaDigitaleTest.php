@@ -183,7 +183,7 @@ class FirmaDigitaleTest extends TestCase
         $altraCa = CertificatiDiProva::autorita('Falso');
         $buono = $this->firmaPdf($base, $this->persona());
         foreach ([
-            'altra persona' => $this->firmaPdf($base, $this->persona('VRDLGU80A01H501X')),
+            'altra persona' => $this->firmaPdf($base, $this->persona('VRDLGU80A01H501Q')),
             'certificatore falso' => $this->firmaPdf($base, $this->persona(ca: $altraCa)),
             'certificato di accesso' => $this->firmaPdf($base, $this->persona(uso: 'accesso')),
             'senza firma' => $base,
@@ -206,12 +206,12 @@ class FirmaDigitaleTest extends TestCase
         $f = $this->chiedi($r);
         $this->carica($f, $primo = $this->firmaPdf($f->documento->originale(), $this->persona()))->assertSessionHasNoErrors();
         $vice = User::where('ruolo', 'vicedirigente')->firstOrFail();
-        $vice->forceFill(['codice_fiscale' => 'VRDLGU80A01H501X'])->save();
+        $vice->forceFill(['codice_fiscale' => 'VRDLGU80A01H501Q'])->save();
         app(FirmeProtocollo::class)->chiedi($r->documenti()->first(), [$vice->id, $this->dirigente->id]);
         $this->assertSame(2, Firma::count());
         $g = Firma::latest('id')->first();
         $this->actingAs($vice);
-        $this->carica($g, $this->firmaPdf($primo, $this->persona('VRDLGU80A01H501X')))->assertSessionHasNoErrors();
+        $this->carica($g, $this->firmaPdf($primo, $this->persona('VRDLGU80A01H501Q')))->assertSessionHasNoErrors();
         $this->assertStringStartsWith($primo, $g->fresh()->contenuto());
         $this->assertSame(2, substr_count($g->fresh()->contenuto(), '/ByteRange'));
         $this->assertSame(2, substr_count($g->fresh()->contenuto(), '(Documento informatico firmato digitalmente da MARIO ROSSI ai sensi del D.Lgs 82/2005 s.m.i. e norme collegate)'));

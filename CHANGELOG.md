@@ -5,7 +5,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Fin
 ## In preparazione
 
 - Sicurezza: importando i docenti da un file, un codice fiscale sbagliato poteva finire nell'utenza di un'altra persona, anche della dirigenza, e permettere l'accesso con SPID a chi non doveva. Ora quelle righe si scartano.
-- Codice fiscale obbligatorio per tutti: senza un codice valido non si può usare il registro. Al primo accesso ognuno può indicare il proprio.
+- Codice fiscale obbligatorio per tutti: senza un codice valido non si può usare il registro. Lo inserisce chi gestisce le anagrafiche, non l'interessato.
 - Mensa: iscritti e turni, presenze a pasto prese dal registro, diete con certificato cifrato, menu con allergeni, foglio per la cucina e conteggi del mese, senza pagamenti. È un modulo spento finché la dirigenza non lo attiva. [Guida](mensa.md).
 - Primaria: obiettivi di apprendimento nel documento di valutazione, se la dirigenza lo sceglie. [Guida](pagelle.md#scuola-primaria).
 - Pagelle di fine ciclo: in quinta primaria l'ammissione è al successivo grado dell'istruzione obbligatoria, in terza media all'esame di Stato conclusivo del primo ciclo.

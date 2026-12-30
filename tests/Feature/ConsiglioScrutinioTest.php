@@ -31,7 +31,7 @@ class ConsiglioScrutinioTest extends TestCase
         $liberi = app(GestoreScrutinio::class)->sostituti($s, $consiglio)->filter(fn ($d) => $d->user?->ruolo->value === 'docente')->values();
         while ($liberi->count() < 2) {
             $n = $liberi->count();
-            $u = User::create(['username' => "libero$n", 'nome' => 'Libero', 'cognome' => "Prova$n", 'email' => "libero$n@example.org", 'password' => 'Registro2026', 'ruolo' => 'docente', 'attivo' => true]);
+            $u = User::create(['username' => "libero$n", 'nome' => 'Libero', 'cognome' => "Prova$n", 'codice_fiscale' => $this->fiscale('Prova', 'Libero', '1980-01-01'), 'email' => "libero$n@example.org", 'password' => 'Registro2026', 'ruolo' => 'docente', 'attivo' => true]);
             $d = Docente::create(['nome' => 'Libero', 'cognome' => "Prova$n", 'user_id' => $u->id, 'attivo' => true]);
             $d->contratti()->create(['tipo' => 'indeterminato', 'dal' => '2026-09-01', 'ore_settimanali' => 18]);
             $liberi->push($d);

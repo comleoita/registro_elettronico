@@ -41,7 +41,7 @@ class MagazzinoTest extends TestCase
 
     private function ata(bool $addetto = false): User
     {
-        $u = User::create(['username' => 'tecnico', 'cognome' => 'Bruni', 'nome' => 'Carla', 'password' => 'Registro2026', 'ruolo' => Ruolo::Ata, 'attivo' => true, 'cambio_password' => false]);
+        $u = User::create(['username' => 'tecnico', 'cognome' => 'Bruni', 'nome' => 'Carla', 'codice_fiscale' => $this->fiscale('Bruni', 'Carla', '1970-01-01', 'F'), 'password' => 'Registro2026', 'ruolo' => Ruolo::Ata, 'attivo' => true, 'cambio_password' => false]);
         if ($addetto) {
             $this->nomina($u);
         }

@@ -6,7 +6,6 @@ use App\Enums\Ruolo;
 use App\Models\Alunno;
 use App\Models\Docente;
 use App\Models\Genitore;
-use App\Models\LogAttivita;
 use App\Models\User;
 use App\Support\CodiceFiscale;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,7 +13,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /** Scheda anagrafica unica per studenti, docenti, genitori e personale. La usa chi gestisce la scuola. */
@@ -101,38 +99,6 @@ class SchedePersone
         if ($cambia && $u && ! $u->is($chi)) {
             $this->notifiche->invia([$u], 'accesso', 'Il tuo codice fiscale è stato modificato', 'Con il codice fiscale si entra da SPID, CIE e CNS. Se non è corretto, avvisa subito la segreteria.', route('profilo.show'));
         }
-    }
-
-    /**
-     * L'interessato indica il proprio codice, che finora mancava o non era valido. Si accetta solo se torna con ciò che la scuola
-     * sa già di lui; negli altri casi il messaggio è lo stesso, per non rivelare i dati di nessuno. Il dirigente non ha nessuno
-     * a cui rivolgersi: per lui basta che sia valido.
-     */
-    public function indica(User $u, string $cf): void
-    {
-        $cf = CodiceFiscale::pulito($cf);
-        if (! CodiceFiscale::valido($cf)) {
-            throw ValidationException::withMessages(['codice_fiscale' => 'Il codice fiscale non è valido: controlla di averlo copiato bene.']);
-        }
-        $scheda = $u->docente ?? $u->alunno ?? $u->genitore;
-        $nome = fn (Model $p) => Str::slug("{$p->cognome} {$p->nome}");
-        $altri = collect(array_column(self::TIPI, 0))->flatMap(fn ($m) => $m::whereRaw('upper(codice_fiscale) = ?', [$cf])->get())->reject(fn ($p) => $p->is($u) || ($scheda && $p->is($scheda)));
-        // La stessa persona può avere più utenze, per esempio docente e genitore, ma una sola scheda per tipo.
-        $torna = ! $altri->contains(fn ($p) => $scheda && $p::class === $scheda::class);
-        if (! $u->dirigente()) {
-            $nato = $scheda?->data_nascita ?? $u->data_nascita;
-            $dati = CodiceFiscale::dati($cf, ($scheda ?? $u)::etaMinima());
-            $torna = $torna && $dati && CodiceFiscale::corrisponde($cf, $u->cognome, $u->nome)
-                && (! $nato || $nato->format('Y-m-d') === $dati['data_nascita']) && ! $altri->contains(fn ($p) => $nome($p) !== $nome($u));
-        }
-        if (! $torna) {
-            throw ValidationException::withMessages(['codice_fiscale' => 'Questo codice non corrisponde ai dati della scuola: rivolgiti alla segreteria, che lo controlla e lo inserisce.']);
-        }
-        DB::transaction(function () use ($u, $scheda, $cf) {
-            $scheda?->update(['codice_fiscale' => $cf]);
-            $u->refresh()->update(['codice_fiscale' => $cf]);
-            LogAttivita::scrivi('codice fiscale indicato', $u);
-        });
     }
 
     /** Regole comuni a tutte le schede. */

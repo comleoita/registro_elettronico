@@ -33,7 +33,7 @@ class CertificatiTest extends TestCase
     private function studente(): Alunno
     {
         $a = User::firstWhere('username', 'studente1')->alunno;
-        $a->update(['data_nascita' => '2010-05-03', 'luogo_nascita' => 'Forlì', 'provincia_nascita' => 'FC', 'sesso' => 'F', 'codice_fiscale' => 'RSSMRA10E43D704X']);
+        $a->update(['data_nascita' => '2010-05-03', 'luogo_nascita' => 'Forlì', 'provincia_nascita' => 'FC', 'sesso' => 'F', 'codice_fiscale' => 'RSSMRA10E43D704D']);
 
         return $a;
     }
@@ -48,8 +48,8 @@ class CertificatiTest extends TestCase
         $a = $this->studente();
         $this->come('segreteria');
         $this->get('/certificati')->assertOk();
-        $this->get('/certificati/nuovo?q='.urlencode($a->cognome))->assertOk()->assertSee('RSSMRA10E43D704X');
-        $this->get("/certificati/nuovo?alunno={$a->id}&tipo=frequenza")->assertOk()->assertSee('nata a Forlì (FC) il 03/05/2010')->assertSee('è iscritta')->assertSee('RSSMRA10E43D704X');
+        $this->get('/certificati/nuovo?q='.urlencode($a->cognome))->assertOk()->assertSee('RSSMRA10E43D704D');
+        $this->get("/certificati/nuovo?alunno={$a->id}&tipo=frequenza")->assertOk()->assertSee('nata a Forlì (FC) il 03/05/2010')->assertSee('è iscritta')->assertSee('RSSMRA10E43D704D');
 
         $d = $this->dati(['alunno' => $a->id]);
         $this->post('/certificati', $d)->assertSessionHasNoErrors();
@@ -67,7 +67,7 @@ class CertificatiTest extends TestCase
         $this->assertStringContainsString('Il presente certificato non può essere prodotto agli organi della pubblica amministrazione o ai privati gestori di pubblici servizi', $vista);
         $this->assertStringContainsString($r->estremi, $vista);
         $this->assertStringStartsWith('%PDF', $this->get("/certificati/{$c->id}/pdf")->assertOk()->getContent());
-        $this->get('/certificati')->assertSee('RSSMRA10E43D704X')->assertSee('1/2026');
+        $this->get('/certificati')->assertSee('RSSMRA10E43D704D')->assertSee('1/2026');
         $this->get('/certificati/esporta/csv')->assertOk();
 
         $this->come('studente1');
@@ -124,9 +124,9 @@ class CertificatiTest extends TestCase
 
         // Chi non è in anagrafica: numero e protocollo, senza fascicolo.
         $this->get('/certificati/nuovo?esterno=1&tipo=esame')->assertOk();
-        $this->post('/certificati', $this->dati(['esterno' => 1, 'tipo' => 'esame', 'intestatario' => 'Verdi Anna', 'codice_fiscale' => 'vrdnna70a41h501x']))->assertSessionHasNoErrors();
+        $this->post('/certificati', $this->dati(['esterno' => 1, 'tipo' => 'esame', 'intestatario' => 'Verdi Anna', 'codice_fiscale' => 'vrdnna70a41h501f']))->assertSessionHasNoErrors();
         $c = Certificato::latest('id')->first();
-        $this->assertSame(['studio', 1, 'VRDNNA70A41H501X', false], [$c->registro, $c->numero, $c->codice_fiscale, $c->visibile]);
+        $this->assertSame(['studio', 1, 'VRDNNA70A41H501F', false], [$c->registro, $c->numero, $c->codice_fiscale, $c->visibile]);
     }
 
     public function test_esame_di_stato_e_certificato_sostitutivo(): void

@@ -219,21 +219,24 @@ class AnagraficaCompletaTest extends TestCase
             foreach (['/', '/voti', '/profilo'] as $url) {
                 $this->get($url)->assertRedirect('/profilo/codice-fiscale');
             }
-            $this->get('/profilo/codice-fiscale')->assertOk()->assertSee('tessera sanitaria');
-            $cf = fn (string $cognome, string $nome, $nato) => CodiceFiscale::calcola($cognome, $nome, 'M', $nato, 'H501');
-            $di = Alunno::whereKeyNot($a->id)->whereNotNull('codice_fiscale')->value('codice_fiscale');
-            foreach (['ABC', $di, $cf('Altro', 'Nome', $a->data_nascita), $cf($a->cognome, $a->nome, $a->data_nascita->copy()->addDay())] as $no) {
-                $this->post('/profilo/codice-fiscale', ['codice_fiscale' => $no])->assertSessionHasErrors('codice_fiscale');
-            }
-            $buono = $cf($a->cognome, $a->nome, $a->data_nascita);
-            $this->post('/profilo/codice-fiscale', ['codice_fiscale' => strtolower($buono)])->assertSessionHasNoErrors()->assertRedirect();
-            $this->assertSame([$buono, $buono], [$a->fresh()->codice_fiscale, $u->fresh()->codice_fiscale]);
-            $this->get('/')->assertOk();
-            // Chi lo ha già non può cambiarselo da solo.
-            $this->get('/profilo/codice-fiscale')->assertRedirect('/');
+            // L'interessato non può scriverlo da solo: lo fa la segreteria.
+            $buono = CodiceFiscale::calcola($a->cognome, $a->nome, 'M', $a->data_nascita, 'H501');
+            $this->get('/profilo/codice-fiscale')->assertOk()->assertSee('Rivolgiti alla segreteria')->assertDontSee('name="codice_fiscale"', false);
             $this->post('/profilo/codice-fiscale', ['codice_fiscale' => $buono])->assertForbidden();
+            $this->come('segreteria');
+            $this->putJson("/anagrafica/studente/{$a->id}", $this->dati($a, ['codice_fiscale' => $buono]))->assertOk();
+            $this->come('studente1');
+            $this->get('/')->assertOk();
+            $this->get('/profilo/codice-fiscale')->assertRedirect('/');
         }
-        // Il dirigente non ha nessuno a cui rivolgersi: basta un codice valido.
+        // Per i vicedirigenti lo scrive il dirigente.
+        $vice = User::firstWhere('username', 'vicedirigente');
+        $vice->forceFill(['codice_fiscale' => null])->saveQuietly();
+        $vice->docente->forceFill(['codice_fiscale' => null])->saveQuietly();
+        $this->come('vicedirigente');
+        $this->get('/profilo/codice-fiscale')->assertOk()->assertSee('Rivolgiti al dirigente scolastico');
+        $this->post('/profilo/codice-fiscale', ['codice_fiscale' => 'RSSMRA80A01H501U'])->assertForbidden();
+        // Il dirigente non ha nessuno sopra di sé: scrive il proprio.
         $capo = User::firstWhere('username', 'dirigente');
         $capo->forceFill(['codice_fiscale' => null])->saveQuietly();
         $this->come('dirigente');

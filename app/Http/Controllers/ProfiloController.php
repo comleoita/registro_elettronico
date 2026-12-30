@@ -16,11 +16,12 @@ use App\Services\Api\Dispositivi;
 use App\Services\DueFattori;
 use App\Services\Notifiche;
 use App\Services\Posta;
-use App\Services\SchedePersone;
 use App\Services\Sessioni;
 use App\Services\Telegram;
+use App\Support\CodiceFiscale;
 use App\Support\Collegamento;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -42,17 +43,24 @@ class ProfiloController extends Controller
         ]);
     }
 
-    // --- Codice fiscale, per chi non ne ha ancora uno valido
+    // --- Codice fiscale: a chi manca lo scrive chi gestisce le anagrafiche. Solo il dirigente, che non ha altri sopra di sé, indica qui il proprio.
 
     public function fiscale(Request $request)
     {
         return ControllaUtente::fiscaleDaIndicare($request->user()) ? view('profilo.fiscale') : redirect()->route('home');
     }
 
-    public function salvaFiscale(Request $request, SchedePersone $schede)
+    public function salvaFiscale(Request $request)
     {
-        $this->consenti(ControllaUtente::fiscaleDaIndicare($request->user()));
-        $schede->indica($request->user(), $request->validate(['codice_fiscale' => 'required|string|max:32'])['codice_fiscale']);
+        $u = $request->user();
+        $this->consenti($u->dirigente() && ControllaUtente::fiscaleDaIndicare($u));
+        $request->merge(['codice_fiscale' => CodiceFiscale::pulito(is_string($request->codice_fiscale) ? $request->codice_fiscale : null)]);
+        $dati = $request->validate(['codice_fiscale' => CodiceFiscale::regole($u->docente ? 'docenti' : null, $u->docente)]);
+        DB::transaction(function () use ($u, $dati) {
+            $u->docente?->update($dati);
+            $u->refresh()->update($dati);
+            LogAttivita::scrivi('codice fiscale indicato', $u);
+        });
 
         return redirect()->intended(route('home'))->with('ok', 'Codice fiscale salvato.');
     }

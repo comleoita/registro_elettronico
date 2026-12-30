@@ -56,18 +56,18 @@ class NomiUtenteTest extends TestCase
     {
         $genitore = User::firstWhere('username', 'genitore1');
         $docente = User::firstWhere('username', 'docente.italiano');
-        $genitore->forceFill(['email' => 'Famiglia@example.org', 'codice_fiscale' => 'VRDLCU80A41H501X'])->save();
+        $genitore->forceFill(['email' => 'Famiglia@example.org', 'codice_fiscale' => 'VRDLCU80A41H501K'])->save();
         $this->post('/login', ['username' => 'famiglia@example.org', 'password' => 'Registro2026'])->assertRedirect('/');
         $this->assertAuthenticatedAs($genitore);
         $this->get('/accesso/profili')->assertNotFound();
         $this->post('/logout');
-        $this->post('/login', ['username' => 'vrdlcu80a41h501x', 'password' => 'sbagliata'])->assertSessionHasErrors('username');
-        $this->post('/login', ['username' => 'vrdlcu80a41h501x', 'password' => 'Registro2026'])->assertRedirect('/');
+        $this->post('/login', ['username' => 'vrdlcu80a41h501k', 'password' => 'sbagliata'])->assertSessionHasErrors('username');
+        $this->post('/login', ['username' => 'vrdlcu80a41h501k', 'password' => 'Registro2026'])->assertRedirect('/');
         $this->post('/logout');
 
         // Stessa persona, due utenze: con la stessa password sceglie, da dentro passa dall'una all'altra.
-        $docente->forceFill(['codice_fiscale' => 'VRDLCU80A41H501X'])->save();
-        $this->post('/login', ['username' => 'VRDLCU80A41H501X', 'password' => 'Registro2026'])->assertRedirect('/accesso/scelta');
+        $docente->forceFill(['codice_fiscale' => 'VRDLCU80A41H501K'])->save();
+        $this->post('/login', ['username' => 'VRDLCU80A41H501K', 'password' => 'Registro2026'])->assertRedirect('/accesso/scelta');
         $this->post('/accesso/scelta', ['utente' => $genitore->id])->assertRedirect('/');
         $this->assertAuthenticatedAs($genitore);
         $this->get('/accesso/profili')->assertOk()->assertSee($docente->username);

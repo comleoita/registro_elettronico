@@ -169,7 +169,7 @@ Da **Anagrafiche > Lettere con le credenziali** segreteria e dirigenza stampano 
 
 Al posto del nome utente si possono scrivere l'email o il codice fiscale. Chi ha più utenze con lo stesso codice fiscale, per esempio docente e genitore, passa dall'una all'altra dal menu personale.
 
-Il codice fiscale è obbligatorio per tutti. Chi non ne ha uno valido, per esempio perché arriva da un altro registro, lo indica al primo accesso e finché manca non può usare il registro. Se il codice non corrisponde ai dati della scuola, lo inserisce la segreteria.
+Il codice fiscale è obbligatorio per tutti. Chi non ne ha uno valido, per esempio perché arriva da un altro registro, non può usare il registro finché non lo inserisce chi gestisce le anagrafiche: la segreteria per studenti, genitori, docenti e collaboratori, la dirigenza per segreteria e DSGA, il dirigente per sé e per i vicedirigenti.
 
 L'accesso con SPID, CIE o CNS confronta solo il codice fiscale con quello in anagrafica. Come attivarli: [guida a SPID, CIE e CNS](guide/spid-cie-cns.md).
 
