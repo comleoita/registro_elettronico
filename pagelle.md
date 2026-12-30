@@ -121,9 +121,24 @@ La formula si adatta al sesso indicato in anagrafica ("ammesso" o "ammessa").
 1. **Durante lo scrutinio** ogni pagella porta la scritta "BOZZA - scrutinio non chiuso".
 2. **Alla chiusura** il registro controlla che non manchi nulla: voti, comportamento, esiti, crediti, recuperi e dati della seduta.
 3. **La dirigenza pubblica** con **Pubblica alle famiglie**. Se il protocollo è attivo, ogni pagella prende il suo numero e si archivia da sola.
-4. **Famiglie e studenti** la scaricano da **Pagelle e documenti**. Prima della pubblicazione non la vedono.
+4. **Famiglie e studenti** ricevono un avviso e la trovano nella sezione **Scrutini**, insieme alla comunicazione dei recuperi se ci sono insufficienze. Prima della pubblicazione non vedono niente.
+5. **Ognuno conferma la lettura per sé**, dopo aver aperto il documento: la conferma di un genitore non vale per l'altro né per lo studente.
+6. **La scuola controlla** con **Chi ha letto**, nella pagina dello scrutinio: vede chi ha aperto e confermato, esporta l'elenco e sollecita chi manca.
+
+Se la pagella viene ripubblicata, o cambia dopo lo scrutinio differito, la lettura va confermata di nuovo.
+
+![Sezione Scrutini vista da un genitore](.github/schermate/famiglia-scrutini.jpg)
 
 Dalla pagina dello scrutinio si stampano i documenti di tutta la classe in un solo PDF, oppure quello di un singolo studente. La dirigenza può revocare la pubblicazione o riaprire lo scrutinio.
+
+## Pagelline a metà periodo
+
+Servono a comunicare i voti alle famiglie dopo un Consiglio di classe intermedio. Non sostituiscono la pagella e non vanno nel protocollo.
+
+1. Il coordinatore, o la dirigenza per più classi insieme, apre **Didattica > Scrutini > Pagelline per le famiglie** e sceglie fino a quale giorno contare i voti.
+2. Aggiunge, se vuole, una comunicazione per tutta la classe e una nota per ogni studente. L'anteprima in PDF mostra il risultato.
+3. Alla pubblicazione voti e presenze si fermano: quello che si aggiunge dopo nel registro non cambia la pagellina.
+4. Genitori e studenti la leggono nella sezione **Scrutini** e confermano. Una pagellina si può ritirare, ma se qualcuno l'ha già aperta non si elimina.
 
 ## Campi da completare
 

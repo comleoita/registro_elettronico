@@ -8,6 +8,8 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 - Documenti: resta la firma del dirigente in servizio quando sono stati fatti, anche se poi il dirigente cambia. Nei dati dell'istituto si può correggere un nome scritto male, indicare un nuovo dirigente e vedere quelli precedenti.
 - Registro di classe: ritardo breve senza giustificazione, correzione dell'argomento senza firmare di nuovo, materiali collegati a una lezione, note sul giorno visibili solo ai colleghi, stampa del registro ad anno in corso.
 - Prospetti di classe: assenze per settimana e per mese, assenze di un periodo totali e per materia, pagellina informativa dei voti.
+- Famiglie: nuova sezione Scrutini con pagelle, comunicazioni dei recuperi e pagelline. Ogni genitore e lo studente confermano la lettura per sé; la scuola vede chi ha letto e sollecita chi manca. [Guida](pagelle.md#dallo-scrutinio-alla-famiglia).
+- Pagelline: il Consiglio di classe consegna alle famiglie voti, presenze e note a metà periodo.
 - Colloqui: il docente cambia orario, luogo e posti di un ricevimento già inserito; con zero posti lo chiude a nuove prenotazioni. Anche dalle API.
 - Avvisi per SMS, con un fornitore scelto dalla scuola. Spenti finché non si configurano.
 - Protocollo: chi riceve un documento per errore lo restituisce con un motivo; avviso sui documenti registrati in ritardo; gare in busta chiusa; raccomandate con ricevuta di ritorno; registro di emergenza con conteggio giornaliero e avviso dopo 24 ore. [Guida](protocollo.md).

@@ -19,6 +19,10 @@ Per settimana o per mese, da stampare o esportare.
 
 ![Prospetto mensile delle assenze](.github/schermate/prospetto-assenze.jpg)
 
+**Scrutini per le famiglie**: pagella, recuperi e pagellina, con la conferma di lettura.
+
+![Sezione Scrutini vista da un genitore](.github/schermate/famiglia-scrutini.jpg)
+
 ### Voti
 Una casella per ogni voto; il numero della colonna apre l'inserimento per tutta la classe.
 

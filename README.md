@@ -63,6 +63,7 @@ Guide con le schermate:
 - **Modelli** di attestati, convocazioni, verbali e delibere modificabili, con copia di ogni versione precedente.
 - **Scrutini**: si aprono da soli quando viene convocato il Consiglio di classe; proposte, tabellone, asterisco per la sufficienza con lieve aiuto, verbale, pagelle, comunicazione delle carenze, scrutinio differito.
 - **Consiglio di classe**: nel tabellone ogni docente con le sue materie; chi è assente ha un sostituto, anche di un'altra materia, che propone i voti al suo posto e compare nel verbale.
+- **[Pagelline e conferme di lettura](pagelle.md#pagelline-a-metà-periodo)**: a metà periodo il Consiglio di classe consegna voti, presenze e note. Pagelle, recuperi e pagelline stanno nella sezione Scrutini delle famiglie, dove ogni genitore e lo studente confermano di averli letti.
 - **Credito scolastico**: solo nello scrutinio finale, scegliendo fra minimo e massimo della fascia data dalla media, con i criteri del Collegio dei docenti riportati dalla dirigenza.
 - **Educazione civica**: tutti i docenti della classe firmano, assegnano compiti e danno voti; il coordinatore propone il voto di scrutinio e il Consiglio lo discute insieme.
 - **Prove di recupero**: dopo gli scrutini finali il registro conta i giudizi sospesi e propone giorni, aule con capienza e docenti (almeno due); i sostituti d'ufficio li conferma la dirigenza.
