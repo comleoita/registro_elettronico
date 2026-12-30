@@ -14,6 +14,11 @@ Presenza della giornata e di ogni ora firmata.
 
 ![Tabella delle presenze della classe](.github/schermate/registro.jpg)
 
+### Assenze della classe
+Per settimana o per mese, da stampare o esportare.
+
+![Prospetto mensile delle assenze](.github/schermate/prospetto-assenze.jpg)
+
 ### Voti
 Una casella per ogni voto; il numero della colonna apre l'inserimento per tutta la classe.
 
@@ -58,6 +63,8 @@ Dal telefono, con un solo accesso per tutti i figli.
 
 ### Protocollo
 ![Registro di protocollo in entrata, uscita e interno](.github/schermate/protocollo.jpg)
+
+Gare, scarto, copie conformi e accesso agli atti sono nella [guida del protocollo](protocollo.md).
 
 ### Timbro sui PDF
 ![Scelta di posizione, grandezza e colore del timbro con esempio](.github/schermate/timbro.jpg)

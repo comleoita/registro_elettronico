@@ -6,6 +6,16 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 
 - Documenti: la testata riporta insieme tipo e nome della scuola, per esempio "Istituto di Istruzione Superiore Giovanni Esempio".
 - Documenti: resta la firma del dirigente in servizio quando sono stati fatti, anche se poi il dirigente cambia. Nei dati dell'istituto si può correggere un nome scritto male, indicare un nuovo dirigente e vedere quelli precedenti.
+- Registro di classe: ritardo breve senza giustificazione, correzione dell'argomento senza firmare di nuovo, materiali collegati a una lezione, note sul giorno visibili solo ai colleghi, stampa del registro ad anno in corso.
+- Prospetti di classe: assenze per settimana e per mese, assenze di un periodo totali e per materia, pagellina informativa dei voti.
+- Colloqui: il docente cambia orario, luogo e posti di un ricevimento già inserito; con zero posti lo chiude a nuove prenotazioni. Anche dalle API.
+- Avvisi per SMS, con un fornitore scelto dalla scuola. Spenti finché non si configurano.
+- Protocollo: chi riceve un documento per errore lo restituisce con un motivo; avviso sui documenti registrati in ritardo; gare in busta chiusa; raccomandate con ricevuta di ritorno; registro di emergenza con conteggio giornaliero e avviso dopo 24 ore. [Guida](protocollo.md).
+- Protocollo: controllo delle firme digitali dei file ricevuti, apertura dei file `.p7m`, copie conformi, procedura di scarto con autorizzazione e verbale.
+- Protocollo: marca temporale, sigillo elettronico e invio automatico al conservatore, con fornitori esterni. Spenti finché non si configurano.
+- Accesso agli atti e accesso civico: scadenze, controinteressati, riesame, lettere in PDF e registro degli accessi pubblicabile. [Guida](protocollo.md#accesso-agli-atti).
+- Manuale di gestione documentale: modello completo in 24 capitoli. Il testo già modificato da una scuola non cambia.
+- Dopo l'aggiornamento serve `php artisan migrate`. Chi non usa `schedule:run` aggiunga ogni notte `registro:accesso-atti`.
 
 ## 1.0.1 - 2026-12-30
 

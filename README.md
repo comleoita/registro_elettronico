@@ -53,7 +53,8 @@ Guide con le schermate:
 - **Assenze e supplenze**: assenze dei docenti e supplenze su cattedra per un periodo.
 - **Ore a disposizione**: compaiono nell'orario del docente come DISPOSIZIONE (D).
 - **Sostituzioni** (dirigente e vicedirigenti): docenti assenti tutto il giorno o solo in alcune ore, copertura automatica con i docenti a disposizione, prima quelli della classe. Le ore scoperte sono in rosso, quelle a pagamento in arancione. Se resta scoperta la prima o l'ultima ora si può far entrare dopo o uscire prima la classe, con l'avviso in agenda. Due stampe A3: il foglio da esporre, senza assenti né motivi, e il report per la dirigenza.
-- **Registro di classe**: firme, argomenti, presenze della giornata (presente, assente, in gita, ritardo, uscita) e di ogni ora firmata, giustificazioni, note. Dal nome dello studente si aprono dati di nascita, telefoni ed entrate o uscite permanenti approvate.
+- **Registro di classe**: firme, argomenti, presenze della giornata (presente, assente, in gita, ritardo, uscita) e di ogni ora firmata, giustificazioni, note. Il ritardo breve non si giustifica, l'argomento si corregge senza firmare di nuovo, una lezione può avere i suoi materiali e una nota sul giorno può restare fra colleghi. Dal nome dello studente si aprono dati di nascita, telefoni ed entrate o uscite permanenti approvate.
+- **Prospetti e stampe della classe**: assenze giorno per giorno per settimana o per mese, assenze di un periodo totali e per materia con ore e percentuali, pagellina informativa con i voti fino a oggi, stampa del registro anche ad anno in corso. In PDF e, per le assenze, Excel e CSV.
 - **Voti** in una griglia a colonne: una casella vuota per un voto, il numero della colonna per tutta la classe; con pesi, medie e un termine per le modifiche deciso dal dirigente. **Agenda** con compiti, verifiche e comunicazioni.
 - **Circolari e comunicazioni** a numerazione progressiva, con destinatari selezionabili, presa visione, adesione, immagini e allegati. Una circolare si può eliminare: resta annullata nel protocollo e il suo numero torna disponibile.
 - **Attività extrascolastiche**: gruppi di studenti, incontri, presenze e attestato finale.
@@ -76,7 +77,7 @@ Guide con le schermate:
 - **Registro di sostegno**: alunni seguiti, firma insieme al docente di materia e diario cifrato e riservato.
 - **Documenti**: piani di lavoro, programmi, relazioni e documento del 15 maggio con consegna e approvazione; osservazioni e appunti personali; certificazione delle competenze (D.M. 14/2024); incarichi, anche con nome libero, con decreto di nomina da inviare e protocollare a scelta.
 - **Classe virtuale**: un corso per ogni cattedra, creato da solo, con bacheca, risposte e persone nominate con @, lezioni, compiti con consegna e griglie, quiz con correzione automatica e domande importabili da un file JSON; compiti in agenda e voti riportati nel registro.
-- **Avvisi** nel registro e, a scelta di ogni utente, per email o Telegram, con riepilogo giornaliero delle circolari.
+- **Avvisi** nel registro e, a scelta di ogni utente, per email, Telegram o SMS, con riepilogo giornaliero delle circolari. Gli SMS richiedono un contratto con un fornitore e dicono solo che c'è una novità.
 - **Accessi**: password dimenticata, codice temporaneo con codici di recupero, Google Workspace, SPID, CIE ed eIDAS con il Gateway del Ministero oppure installati a scuola, CNS, controllo delle sessioni aperte.
 - **Accesso unico**: con le credenziali del registro si entra in Google Workspace, WordPress e altri siti (OpenID Connect).
 - **Google Workspace**: si sceglie chi gestisce l'accesso, Google o il registro; account, unità organizzative e gruppi per classe di studenti, docenti e ATA si aggiornano dal registro.
@@ -93,9 +94,11 @@ Guide con le schermate:
 - **Minisiti tematici** (Erasmus, eTwinning, biblioteca...) in `/minisiti/nome` o su un dominio proprio, con colori, menu e piè di pagina propri, affidabili anche a studenti.
 - **Nuovo anno scolastico**: classi, cattedre e destinazioni degli studenti si preparano in bozza dagli scrutini; il dirigente attiva quando tutto è pronto e può annullare.
 - **Archivio dei registri** in PDF, cifrato e con impronta SHA-256.
-- **Protocollo e archivio documentale**: registro unico in entrata, uscita e interno, segnatura con posizione, grandezza e colore a scelta, codici QR di verifica facoltativi, titolario ministeriale, albo online e amministrazione trasparente, fascicoli, registro giornaliero e di emergenza.
+- **[Protocollo e archivio documentale](protocollo.md)**: registro unico in entrata, uscita e interno, segnatura con posizione, grandezza e colore a scelta, codici QR di verifica facoltativi, titolario ministeriale, albo online e amministrazione trasparente, fascicoli, registro giornaliero e di emergenza.
+- **[Protocollo, controlli e procedure](protocollo.md)**: documenti restituiti e riassegnati, avviso sui ritardi, gare in busta chiusa, raccomandate, controllo delle firme ricevute, copie conformi, scarto autorizzato; marca temporale, sigillo e conservatore con un fornitore esterno.
+- **[Accesso agli atti](protocollo.md#accesso-agli-atti)**: richieste documentali e di accesso civico con scadenze, controinteressati, riesame e registro degli accessi pubblicabile senza dati personali.
 - **Ricerca veloce** di studenti, classi, docenti e pagine (`Ctrl+K`).
-- **Colloqui, materiali didattici, documenti PEI e PDP**, area famiglia e registro delle attività.
+- **Colloqui** con posti e orari modificabili anche dopo averli inseriti, **materiali didattici, documenti PEI e PDP**, area famiglia e registro delle attività.
 
 ## Requisiti
 
@@ -300,8 +303,10 @@ Da **Comunicazioni > Protocollo**. Vi accedono dirigenza e segreteria; la dirige
 - **Documenti del registro**: circolari, richieste, documento del 15 maggio, pagelle finali, verbali e altri prendono il numero da soli e vanno nei fascicoli giusti. Per ogni tipo la scuola sceglie se protocollare subito, far decidere la segreteria o non protocollare. Vale per i nuovi documenti; quelli già fatti si recuperano con un comando apposito nella stessa pagina.
 - **Posta in arrivo**: si caricano file o messaggi `.eml`, oppure si leggono le caselle PEO e PEC, da configurare in **Impostazioni > Posta elettronica**.
 - **Regole**: numero, oggetto, mittente e file non si modificano; una registrazione sbagliata si annulla con motivo e provvedimento.
-- **Conservazione**: il registro prepara i pacchetti, ma non è un sistema di conservazione. Vanno consegnati a un conservatore qualificato.
+- **Conservazione**: il registro prepara i pacchetti, e può inviarli da solo, ma non è un sistema di conservazione. Serve un conservatore qualificato.
 - **Da completare**: codici IPA e AOO, responsabili e manuale di gestione, che è una bozza da rivedere e adottare.
+
+Gare, scarto, copie conformi, servizi esterni e accesso agli atti sono spiegati nella [guida del protocollo](protocollo.md).
 
 Il registro giornaliero e la lettura della posta usano lo stesso comando pianificato descritto in "In produzione".
 
@@ -343,7 +348,11 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | [Scambio con il SIDI](sidi.md) | Il caricamento sul vero portale, che chiede un fornitore riconosciuto; gli elenchi in ingresso sono stati provati solo con file inventati |
 | [Erasmus ed eTwinning](erasmus.md) | L'uso in un vero progetto; Beneficiary Module, Europass e piattaforma eTwinning si compilano a mano |
 | Magazzino: etichette e lettori | La stampa su fogli di etichette veri e la lettura con pistola o telefono |
-| Protocollo: pacchetti per la conservazione | La consegna a un conservatore qualificato |
+| [Protocollo](protocollo.md#servizi-esterni): invio al conservatore | Un vero conservatore, con SFTP o HTTPS |
+| Protocollo: marca temporale e sigillo elettronico | Veri fornitori: provati solo con risposte simulate e certificati di prova |
+| Protocollo: controllo delle firme ricevute | Molti file firmati con programmi e certificatori diversi |
+| Protocollo: scarto, e accesso agli atti | L'uso in una vera scuola, con la Soprintendenza e con richieste reali |
+| SMS | Un vero fornitore: provati solo con risposte simulate |
 | Codici QR di verifica sui PDF | La lettura con un telefono da una copia stampata |
 | SPID, CIE ed eIDAS | Il Gateway delle Identità del Ministero, con le credenziali di una scuola |
 | SPID e CIE installati a scuola | Un server pubblico e l'accreditamento presso AgID e Ministero dell'Interno |
@@ -379,7 +388,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 - I codici QR permettono di confrontare la copia stampata con l'originale; non sono un contrassegno con firma digitale qualificata.
 - Le elezioni non gestiscono schede cartacee, riserve di posti per scuole aggregate e ricorsi.
 - La scansione oraria è unica: due indirizzi non possono avere ore di durata diversa.
-- Protocollo: mancano la segnatura XML nei messaggi PEC, il sigillo elettronico sulla segnatura, l'invio automatico al conservatore e la procedura di scarto.
+- Protocollo: manca la segnatura XML nei messaggi PEC. Marca temporale, sigillo elettronico e invio al conservatore richiedono un fornitore esterno.
 - Nessun collegamento diretto con il SIDI: i file si [scaricano e si caricano a mano](sidi.md). Nessun collegamento con PagoPA.
 - SPID, CIE ed eIDAS richiedono l'adesione al Gateway del Ministero oppure l'accreditamento come fornitore di servizi.
 - CNS: se l'ente della carta non risponde al controllo della revoca, l'accesso è rifiutato e bisogna usarne un altro.
@@ -449,7 +458,7 @@ Programma invece i singoli comandi, che funzionano anche con `proc_open` bloccat
 |---|---|
 | Il più spesso possibile, in quest'ordine | `php artisan registro:notifiche`, `registro:corsi`, `registro:elezioni`, `queue:work --stop-when-empty --max-time=50` |
 | Ogni 10 minuti o più, se si usa la posta | `php artisan registro:protocollo --posta` |
-| Ogni notte | `php artisan registro:protocollo`, `registro:notifiche --pulizia` |
+| Ogni notte | `php artisan registro:protocollo`, `registro:notifiche --pulizia`, `registro:accesso-atti` |
 | Ogni notte, se si usano | `php artisan registro:scuola-lavoro`, `registro:google`, `registro:libri` |
 | Solo durante un'importazione | `php artisan registro:importa-lampschool` (anche per giua@school), `registro:importa-sito` |
 
