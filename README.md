@@ -27,6 +27,7 @@ Guide con le schermate:
 - **[Erasmus ed eTwinning](erasmus.md)**: progetti, selezioni, mobilità, autorizzazioni, documenti, conti e scadenze, con uno o più referenti nominati dal dirigente.
 - **[Aule e spazi](aule.md)**: disegno della scuola, capienza, disposizione delle classi, aule per materia (DADA) e piante da stampare.
 - **[Sito della scuola](sito-web.md)**: contenuti, dati presi dal registro, albo online e minisiti.
+- **[Dominio della scuola](dominio.md)**: riconosce chi gestisce il DNS e, con Cloudflare, crea i record per registro, minisiti e CNS.
 - **[Giornalino](giornalino.md)**: il giornale degli studenti, in rete e in PDF, con un impaginatore e nove tipi di [giochi](giochi.md).
 - **[Importare da LAMPSchool](lampschool.md)**: dal file SQL o dal database, con anteprima e doppia conferma.
 - **[Importare da giua@school](giuaschool.md)**: l'anno in corso, dal file SQL o dal database, con anteprima e doppia conferma.
@@ -246,7 +247,7 @@ Si attiva con `php artisan registro:installa --sito`, rispondendo sì durante l'
 - **Minisiti**: da Sito web > Minisiti. Gli studenti redattori preparano bozze, che un adulto o un amministratore del minisito pubblica; la pubblicazione diretta si può concedere minisito per minisito.
 - **Importare il vecchio sito**: da Sito web > Importa si copiano notizie, pagine, immagini e documenti da WordPress, Drupal, Joomla e Prima Visione Web. [Come si fa](sito-web.md#importare-il-vecchio-sito).
 - **Esporta e dati aperti**: da Sito web > Esporta si scarica una copia completa o un file per WordPress. Feed RSS, calendario, dati JSON e mappa sono sempre aggiornati. [Indirizzi](sito-web.md#esportare-il-sito-e-leggerlo-in-automatico).
-- **Dominio proprio per un minisito**: un record CNAME verso il nome del registro (record A per un dominio senza prefisso), il nome aggiunto al server web (`ServerAlias` o `server_name`) e al certificato HTTPS, poi "Verifica ora" nella scheda Indirizzo. Da quel dominio il registro non è raggiungibile.
+- **Dominio proprio per un minisito**: un record CNAME verso il nome del registro (record A per un dominio senza prefisso), il nome aggiunto al server web (`ServerAlias` o `server_name`) e al certificato HTTPS, poi "Verifica ora" nella scheda Indirizzo. Con la [configurazione del dominio](dominio.md) i record DNS si creano una volta sola per tutti i minisiti. Da quel dominio il registro non è raggiungibile.
 - **Da completare**: informativa privacy, note legali e dichiarazione di accessibilità sono da scrivere o rivedere prima di andare in linea.
 
 ## Presenze
@@ -343,6 +344,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | Funzione | Che cosa manca |
 |---|---|
 | Posta: lettura e invio con PEO e PEC | Vere caselle della scuola, con connessione cifrata e PEC. IMAP, POP3, SMTP, conferme e risposte sono stati provati solo con un server di posta locale; le ricevute PEC solo con messaggi simulati |
+| [Dominio della scuola](dominio.md): record su Cloudflare | Un vero dominio su Cloudflare: provato solo con risposte simulate |
 | Esportazione del sito per WordPress | Il caricamento in un vero WordPress |
 | Indirizzo del registro in Google Workspace | Un vero dominio Google: creazione dell'account, autorizzazione a spedire e invio sono stati provati solo con risposte simulate |
 | [Inventario](inventario.md) | L'uso con i dati di una vera scuola; le stampe non seguono i modelli allegati alle linee guida del Ministero |

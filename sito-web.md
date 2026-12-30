@@ -104,7 +104,7 @@ La barra in alto con il nome della scuola si può togliere. Per il giornalino de
 
 ### Un dominio proprio
 
-Un minisito può avere un indirizzo suo, per esempio `erasmus.scuola.edu.it`:
+Un minisito può avere un indirizzo suo, per esempio `erasmus.scuola.edu.it`. Con la [configurazione del dominio](dominio.md) il DNS si prepara una volta sola e ogni minisito riceve il suo indirizzo. Altrimenti, per ognuno:
 
 1. Chi gestisce il dominio crea un record CNAME verso il nome del registro (record A per un dominio senza prefisso).
 2. Chi gestisce il server aggiunge il nome al server web (`ServerAlias` o `server_name`) e al certificato HTTPS.

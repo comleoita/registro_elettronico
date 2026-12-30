@@ -6,7 +6,7 @@
                 @switch($r['stato'])
                     @case('crea')Si crea<input type="hidden" name="crea[]" value="{{ $r['nome'] }}">@break
                     @case('presente')Già a posto @break
-                    @case('cambia')<x-spunta nome="sostituisci[]" :etichetta="'Sostituisci '.$r['nome']" :val="$r['chiave']" aiuto="Quello che oggi si apre da questo nome smetterà di funzionare." col="" />@break
+                    @case('cambia')<x-spunta nome="sostituisci[]" etichetta="Sostituisci" :val="$r['chiave']" aiuto="Quello che oggi si apre da questo nome smetterà di funzionare." col="" />@break
                     @default Da sistemare a mano su Cloudflare: ci sono più record o un indirizzo IPv6. Il registro non li tocca.
                 @endswitch
             </td></tr>@endforeach
