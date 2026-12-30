@@ -8,7 +8,7 @@
                 <button class="btn btn-primary">Salva e continua</button>
             </form>
         @else
-            <p class="mb-0"><strong>{{ $u->dirigenza() ? 'Rivolgiti al dirigente scolastico' : (in_array($u->ruolo, [\App\Enums\Ruolo::Segreteria, \App\Enums\Ruolo::Dsga], true) ? 'Rivolgiti alla dirigenza' : 'Rivolgiti alla segreteria') }}</strong>, che lo inserisce nella tua scheda. Poi potrai entrare come sempre.</p>
+            <p class="mb-0"><strong>{{ $u->segreteria() ? 'Rivolgiti alla dirigenza' : 'Rivolgiti alla segreteria' }}</strong>, che lo inserisce nella tua scheda. Poi potrai entrare come sempre.</p>
         @endif
     </x-scheda></div></div>
 </x-layout>

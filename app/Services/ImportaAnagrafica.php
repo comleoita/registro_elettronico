@@ -245,7 +245,7 @@ class ImportaAnagrafica
 
         return match (true) {
             filled($m->codice_fiscale) => null,
-            (bool) $m->user?->dirigenza() => 'Fa parte della dirigenza: il codice fiscale lo scrive il dirigente dalla scheda',
+            (bool) $m->user?->dirigenza() => 'Fa parte della dirigenza: il codice fiscale si scrive dalla scheda',
             $suo !== null && $suo !== CodiceFiscale::pulito($cf) => 'La sua utenza ha già un altro codice fiscale: correggilo dalla scheda',
             ! CodiceFiscale::corrisponde($cf, $m->cognome, $m->nome) => 'La scheda è senza codice fiscale e questo non corrisponde a cognome e nome: controllalo e scrivilo dalla scheda',
             default => null,

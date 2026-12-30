@@ -82,6 +82,7 @@ class Accesso
         self::fissaVersione($request, $u);
         $u->forceFill(['ultimo_accesso' => now()])->saveQuietly();
         LogAttivita::scrivi('login', $u, $metodo === 'password' ? [] : ['con' => $metodo]);
+        app(CambioDirigente::class)->entrato($u);
 
         return redirect()->intended(route('home'));
     }

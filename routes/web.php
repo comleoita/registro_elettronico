@@ -318,6 +318,11 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::post('invia', 'invia')->name('.invia');
             Route::post('ferma', 'ferma')->name('.ferma');
         });
+        Route::controller(C\CambioDirigenteController::class)->prefix('utenti/cambio-dirigente')->name('utenti.dirigente')->group(function () {
+            Route::get('/', 'form');
+            Route::post('/', 'registra')->middleware('throttle:10,1')->name('.registra');
+            Route::post('annulla', 'annulla')->name('.annulla');
+        });
         Route::controller(C\UtenteController::class)->prefix('utenti')->name('utenti.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');

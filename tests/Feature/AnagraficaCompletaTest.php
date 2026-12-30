@@ -229,14 +229,24 @@ class AnagraficaCompletaTest extends TestCase
             $this->get('/')->assertOk();
             $this->get('/profilo/codice-fiscale')->assertRedirect('/');
         }
-        // Per i vicedirigenti lo scrive il dirigente.
+        // Per i vicedirigenti lo scrive la segreteria finché manca, ma non quello di un altro né il proprio.
         $vice = User::firstWhere('username', 'vicedirigente');
         $vice->forceFill(['codice_fiscale' => null])->saveQuietly();
         $vice->docente->forceFill(['codice_fiscale' => null])->saveQuietly();
         $this->come('vicedirigente');
-        $this->get('/profilo/codice-fiscale')->assertOk()->assertSee('Rivolgiti al dirigente scolastico');
+        $this->get('/profilo/codice-fiscale')->assertOk()->assertSee('Rivolgiti alla segreteria');
         $this->post('/profilo/codice-fiscale', ['codice_fiscale' => 'RSSMRA80A01H501U'])->assertForbidden();
-        // Il dirigente non ha nessuno sopra di sé: scrive il proprio.
+        $d = $vice->docente->fresh();
+        $segreteria = $this->come('segreteria');
+        $nato = $d->data_nascita ?? '1970-01-01';
+        $suo = CodiceFiscale::calcola($d->cognome, $d->nome, $d->sesso ?? 'M', $nato, 'H501');
+        foreach ([$segreteria->fiscale(), CodiceFiscale::calcola('Inventato', 'Ugo', 'M', $nato, 'H501')] as $no) {
+            $this->putJson("/anagrafica/docente/{$d->id}", $this->dati($d, ['codice_fiscale' => $no]))->assertJsonValidationErrors('codice_fiscale');
+        }
+        $this->putJson("/anagrafica/docente/{$d->id}", $this->dati($d, ['codice_fiscale' => $suo]))->assertOk();
+        $this->assertSame($suo, $vice->fresh()->codice_fiscale);
+        $this->putJson("/anagrafica/docente/{$d->id}", $this->dati($d->fresh(), ['codice_fiscale' => CodiceFiscale::calcola($d->cognome, $d->nome, $d->sesso ?? 'M', $nato, 'F205')]))->assertJsonValidationErrors('codice_fiscale');
+        // Il dirigente non ha nessuno sopra di sé: può scrivere il proprio.
         $capo = User::firstWhere('username', 'dirigente');
         $capo->forceFill(['codice_fiscale' => null])->saveQuietly();
         $this->come('dirigente');

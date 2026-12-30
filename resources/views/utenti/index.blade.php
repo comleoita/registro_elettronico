@@ -1,7 +1,7 @@
 @php($u = auth()->user())
 <x-layout titolo="Utenze e credenziali">
-    <x-slot:azioni><a class="btn btn-primary btn-sm" href="{{ route('utenti.lettere') }}">Lettere con le credenziali</a></x-slot:azioni>
-    @php($nuove = ['ata' => \App\Enums\Ruolo::Ata->etichetta()] + ($u->dirigenza() ? ['segreteria' => 'Personale amministrativo', 'dsga' => 'DSGA'] : []) + ($u->dirigente() ? ['vicedirigente' => 'Vicedirigente', 'dirigente' => 'Dirigente scolastico'] : []))
+    <x-slot:azioni><a class="btn btn-primary btn-sm" href="{{ route('utenti.lettere') }}">Lettere con le credenziali</a> <a class="btn btn-outline-primary btn-sm" href="{{ route('utenti.dirigente') }}">Cambio del dirigente</a></x-slot:azioni>
+    @php($nuove = ['ata' => \App\Enums\Ruolo::Ata->etichetta()] + ($u->dirigenza() ? ['segreteria' => 'Personale amministrativo', 'dsga' => 'DSGA'] : []) + ($u->dirigente() ? ['vicedirigente' => 'Vicedirigente'] : []))
         <x-pannello titolo="Nuova utenza per il personale"><form method="post" action="{{ route('utenti.store') }}">@csrf<div class="row">
             <x-campo nome="cognome" etichetta="Cognome" required /><x-campo nome="nome" etichetta="Nome" required /><x-campo nome="codice_fiscale" etichetta="Codice fiscale" maxlength="16" class="text-uppercase" autocomplete="off" required /><x-campo nome="email" etichetta="Email" tipo="email" />
             <x-scelta nome="ruolo" etichetta="Ruolo" :opzioni="$nuove" />

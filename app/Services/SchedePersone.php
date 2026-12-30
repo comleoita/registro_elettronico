@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /** Scheda anagrafica unica per studenti, docenti, genitori e personale. La usa chi gestisce la scuola. */
@@ -65,22 +66,50 @@ class SchedePersone
         return $tipo === 'personale' ? self::personale($q) : $q;
     }
 
-    /** Le utenze della dirigenza le modifica il dirigente, quelle della segreteria la dirigenza: come nella pagina delle utenze. */
+    /** Le utenze della dirigenza le modifica il dirigente (o la segreteria, solo per scrivere un codice fiscale che manca), quelle della segreteria la dirigenza: come nella pagina delle utenze. */
     public function modifica(User $chi, Model $p): bool
     {
         return $chi->gestione() && (! $p instanceof User || match ($p->ruolo) {
-            Ruolo::Dirigente, Ruolo::Vicedirigente => $chi->dirigente(),
+            Ruolo::Dirigente, Ruolo::Vicedirigente => $chi->dirigente() || ! CodiceFiscale::valido($p->fiscale()),
             Ruolo::Dsga, Ruolo::Segreteria => $chi->dirigenza(),
             default => true,
         });
     }
 
-    /** Con il codice fiscale si entra da SPID, CIE e CNS: cambiarlo vale quanto agire sull'utenza. */
+    /**
+     * Con il codice fiscale si entra da SPID, CIE e CNS: cambiarlo vale quanto agire sull'utenza.
+     * Per la dirigenza la segreteria può scriverlo solo se manca o non è valido; uno valido lo cambia il dirigente.
+     */
     public function proteggi(User $chi, Model $p, ?string $nuovo): void
     {
         $u = $p instanceof User ? $p : $p->user;
-        if ($u?->dirigenza() && $this->cambia($p, $nuovo) && ! $chi->dirigente()) {
+        if (! $u?->dirigenza() || $chi->dirigente() || ! $this->cambia($p, $nuovo)) {
+            return;
+        }
+        $validi = array_filter([CodiceFiscale::pulito($p->codice_fiscale), CodiceFiscale::pulito($u->codice_fiscale)], CodiceFiscale::valido(...));
+        if ($validi && ! in_array(CodiceFiscale::pulito($nuovo), $validi, true)) {
             throw ValidationException::withMessages(['codice_fiscale' => 'Il codice fiscale di chi fa parte della dirigenza lo cambia solo il dirigente scolastico.']);
+        }
+        if (! $validi) {
+            self::controllaPersona($chi, (string) CodiceFiscale::pulito($nuovo), $u->cognome, $u->nome);
+        }
+    }
+
+    /** Chi non è il dirigente non può dare a un'utenza della dirigenza il proprio codice, quello di un altro o uno che non torna con il nome. */
+    public static function controllaPersona(User $chi, string $cf, string $cognome, string $nome): void
+    {
+        if ($chi->dirigente()) {
+            return;
+        }
+        $s = fn (string $c, string $n) => [Str::slug($c), explode('-', Str::slug($n))[0]];
+        $motivo = match (true) {
+            $cf === CodiceFiscale::pulito($chi->fiscale()) => 'Questo è il tuo codice fiscale: deve registrarlo un\'altra persona.',
+            ! CodiceFiscale::corrisponde($cf, $cognome, $nome) => 'Il codice fiscale non corrisponde a cognome e nome: controllali.',
+            collect(array_column(self::TIPI, 0))->contains(fn ($m) => $m::whereRaw('upper(codice_fiscale) = ?', [$cf])->get()->contains(fn ($p) => $s($p->cognome, $p->nome) !== $s($cognome, $nome))) => 'Questo codice fiscale nel registro è di un\'altra persona: controllalo.',
+            default => null,
+        };
+        if ($motivo) {
+            throw ValidationException::withMessages(['codice_fiscale' => $motivo]);
         }
     }
 
