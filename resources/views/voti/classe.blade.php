@@ -1,5 +1,6 @@
 <x-layout :titolo="'Quadro voti '.$classe->nome" :percorso="['Voti' => route('voti.index')]">
     @include('voti.periodi')
+    <p><a class="btn btn-outline-primary btn-sm" href="{{ route('prospetti.index', $classe) }}">Stampa pagelline e assenze</a></p>
     <p>Media dei voti registrati nel periodo. Per vedere i singoli voti apri una materia.{{ $classe->articolata() ? ' Il trattino indica una materia che lo studente non segue.' : '' }}</p>
     <div class="d-flex flex-wrap gap-2 mb-4">@foreach ($cattedre as $c)<a class="btn btn-outline-primary btn-xs" href="{{ route('voti.show', [$c, 'periodo' => $periodo->id]) }}">{{ $c->materia_gruppo }} <small>({{ $c->docente->cognome }})</small></a>@endforeach</div>
     <x-tabella :colonne="array_merge(['Studente'], $materie->pluck('sigla')->all(), ['Insuff.'])" class="tabellone" vuoto="Nessuno studente iscritto.">

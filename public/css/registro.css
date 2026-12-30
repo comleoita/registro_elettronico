@@ -316,3 +316,10 @@ select.form-select{appearance:auto}
 .mensa-ok { background: #d3ecdf; color: #00452e; } .mensa-attesa { background: #ffe9c2; color: #5c3a00; } .mensa-no { background: #f7cfd5; color: #6d1020; }
 .mensa-settimane { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
 .mensa-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin-bottom: 1.5rem; } .mensa-menu .scheda { margin: 0; }
+
+/* Prospetti di classe */
+.prospetto-periodo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1rem; }
+.prospetto th, .prospetto td { padding: .3rem .25rem; white-space: nowrap; font-size: .875rem; } .prospetto td { min-width: 2.2rem; }
+.tabellone.prospetto tbody th { text-align: left; position: sticky; left: 0; background: #fff; font-weight: 600; }
+.prospetto td.segnato { font-weight: 700; } .prospetto .chiuso { background: #e6e9ec; } .prospetto .totale { background: #f3f6fa; }
+.prospetto-legenda { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-bottom: .5rem; } .prospetto-legenda div { display: flex; gap: .4rem; } .prospetto-legenda dt { font-weight: 700; } .prospetto-legenda dd { margin: 0; }

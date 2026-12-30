@@ -21,7 +21,7 @@ class AccessiTest extends TestCase
 
     private const DIRIGENZA = ['erasmus/progetti/nuovo', 'erasmus/progetti/1/modifica', 'impostazioni/importa', 'impostazioni/importa?da=giua', 'impostazioni/moduli', 'elezioni/nuova', 'elezioni/nuova?tipo=istituto', 'protocollo/impostazioni/dati', 'protocollo/impostazioni/persone', 'impostazioni/istituto', 'impostazioni/calendario', 'impostazioni/log', 'impostazioni/notifiche', 'impostazioni/accessi', 'scuola-lavoro/classi/2', 'scuola-lavoro/ore-minime', 'impostazioni/api', 'impostazioni/api/funzioni', 'voti/classe/1', 'documenti/fascicoli', 'documenti/fascicoli/1', 'sostegno', 'gestione-sito/raccolta', 'gestione-minisiti/2', 'gestione-minisiti/2/indirizzo'];
 
-    private const PERSONALE = ['magazzino', 'magazzino/mie', 'magazzino/richieste/nuova', 'protocollo', 'libri', 'libri/catalogo', 'archivio', 'registro', 'registro/1', 'registro/1/argomenti', 'classi', 'classi/1', 'studenti/1', 'agenda', 'scrutini', 'recuperi', 'calendario-riunioni', 'circolari/nuova', 'circolari?vista=gestite', 'competenze'];
+    private const PERSONALE = ['magazzino', 'magazzino/mie', 'magazzino/richieste/nuova', 'protocollo', 'libri', 'libri/catalogo', 'archivio', 'registro', 'registro/1', 'registro/1/argomenti', 'classi', 'classi/1', 'studenti/1', 'prospetti/1', 'prospetti/1/assenze', 'prospetti/1/periodo', 'agenda', 'scrutini', 'recuperi', 'calendario-riunioni', 'circolari/nuova', 'circolari?vista=gestite', 'competenze'];
 
     private const INSEGNANTE = ['colloqui', 'materiali', 'corsi/da-correggere', 'corsi/griglie', 'corsi/griglie/nuova', 'corsi/domande', 'corsi/domande/nuova'];
 

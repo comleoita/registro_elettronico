@@ -7,6 +7,7 @@
 @endphp
 <x-layout :titolo="'Registro '.$classe->nome" :percorso="['Registro' => route('registro.index')]">
     <x-slot:azioni>
+        @if (auth()->user()->gestione() || auth()->user()->insegnaIn($classe) || auth()->user()->coordina($classe))<a class="btn btn-outline-primary btn-sm" href="{{ route('prospetti.index', $classe) }}">Prospetti e stampe</a>@endif
         <a class="btn btn-outline-primary btn-sm" href="{{ route('registro.show', [$classe, 'data' => $data->copy()->subDay()->format('Y-m-d')]) }}">Giorno prima</a>
         <form class="d-inline"><label class="visually-hidden" for="data-reg">Giorno</label><input id="data-reg" type="date" name="data" value="{{ $g }}" class="form-control form-control-sm" data-invia></form>
         <a class="btn btn-outline-primary btn-sm" href="{{ route('registro.show', [$classe, 'data' => $data->copy()->addDay()->format('Y-m-d')]) }}">Giorno dopo</a>
