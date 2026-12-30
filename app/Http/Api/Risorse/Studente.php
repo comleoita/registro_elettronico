@@ -2,6 +2,7 @@
 
 namespace App\Http\Api\Risorse;
 
+use App\Models\Alunno;
 use App\Models\AttivitaSostegno;
 use App\Models\Classe;
 use App\Models\EventoAgenda;
