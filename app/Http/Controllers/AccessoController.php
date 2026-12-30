@@ -47,12 +47,12 @@ class AccessoController extends Controller
         $dati = $request->validate(['username' => 'required|string|max:255', 'password' => 'required|string|max:200']);
         $chi = Str::lower(trim($dati['username']));
         $chiave = $chi.'|'.$request->ip();
-        if (RateLimiter::tooManyAttempts($chiave, self::TENTATIVI)) {
+        // Prima si conta e poi si controlla: molte richieste insieme non superano il limite.
+        if (RateLimiter::hit($chiave, 120) > self::TENTATIVI) {
             throw ValidationException::withMessages(['username' => 'Troppi tentativi: riprova tra '.RateLimiter::availableIn($chiave).' secondi.']);
         }
         $utenti = $this->riconosciuti($chi, $dati['password']);
         if ($utenti->isEmpty()) {
-            RateLimiter::hit($chiave, 120);
             LogAttivita::scrivi('login fallito', null, ['username' => $dati['username']]);
             throw ValidationException::withMessages(['username' => 'Dati di accesso non corretti.']);
         }
@@ -71,7 +71,9 @@ class AccessoController extends Controller
     /** Utenze con quel nome utente, email o codice fiscale e con quella password. Un'email di famiglia può valere per più persone. */
     private function riconosciuti(string $chi, string $password): Collection
     {
-        $utenti = User::whereRaw('lower(username) = ?', [$chi])->orWhereRaw('lower(email) = ?', [$chi])->orWhereRaw('lower(codice_fiscale) = ?', [$chi])->orderBy('id')->limit(10)->get();
+        $utenti = User::whereRaw('lower(username) = ?', [$chi])->orWhereRaw('lower(email) = ?', [$chi])->orWhereRaw('lower(codice_fiscale) = ?', [$chi])->orderBy('id')->limit(10)->get()
+            // Confronto esatto con qualunque database: a ogni persona corrisponde un solo modo di scrivere il nome, quindi un solo conteggio dei tentativi.
+            ->filter(fn ($u) => in_array($chi, array_map(fn ($v) => Str::lower((string) $v), [$u->username, $u->email, $u->codice_fiscale]), true))->values();
         if ($utenti->isEmpty()) {
             // Stesso tempo di risposta anche se l'utenza non esiste.
             Hash::check($password, self::finta());
