@@ -17,7 +17,9 @@ use App\Models\Erasmus\Scadenza;
 use App\Models\Impostazione;
 use App\Models\Incarico;
 use App\Models\PeriodoEstero;
+use App\Models\Protocollo\Attesa;
 use App\Models\Protocollo\Registrazione;
+use App\Models\Protocollo\Regola;
 use App\Models\User;
 use App\Services\Erasmus\Contributo;
 use App\Support\VociMenu;
@@ -284,6 +286,7 @@ class ErasmusTest extends TestCase
         $this->post("/erasmus/documenti/partecipante/{$p->id}", ['tipo' => 'accordo', 'file' => $f, 'protocolla' => 1])->assertSessionHasNoErrors();
         $d = Documento::sole();
         $this->get("/erasmus/documenti/{$d->id}")->assertOk();
+        $this->assertNumerati(['atto_erasmus', 'documento_erasmus']);
         $this->post("/erasmus/documenti/partecipante/{$p->id}", ['tipo' => 'altro', 'file' => UploadedFile::fake()->createWithContent('x.pdf', '<?php echo 1;')])->assertSessionHasErrors('file');
         $this->come('studente2');
         $this->get("/erasmus/documenti/{$d->id}")->assertForbidden();
@@ -361,6 +364,7 @@ class ErasmusTest extends TestCase
         $this->assertGreaterThanOrEqual($prima, Registrazione::count());
         $c = Candidatura::latest('id')->first();
         $this->get("/erasmus/candidature/{$c->id}/pdf")->assertOk();
+        $this->assertNumerati(['avviso_erasmus', 'candidatura_erasmus']);
         $this->post("/erasmus/documenti/candidatura/{$c->id}", ['tipo' => 'titolo', 'file' => UploadedFile::fake()->createWithContent('c.pdf', "%PDF-1.4\nx")])->assertSessionHasNoErrors();
         $this->come('studente1');
         $this->get("/erasmus/avvisi/{$a->id}")->assertForbidden();
@@ -371,5 +375,18 @@ class ErasmusTest extends TestCase
         $this->post("/erasmus/avvisi/{$a->id}/candida", ['motivazione' => 'Anche io', 'informativa' => 1])->assertSessionHasNoErrors();
         $this->get("/erasmus/avvisi/{$a->id}")->assertOk();
         $this->assertSame($n, Registrazione::count());
+    }
+
+    /** I documenti con la regola automatica hanno il numero e il fascicolo del progetto; nessuno resta fermo per un errore. */
+    private function assertNumerati(array $tipi): void
+    {
+        $this->assertSame([], Attesa::whereIn('tipo', $tipi)->whereNotNull('errore')->pluck('errore', 'tipo')->all());
+        foreach ($tipi as $tipo) {
+            if (Regola::per($tipo)->modo === 'automatico') {
+                $r = Registrazione::where('tipo', $tipo)->latest('id')->first();
+                $this->assertNotNull($r, $tipo);
+                $this->assertTrue($r->fascicoli->contains(fn ($f) => str_starts_with($f->oggetto, 'Erasmus ed eTwinning')), $tipo);
+            }
+        }
     }
 }

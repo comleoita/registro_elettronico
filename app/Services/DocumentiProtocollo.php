@@ -34,6 +34,7 @@ use App\Models\Inventario\Ricognizione;
 use App\Models\Magazzino\Affidamento;
 use App\Models\Modulo;
 use App\Models\Nota;
+use App\Models\Protocollo\Fascicolo;
 use App\Models\Protocollo\Regola;
 use App\Models\Richiesta;
 use App\Models\Riunione;
