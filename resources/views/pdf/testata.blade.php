@@ -7,7 +7,7 @@
 <table class="testata"><tr>
     @if ($img)<td class="lato"><img class="logo" src="{{ $img }}" alt=""></td>@endif
     <td><img class="emblema" src="{{ resource_path('stampe/emblema.png') }}" alt="Emblema della Repubblica Italiana"><br><img class="ministero" src="{{ resource_path('stampe/ministero.png') }}" alt="Ministero dell'Istruzione e del Merito"><br>
-        <span class="nome">{{ impostazione('istituto_nome', 'Istituto scolastico') }}</span><br>
+        <span class="nome">{{ nome_scuola() }}</span><br>
         <span class="cont">{{ implode(' - ', array_filter([impostazione('istituto_indirizzo'), impostazione('istituto_comune')])) }}<br>{{ implode(' - ', $cont) }}</span></td>
     @if ($img)<td class="lato"></td>@endif
 </tr></table>

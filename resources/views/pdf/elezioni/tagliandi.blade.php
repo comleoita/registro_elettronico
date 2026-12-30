@@ -20,7 +20,7 @@
 @for ($r = 0; $r < $righe; $r++) @for ($c = 0; $c < $colonne; $c++)
 <div class="tagliando" style="left:{{ $margine + $c * $w + 5 }}mm;top:{{ $margine + $r * $h + 4 }}mm;width:{{ $w - 10 }}mm;height:{{ $h - 18 }}mm">
     <img src="{{ resource_path('stampe/emblema.png') }}" alt="">@if ($logo)<img src="{{ $logo }}" alt="">@endif
-    <div class="scuola">{{ \Illuminate\Support\Str::limit(impostazione('istituto_nome', 'Istituto scolastico'), 90) }}</div>
+    <div class="scuola">{{ \Illuminate\Support\Str::limit(nome_scuola(), 90) }}</div>
     <div class="elezioni">ELEZIONI {{ $quando }}</div><div class="nome-elezione">{{ \Illuminate\Support\Str::limit($e->titolo, 80) }}</div>
 </div>
 {{-- In basso, sempre alla stessa altezza: resta spazio per scrivere sopra i puntini. --}}

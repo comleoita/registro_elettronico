@@ -50,7 +50,7 @@ class PdfRegistro extends FPDF
     public function Header(): void
     {
         $this->SetFont('Helvetica', 'B', 11);
-        $this->Cell(0, 5, Segnatura::latino(impostazione('istituto_nome', 'Istituto scolastico').(impostazione('istituto_codice') ? ' - '.impostazione('istituto_codice') : '')), 0, 1);
+        $this->Cell(0, 5, Segnatura::latino(nome_scuola().(impostazione('istituto_codice') ? ' - '.impostazione('istituto_codice') : '')), 0, 1);
         $this->SetFont('Helvetica', 'B', 10);
         $this->Cell(0, 5, $this->titolo, 0, 1);
         $this->SetFont('Helvetica', '', 8);

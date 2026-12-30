@@ -627,7 +627,10 @@ class ScrutinioController extends Controller
         };
         $righe = $this->gestore->alunni($s)->map(fn ($a) => ['nome' => $a->nominativo, 'esito' => $testo($esiti[$a->id] ?? null)]);
 
-        return Pdf::loadView('pdf.esiti', ['scrutinio' => $s, 'righe' => $righe])->download("esiti-{$s->classe->anno}{$s->classe->sezione}.pdf");
+        // Una ristampa riporta il giorno in cui gli esiti sono usciti e il dirigente di allora.
+        $quando = max($s->pubblicato_il, $s->integrativo_chiuso_il) ?? now();
+
+        return Pdf::loadView('pdf.esiti', ['quando' => $quando, 'scrutinio' => $s, 'righe' => $righe])->download("esiti-{$s->classe->anno}{$s->classe->sezione}.pdf");
     }
 
     /** Durante lo scrutinio integrativo vale l'ultima versione protocollata, finché non è chiuso. */

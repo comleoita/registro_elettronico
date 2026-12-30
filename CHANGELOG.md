@@ -2,6 +2,11 @@
 
 Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I cambiamenti non compatibili arrivano solo con un nuovo primo numero.
 
+## In arrivo
+
+- Documenti: la testata riporta insieme tipo e nome della scuola, per esempio "Istituto di Istruzione Superiore Giovanni Esempio".
+- Documenti: resta la firma del dirigente in servizio quando sono stati fatti, anche se poi il dirigente cambia. Nei dati dell'istituto si può correggere un nome scritto male, indicare un nuovo dirigente e vedere quelli precedenti.
+
 ## 1.0.1 - 2026-12-30
 
 - Accesso con la CNS: molte tessere valide venivano rifiutate con "La carta non è stata letta".

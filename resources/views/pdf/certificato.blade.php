@@ -7,7 +7,7 @@
 <div class="testo">{!! $c->testo !!}</div>
 @if ($c->dicitura)<p class="dicitura">{{ $c->dicitura }}</p>@endif
 <p class="nota">{{ $c->bollo === 'esente' ? 'Esente da imposta di bollo: '.$c->bollo_note : 'Imposta di bollo assolta con marca n. '.$c->bollo_note }}</p>
-<table class="firme"><tr><td style="text-align:left">{{ comune_scuola() ? comune_scuola().', ' : '' }}{{ ($c->emesso_il ?? now())->format('d/m/Y') }}</td><td>Il Dirigente scolastico<br>{{ impostazione('istituto_dirigente') }}<br>@if ($c->firma_a_mano)<br><br>______________________________
+<table class="firme"><tr><td style="text-align:left">{{ comune_scuola() ? comune_scuola().', ' : '' }}{{ ($c->emesso_il ?? now())->format('d/m/Y') }}</td><td>Il Dirigente scolastico<br>{{ nome_dirigente($c->emesso_il) }}<br>@if ($c->firma_a_mano)<br><br>______________________________
 @else
 <span class="nota">Firma autografa sostituita a mezzo stampa ai sensi dell'art. 3, c. 2, D.Lgs. 39/1993</span>
 @endif</td></tr></table></x-pdf>

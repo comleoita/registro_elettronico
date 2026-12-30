@@ -4,7 +4,7 @@
         @if ($d)
             <div class="alert {{ $r->annullata_il ? 'alert-danger' : 'alert-success' }}" role="status"><strong>{{ $r->annullata_il ? 'Protocollo annullato: il documento non è più valido.' : 'Il documento esiste ed è protocollato dalla scuola.' }}</strong></div>
             <x-scheda><dl class="row mb-0">
-                <dt class="col-sm-4">Scuola</dt><dd class="col-sm-8">{{ impostazione('istituto_nome') }}</dd>
+                <dt class="col-sm-4">Scuola</dt><dd class="col-sm-8">{{ nome_scuola() }}</dd>
                 <dt class="col-sm-4">Protocollo</dt><dd class="col-sm-8">n. {{ $r->numero_completo }} del {{ $r->registrata_il->format('d/m/Y') }}</dd>
                 <dt class="col-sm-4">Oggetto</dt><dd class="col-sm-8">{{ $apre ? $r->oggetto : 'Documento riservato' }}</dd>
                 <dt class="col-sm-4">Impronta</dt><dd class="col-sm-8 impronta">SHA-256 {{ $d->sha256 }}</dd></dl>

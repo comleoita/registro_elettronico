@@ -7,6 +7,7 @@ use App\Models\Impostazione;
 use App\Models\LogAttivita;
 use App\Models\User;
 use App\Support\CodiceFiscale;
+use App\Support\Dirigenti;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -73,12 +74,17 @@ class CambioDirigente
             return;
         }
         $prima = User::where(['ruolo' => Ruolo::Dirigente, 'attivo' => true])->whereKeyNot($u->id)->get();
-        DB::transaction(function () use ($prima) {
+        DB::transaction(function () use ($prima, $u) {
             foreach ($prima as $p) {
                 $p->update(['attivo' => false]);
                 LogAttivita::scrivi('dirigente uscente disattivato', $p);
             }
             Impostazione::scrivi(self::CHIAVE, null);
+            // Da ora i documenti portano il suo nome; quelli già fatti restano a nome di chi c'era.
+            $attuale = mb_strtolower((string) impostazione('istituto_dirigente'));
+            if (! str_contains($attuale, mb_strtolower($u->cognome)) || ! str_contains($attuale, mb_strtolower($u->nome))) {
+                Dirigenti::cambia("{$u->nome} {$u->cognome}", now());
+            }
         });
         $this->avvisa($u, 'Il nuovo dirigente scolastico è in servizio', $u->nominativo.' è entrato nel registro.'.($prima->isEmpty() ? '' : ' Disattivata l\'utenza di '.$prima->pluck('nominativo')->join(', ').'.'), $u);
     }

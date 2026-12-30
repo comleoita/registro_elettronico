@@ -170,7 +170,7 @@ class PacchettiProtocollo
 
     private function scuola(): array
     {
-        return array_filter(['DenominazioneAmministrazione' => impostazione('istituto_nome', 'Istituto scolastico'), 'CodiceIPA' => impostazione('protocollo_ipa'), 'CodiceAOO' => impostazione('protocollo_aoo')]);
+        return array_filter(['DenominazioneAmministrazione' => nome_scuola(), 'CodiceIPA' => impostazione('protocollo_ipa'), 'CodiceAOO' => impostazione('protocollo_aoo')]);
     }
 
     private function xmlRegistrazione(Registrazione $r): string

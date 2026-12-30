@@ -18,4 +18,4 @@
 @foreach ($d->righe->sortBy('bene.numero_inventario') as $r)<tr><td>{{ $r->bene->numero_inventario }}</td><td>{{ $r->bene->nome }}{{ $r->bene->seriale ? ', matricola '.$r->bene->seriale : '' }}</td><td>{{ $r->bene->registro->nome }}</td><td>{{ Magazzino::euro($r->bene->valore) }}</td></tr>@endforeach
 </tbody></table>
 <p><strong>Valore complessivo:</strong> {{ Magazzino::euro($d->righe->sum(fn ($r) => (float) $r->bene->valore)) }}</p>
-<table class="firme"><tr><td>Il DSGA<br>{{ $d->emesso() ? $d->dsga : \App\Services\Inventario::dsga() }}<br><br>______________________________</td><td>Il dirigente scolastico<br>{{ $d->dirigente ?? impostazione('istituto_dirigente') }}<br><br>______________________________</td></tr></table></x-pdf>
+<table class="firme"><tr><td>Il DSGA<br>{{ $d->emesso() ? $d->dsga : \App\Services\Inventario::dsga() }}<br><br>______________________________</td><td>Il dirigente scolastico<br>{{ $d->dirigente ?? nome_dirigente() }}<br><br>______________________________</td></tr></table></x-pdf>

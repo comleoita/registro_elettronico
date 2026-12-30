@@ -38,7 +38,7 @@ class Contrassegno
     {
         $r = $d->registrazione;
         $url = route('verifica', $this->codice($d));
-        $dati = json_encode(['ente' => impostazione('istituto_codice') ?: impostazione('istituto_nome', 'Istituto scolastico'), 'prot' => $r->numero_completo, 'data' => $r->registrata_il->format('Y-m-d H:i:s'), 'sha256' => $d->sha256], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $dati = json_encode(['ente' => impostazione('istituto_codice') ?: nome_scuola(), 'prot' => $r->numero_completo, 'data' => $r->registrata_il->format('Y-m-d H:i:s'), 'sha256' => $d->sha256], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $firmati = self::b64($dati).'.'.self::b64(sodium_crypto_sign_detached($dati, base64_decode($this->chiave())));
         $pezzi = str_split($firmati, self::PEZZO);
         $n = count($pezzi);

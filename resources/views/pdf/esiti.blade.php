@@ -5,5 +5,5 @@
 <table class="dati" style="font-size:11.5pt"><thead><tr><th style="width:8%">N.</th><th>Studente</th><th style="width:42%">Esito</th></tr></thead><tbody>
 @foreach ($righe as $r)<tr><td>{{ $loop->iteration }}</td><td>{{ $r['nome'] }}</td><td>{{ $r['esito'] }}</td></tr>@endforeach
 </tbody></table>
-<table class="firme"><tr><td>{{ comune_scuola() }}{{ comune_scuola() ? ', ' : '' }}{{ today()->format('d/m/Y') }}</td><td>Il dirigente scolastico<br>{{ impostazione('istituto_dirigente') }}</td></tr></table>
+<table class="firme"><tr><td>{{ comune_scuola() }}{{ comune_scuola() ? ', ' : '' }}{{ $quando->format('d/m/Y') }}</td><td>Il dirigente scolastico<br>{{ nome_dirigente($quando) }}</td></tr></table>
 <p class="nota">Da affiggere solo all'interno della scuola. Non pubblicare su siti, social o albo online.</p></x-pdf>

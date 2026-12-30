@@ -1,3 +1,3 @@
 <x-pdf :titolo="'Nomina '.$n->nome"><style>.testo { font-size: 11pt; line-height: 1.55; margin-top: 14pt; } .testo h2 { font-size: 15pt; margin: 0 0 14pt; } .testo p { margin-bottom: 11pt; }</style>
 @include('pdf.testata')@include('pdf.protocollo.numero', ['di' => $n, 'tipi' => 'nomina_elezione'])<div class="testo">{!! $n->decreto !!}</div>
-<table class="firme" style="margin-top:20pt"><tr><td></td><td>Il Dirigente scolastico<br>{{ impostazione('istituto_dirigente') }}<br><span class="nota">Firma autografa sostituita a mezzo stampa ai sensi dell'art. 3, c. 2, D.Lgs. 39/1993</span></td></tr></table></x-pdf>
+<table class="firme" style="margin-top:20pt"><tr><td></td><td>Il Dirigente scolastico<br>{{ nome_dirigente($n->created_at) }}<br><span class="nota">Firma autografa sostituita a mezzo stampa ai sensi dell'art. 3, c. 2, D.Lgs. 39/1993</span></td></tr></table></x-pdf>

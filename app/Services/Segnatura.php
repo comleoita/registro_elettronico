@@ -20,7 +20,7 @@ class Segnatura
     /** Riga con gli estremi minimi: amministrazione, numero e data (art. 55, D.P.R. 445/2000). */
     public function riga(Registrazione $r): string
     {
-        return implode(' - ', array_filter([impostazione('istituto_codice') ?: impostazione('istituto_nome', 'Istituto scolastico'), impostazione('protocollo_aoo') ? 'AOO '.impostazione('protocollo_aoo') : null, "Prot. {$r->numero_completo} del {$r->registrata_il->format('d/m/Y')}", ucfirst($r->verso), $r->voce?->codice, $r->annullata_il ? 'ANNULLATO' : null]));
+        return implode(' - ', array_filter([impostazione('istituto_codice') ?: nome_scuola(), impostazione('protocollo_aoo') ? 'AOO '.impostazione('protocollo_aoo') : null, "Prot. {$r->numero_completo} del {$r->registrata_il->format('d/m/Y')}", ucfirst($r->verso), $r->voce?->codice, $r->annullata_il ? 'ANNULLATO' : null]));
     }
 
     /** Posizioni del timbro: di lato si legge in verticale. */
@@ -135,7 +135,7 @@ class Segnatura
     private function scuola(callable $nodo, DOMElement $in): void
     {
         $a = $nodo($in, 'Amministrazione');
-        $nodo($a, 'DenominazioneAmministrazione', impostazione('istituto_nome', 'Istituto scolastico'));
+        $nodo($a, 'DenominazioneAmministrazione', nome_scuola());
         $nodo($a, 'CodiceIPAAmministrazione', impostazione('protocollo_ipa'));
         $nodo($a, 'CodiceIPAAOO', impostazione('protocollo_aoo'));
     }

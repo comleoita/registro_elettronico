@@ -39,6 +39,7 @@ class Pagella
             'obiettivi' => $this->obiettivi->dello($s),
             'alunni' => $alunni, 'pagella' => $this, 'triennio' => $s->periodo->finale ? $this->triennio->riepilogo($classe, $alunni, $s->esiti->keyBy('alunno_id')) : collect(),
             'comune' => trim(preg_replace('/^\s*\d{5}\s*/', '', (string) impostazione('istituto_comune'))),
+            'dirigente' => nome_dirigente($s->integrativo_chiuso_il ?? $s->chiuso_il ?? $s->data),
             'data' => ($s->data_integrativo ?? $s->data ?? today())->format('d/m/Y'),
         ];
     }

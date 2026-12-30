@@ -1,7 +1,7 @@
 <x-pdf :titolo="$r->estremi">@include('pdf.testata')<h1>{{ $ricevuta ? 'Ricevuta di protocollo' : 'Foglio di segnatura' }}</h1>
 @if ($r->annullata_il)<p class="c no">ANNULLATO il {{ $r->annullata_il->format('d/m/Y H:i') }}: {{ $r->annullamento_motivo }} ({{ $r->annullamento_provvedimento }})</p>@endif
 <table class="dati">
-<tr><th style="width:32%">Amministrazione</th><td>{{ impostazione('istituto_nome', 'Istituto scolastico') }}{{ impostazione('istituto_codice') ? ' - '.impostazione('istituto_codice') : '' }}{{ impostazione('protocollo_aoo') ? ' - AOO '.impostazione('protocollo_aoo') : '' }}</td></tr>
+<tr><th style="width:32%">Amministrazione</th><td>{{ nome_scuola() }}{{ impostazione('istituto_codice') ? ' - '.impostazione('istituto_codice') : '' }}{{ impostazione('protocollo_aoo') ? ' - AOO '.impostazione('protocollo_aoo') : '' }}</td></tr>
 <tr><th>Numero di protocollo</th><td><strong>{{ $r->numero_completo }}</strong></td></tr>
 <tr><th>Data e ora</th><td>{{ $r->registrata_il->format('d/m/Y H:i:s') }}</td></tr>
 <tr><th>Registro</th><td>{{ config('protocollo.versi')[$r->verso] }}</td></tr>

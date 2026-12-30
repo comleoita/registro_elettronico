@@ -10,8 +10,8 @@
         <tr>@foreach ($colonne as $c)<td class="colonna" style="width:{{ 100 / $colonne->count() }}%"><b class="t">{{ mb_strtoupper($c->componente_nome) }}</b><br>@forelse ($attivi($c) as $n){{ $n->nome }}<br>@empty<span class="vuoto">Nessun eletto</span>@endforelse</td>@endforeach</tr></table>
     @endforeach
 @else
-    @if ($e->tipo === 'istituto' || $e->tipo === 'garanzia')<table class="blocco"><tr><td class="fascia">Dirigente scolastico</td></tr><tr><td class="colonna">{{ impostazione('istituto_dirigente') }}, {{ $e->tipo === 'istituto' ? 'membro di diritto' : 'presidente' }}</td></tr></table>@endif
+    @if ($e->tipo === 'istituto' || $e->tipo === 'garanzia')<table class="blocco"><tr><td class="fascia">Dirigente scolastico</td></tr><tr><td class="colonna">{{ nome_dirigente($e->proclamata_il) }}, {{ $e->tipo === 'istituto' ? 'membro di diritto' : 'presidente' }}</td></tr></table>@endif
     @foreach ($e->collegi as $c)<table class="blocco"><tr><td class="fascia" colspan="2">{{ $c->componente_nome }}</td></tr>
         <tr>@forelse ($attivi($c)->values()->split(2) as $meta)<td class="colonna" style="width:50%">@foreach ($meta as $n){{ $n->nome }}@if ($n->candidato?->lista) <small>(lista {{ $n->candidato->lista->romano }})</small>@endif<br>@endforeach</td>@empty<td class="colonna"><span class="vuoto">Nessun eletto</span></td>@endforelse @if ($attivi($c)->count() === 1)<td class="colonna" style="width:50%"></td>@endif</tr></table>@endforeach
 @endif
-@include('pdf.elezioni.firma')</x-pdf>
+@include('pdf.elezioni.firma', ['quando' => $e->proclamata_il])</x-pdf>

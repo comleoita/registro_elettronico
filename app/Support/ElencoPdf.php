@@ -33,7 +33,7 @@ class ElencoPdf extends Fpdi
         $pdf->SetAutoPageBreak(false);
         $pdf->SetMargins(10, 10);
         $pdf->AliasNbPages();
-        $pdf->scuola = self::testo((string) impostazione('istituto_nome', ''));
+        $pdf->scuola = self::testo(nome_scuola(''));
         if ($prima !== null) {
             $n = $pdf->setSourceFile(StreamReader::createByString($prima));
             for ($i = 1; $i <= $n; $i++) {

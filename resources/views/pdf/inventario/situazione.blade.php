@@ -10,4 +10,4 @@
         </tbody></table>
     @endif
 @endforeach
-<table class="firme"><tr><td>Il DSGA<br>{{ \App\Services\Inventario::dsga() }}<br><br>______________________________</td><td>Il dirigente scolastico<br>{{ impostazione('istituto_dirigente') }}<br><br>______________________________</td></tr></table></x-pdf>
+<table class="firme"><tr><td>Il DSGA<br>{{ \App\Services\Inventario::dsga() }}<br><br>______________________________</td><td>Il dirigente scolastico<br>{{ nome_dirigente() }}<br><br>______________________________</td></tr></table></x-pdf>

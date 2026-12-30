@@ -30,7 +30,7 @@ table.r td { border: 0 !important; padding: 3pt 5pt; vertical-align: top; } tabl
 @unless ($scrutinio->chiuso())<p class="bozza">BOZZA - scrutinio non chiuso</p>@endunless
 @unless ($p === 'frontespizio')<table class="r"><tr>@foreach (['cognome' => $a->cognome, 'nome' => $a->nome, 'codice fiscale' => $a->codice_fiscale, 'codice istituto' => $classe->plesso?->codice ?: impostazione('istituto_codice'), 'anno scolastico' => $classe->annoScolastico->nome] as $e => $v)<td><span class="g">{{ $v ?: ' ' }}</span><br><span class="e">{{ $e }}</span></td>@endforeach</tr></table>@endunless
 @if (str_starts_with($p, 'obiettivi:'))@include('pdf.pagella.obiettivi', ['elenco' => $obiettiviAlunno[(int) substr($p, 10)]])@else @include("pdf.pagella.$p") @endif
-<div class="fondo"><table><tr><td>{{ impostazione('istituto_nome') }}</td><td style="text-align:right">Pag. {{ $loop->iteration }} di {{ count($pagine) }}</td></tr></table></div>
+<div class="fondo"><table><tr><td>{{ nome_scuola() }}</td><td style="text-align:right">Pag. {{ $loop->iteration }} di {{ count($pagine) }}</td></tr></table></div>
 </div>
 @endforeach
 @endforeach

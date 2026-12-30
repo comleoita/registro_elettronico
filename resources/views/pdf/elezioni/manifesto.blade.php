@@ -18,4 +18,4 @@
         @empty<table class="blocco">@include('pdf.elezioni.fascia')<tr><td class="colonna" colspan="2">@forelse ($singoli as $x){{ $x->nome }}<br>@empty<span class="vuoto">{{ $senza === 'diritto' ? 'Gli elettori non superano i posti: ne fanno parte tutti, senza votazione.' : ($senza ? 'Gli elettori sono uno in più dei posti: si procede per sorteggio.' : ($e->manifesto_il ? 'Nessuna candidatura ammessa.' : 'Candidature ancora da convalidare.')) }}</span>@endforelse</td></tr></table>@endforelse
     @endforeach
 @endif
-@include('pdf.elezioni.firma')</x-pdf>
+@include('pdf.elezioni.firma', ['quando' => $e->manifesto_il ?? $e->indetta_il])</x-pdf>

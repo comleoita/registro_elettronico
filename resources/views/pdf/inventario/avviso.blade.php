@@ -6,4 +6,4 @@
 <table class="dati"><thead><tr><th style="width:8%">Inv.</th><th>Descrizione</th><th style="width:20%">Valore stimato</th></tr></thead><tbody>
 @foreach ($d->righe->sortBy('bene.numero_inventario') as $r)<tr><td>{{ $r->bene->numero_inventario }}</td><td>{{ $r->bene->nome }}</td><td>{{ Magazzino::euro($r->valore_stimato) }}</td></tr>@endforeach
 </tbody></table>
-<table class="firme"><tr><td></td><td>Il dirigente scolastico<br>{{ $d->dirigente ?? impostazione('istituto_dirigente') }}<br><br>______________________________</td></tr></table></x-pdf>
+<table class="firme"><tr><td></td><td>Il dirigente scolastico<br>{{ $d->dirigente ?? nome_dirigente($d->avviso_il) }}<br><br>______________________________</td></tr></table></x-pdf>

@@ -14,7 +14,7 @@ table.k td, table.k th { border: .8pt solid #000; padding: 2.5pt 4pt; vertical-a
 @if ($bozza[$a->id])<p class="bozza">BOZZA - {{ $s->chiuso() ? 'certificazione da completare' : 'scrutinio non chiuso' }}</p>@endif
 @include('pdf.protocollo.numero', ['di' => $c, 'tipi' => 'competenze'])
 <div class="fronte"><p style="margin-top:16pt"><img src="{{ resource_path('stampe/emblema.png') }}" style="height:58pt" alt="Emblema della Repubblica Italiana"><br><img src="{{ resource_path('stampe/ministero.png') }}" style="height:26pt" alt="Ministero dell'istruzione e del merito"></p>
-<p>Istituzione scolastica<br><strong style="font-size:11pt">{{ impostazione('istituto_nome') }}</strong><br>{{ $sede }}{{ impostazione('istituto_codice') ? ' - Cod. mecc. '.impostazione('istituto_codice') : '' }}</p>
+<p>Istituzione scolastica<br><strong style="font-size:11pt">{{ nome_scuola() }}</strong><br>{{ $sede }}{{ impostazione('istituto_codice') ? ' - Cod. mecc. '.impostazione('istituto_codice') : '' }}</p>
 <div class="t">@foreach ($modello['titolo'] as $riga){{ $riga }}<br>@endforeach</div>
 <div class="dati-alunno">Si certifica che <strong>{{ mb_strtoupper($a->cognome.' '.$a->nome) }}</strong><br>nat{{ $o }} a {{ $a->luogo_nascita ?: '______________________________' }} (prov. {{ $a->provincia_nascita ?: '__' }}) il {{ $a->data_nascita?->format('d/m/Y') ?? '__/__/____' }},<br>{{ $modello['raggiunto'] }}</div>
 <p style="margin-top:50pt">Anno scolastico {{ $s->classe->annoScolastico->nome }} - Classe {{ $s->classe->nome }}</p></div>
@@ -24,7 +24,7 @@ table.k td, table.k th { border: .8pt solid #000; padding: 2.5pt 4pt; vertical-a
 @foreach ($modello['righe'] as $k => $r)<tr><td><strong>{{ $r[0] }}</strong></td><td @if (! empty($r['senza_livello'])) colspan="2" @endif>@foreach ($r[1] as $t)<p>{{ $t }}</p>@endforeach @isset($r['lingua'])<p>{{ $r['lingua'] }}: {{ $c->lingue[$k] ?? '........................................' }}</p>@endisset</td>@empty($r['senza_livello'])<td class="l">{{ $c->livelli[$k] ?? '' }}</td>@endempty</tr>
 @endforeach
 <tr><td colspan="3">{{ $modello['soggetto'] }} ha inoltre mostrato significative competenze nello svolgimento di attività scolastiche e/o extrascolastiche, relativamente a: {{ $c->altre_competenze ?: '........................................................................................' }}</td></tr></table>
-<div class="insieme"><table class="f"><tr><td>Data {{ $s->data?->format('d/m/Y') ?? '______________' }}</td><td class="c" style="width:45%">Il Dirigente scolastico¹<br>{{ impostazione('istituto_dirigente') }}<br><br>____________________________</td></tr></table>
+<div class="insieme"><table class="f"><tr><td>Data {{ $s->data?->format('d/m/Y') ?? '______________' }}</td><td class="c" style="width:45%">Il Dirigente scolastico¹<br>{{ nome_dirigente($s->chiuso_il ?? $s->data) }}<br><br>____________________________</td></tr></table>
 <table class="ind" style="margin-top:6pt"><tr><th style="width:17%">(*) Livello</th><th>Indicatori esplicativi</th></tr>@foreach (config('competenze.livelli') as $l => $n)<tr><td><em>{{ $l }} – {{ $n }}</em></td><td>{{ $modello['soggetto'] }}{{ $l === 'D' ? '' : ' ' }}{{ config("competenze.indicatori.$l") }}</td></tr>@endforeach</table>
 <p class="nota" style="font-size:6pt">¹ Per le istituzioni scolastiche paritarie, la certificazione è rilasciata dal Coordinatore delle attività educative e didattiche.<br>Modello nazionale adottato con D.M. 30 gennaio 2024, n. 14.</p></div>
 </div>

@@ -10,7 +10,7 @@ class Segnaposto
     /** @param array<string, string|HtmlString|null> $valori testo semplice, oppure HtmlString per elenchi e paragrafi */
     public static function applica(string $modello, array $valori): string
     {
-        $valori += ['anno_scolastico' => anno_corrente()?->nome, 'istituto' => impostazione('istituto_nome'), 'dirigente' => impostazione('istituto_dirigente'), 'oggi' => today()->format('d/m/Y')];
+        $valori += ['anno_scolastico' => anno_corrente()?->nome, 'istituto' => nome_scuola(), 'dirigente' => nome_dirigente(), 'oggi' => today()->format('d/m/Y')];
         foreach ($valori as $k => $v) {
             if ($v instanceof HtmlString) {
                 // Un elenco non può stare dentro un paragrafo: se il segnaposto è da solo, sostituisce tutto il paragrafo.

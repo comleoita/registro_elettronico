@@ -14,6 +14,7 @@ use App\Models\OrarioLezione;
 use App\Models\Sito\Contenuto;
 use App\Services\CircolariDaFirmare;
 use App\Services\GestoreTemi;
+use App\Support\Dirigenti;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -23,7 +24,7 @@ use Illuminate\Validation\Rule;
 
 class ImpostazioniController extends Controller
 {
-    public const ISTITUTO = ['istituto_nome' => 'Denominazione', 'sito_tipo' => 'Tipo di scuola (prima riga sul sito)', 'istituto_codice' => 'Codice meccanografico', 'istituto_indirizzo' => 'Indirizzo', 'istituto_comune' => 'CAP, comune e provincia', 'istituto_cf' => 'Codice fiscale', 'istituto_telefono' => 'Telefono', 'istituto_email' => 'PEO', 'istituto_pec' => 'PEC', 'istituto_sito' => 'Sito web', 'istituto_dirigente' => 'Dirigente scolastico (per le stampe)', 'istituto_dsga' => 'Direttore dei servizi generali e amministrativi', 'protocollo_ipa' => 'Codice IPA', 'sito_cuf' => 'Codice univoco per la fatturazione (CUF)'];
+    public const ISTITUTO = ['istituto_nome' => 'Denominazione', 'sito_tipo' => 'Tipo di scuola', 'istituto_codice' => 'Codice meccanografico', 'istituto_indirizzo' => 'Indirizzo', 'istituto_comune' => 'CAP, comune e provincia', 'istituto_cf' => 'Codice fiscale', 'istituto_telefono' => 'Telefono', 'istituto_email' => 'PEO', 'istituto_pec' => 'PEC', 'istituto_sito' => 'Sito web', 'istituto_dirigente' => 'Dirigente scolastico (per le stampe)', 'istituto_dsga' => 'Direttore dei servizi generali e amministrativi', 'protocollo_ipa' => 'Codice IPA', 'sito_cuf' => 'Codice univoco per la fatturazione (CUF)'];
 
     private const COLLEGAMENTI = ['sito_accessibilita', 'sito_obiettivi', 'sito_whistleblowing', 'sito_usr', 'sito_ust', 'sito_comune'];
 
@@ -68,7 +69,8 @@ class ImpostazioniController extends Controller
         ] : []) + array_fill_keys($collegamenti, ['nullable', 'url:http,https', 'max:500']) + ['sito_testo_piede' => 'nullable|string|max:500', 'sito_accessibilita_email' => 'nullable|email|max:200', 'sito_pagina_privacy' => $pagina, 'sito_pagina_note' => $pagina]);
         if ($u->dirigenza()) {
             $request->validate(['istituto_nome' => 'required', 'protocollo_ipa' => ['nullable', 'max:20', 'regex:/^[A-Za-z0-9_]+$/']], [], ['protocollo_ipa' => 'codice IPA', 'istituto_nome' => 'denominazione']);
-            foreach ([...array_keys(self::ISTITUTO), 'sito_motto'] as $c) {
+            $this->salvaDirigente($request);
+            foreach ([...array_diff(array_keys(self::ISTITUTO), ['istituto_dirigente']), 'sito_motto'] as $c) {
                 Impostazione::scrivi($c, $dati[$c] ?? null);
             }
             Impostazione::scrivi('firma_sostituzione_libera', $request->boolean('firma_sostituzione_libera') ? '1' : '0');
@@ -98,6 +100,33 @@ class ImpostazioniController extends Controller
         LogAttivita::scrivi('impostazioni', null, ['sezione' => 'istituto']);
 
         return $this->fatto('Dati dell\'istituto salvati.');
+    }
+
+    /** Un nome scritto male si corregge ovunque; un nuovo dirigente firma solo da quando è in servizio. */
+    private function salvaDirigente(Request $request): void
+    {
+        $prima = (string) impostazione('istituto_dirigente');
+        $ora = trim((string) $request->input('istituto_dirigente', $prima));
+        $cambia = $prima !== '' && $ora !== $prima;
+        $dati = $request->validate([
+            'istituto_dirigente' => $prima !== '' ? 'sometimes|required' : 'nullable',
+            'dirigente_cambio' => [$cambia ? 'required' : 'nullable', 'in:correzione,nuovo'],
+            'dirigente_dal' => [$cambia && $request->input('dirigente_cambio') === 'nuovo' ? 'required' : 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'precedenti' => 'nullable|array|max:50', 'precedenti.*.nome' => 'nullable|string|max:200', 'precedenti.*.al' => 'nullable|required_with:precedenti.*.nome|date_format:Y-m-d|before_or_equal:today',
+        ], ['dirigente_cambio.required' => 'Hai cambiato il nome del dirigente: indica se correggi un errore o se è arrivato un nuovo dirigente.', 'precedenti.*.al.required_with' => 'Per ogni dirigente precedente indica l\'ultimo giorno di servizio.'],
+            ['istituto_dirigente' => 'dirigente scolastico', 'dirigente_dal' => 'in servizio dal', 'precedenti.*.al' => 'ultimo giorno di servizio']);
+        if (isset($dati['precedenti'])) {
+            Dirigenti::correggi($dati['precedenti']);
+        }
+        if ($ora === $prima) {
+            return;
+        }
+        if ($cambia && $dati['dirigente_cambio'] === 'nuovo') {
+            Dirigenti::cambia($ora, Carbon::parse($dati['dirigente_dal'])->subDay()->endOfDay());
+        } else {
+            Impostazione::scrivi('istituto_dirigente', $ora);
+        }
+        LogAttivita::scrivi('impostazioni', null, ['dirigente' => $ora, 'prima' => $prima, 'motivo' => $cambia ? $dati['dirigente_cambio'] : 'primo inserimento']);
     }
 
     public function logo()
