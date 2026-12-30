@@ -3,7 +3,7 @@
     $adesso = now()->format('H:i');
     $oraAttuale = $data->isToday() ? $ore->first(fn ($o) => substr($o->inizio, 0, 5) <= $adesso && $adesso <= substr($o->fine, 0, 5))?->numero : null;
     $base = ['campi' => ['stato' => 'assente', 'ora' => $oraAttuale ?? 1, 'orario' => $data->isToday() ? $adesso : '', 'motivazione' => '', 'giustifica' => false]];
-    $tipi = ['presente' => ['P', 'Presente'], 'assente' => ['A', 'Assente'], 'gita' => ['G', 'In gita'], 'ritardo' => ['R', 'Ritardo'], 'uscita' => ['U', 'Uscita']];
+    $tipi = ['presente' => ['P', 'Presente'], 'assente' => ['A', 'Assente'], 'gita' => ['G', 'In gita'], 'breve' => ['RB', 'Ritardo breve'], 'ritardo' => ['R', 'Ritardo'], 'uscita' => ['U', 'Uscita']];
     $lettere = ['presente' => 'P', 'assente' => 'A', 'fuori' => 'F', 'gita' => 'G'];
     $nomiOra = config('registro.stati_ora') + ['gita' => 'In gita'];
 @endphp
@@ -25,9 +25,9 @@
                 @php
                     $suoi = ($eventi[$a->id] ?? collect())->toBase();
                     $e = $suoi->keyBy('tipo');
-                    $stati = $e->has('assenza') ? ['assente'] : ($e->has('gita') ? ['gita'] : ($e->only(['ritardo', 'uscita'])->keys()->sort()->values()->all() ?: ['presente']));
+                    $stati = $e->has('assenza') ? ['assente'] : ($e->has('gita') ? ['gita'] : ($e->only(['breve', 'ritardo', 'uscita'])->keys()->sort()->values()->all() ?: ['presente']));
                     $ultimo = $suoi->last();
-                    $dettaglio = collect([$e->has('ritardo') ? 'entra alla '.$e['ritardo']->ora.'ª'.($e['ritardo']->orario ? ' ('.$e['ritardo']->orario.')' : '') : null, $e->has('uscita') ? 'esce dopo la '.$e['uscita']->ora.'ª'.($e['uscita']->orario ? ' ('.$e['uscita']->orario.')' : '') : null])->filter();
+                    $dettaglio = collect([$e->has('breve') ? 'arriva poco dopo l\'inizio della '.$e['breve']->ora.'ª'.($e['breve']->orario ? ' ('.$e['breve']->orario.')' : '') : null, $e->has('ritardo') ? 'entra alla '.$e['ritardo']->ora.'ª'.($e['ritardo']->orario ? ' ('.$e['ritardo']->orario.')' : '') : null, $e->has('uscita') ? 'esce dopo la '.$e['uscita']->ora.'ª'.($e['uscita']->orario ? ' ('.$e['uscita']->orario.')' : '') : null])->filter();
                     $finestra = ['titolo' => $a->nominativo, 'alunni' => [$a->id], 'campi' => ['stato' => $suoi->isEmpty() ? 'assente' : end($stati), 'ora' => $ultimo?->ora ?? $base['campi']['ora'], 'orario' => $ultimo?->ora ? (string) $ultimo->orario : $base['campi']['orario'], 'motivazione' => (string) $ultimo?->motivazione, 'giustifica' => (bool) $ultimo?->giustificata()]];
                     $etichetta = collect($stati)->map(fn ($s) => $tipi[$s][1])->join(' e ');
                     $via = $estero->get($a->id);
@@ -40,7 +40,7 @@
                     <td><a class="nome-studente" href="{{ route('registro.studente', [$classe, $a, 'data' => $g]) }}" data-scheda="#scheda-studente">{{ $a->nominativo }}</a>@if ($a->data_nascita)<small class="d-block text-secondary">{{ $a->data_nascita->format('d/m/Y') }}</small>@endif
                         @if ($via)<small class="d-block">Studia all'estero ({{ $via->destinazione }}) fino al @giorno($via->al)</small>@endif
                         @if ($dettaglio->isNotEmpty())<small class="d-block">{{ ucfirst($dettaglio->join(', ')) }}</small>@endif
-                        @if ($suoi->isNotEmpty() && ! $e->has('gita'))<small @class(['d-block', 'text-secondary' => $suoi->every->giustificata(), 'insufficiente' => ! $suoi->every->giustificata()])>{{ $suoi->every->giustificata() ? 'Giustificato' : 'Da giustificare' }}</small>@endif
+                        @if ($suoi->isNotEmpty() && ! $e->has('gita') && $suoi->contains(fn ($x) => $x->tipo !== 'breve'))<small @class(['d-block', 'text-secondary' => $suoi->every->giustificata(), 'insufficiente' => ! $suoi->every->giustificata()])>{{ $suoi->every->giustificata() ? 'Giustificato' : 'Da giustificare' }}</small>@endif
                         @if ($esterne->isNotEmpty())<small class="d-block text-secondary">Non a scuola alla {{ $esterne->sort()->map(fn ($o) => $o.'ª')->join(' e ') }} ora, per scelta</small>@endif</td>
                     <td class="text-center">
                         @if ($via)<span class="text-secondary">Estero</span>@else
@@ -77,9 +77,10 @@
             <input type="hidden" name="data" value="{{ $g }}">
             <div data-alunni>@foreach (array_filter((array) old('alunni'), 'is_scalar') as $x)<input type="hidden" name="alunni[]" value="{{ $x }}">@endforeach</div>
             <fieldset class="scelta-stato"><legend class="visually-hidden">Stato nella giornata</legend>@foreach ($tipi as $k => [$lettera, $nome])<label><input type="radio" name="stato" value="{{ $k }}" @checked(old('stato', 'assente') === $k)><span class="lettera p-{{ $k }}"><b>{{ $lettera }}</b>{{ $nome }}</span></label>@endforeach</fieldset>
-            <div class="row" data-per-stato="ritardo uscita"><x-scelta nome="ora" etichetta="Entra alla" :opzioni="$numeri->map(fn ($n) => $n.' ora')->all()" col="col-6" /><x-campo nome="orario" etichetta="Orario" tipo="time" col="col-6" /></div>
-            <div class="row" data-per-stato="assente ritardo uscita gita"><x-campo nome="motivazione" etichetta="Motivo o annotazione" col="col-12" maxlength="255" /></div>
+            <div class="row" data-per-stato="breve ritardo uscita"><x-scelta nome="ora" etichetta="Entra alla" :opzioni="$numeri->map(fn ($n) => $n.' ora')->all()" col="col-6" /><x-campo nome="orario" etichetta="Orario" tipo="time" col="col-6" /></div>
+            <div class="row" data-per-stato="assente breve ritardo uscita gita"><x-campo nome="motivazione" etichetta="Motivo o annotazione" col="col-12" maxlength="255" /></div>
             <div class="row" data-per-stato="assente ritardo uscita"><x-spunta nome="giustifica" etichetta="Già giustificata" :valore="old('giustifica')" col="col-12" /></div>
+            <p class="small mb-0" data-per-stato="breve">Lo studente è presente: non perde l'ora e la famiglia non deve giustificare.</p>
         </div>
     </x-modale>
 @endif

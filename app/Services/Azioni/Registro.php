@@ -10,6 +10,7 @@ use App\Models\EventoAgenda;
 use App\Models\EventoPresenza;
 use App\Models\Lezione;
 use App\Models\Materia;
+use App\Models\Materiale;
 use App\Models\Nota;
 use App\Models\OraLezione;
 use App\Models\OrarioLezione;
@@ -65,6 +66,7 @@ class Registro extends Azione
         $cattedre = $u->cattedreAttive($data)->where('classe_id', $classe->id);
         $personale = $this->frequenza->orarioPersonale($classe, $alunni);
         $eventi = EventoPresenza::where('classe_id', $classe->id)->where('data', $g)->get()->groupBy('alunno_id');
+        $estero = PeriodoEstero::nelGiorno($alunni->modelKeys(), $data);
 
         return [
             'classe' => $classe,
@@ -84,7 +86,7 @@ class Registro extends Azione
             'fuori' => array_filter(array_map(fn ($p) => $p['fuori'][$data->dayOfWeekIso] ?? [], $personale)),
             'sostegno' => AttivitaSostegno::with('alunno')->where('classe_id', $classe->id)->where('data', $g)->get()->filter(fn ($s) => $u->vedeSostegno($s->alunno))->groupBy(fn ($s) => $s->docente_id.'-'.$s->ora),
             'alunni' => $alunni,
-            'estero' => PeriodoEstero::nelGiorno($alunni->modelKeys(), $data),
+            'estero' => $estero,
             'eventi' => $eventi,
             'oreSingole' => PresenzaOra::where('classe_id', $classe->id)->where('data', $g)->get()->groupBy('alunno_id')->map->pluck('stato', 'ora'),
             // Chi copre una sola ora vede l'elenco solo dopo la firma o l'assegnazione della supplenza.
@@ -92,6 +94,7 @@ class Registro extends Azione
             'daGiustificare' => EventoPresenza::with('alunno')->whereIn('classe_id', $classe->dellAnno())->whereNull('giustificata_il')->where('data', '<=', $g)->whereIn('alunno_id', $alunni->pluck('id'))->orderBy('data')->get(),
             'agenda' => EventoAgenda::with(['materia', 'autore'])->where('classe_id', $classe->id)->where('data', $g)->orderBy('ora')->get(),
             'note' => Nota::with(['alunno', 'autore', 'gruppo', 'protocolli'])->where('classe_id', $classe->id)->where('data', $g)->where(fn ($q) => $q->whereNull('alunno_id')->orWhereIn('alunno_id', $u->alunniVisibili($classe, $data)->pluck('id'))->orWhere('autore_id', $u->id))->get(),
+            'materiali' => Materiale::with(['allegati', 'docente'])->whereIn('lezione_id', $lezioni->flatten(1)->pluck('id'))->when(! $u->dirigenza(), fn ($q) => $q->where(fn ($w) => $w->where('docente_id', $u->docente?->id)->orWhereRelation('materia', 'tipo', '!=', 'sostegno')))->get()->groupBy('lezione_id'),
             'cattedre' => $cattedre,
             'scrive' => $u->scriveRegistro($classe, $data),
             'bloccato' => ! $u->dirigente() && Scrutinio::chiusoPer($classe->id, $data),
@@ -191,6 +194,22 @@ class Registro extends Azione
         return $this->fatto('Lezione firmata.');
     }
 
+    /** Corregge argomento e spunte senza firmare di nuovo. */
+    public function correggiLezione(Request $request, Lezione $lezione): Esito
+    {
+        $u = $request->user();
+        $this->consenti($u->dirigenza() || ($u->insegnante() && $lezione->docente_id === $u->docente->id));
+        $this->primaDelloScrutinio($u, $lezione->classe_id, $lezione->data);
+        $dati = $request->validate(['argomento' => 'nullable|string|max:3000']);
+        $lezione->update([
+            'argomento' => $dati['argomento'] ?? null, 'orientamento' => $request->boolean('orientamento'),
+            // Nelle ore della materia educazione civica la spunta è sempre accesa.
+            'educazione_civica' => $lezione->materia?->tipo === 'civica' || $request->boolean('educazione_civica'),
+        ]);
+
+        return $this->fatto('Lezione aggiornata.');
+    }
+
     public function eliminaLezione(Request $request, Lezione $lezione): Esito
     {
         $this->consenti($request->user()->dirigenza() || ($request->user()->insegnante() && $lezione->docente_id === $request->user()->docente->id));
@@ -212,8 +231,8 @@ class Registro extends Azione
             'data' => 'required|date',
             'alunni' => 'required|array|max:60',
             'alunni.*' => 'integer',
-            'stato' => 'required|in:presente,assente,gita,ritardo,uscita',
-            'ora' => ['nullable', 'required_if:stato,ritardo,uscita', 'exists:ore_lezione,numero'],
+            'stato' => 'required|in:presente,assente,gita,breve,ritardo,uscita',
+            'ora' => ['nullable', 'required_if:stato,breve,ritardo,uscita', 'exists:ore_lezione,numero'],
             'orario' => 'nullable|date_format:H:i',
             'motivazione' => 'nullable|required_if_accepted:giustifica|string|max:255',
         ], ['alunni.required' => 'Scegli almeno uno studente.', 'ora.required_if' => 'Indica l\'ora di lezione.', 'motivazione.required_if_accepted' => 'Per giustificare scrivi il motivo.']);
@@ -231,13 +250,13 @@ class Registro extends Azione
         $personale = app(Frequenza::class)->orarioPersonale($classe, $alunni);
         $giorno = $data->dayOfWeekIso;
         $stato = $dati['stato'];
-        $dettagli = ['orario' => in_array($stato, ['ritardo', 'uscita'], true) ? ($dati['orario'] ?? null) : null];
+        $dettagli = ['orario' => in_array($stato, ['breve', 'ritardo', 'uscita'], true) ? ($dati['orario'] ?? null) : null];
         if (! empty($dati['motivazione'])) {
             $dettagli['motivazione'] = $dati['motivazione'];
         }
-        if ($request->boolean('giustifica') || $stato === 'gita') {
-            // Una gita non è un'assenza: non c'è nulla da giustificare.
-            $dettagli += ['motivazione' => 'Attività della scuola', 'giustificata_da' => $u->id, 'giustificata_il' => now()];
+        if ($request->boolean('giustifica') || in_array($stato, ['gita', 'breve'], true)) {
+            // Una gita non è un'assenza e un ritardo breve non toglie ore: non c'è nulla da giustificare.
+            $dettagli += ['motivazione' => $stato === 'breve' ? 'Ritardo breve, senza giustificazione' : 'Attività della scuola', 'giustificata_da' => $u->id, 'giustificata_il' => now()];
         }
         DB::transaction(function () use ($alunni, $classe, $g, $u, $personale, $giorno, $stato, $dati, $dettagli) {
             $esistenti = EventoPresenza::whereIn('alunno_id', $alunni->pluck('id'))->where('data', $g)->get()->groupBy('alunno_id');
@@ -248,15 +267,15 @@ class Registro extends Azione
                     'presente' => [],
                     'assente' => ['assenza' => null],
                     'gita' => ['gita' => null],
-                    default => [$stato => (int) $dati['ora']] + $eventi->only(['ritardo', 'uscita'])->map->ora->all(),
+                    default => [$stato => (int) $dati['ora']] + $eventi->only(['uscita', ...($stato === 'uscita' ? ['breve', 'ritardo'] : [])])->map->ora->all(),
                 };
-                if (isset($voluti['ritardo'], $voluti['uscita']) && $voluti['uscita'] < $voluti['ritardo']) {
+                if (isset($voluti['uscita']) && $voluti['uscita'] < ($voluti['ritardo'] ?? $voluti['breve'] ?? 0)) {
                     throw ValidationException::withMessages(['ora' => "{$a->nominativo} uscirebbe prima di entrare: controlla le ore."]);
                 }
                 // Chi non è a scuola per scelta durante religione non è in ritardo né in uscita anticipata.
                 $sue = $personale[$a->id]['ore'][$giorno];
                 if (isset($personale[$a->id]['fuori'][$giorno]) && $sue) {
-                    $voluti = array_filter($voluti, fn ($ora, $tipo) => ! ($tipo === 'ritardo' && $ora < $sue[0]) && ! ($tipo === 'uscita' && $ora >= end($sue)), ARRAY_FILTER_USE_BOTH);
+                    $voluti = array_filter($voluti, fn ($ora, $tipo) => ! (in_array($tipo, ['breve', 'ritardo'], true) && $ora < $sue[0]) && ! ($tipo === 'uscita' && $ora >= end($sue)), ARRAY_FILTER_USE_BOTH);
                 }
                 $eventi->diffKeys($voluti)->each->delete();
                 foreach ($voluti as $tipo => $ora) {
@@ -337,6 +356,7 @@ class Registro extends Azione
             'alunni' => 'nullable|array',
             'alunni.*' => Rule::exists('iscrizioni', 'alunno_id')->where('classe_id', $classe->id),
             'provvedimento' => 'nullable|string|max:255',
+            'solo_docenti' => 'boolean',
             'gruppo_id' => ['nullable', Rule::exists('gruppi_classe', 'id')->where('classe_id', $classe->id)],
         ]);
         $u = $request->user();
@@ -344,6 +364,9 @@ class Registro extends Azione
         $this->primaDelloScrutinio($u, $classe->id, $dati['data']);
         if (! $u->dirigenza()) {
             unset($dati['provvedimento']);
+        }
+        if (! empty($dati['solo_docenti']) && ($dati['tipo'] === 'disciplinare' || ! empty($dati['provvedimento']))) {
+            $this->rifiuta(['solo_docenti' => 'Una nota disciplinare o un provvedimento devono essere visibili alla famiglia.']);
         }
         $alunni = $dati['alunni'] ?? [null];
         unset($dati['alunni']);

@@ -18,7 +18,7 @@ class Nota extends Model
 
     protected function casts(): array
     {
-        return ['data' => Giorno::class, 'annullata_il' => 'datetime'];
+        return ['data' => Giorno::class, 'solo_docenti' => 'boolean', 'annullata_il' => 'datetime'];
     }
 
     public function classe(): BelongsTo

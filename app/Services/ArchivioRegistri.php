@@ -19,6 +19,7 @@ use App\Models\RegistroArchiviato;
 use App\Models\Scrutinio;
 use App\Models\Voto;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -201,14 +202,22 @@ class ArchivioRegistri
         return $righe->groupBy(fn ($x) => $x->data->format('Y-m-d'));
     }
 
-    private function registroClasse(Classe $classe): array
+    /** Registro di classe di un periodo, senza passare dall'archivio: solo gli studenti che chi stampa può vedere. */
+    public function stampaClasse(Classe $classe, Carbon $dal, Carbon $al, Collection $visibili): string
     {
+        return Pdf::loadView('pdf.registro-classe', $this->registroClasse($classe, $dal, $al, $visibili) + ['dal' => $dal, 'al' => $al])->output();
+    }
+
+    private function registroClasse(Classe $classe, ?Carbon $dal = null, ?Carbon $al = null, ?Collection $visibili = null): array
+    {
+        $fra = fn ($q) => $q->when($dal, fn ($x) => $x->whereBetween('data', [$dal->format('Y-m-d'), $al->format('Y-m-d')]));
+        $suoi = fn ($q) => $fra($q)->when($visibili, fn ($x) => $x->whereIn('alunno_id', $visibili->pluck('id')));
         // Le firme di sostegno non compaiono: rivelerebbero che nella classe c'è chi è seguito.
-        $lezioni = self::perGiorno(Lezione::with(['materia', 'docente'])->where('classe_id', $classe->id)->where('tipo', '!=', 'sostegno')->orderBy('data')->orderBy('ora')->get());
-        $eventi = self::perGiorno(EventoPresenza::with('alunno')->where('classe_id', $classe->id)->get()->sortBy('alunno.nominativo'));
-        $ore = self::perGiorno(PresenzaOra::with('alunno')->where('classe_id', $classe->id)->orderBy('ora')->get());
-        $note = self::perGiorno(Nota::with(['alunno', 'autore'])->where('classe_id', $classe->id)->whereNull('annullata_il')->get());
-        $alunni = $classe->alunni()->orderBy('cognome')->orderBy('nome')->get()->unique('id')->values();
+        $lezioni = self::perGiorno($fra(Lezione::with(['materia', 'docente'])->where('classe_id', $classe->id)->where('tipo', '!=', 'sostegno'))->orderBy('data')->orderBy('ora')->get());
+        $eventi = self::perGiorno($suoi(EventoPresenza::with('alunno')->where('classe_id', $classe->id))->get()->sortBy('alunno.nominativo'));
+        $ore = self::perGiorno($suoi(PresenzaOra::with('alunno')->where('classe_id', $classe->id))->orderBy('ora')->get());
+        $note = self::perGiorno($fra(Nota::with(['alunno', 'autore'])->where('classe_id', $classe->id)->whereNull('annullata_il'))->when($visibili, fn ($q) => $q->where(fn ($w) => $w->whereNull('alunno_id')->orWhereIn('alunno_id', $visibili->pluck('id'))))->get());
+        $alunni = $visibili ?? $classe->alunni()->orderBy('cognome')->orderBy('nome')->get()->unique('id')->values();
 
         return ['classe' => $classe, 'giorni' => $lezioni->keys()->merge($eventi->keys())->merge($ore->keys())->merge($note->keys())->unique()->sort()->values(),
             'lezioni' => $lezioni, 'eventi' => $eventi, 'ore' => $ore, 'note' => $note, 'alunni' => $alunni, 'frequenza' => app(Frequenza::class)->riepilogo($classe, $alunni)];

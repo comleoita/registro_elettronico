@@ -40,6 +40,11 @@ class Materiale extends Model
         return $this->belongsTo(Docente::class);
     }
 
+    public function lezione(): BelongsTo
+    {
+        return $this->belongsTo(Lezione::class);
+    }
+
     public function allegati(): MorphMany
     {
         return $this->morphMany(Allegato::class, 'allegabile');

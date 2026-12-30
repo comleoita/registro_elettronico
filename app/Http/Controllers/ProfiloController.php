@@ -17,6 +17,7 @@ use App\Services\DueFattori;
 use App\Services\Notifiche;
 use App\Services\Posta;
 use App\Services\Sessioni;
+use App\Services\Sms;
 use App\Services\Telegram;
 use App\Support\CodiceFiscale;
 use App\Support\Collegamento;
@@ -36,7 +37,7 @@ class ProfiloController extends Controller
         $u = $request->user();
 
         return view('profilo.show', [
-            'u' => $u, 'incarichi' => Incarico::attivi()->where('user_id', $u->id)->with('classe')->orderBy('dal')->get(), 'preferenze' => PreferenzaNotifiche::find($u->id) ?? new PreferenzaNotifiche, 'eventi' => Notifiche::scelte($u), 'posta' => $posta->attiva(), 'telegram' => $telegram->attivo(),
+            'u' => $u, 'incarichi' => Incarico::attivi()->where('user_id', $u->id)->with('classe')->orderBy('dal')->get(), 'preferenze' => PreferenzaNotifiche::find($u->id) ?? new PreferenzaNotifiche, 'eventi' => Notifiche::scelte($u), 'canali' => array_diff_key(Notifiche::CANALI, app(Sms::class)->attivo() ? [] : ['sms' => 1]), 'posta' => $posta->attiva(), 'telegram' => $telegram->attivo(),
             'inAttesa' => CodiceMonouso::where(['user_id' => $u->id, 'tipo' => 'email'])->whereNull('usato_il')->where('scade_il', '>', now())->value('dato'),
             'chiave' => ChiaveDueFattori::whereKey($u->id)->whereNotNull('attivo_il')->first(), 'obbligatorio' => DueFattori::obbligatorio($u),
             'google' => IdentitaEsterna::where(['user_id' => $u->id, 'fornitore' => 'google'])->first(), 'sessioni' => $sessioni->elenco($u, $request), 'dispositivi' => Dispositivo::with('applicazione')->where('user_id', $u->id)->validi()->orderByDesc('ultimo_uso')->get(),
@@ -128,8 +129,8 @@ class ProfiloController extends Controller
     {
         $u = $request->user();
         $ammessi = Rule::in(array_keys(Notifiche::scelte($u)));
-        $dati = $request->validate(['email' => 'nullable|array', 'email.*' => $ammessi, 'telegram' => 'nullable|array', 'telegram.*' => $ammessi]);
-        PreferenzaNotifiche::updateOrCreate(['user_id' => $u->id], ['email' => array_values($dati['email'] ?? []), 'telegram' => array_values($dati['telegram'] ?? [])]);
+        $dati = $request->validate(['email' => 'nullable|array', 'email.*' => $ammessi, 'telegram' => 'nullable|array', 'telegram.*' => $ammessi, 'sms' => 'nullable|array', 'sms.*' => Rule::in(Sms::eventi())]);
+        PreferenzaNotifiche::updateOrCreate(['user_id' => $u->id], ['email' => array_values($dati['email'] ?? []), 'telegram' => array_values($dati['telegram'] ?? [])] + (app(Sms::class)->attivo() ? ['sms' => array_values($dati['sms'] ?? [])] : []));
 
         return $this->fatto('Scelta degli avvisi salvata.', 'profilo.show');
     }

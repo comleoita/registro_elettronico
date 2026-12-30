@@ -84,7 +84,7 @@ document.querySelectorAll('[data-stati]').forEach((modale) => {
     const aggiorna = () => {
         const stato = modale.querySelector('input[name=stato]:checked')?.value;
         modale.querySelectorAll('[data-per-stato]').forEach((el) => { el.hidden = !el.dataset.perStato.split(' ').includes(stato); });
-        const etichetta = modale.querySelector('[data-per-stato="ritardo uscita"] label');
+        const etichetta = modale.querySelector('[data-per-stato="breve ritardo uscita"] label');
         if (etichetta) etichetta.textContent = stato === 'uscita' ? 'Esce dopo la' : 'Entra alla';
     };
     modale.addEventListener('change', aggiorna);

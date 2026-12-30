@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Notifiche;
+use App\Services\Sms;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -19,7 +20,7 @@ class PreferenzaNotifiche extends Model
 
     protected function casts(): array
     {
-        return ['email' => 'array', 'telegram' => 'array'];
+        return ['email' => 'array', 'telegram' => 'array', 'sms' => 'array'];
     }
 
     public function user(): BelongsTo
@@ -29,6 +30,7 @@ class PreferenzaNotifiche extends Model
 
     public function vuole(string $canale, string $evento): bool
     {
-        return ($canale !== 'telegram' || $this->telegram_chat) && in_array(Notifiche::voce($evento), $this->$canale ?? [], true);
+        // La scuola può togliere un avviso dagli SMS anche dopo che qualcuno lo ha scelto.
+        return ($canale !== 'telegram' || $this->telegram_chat) && ($canale !== 'sms' || in_array(Notifiche::voce($evento), Sms::eventi(), true)) && in_array(Notifiche::voce($evento), $this->$canale ?? [], true);
     }
 }

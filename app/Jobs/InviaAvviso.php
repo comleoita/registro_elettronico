@@ -7,6 +7,7 @@ use App\Models\Avviso;
 use App\Models\PreferenzaNotifiche;
 use App\Services\Notifiche;
 use App\Services\Posta;
+use App\Services\Sms;
 use App\Services\Telegram;
 use App\Support\Collegamento;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,7 +25,7 @@ class InviaAvviso implements ShouldQueue
 
     public function __construct(public int $avviso, public string $canale) {}
 
-    public function handle(Notifiche $notifiche, Posta $posta, Telegram $telegram): void
+    public function handle(Notifiche $notifiche, Posta $posta, Telegram $telegram, Sms $sms): void
     {
         $a = Avviso::with('user')->find($this->avviso);
         $sicurezza = $a?->evento === 'accesso';
@@ -39,6 +40,10 @@ class InviaAvviso implements ShouldQueue
         $url = Collegamento::verso('avvisi.apri', $a);
         if ($this->canale === 'telegram') {
             $telegram->manda($p->telegram_chat, "$titolo\n$url");
+        } elseif ($this->canale === 'sms') {
+            if ($numero = Sms::numero($a->user)) {
+                $sms->manda($numero, mb_substr((string) impostazione('istituto_nome', 'Scuola'), 0, 60).": $titolo. $url");
+            }
         } elseif ($a->user->email && $a->user->email_verificata_il) {
             $posta->invia($a->user->email, $sicurezza
                 ? new Messaggio($titolo, ['Se non sei stato tu, cambia subito la password e avvisa la segreteria.'], $url, motivo: 'Gli avvisi di sicurezza si inviano sempre.')

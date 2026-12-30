@@ -162,6 +162,8 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::post('{classe}/note', 'nota')->name('nota');
             Route::post('note/{nota}/annulla', 'annullaNota')->name('annullaNota');
             Route::post('eventi/{evento}/giustifica', 'giustifica')->name('giustifica');
+            Route::put('lezioni/{lezione}', 'correggiLezione')->name('correggiLezione');
+            Route::get('{classe}/stampa', 'stampa')->name('stampa');
             Route::delete('lezioni/{lezione}', 'eliminaLezione')->name('eliminaLezione');
         });
 

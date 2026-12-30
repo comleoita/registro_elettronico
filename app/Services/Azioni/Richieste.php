@@ -306,6 +306,10 @@ class Richieste extends Azione
             $this->rifiuta($errore);
         }
         $giustifica = ['motivazione' => mb_substr("{$richiesta->titolo}, richiesta online n. {$richiesta->id}", 0, 255), 'giustificata_da' => $richiesta->autore_id, 'giustificata_il' => now()];
+        // Un ritardo breve lascia il posto all'entrata posticipata.
+        if ($richiesta->tipoEvento() === 'ritardo') {
+            $eventi->where('tipo', 'breve')->each->delete();
+        }
         $evento = $eventi->firstWhere('tipo', $richiesta->tipoEvento());
         if ($evento) {
             // L'ora segnata dal docente è quella effettiva: si aggiunge solo la giustificazione.

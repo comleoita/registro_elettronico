@@ -35,7 +35,7 @@ class GiornoClasse extends Risorsa
                 'registrato' => (bool) $p['evento']?->giustificata(), 'assente' => $p['assente'], 'uscita_autonoma' => $p['richiesta']->verso === 'uscita' && ! $p['alunno']->maggiorenne() ? (bool) $p['alunno']->uscita_autonoma : null]),
             'agenda' => $vede ? self::tutte($d['agenda'], fn ($e) => ['id' => $e->id, 'tipo' => $e->tipo, 'titolo' => $e->titolo, 'materia' => $e->materia_gruppo ?: null, 'autore' => $e->autore->nominativo]) : [],
             'note' => $vede ? self::tutte($d['note'], fn ($n) => ['id' => $n->id, 'riguarda' => $n->alunno?->nominativo ?? ($n->gruppo ? 'Gruppo '.$n->gruppo->nome : 'Tutta la classe'), 'studente' => self::alunno($n->alunno), 'tipo' => $n->tipo, 'testo' => $n->testo, 'provvedimento' => $n->provvedimento, 'autore' => $n->autore->nominativo,
-                'annullata' => $n->annullata_il !== null, 'annullabile' => $n->annullata_il === null && ($u->dirigenza() || $n->autore_id === $u->id)]) : [],
+                'solo_docenti' => $n->solo_docenti, 'annullata' => $n->annullata_il !== null, 'annullabile' => $n->annullata_il === null && ($u->dirigenza() || $n->autore_id === $u->id)]) : [],
         ];
     }
 
@@ -47,7 +47,7 @@ class GiornoClasse extends Risorsa
     private static function lezione(Lezione $l, array $d, User $u): array
     {
         return ['id' => $l->id, 'ora' => (int) $l->ora, 'materia' => $l->materia_gruppo ?: null, 'gruppo' => $l->gruppo?->nome, 'docente' => $l->docente->nominativo, 'tipo' => $l->tipo, 'argomento' => $l->argomento, 'educazione_civica' => (bool) $l->educazione_civica, 'orientamento' => (bool) $l->orientamento,
-            'annullabile' => $u->dirigenza() || $l->docente_id === $u->docente?->id,
+            'annullabile' => $u->dirigenza() || $l->docente_id === $u->docente?->id, 'materiali' => ($d['materiali'][$l->id] ?? collect())->pluck('titolo')->all(),
             'attivita_sostegno' => $l->tipo === 'sostegno' ? self::tutte($d['sostegno'][$l->docente_id.'-'.$l->ora] ?? [], fn ($s) => ['studente' => $s->alunno->nominativo, 'testo' => $s->testo]) : []];
     }
 
@@ -66,7 +66,7 @@ class GiornoClasse extends Risorsa
 
         return [
             'id' => $a->id, 'nominativo' => $a->nominativo, 'data_nascita' => self::giorno($a->data_nascita),
-            'stati' => $e->has('assenza') ? ['assente'] : ($e->has('gita') ? ['gita'] : ($e->only(['ritardo', 'uscita'])->keys()->sort()->values()->all() ?: ['presente'])),
+            'stati' => $e->has('assenza') ? ['assente'] : ($e->has('gita') ? ['gita'] : ($e->only(['breve', 'ritardo', 'uscita'])->keys()->sort()->values()->all() ?: ['presente'])),
             'eventi' => self::tutte($suoi, fn ($x) => ['id' => $x->id, 'tipo' => $x->tipo, 'ora' => self::intero($x->ora), 'orario' => $x->orario, 'motivazione' => $x->motivazione, 'giustificata' => $x->giustificata()]),
             'ore' => $ore, 'ore_non_a_scuola' => $esterne->map(fn ($o) => (int) $o)->sort()->values()->all(),
         ];

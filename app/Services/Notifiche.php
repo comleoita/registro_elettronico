@@ -18,7 +18,7 @@ use Throwable;
 /** Punto unico da cui ogni modulo avvisa gli utenti; canali e preferenze si decidono qui. */
 class Notifiche
 {
-    public const CANALI = ['email' => 'Email', 'telegram' => 'Telegram'];
+    public const CANALI = ['email' => 'Email', 'telegram' => 'Telegram', 'sms' => 'SMS'];
 
     /**
      * Voci che l'utente può scegliere: nome, a chi interessa, frase usata fuori dal registro e se il titolo può uscire.
@@ -48,7 +48,7 @@ class Notifiche
         'accesso' => ['Sicurezza dell\'accesso', null, 'Avviso di sicurezza sul tuo accesso', true],
     ];
 
-    public function __construct(private Posta $posta, private Telegram $telegram) {}
+    public function __construct(private Posta $posta, private Telegram $telegram, private Sms $sms) {}
 
     /** Evento conosciuto, oppure "altro" per quelli dei moduli che non hanno una voce propria. */
     public static function voce(string $evento): string
@@ -123,7 +123,7 @@ class Notifiche
     /** @return string[] */
     public function canaliAttivi(): array
     {
-        return array_keys(array_filter(['email' => $this->posta->attiva(), 'telegram' => $this->telegram->attivo()]));
+        return array_keys(array_filter(['email' => $this->posta->attiva(), 'telegram' => $this->telegram->attivo(), 'sms' => $this->sms->attivo()]));
     }
 
     /** @return array<int, string[]> canali di ogni utente che ha scelto l'evento */

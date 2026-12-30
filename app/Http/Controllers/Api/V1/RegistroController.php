@@ -40,6 +40,11 @@ class RegistroController extends ApiController
         return $this->riuscita($this->azioni->firma($request, $classe));
     }
 
+    public function correggiLezione(Request $request, Lezione $lezione)
+    {
+        return $this->riuscita($this->azioni->correggiLezione($request, $lezione));
+    }
+
     public function eliminaLezione(Request $request, Lezione $lezione)
     {
         return $this->riuscita($this->azioni->eliminaLezione($request, $lezione));

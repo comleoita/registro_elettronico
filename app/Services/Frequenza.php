@@ -143,6 +143,7 @@ class Frequenza
             return [$a->id => [
                 'assenze' => $e->where('tipo', 'assenza')->count(),
                 'ritardi' => $e->where('tipo', 'ritardo')->count(),
+                'brevi' => $e->where('tipo', 'breve')->count(),
                 'uscite' => $e->where('tipo', 'uscita')->count(),
                 'da_giustificare' => $e->whereNull('giustificata_il')->count(),
                 'ore' => $totali,

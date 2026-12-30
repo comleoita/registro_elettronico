@@ -14,6 +14,7 @@ use App\Services\IdentitaPropria;
 use App\Services\Notifiche;
 use App\Services\OpenId;
 use App\Services\Posta;
+use App\Services\Sms;
 use App\Services\Telegram;
 use App\Support\Segreti;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class ServiziController extends Controller
 
         return view('impostazioni.notifiche', [
             'posta' => $posta->attiva(), 'telegram' => $telegram->attivo(), 'ultima' => $ultima, 'ferma' => ! $ultima || $ultima->lt(now()->subMinutes(10)),
-            'ritardo' => AvvisiAgenda::RITARDO, 'https' => str_starts_with((string) config('app.url'), 'https://'),
+            'sms' => app(Sms::class)->attivo(), 'ritardo' => AvvisiAgenda::RITARDO, 'https' => str_starts_with((string) config('app.url'), 'https://'),
             'collegato' => PreferenzaNotifiche::whereKey(auth()->id())->whereNotNull('telegram_chat')->exists(),
         ]);
     }
@@ -104,6 +105,53 @@ class ServiziController extends Controller
         }
 
         return $this->fatto('Messaggio di prova inviato al tuo Telegram.');
+    }
+
+    public function salvaSms(Request $request)
+    {
+        $chiavi = ['sms_url', 'sms_accesso', 'sms_intestazione', 'sms_formato', 'sms_campo_numero', 'sms_campo_testo', 'sms_campo_mittente', 'sms_mittente', 'sms_massimo'];
+        if ($request->boolean('spegni')) {
+            foreach ([...$chiavi, 'sms_chiave', 'sms_eventi'] as $c) {
+                Impostazione::scrivi($c, null);
+            }
+
+            return $this->salvate('SMS spenti');
+        }
+        $campo = ['nullable', 'regex:/^[A-Za-z][A-Za-z0-9_.-]{0,49}$/'];
+        $dati = $request->validate([
+            'sms_url' => 'required|url:https|max:250', 'sms_accesso' => ['required', Rule::in(array_keys(Sms::ACCESSI))], 'sms_formato' => ['required', Rule::in(array_keys(Sms::FORMATI))],
+            'sms_intestazione' => $campo, 'sms_campo_numero' => ['required', ...$campo], 'sms_campo_testo' => ['required', ...$campo], 'sms_campo_mittente' => $campo,
+            'sms_mittente' => ['nullable', 'regex:/^(\+?\d{4,15}|[A-Za-z0-9 ]{3,11})$/'], 'sms_massimo' => 'required|integer|between:1,20000', 'sms_chiave' => 'nullable|string|max:500',
+            'sms_eventi' => 'required|array', 'sms_eventi.*' => Rule::in(array_diff(array_keys(Notifiche::EVENTI), Sms::ESCLUSI)),
+        ], ['sms_url.url' => 'L\'indirizzo del servizio deve iniziare con https://.', 'sms_mittente.regex' => 'Il mittente può essere un numero oppure un nome fino a 11 lettere e cifre.']);
+        $this->segretoRichiesto($request, 'sms_chiave', 'sms_chiave', $dati['sms_url'] !== impostazione('sms_url'));
+        if (! ($dati['sms_chiave'] ?? null) && ! Segreti::leggi('sms_chiave')) {
+            throw ValidationException::withMessages(['sms_chiave' => 'Inserisci la chiave ricevuta dal fornitore.']);
+        }
+        foreach ($chiavi as $c) {
+            Impostazione::scrivi($c, isset($dati[$c]) ? (string) $dati[$c] : null);
+        }
+        Impostazione::scrivi('sms_eventi', implode(',', $dati['sms_eventi']));
+        if ($dati['sms_chiave'] ?? null) {
+            Segreti::scrivi('sms_chiave', $dati['sms_chiave']);
+        }
+
+        return $this->salvate('servizio SMS');
+    }
+
+    public function provaSms(Request $request, Sms $sms)
+    {
+        $numero = Sms::normalizza($request->validate(['numero' => 'required|string|max:20'])['numero']);
+        if (! $numero) {
+            return back()->withErrors(['numero' => 'Scrivi un numero di cellulare.']);
+        }
+        try {
+            $sms->manda($numero, 'Messaggio di prova dal registro elettronico.');
+        } catch (RuntimeException $e) {
+            return back()->withErrors($e->getMessage());
+        }
+
+        return $this->fatto('Il fornitore ha accettato il messaggio di prova: controlla che arrivi.');
     }
 
     /** Messaggi del bot in arrivo da Telegram: si accettano solo con il segreto concordato. */

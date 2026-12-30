@@ -30,14 +30,15 @@
 
     <x-scheda titolo="Avvisi" id="avvisi">
         <p>Tutti gli avvisi compaiono nel registro. Qui scegli quali ricevere anche altrove: i messaggi contengono solo l'avviso e il collegamento, mai voti o dati riservati.</p>
-        @if (! $posta && ! $telegram)<p class="mb-0">La scuola non ha ancora attivato email e Telegram.</p>@else
+        @if (! $posta && ! $telegram && ! isset($canali['sms']))<p class="mb-0">La scuola non ha ancora attivato email e Telegram.</p>@else
             <form method="post" action="{{ route('profilo.notifiche') }}">@csrf @method('put')
                 <div class="table-responsive"><table class="table align-middle scelta-avvisi">
-                    <thead><tr><th scope="col">Avviso</th><th scope="col">Email</th><th scope="col">Telegram</th></tr></thead>
+                    <thead><tr><th scope="col">Avviso</th>@foreach ($canali as $canale)<th scope="col">{{ $canale }}</th>@endforeach</tr></thead>
                     <tbody>@foreach ($eventi as $k => $nome)<tr><td>{{ $nome }}</td>
-                        @foreach (\App\Services\Notifiche::CANALI as $c => $canale)<td><input type="checkbox" name="{{ $c }}[]" value="{{ $k }}" aria-label="{{ $nome }}: {{ $canale }}" @checked(in_array($k, $preferenze->$c ?? [], true))></td>@endforeach</tr>@endforeach</tbody>
+                        @foreach ($canali as $c => $canale)<td>@if ($c === 'sms' && ! in_array($k, \App\Services\Sms::eventi(), true))<span class="text-secondary" aria-label="Non previsto">-</span>@else<input type="checkbox" name="{{ $c }}[]" value="{{ $k }}" aria-label="{{ $nome }}: {{ $canale }}" @checked(in_array($k, $preferenze->$c ?? [], true))>@endif</td>@endforeach</tr>@endforeach</tbody>
                 </table></div>
                 @if ($posta && ! $confermata)<p class="small">Per ricevere le email conferma prima il tuo indirizzo.</p>@endif
+                @if (isset($canali['sms']))<p class="small">{{ ($numero = \App\Services\Sms::numero($u)) ? 'Gli SMS arrivano al numero che finisce con '.substr($numero, -3).'.' : 'Per ricevere gli SMS serve un numero di cellulare nella tua scheda: chiedi alla segreteria.' }}</p>@endif
                 <button class="btn btn-primary btn-sm">Salva la scelta</button>
             </form>
         @endif

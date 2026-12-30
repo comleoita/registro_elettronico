@@ -10,6 +10,7 @@
         <a class="btn btn-outline-primary btn-sm" href="{{ route('registro.show', [$classe, 'data' => $data->copy()->subDay()->format('Y-m-d')]) }}">Giorno prima</a>
         <form class="d-inline"><label class="visually-hidden" for="data-reg">Giorno</label><input id="data-reg" type="date" name="data" value="{{ $g }}" class="form-control form-control-sm" data-invia></form>
         <a class="btn btn-outline-primary btn-sm" href="{{ route('registro.show', [$classe, 'data' => $data->copy()->addDay()->format('Y-m-d')]) }}">Giorno dopo</a>
+        @if ($dettagli)<button type="button" class="btn btn-outline-primary btn-sm" data-modale="#stampa-registro">Stampa</button>@endif
     </x-slot:azioni>
     <p class="lead">{{ ucfirst($data->translatedFormat('l j F Y')) }}@unless ($data->isToday()) <a class="btn btn-link btn-sm" href="{{ route('registro.show', $classe) }}">Torna a oggi</a>@endunless</p>
     @if ($chiusura)<div class="alert alert-info">Lezioni sospese: {{ $chiusura->descrizione }}.</div>@endif
@@ -32,4 +33,5 @@
     @endif
 
     @if ($puoFirmare)@include('registro.parti.firma')@endif
+    @if ($dettagli)<x-stampa-periodo id="stampa-registro" titolo="Stampa il registro" :azione="route('registro.stampa', $classe)" :dal="$data->copy()->startOfMonth()" :al="$data" />@endif
 </x-layout>

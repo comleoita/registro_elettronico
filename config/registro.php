@@ -32,7 +32,9 @@ return [
     'codici_voto' => ['NC' => 'Non classificato', 'IMP' => 'Impreparato', 'GIU' => 'Giustificato', 'ASS' => 'Assente alla prova', 'NV' => 'Senza voto'],
     'tipi_nota' => ['disciplinare' => 'Nota disciplinare', 'didattica' => 'Annotazione didattica', 'generica' => 'Annotazione generica'],
     'tipi_evento' => ['compito' => 'Compito', 'verifica' => 'Verifica', 'comunicazione' => 'Comunicazione'],
-    'tipi_presenza' => ['assenza' => 'Assenza', 'ritardo' => 'Ritardo', 'uscita' => 'Uscita anticipata', 'gita' => 'In gita'],
+    'tipi_presenza' => ['assenza' => 'Assenza', 'breve' => 'Ritardo breve', 'ritardo' => 'Ritardo', 'uscita' => 'Uscita anticipata', 'gita' => 'In gita'],
+    // Sigle dell'appello e dei prospetti.
+    'sigle_presenza' => ['assenza' => 'A', 'breve' => 'RB', 'ritardo' => 'R', 'uscita' => 'U', 'gita' => 'G'],
     'stati_ora' => ['presente' => 'Presente', 'assente' => 'Assente', 'fuori' => 'Presente fuori aula'],
     'giorni_modifica_voti' => 15,
     'tipi_recupero' => ['studio' => 'Studio individuale', 'corso' => 'Corso di recupero', 'itinere' => 'Recupero in itinere', 'sportello' => 'Sportello didattico'],

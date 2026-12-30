@@ -75,6 +75,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::get('notifiche', 'notifiche')->name('notifiche');
             Route::put('notifiche/orari', 'salvaOrari')->name('notifiche.orari');
             Route::put('notifiche/telegram', 'salvaTelegram')->name('notifiche.telegram');
+            Route::put('notifiche/sms', 'salvaSms')->name('notifiche.sms');
             Route::get('accessi', 'accessi')->name('accessi');
             Route::put('accessi/codice', 'salvaCodice')->name('accessi.codice');
             Route::put('accessi/propria', 'salvaPropria')->middleware('can:dirigente')->name('accessi.propria');
@@ -82,6 +83,7 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::put('accessi/{fornitore}', 'salvaFornitore')->whereIn('fornitore', ['google', 'spid'])->middleware('can:dirigente')->name('accessi.fornitore');
             Route::middleware('throttle:10,1')->group(function () {
                 Route::post('notifiche/telegram/prova', 'provaTelegram')->name('notifiche.provaTelegram');
+                Route::post('notifiche/sms/prova', 'provaSms')->name('notifiche.provaSms');
                 Route::post('accessi/{fornitore}/prova', 'provaFornitore')->whereIn('fornitore', ['google', 'spid'])->name('accessi.prova');
             });
         });

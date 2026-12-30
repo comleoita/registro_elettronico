@@ -52,7 +52,8 @@ class Famiglia extends Azione
             'agenda' => ['eventi' => EventoAgenda::with(['materia', 'autore'])->perAlunno($alunno, $classe)->where('data', '>=', $request->boolean('passati') ? '1900-01-01' : $oggi)->orderBy('data')->orderBy('ora')->get()->groupBy(fn ($e) => $e->data->format('Y-m-d'))],
             // Le attività di sostegno compaiono solo ai genitori dell'alunno e solo se il docente ha scelto di mostrarle.
             'lezioni' => ['attivita' => $request->user()->genitore ? $alunno->attivitaSostegno()->with('docente')->where('visibile_famiglia', true)->orderByDesc('data')->limit(30)->get() : collect(),
-                'lezioni' => Lezione::with(['materia', 'docente'])->perAlunno($alunno, $classe)->orderByDesc('data')->orderBy('ora')->paginate(30)],
+                'lezioni' => $lezioni = Lezione::with(['materia', 'docente'])->perAlunno($alunno, $classe)->orderByDesc('data')->orderBy('ora')->paginate(30),
+                'materiali' => Materiale::with('allegati')->perFamiglia($alunno, $classe)->whereIn('lezione_id', $lezioni->pluck('id'))->get()->groupBy('lezione_id')],
             'note' => ['note' => $this->note($alunno, $classe), 'osservazioni' => Osservazione::with('autore')->where('alunno_id', $alunno->id)->where('visibile_famiglia', true)->orderByDesc('data')->get()],
             'materiali' => ['materiali' => Materiale::with(['materia', 'docente', 'allegati'])->perFamiglia($alunno, $classe)->orderByDesc('id')->get()],
             'documenti' => [
@@ -77,7 +78,7 @@ class Famiglia extends Azione
     {
         $iscrizioni = $alunno->iscrizioni()->whereIn('classe_id', $classe->dellAnno())->get();
 
-        return Nota::with(['autore', 'gruppo'])->whereIn('classe_id', $classe->dellAnno())->whereNull('annullata_il')->where(function ($q) use ($alunno, $iscrizioni) {
+        return Nota::with(['autore', 'gruppo'])->whereIn('classe_id', $classe->dellAnno())->whereNull('annullata_il')->where('solo_docenti', false)->where(function ($q) use ($alunno, $iscrizioni) {
             $q->where('alunno_id', $alunno->id);
             foreach ($iscrizioni as $i) {
                 $q->orWhere(fn ($w) => $w->whereNull('alunno_id')->where('classe_id', $i->classe_id)->where('data', '>=', $i->dal->format('Y-m-d'))
