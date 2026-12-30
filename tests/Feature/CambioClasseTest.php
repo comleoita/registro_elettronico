@@ -107,8 +107,8 @@ class CambioClasseTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-10 10:00'));
         $this->trasferisce('2027-02-15');
         $this->come('studente1');
-        $scrutini = app(Famiglia::class)->sezione(request()->setUserResolver(fn () => User::firstWhere('username', 'studente1')), $this->alunno, 'documenti')['scrutini'];
-        $this->assertSame([$vecchio->id], $scrutini->pluck('id')->all());
+        $letture = app(Famiglia::class)->sezione(request()->setUserResolver(fn () => User::firstWhere('username', 'studente1')), $this->alunno, 'scrutini')['letture'];
+        $this->assertSame([$vecchio->id], $letture->where('tipo', 'pagella')->pluck('id')->values()->all());
 
         $p = app(Pagella::class);
         $dati = $p->dati($g->apri($this->dopo, $finale), collect([$this->alunno]));
