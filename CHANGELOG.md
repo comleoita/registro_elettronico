@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 
 ## In arrivo
 
+- API: gli scrutini pubblicati si leggono di nuovo.
 - Documenti: la testata riporta insieme tipo e nome della scuola, per esempio "Istituto di Istruzione Superiore Giovanni Esempio".
 - Documenti: resta la firma del dirigente in servizio quando sono stati fatti, anche se poi il dirigente cambia. Nei dati dell'istituto si può correggere un nome scritto male, indicare un nuovo dirigente e vedere quelli precedenti.
 - Registro di classe: ritardo breve senza giustificazione, correzione dell'argomento senza firmare di nuovo, materiali collegati a una lezione, note sul giorno visibili solo ai colleghi, stampa del registro ad anno in corso.
