@@ -36,6 +36,30 @@ class Minisiti
         return strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
     }
 
+    /** Indirizzo già pronto per un minisito, quando il DNS manda al server tutti i nomi della scuola. */
+    public static function proposto(Minisito $m): ?string
+    {
+        if (impostazione('dominio_pronto') !== '1' || impostazione('dominio_minisiti') !== '1') {
+            return null;
+        }
+        $d = $m->slug.'.'.impostazione('dominio_scuola');
+        // Nomi che di solito hanno già un loro uso, e quelli del registro.
+        $occupati = in_array($m->slug, ['www', 'mail', 'smtp', 'imap', 'pop', 'webmail', 'ftp', 'cns', 'registro', 'autodiscover'], true)
+            || in_array($d, [impostazione('dominio_registro'), self::hostPrincipale(), ...config('sito.host')], true);
+
+        return $occupati || strlen($m->slug) > 63 || Minisito::withTrashed()->where('dominio', $d)->whereKeyNot($m->getKey())->exists() ? null : $d;
+    }
+
+    /** Dà un indirizzo ai minisiti che non ne hanno. Quello principale resta /minisiti/... finché la scuola non decide. */
+    public function assegnaIndirizzi(?Minisito $solo = null): void
+    {
+        foreach ($solo ? [$solo] : Minisito::whereNull('dominio')->get() as $m) {
+            if (! $m->dominio && $d = self::proposto($m)) {
+                $m->update(['dominio' => $d]);
+            }
+        }
+    }
+
     /** Indirizzo di una pagina del sito della scuola: da un dominio di minisito si torna sempre a quello principale. */
     public function scuola(string $url): string
     {

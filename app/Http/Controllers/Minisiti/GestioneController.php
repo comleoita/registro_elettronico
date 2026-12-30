@@ -33,6 +33,7 @@ class GestioneController extends BaseController
     public function crea(Request $request)
     {
         $m = Minisito::create($request->validate(['nome' => 'required|string|max:120', 'tema' => ['sometimes', Rule::in(array_keys(Minisito::TEMI))], 'descrizione' => 'nullable|string|max:400']) + ['autore_id' => $request->user()->id]);
+        $this->minisiti->assegnaIndirizzi($m);
 
         return $this->fatto('Minisito creato, ancora in bozza: scegli aspetto e persone, poi pubblicalo.', 'gestione-minisiti.show', $m);
     }
@@ -161,7 +162,7 @@ class GestioneController extends BaseController
 
     public function indirizzo(Minisito $minisito)
     {
-        return view('minisiti.gestione.indirizzo', ['m' => $minisito, 'principale' => Minisiti::hostPrincipale()]);
+        return view('minisiti.gestione.indirizzo', ['m' => $minisito, 'principale' => Minisiti::hostPrincipale(), 'proposto' => Minisiti::proposto($minisito)]);
     }
 
     public function salvaIndirizzo(Request $request, Minisito $minisito)

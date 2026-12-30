@@ -28,6 +28,17 @@ Route::middleware(['auth', 'utente', 'can:dirigente'])->controller(C\Applicazion
         Route::post('{applicazione}/segreto', 'segreto')->name('segreto');
         Route::delete('{applicazione}', 'destroy')->name('destroy');
     });
+    Route::controller(C\DominioController::class)->prefix('impostazioni/dominio')->name('impostazioni.dominio')->group(function () {
+        Route::get('/', 'index');
+        Route::put('/', 'salva')->name('.salva');
+        Route::get('conferma', 'conferma')->name('.conferma');
+        Route::middleware('throttle:15,1')->group(function () {
+            Route::post('/', 'cerca')->name('.cerca');
+            Route::post('cloudflare', 'collega')->name('.collega');
+            Route::post('applica', 'applica')->name('.applica');
+            Route::post('verifica', 'verifica')->name('.verifica');
+        });
+    });
     Route::controller(C\GoogleController::class)->prefix('impostazioni/google')->name('impostazioni.google')->group(function () {
         Route::get('/', 'index');
         Route::put('modo', 'modalita')->name('.modo');
