@@ -18,7 +18,7 @@ Il progetto è mantenuto da volontari: ogni segnalazione viene letta, ma non son
 
 ## Versioni seguite
 
-Durante la beta le correzioni riguardano solo l'ultima versione pubblicata.
+Le correzioni riguardano solo l'ultima versione pubblicata.
 
 ## Per chi installa il registro
 

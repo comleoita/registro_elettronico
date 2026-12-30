@@ -3,8 +3,8 @@ publiccodeYmlVersion: "0"
 name: Registro elettronico
 url: "https://github.com/comleoita/registro_elettronico.git"
 landingURL: "https://github.com/comleoita/registro_elettronico"
-softwareVersion: "0.1.0-beta"
-releaseDate: "2026-12-27"
+softwareVersion: "1.0.0"
+releaseDate: "2026-12-30"
 
 platforms:
   - web
@@ -38,7 +38,7 @@ description:
       Ogni ruolo (dirigente, vicedirigenti, segreteria, docenti, coordinatori, studenti
       e genitori) vede solo ciò che gli spetta. L'interfaccia usa Bootstrap Italia.
 
-      È una versione beta, da valutare con dati inventati. Non è un prodotto del
+      Va provato con dati inventati prima dell'uso. Non è un prodotto del
       Ministero dell'Istruzione e del Merito e non ha certificazioni: prima dell'uso
       reale la scuola deve verificare norme, sicurezza e protezione dei dati.
     documentation: "https://github.com/comleoita/registro_elettronico#readme"

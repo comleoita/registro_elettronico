@@ -1,8 +1,10 @@
 # Novità
 
-Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). Finché la versione inizia con 0 possono esserci cambiamenti non compatibili.
+Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I cambiamenti non compatibili arrivano solo con un nuovo primo numero.
 
-## In preparazione
+## 1.0.0 - 2026-12-30
+
+Prima versione completa. Le [parti non ancora provate dal vivo](README.md#parti-non-ancora-provate-dal-vivo) restano elencate nel README; la firma digitale è ancora in sviluppo ed è un modulo spento.
 
 - Sicurezza: importando i docenti da un file, un codice fiscale sbagliato poteva finire nell'utenza di un'altra persona, anche della dirigenza, e permettere l'accesso con SPID a chi non doveva. Ora quelle righe si scartano.
 - Codice fiscale obbligatorio per tutti: senza un codice valido non si può usare il registro. Lo inserisce chi gestisce le anagrafiche, non l'interessato.
