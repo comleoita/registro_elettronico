@@ -2,7 +2,7 @@
 
 Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I cambiamenti non compatibili arrivano solo con un nuovo primo numero.
 
-## In preparazione
+## 1.0.1 - 2026-12-30
 
 - Accesso con la CNS: molte tessere valide venivano rifiutate con "La carta non è stata letta".
 - Accesso con la CNS: le tessere revocate vengono rifiutate. Il registro lo chiede all'ente che ha rilasciato la tessera; se non risponde, l'accesso è rifiutato.

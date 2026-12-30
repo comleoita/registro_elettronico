@@ -5,9 +5,9 @@
 Registro di classe, voti, scrutini e pagelle, orario automatico, circolari, protocollo, sito della scuola: un programma libero e gratuito, realizzato con Laravel 13 e PHP e con l'aspetto di [Bootstrap Italia](https://italia.github.io/bootstrap-italia/).
 
 > [!WARNING]
-> **Versione 1.0.0.** Non risulta ancora usata in una scuola vera: può contenere errori anche gravi e non ha certificazioni né verifiche di sicurezza indipendenti. Provalo con dati inventati. Prima di usarlo con dati veri la scuola deve fare le proprie verifiche: norme, GDPR, sicurezza, copie di sicurezza e conservazione a norma dei documenti. Leggi le [avvertenze](#avvertenze) e l'elenco delle [parti non ancora provate dal vivo](#parti-non-ancora-provate-dal-vivo).
+> **Versione 1.0.1.** Non risulta ancora usata in una scuola vera: può contenere errori anche gravi e non ha certificazioni né verifiche di sicurezza indipendenti. Provalo con dati inventati. Prima di usarlo con dati veri la scuola deve fare le proprie verifiche: norme, GDPR, sicurezza, copie di sicurezza e conservazione a norma dei documenti. Leggi le [avvertenze](#avvertenze) e l'elenco delle [parti non ancora provate dal vivo](#parti-non-ancora-provate-dal-vivo).
 
-*An open source electronic school register for Italian schools (class register, grades, report cards, timetabling, records management), built with Laravel. Version 1.0.0, not yet used in a real school: evaluate it with test data first.*
+*An open source electronic school register for Italian schools (class register, grades, report cards, timetabling, records management), built with Laravel. Version 1.0.1, not yet used in a real school: evaluate it with test data first.*
 
 ![Registro di classe con le presenze](.github/schermate/registro.jpg)
 
