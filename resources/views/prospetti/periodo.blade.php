@@ -8,12 +8,12 @@
             @foreach ($periodi as $p)<a class="btn btn-link btn-sm" href="{{ route('prospetti.periodo', [$classe, 'dal' => $p->inizio->format('Y-m-d'), 'al' => $p->fine->format('Y-m-d')]) }}">{{ $p->nome }}</a>@endforeach</div></div>
     </div></form>
     <x-scheda titolo="Totali">
-        <x-tabella :colonne="['Studente', 'Assenze', 'Ritardi', 'Uscite', 'Da giustificare', 'Ore di assenza', 'Di cui conteggiate', 'Ore di lezione', 'Assenza']" vuoto="Nessuno studente.">
+        <x-tabella :colonne="['Studente', ...array_values(\App\Services\ProspettiClasse::conteggi()), 'Da giustificare', 'Ore di assenza', 'Di cui conteggiate', 'Ore di lezione', 'Assenza']" vuoto="Nessuno studente.">
             @foreach ($alunni as $a)@php
                 $f = $totali[$a->id];
                 $p = \App\Services\ProspettiClasse::percentuale($f['ore_conteggiate'], $dovute[$a->id]);
             @endphp
-                <tr><th scope="row">{{ $a->nominativo }}</th><td>{{ $f['assenze'] }}</td><td>{{ $f['ritardi'] }}</td><td>{{ $f['uscite'] }}</td><td>{{ $f['da_giustificare'] }}</td><td>{{ $f['ore'] }}</td><td>{{ $f['ore_conteggiate'] }}</td><td>{{ $dovute[$a->id] }}</td>
+                <tr><th scope="row">{{ $a->nominativo }}</th>@foreach (array_keys(\App\Services\ProspettiClasse::conteggi()) as $k)<td>{{ $f[$k] ?? 0 }}</td>@endforeach <td>{{ $f['da_giustificare'] }}</td><td>{{ $f['ore'] }}</td><td>{{ $f['ore_conteggiate'] }}</td><td>{{ $dovute[$a->id] }}</td>
                     <td @class(['insufficiente' => $p > config('registro.soglia_assenze')])>{{ $p === null ? '-' : \App\Support\Valutazione::numero($p, 1).'%' }}{{ $p > config('registro.soglia_assenze') ? ' *' : '' }}</td></tr>
             @endforeach
         </x-tabella>

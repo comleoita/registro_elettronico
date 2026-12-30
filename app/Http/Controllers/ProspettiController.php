@@ -90,14 +90,15 @@ class ProspettiController extends Controller
         if ($formato === 'pdf') {
             return Pdf::loadView('pdf.prospetti.periodo', $d)->setPaper('a4', 'landscape')->download(Str::slug($titolo).'.pdf');
         }
-        $colonne = ['Studente', 'Assenze', 'Ritardi', 'Uscite', 'Da giustificare', 'Ore di assenza', 'Ore conteggiate (senza deroghe)', 'Ore di lezione', '% di assenza'];
+        $conteggi = ProspettiClasse::conteggi();
+        $colonne = ['Studente', ...array_values($conteggi), 'Da giustificare', 'Ore di assenza', 'Ore conteggiate (senza deroghe)', 'Ore di lezione', '% di assenza'];
         foreach ($d['materie'] as $m) {
             array_push($colonne, "$m->nome: ore di assenza", "$m->nome: ore di lezione", "$m->nome: %");
         }
         $numero = fn (?float $v) => $v === null ? '' : Valutazione::numero($v, 1);
-        $righe = $d['alunni']->map(function ($a) use ($d, $numero) {
+        $righe = $d['alunni']->map(function ($a) use ($d, $numero, $conteggi) {
             $f = $d['totali'][$a->id];
-            $r = [$a->nominativo, $f['assenze'], $f['ritardi'], $f['uscite'], $f['da_giustificare'], $f['ore'], $f['ore_conteggiate'], $d['dovute'][$a->id], $numero(ProspettiClasse::percentuale($f['ore_conteggiate'], $d['dovute'][$a->id]))];
+            $r = [$a->nominativo, ...array_map(fn ($k) => $f[$k] ?? 0, array_keys($conteggi)), $f['da_giustificare'], $f['ore'], $f['ore_conteggiate'], $d['dovute'][$a->id], $numero(ProspettiClasse::percentuale($f['ore_conteggiate'], $d['dovute'][$a->id]))];
             foreach ($d['materie'] as $m) {
                 $ass = $d['perMateria'][$m->id]['assenze'][$a->id] ?? 0;
                 $svolte = $d['perMateria'][$m->id]['svolte'][$a->id] ?? 0;

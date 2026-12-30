@@ -40,6 +40,14 @@ class ProspettiClasse
         return $tipi + ['A2h' => 'Assente in singole ore (il numero dice quante)', 'F' => config('registro.stati_ora')['fuori'], 'E' => 'Studio all\'estero', '=' => 'Giorno senza lezione', '-' => 'Non iscritto in questa classe'];
     }
 
+    /** Conteggi del riepilogo da mostrare: i ritardi brevi solo dove il registro li prevede. @return array<string, string> chiave => intestazione */
+    public static function conteggi(): array
+    {
+        $brevi = isset(config('registro.tipi_presenza')['breve']) ? ['brevi' => config('registro.tipi_presenza')['breve']] : [];
+
+        return ['assenze' => 'Assenze', 'ritardi' => 'Ritardi'] + $brevi + ['uscite' => 'Uscite'];
+    }
+
     /** Primo e ultimo giorno dell'anno scolastico della classe. @return array{Carbon, Carbon} */
     public function anno(Classe $classe): array
     {

@@ -23,7 +23,7 @@ table.dati td { vertical-align: top; font-size: 8pt; } .materia { width: 27%; } 
     </table>
     @php($f = $s['frequenza'])
     <h2>Presenze dal {{ $periodo->inizio->format('d/m/Y') }} al {{ $al->format('d/m/Y') }}</h2>
-    <p>Assenze: <strong>{{ $f['assenze'] }}</strong>. Ritardi: <strong>{{ $f['ritardi'] }}</strong>. Uscite anticipate: <strong>{{ $f['uscite'] }}</strong>. Ore di lezione perse: <strong>{{ $f['ore'] }}</strong>. Eventi da giustificare: <strong>{{ $f['da_giustificare'] }}</strong>.</p>
+    <p>@foreach (\App\Services\ProspettiClasse::conteggi() as $k => $n){{ $k === 'uscite' ? 'Uscite anticipate' : $n }}: <strong>{{ $f[$k] ?? 0 }}</strong>. @endforeach Ore di lezione perse: <strong>{{ $f['ore'] }}</strong>. Eventi da giustificare: <strong>{{ $f['da_giustificare'] }}</strong>.</p>
     <p class="nota">Stampato il {{ now()->format('d/m/Y') }}.</p>
     </div>
 @endforeach

@@ -9,12 +9,12 @@ table.dati th, table.dati td { padding: .3pt 3pt; font-size: 7.5pt; text-align: 
 @include('pdf.testata')
 <h1>Assenze della classe {{ $classe->nome }} dal {{ $dal->format('d/m/Y') }} al {{ $al->format('d/m/Y') }}</h1>
 <table class="dati">
-    <thead><tr><th class="chi">Studente</th><th>Assenze</th><th>Ritardi</th><th>Uscite</th><th>Da giustificare</th><th>Ore di assenza</th><th>Di cui conteggiate</th><th>Ore di lezione</th><th>% assenza</th></tr></thead>
+    <thead><tr><th class="chi">Studente</th>@foreach (\App\Services\ProspettiClasse::conteggi() as $n)<th>{{ $n }}</th>@endforeach <th>Da giustificare</th><th>Ore di assenza</th><th>Di cui conteggiate</th><th>Ore di lezione</th><th>% assenza</th></tr></thead>
     <tbody>@foreach ($alunni as $a)@php
         $f = $totali[$a->id];
         $p = \App\Services\ProspettiClasse::percentuale($f['ore_conteggiate'], $dovute[$a->id]);
     @endphp
-        <tr><td class="chi">{{ $a->nominativo }}</td><td>{{ $f['assenze'] }}</td><td>{{ $f['ritardi'] }}</td><td>{{ $f['uscite'] }}</td><td>{{ $f['da_giustificare'] }}</td><td>{{ $f['ore'] }}</td><td>{{ $f['ore_conteggiate'] }}</td><td>{{ $dovute[$a->id] }}</td>
+        <tr><td class="chi">{{ $a->nominativo }}</td>@foreach (array_keys(\App\Services\ProspettiClasse::conteggi()) as $k)<td>{{ $f[$k] ?? 0 }}</td>@endforeach <td>{{ $f['da_giustificare'] }}</td><td>{{ $f['ore'] }}</td><td>{{ $f['ore_conteggiate'] }}</td><td>{{ $dovute[$a->id] }}</td>
             <td @class(['no' => $p > config('registro.soglia_assenze')])>{{ $p === null ? '-' : \App\Support\Valutazione::numero($p, 1) }}{{ $p > config('registro.soglia_assenze') ? ' *' : '' }}</td></tr>
     @endforeach</tbody>
 </table>
