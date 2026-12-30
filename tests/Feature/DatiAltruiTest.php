@@ -30,6 +30,8 @@ class DatiAltruiTest extends ApiTestCase
         $this->withoutMiddleware(ThrottleRequests::class);
         Http::fake();
         Storage::persistentFake();
+        // Come in una scuola vera: la pagina d'errore dello sviluppo elenca le query, anche quelle che creano la vittima.
+        config(['app.debug' => false]);
         $this->v = DatiVittima::crea();
         Cache::flush();
     }
