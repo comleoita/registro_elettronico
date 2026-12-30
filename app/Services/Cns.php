@@ -78,7 +78,7 @@ class Cns
         return $d['cf'];
     }
 
-    /** Il nome del titolare è "CODICEFISCALE/numero-carta.impronta" (struttura del certificato CNS, AgID). */
+    /** Il nome del titolare è "CODICEFISCALE/numero-carta.impronta" (struttura del certificato CNS, AgID). L'impronta è in base64: può contenere altre barre. */
     public static function codiceFiscale(string $certificato): string
     {
         // Nginx può passare il certificato con gli a capo rientrati.
@@ -92,7 +92,7 @@ class Cns
             throw new RuntimeException('Il certificato non è quello di autenticazione di una CNS.');
         }
         $nome = $c['subject']['CN'] ?? '';
-        if (! is_string($nome) || ! preg_match('#^([A-Z]{6}[\dLMNPQRSTUV]{2}[A-Z][\dLMNPQRSTUV]{2}[A-Z][\dLMNPQRSTUV]{3}[A-Z])/[^/]+$#i', $nome, $m)) {
+        if (! is_string($nome) || ! preg_match('#^([A-Z]{6}[\dLMNPQRSTUV]{2}[A-Z][\dLMNPQRSTUV]{2}[A-Z][\dLMNPQRSTUV]{3}[A-Z])/\S+$#i', $nome, $m)) {
             throw new RuntimeException('Il certificato non contiene un codice fiscale.');
         }
 

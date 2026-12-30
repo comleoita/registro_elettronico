@@ -185,6 +185,8 @@ class IdentitaTest extends TestCase
     {
         $this->travelBack(); // I certificati di prova valgono da adesso.
         $this->assertSame(self::CF, Cns::codiceFiscale($this->cartaCns()));
+        // L'impronta è in base64: su molte carte vere contiene altre barre.
+        $this->assertSame(self::CF, Cns::codiceFiscale($this->cartaCns(self::CF.'/1234567890123456.a+bcDE1fG2/34+hIJklmn5oPQR=')));
         $this->assertSame(self::CF, Cns::codiceFiscale(str_replace("\n", "\n\t", $this->cartaCns())));
         foreach ([$this->cartaCns(politica: '1.2.3.4'), $this->cartaCns('Mario Rossi'), 'non un certificato'] as $c) {
             try {

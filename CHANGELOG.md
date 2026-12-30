@@ -2,6 +2,10 @@
 
 Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I cambiamenti non compatibili arrivano solo con un nuovo primo numero.
 
+## In preparazione
+
+- Accesso con la CNS: molte tessere valide venivano rifiutate con "La carta non è stata letta".
+
 ## 1.0.0 - 2026-12-30
 
 Prima versione completa. Le [parti non ancora provate dal vivo](README.md#parti-non-ancora-provate-dal-vivo) restano elencate nel README; la firma digitale è ancora in sviluppo ed è un modulo spento.
