@@ -1,0 +1,25 @@
+@php
+    $salvata = fn ($k) => \App\Support\Segreti::leggi($k) ? 'Già salvata: lascia vuoto per non cambiarla.' : null;
+@endphp
+<x-layout titolo="Servizi esterni" :percorso="['Protocollo' => route('protocollo.index'), 'Impostazioni' => route('protocollo.impostazioni.index')]">
+    <p>Sono servizi a pagamento di fornitori riconosciuti da AgID. Senza, il protocollo funziona lo stesso.</p>
+    <form method="post" action="{{ route('protocollo.impostazioni.servizi.salva', 'marca') }}">@csrf @method('put')
+        <x-scheda titolo="Marca temporale"><p class="small text-secondary">Prova che un file esisteva a una certa ora. Al fornitore arriva solo l'impronta, mai il documento.</p><div class="row">
+            <x-campo nome="marca_url" etichetta="Indirizzo del servizio (RFC 3161)" tipo="url" :valore="impostazione('marca_url')" maxlength="250" col="col-12" required /><x-campo nome="marca_utente" etichetta="Utente" :valore="impostazione('marca_utente')" maxlength="150" autocomplete="off" /><x-campo nome="marca_password" etichetta="Password" tipo="password" autocomplete="new-password" :aiuto="$salvata('marca_password')" />
+            <x-spunta nome="marca_automatica" etichetta="Marca da solo ogni registro giornaliero" :valore="impostazione('marca_automatica') === '1'" col="col-12 mb-3" /></div>
+            <button class="btn btn-primary btn-sm">Salva</button>@if (\App\Services\MarcaTemporale::attiva()) <button class="btn btn-link btn-sm" name="spegni" value="1" formnovalidate>Spegni</button>@endif</x-scheda></form>
+    @if (\App\Services\MarcaTemporale::attiva())<div class="mb-4"><x-azione :url="route('protocollo.impostazioni.servizi.prova')">Prova la marca temporale</x-azione></div>@endif
+    <form method="post" action="{{ route('protocollo.impostazioni.servizi.salva', 'sigillo') }}">@csrf @method('put')
+        <x-scheda titolo="Sigillo elettronico"><p class="small text-secondary">È la firma della scuola, non di una persona. Serve un fornitore con le API della Cloud Signature Consortium (CSC, versione 1).</p><div class="row">
+            <x-campo nome="sigillo_url" etichetta="Indirizzo del servizio" tipo="url" :valore="impostazione('sigillo_url')" maxlength="250" col="col-12" placeholder="https://servizio.example/csc/v1" required /><x-scelta nome="sigillo_accesso" etichetta="Accesso" :opzioni="\App\Services\SigilloElettronico::ACCESSI" :valore="impostazione('sigillo_accesso', 'oauth2')" col="col-12" />
+            <x-campo nome="sigillo_utente" etichetta="Identificativo o utente" :valore="impostazione('sigillo_utente')" maxlength="200" autocomplete="off" required /><x-campo nome="sigillo_segreto" etichetta="Segreto o password" tipo="password" autocomplete="new-password" :aiuto="$salvata('sigillo_segreto')" />
+            <x-campo nome="sigillo_credenziale" etichetta="Codice del certificato (credentialID)" :valore="impostazione('sigillo_credenziale')" maxlength="200" required /><x-campo nome="sigillo_pin" etichetta="PIN del certificato" tipo="password" autocomplete="new-password" :aiuto="$salvata('sigillo_pin')" /></div>
+            <button class="btn btn-primary btn-sm">Salva</button>@if (\App\Services\SigilloElettronico::attivo()) <button class="btn btn-link btn-sm" name="spegni" value="1" formnovalidate>Spegni</button>@endif</x-scheda></form>
+    <form method="post" action="{{ route('protocollo.impostazioni.servizi.salva', 'conservatore') }}">@csrf @method('put')
+        <x-scheda titolo="Conservatore"><p class="small text-secondary">I pacchetti contengono anche i documenti riservati: il conservatore va nominato responsabile del trattamento. La conservazione inizia solo con il suo rapporto di versamento.</p><div class="row">
+            <x-scelta nome="conservatore_modo" etichetta="Collegamento" :opzioni="\App\Services\Conservatore::MODI" :valore="impostazione('conservatore_modo', 'sftp')" col="col-md-5" /><x-campo nome="conservatore_url" etichetta="Indirizzo e cartella" :valore="impostazione('conservatore_url')" maxlength="250" col="col-md-7" placeholder="sftp://server.example/cartella" required />
+            <x-campo nome="conservatore_utente" etichetta="Utente" :valore="impostazione('conservatore_utente')" maxlength="150" autocomplete="off" /><x-campo nome="conservatore_password" etichetta="Password" tipo="password" autocomplete="new-password" :aiuto="$salvata('conservatore_password')" />
+            <x-campo nome="conservatore_impronta" etichetta="Impronta SHA-256 della chiave del server" :valore="impostazione('conservatore_impronta')" maxlength="60" col="col-12" aiuto="Solo per SFTP. La fornisce il conservatore: serve a essere sicuri di parlare con lui." />
+            <x-spunta nome="conservatore_automatico" etichetta="Invia da solo ogni notte i documenti del giorno prima" :valore="impostazione('conservatore_automatico') === '1'" col="col-12 mb-3" /></div>
+            <button class="btn btn-primary btn-sm">Salva</button>@if (\App\Services\Conservatore::attivo()) <button class="btn btn-link btn-sm" name="spegni" value="1" formnovalidate>Spegni</button>@endif</x-scheda></form>
+</x-layout>

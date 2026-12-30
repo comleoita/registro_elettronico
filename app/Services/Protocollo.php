@@ -6,6 +6,7 @@ use App\Jobs\ConfermaPosta;
 use App\Jobs\ProtocollaDocumento;
 use App\Models\Allegato;
 use App\Models\Alunno;
+use App\Models\Incarico;
 use App\Models\LogAttivita;
 use App\Models\Protocollo\Assegnazione;
 use App\Models\Protocollo\Attesa;
@@ -16,10 +17,13 @@ use App\Models\Protocollo\Registrazione;
 use App\Models\Protocollo\Regola;
 use App\Models\Protocollo\Voce;
 use App\Models\User;
+use App\Support\GiorniLavorativi;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -51,7 +55,7 @@ class Protocollo
      *     voce?: Voce|int|string, fascicoli?: iterable<Fascicolo|int>, riservata?: bool, riservata_fino?: string, conservazione?: int,
      *     mezzo?: string, mittente_protocollo?: string, mittente_data?: string, arrivata_il?: string, differimento?: string, collocazione?: string,
      *     rispondere_entro?: string, risposta_a?: Registrazione, collegate?: iterable<Registrazione>, persone?: list<int>, uffici?: list<string>, nota?: string,
-     *     emergenza_id?: int, emergenza_numero?: int, emergenza_il?: string, autore?: ?User
+     *     emergenza_id?: int, emergenza_numero?: int, emergenza_il?: string, busta?: array{gara: string, scade_il: string}, autore?: ?User
      * } $opzioni
      */
     public function registra(string $verso, string $oggetto, array $documenti = [], array $opzioni = []): Registrazione
@@ -108,6 +112,10 @@ class Protocollo
             }
             foreach ($o['fascicoli'] ?? [] as $f) {
                 $this->fascicoli->inserisci($f instanceof Fascicolo ? $f : Fascicolo::findOrFail($f), $r, $u);
+            }
+            if ($busta = $o['busta'] ?? null) {
+                $r->busta()->create($busta);
+                $this->annota($r, 'busta di gara chiusa', null, $busta['gara'], $u);
             }
             if ($prima = $o['risposta_a'] ?? null) {
                 $this->collega($r, $prima, 'risposta');
@@ -360,6 +368,38 @@ class Protocollo
         });
         $r->unsetRelation('assegnazioni');
         app(Notifiche::class)->invia($utenti->where('id', '!=', $u?->id), 'protocollo', 'Protocollo da vedere', "Protocollo {$r->numero_completo}", route('protocollo.show', $r));
+    }
+
+    /** Chi ha ricevuto il documento lo restituisce al protocollo: per esempio perché non è di sua competenza. */
+    public function rifiuta(Assegnazione $a, string $motivo, User $u): void
+    {
+        DB::transaction(function () use ($a, $motivo, $u) {
+            $a->update(['tolta_il' => now(), 'rifiutata_il' => now(), 'rifiuto_motivo' => $motivo]);
+            $this->annota($a->registrazione, 'assegnazione rifiutata', $a->chi, $motivo, $u);
+        });
+        app(Notifiche::class)->invia($this->operatori()->where('id', '!=', $u->id), 'protocollo', 'Documento da riassegnare', "Protocollo {$a->registrazione->numero_completo}", route('protocollo.index'));
+    }
+
+    /** Passa il documento a un'altra persona o ufficio, senza ripassare dal protocollo. */
+    public function riassegna(Assegnazione $a, ?int $persona, ?string $ufficio, string $motivo, User $u): void
+    {
+        DB::transaction(function () use ($a, $persona, $ufficio, $motivo, $u) {
+            $a->update(['tolta_il' => now()]);
+            $this->annota($a->registrazione, 'assegnazione passata ad altri', $a->chi, $motivo, $u);
+            $this->assegna($a->registrazione, $persona ? [$persona] : [], $ufficio ? [$ufficio] : [], $a->per, mb_substr("Da {$u->nominativo}: $motivo", 0, 500), $u);
+        });
+    }
+
+    /** Chi lavora al protocollo ogni giorno. */
+    public function operatori(): Collection
+    {
+        return User::where('attivo', true)->where(fn ($q) => $q->where('ruolo', 'segreteria')->orWhereIn('id', Incarico::attivi()->where('tipo', 'protocollo')->select('user_id')))->get();
+    }
+
+    /** Giorni lavorativi di ritardo oltre quelli ammessi per registrare un documento arrivato. */
+    public static function ritardo(?CarbonInterface $arrivo): int
+    {
+        return $arrivo ? max(0, GiorniLavorativi::passati($arrivo) - (int) impostazione('protocollo_giorni', '3')) : 0;
     }
 
     public function collega(Registrazione $r, Registrazione $con, string $tipo = 'collegata'): void

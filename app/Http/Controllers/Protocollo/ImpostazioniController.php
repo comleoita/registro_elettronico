@@ -152,7 +152,7 @@ class ImpostazioniController extends Controller
 
     public function conservazione()
     {
-        return view('protocollo.impostazioni.conservazione', ['giornalieri' => Giornaliero::orderByDesc('giorno')->paginate(15), 'versamenti' => Versamento::latest('id')->limit(20)->get(), 'emergenze' => Emergenza::withCount('registrazioni')->latest('dal')->limit(10)->get()]);
+        return view('protocollo.impostazioni.conservazione', ['giornalieri' => Giornaliero::with('marche')->orderByDesc('giorno')->paginate(15), 'versamenti' => Versamento::latest('id')->limit(20)->get(), 'emergenze' => Emergenza::withCount('registrazioni')->latest('dal')->limit(10)->get()]);
     }
 
     public function giornaliero(Giornaliero $giornaliero)
@@ -202,6 +202,18 @@ class ImpostazioniController extends Controller
         $emergenza->update(['al' => $request->validate(['al' => 'required|date|after:'.$emergenza->dal->format('Y-m-d H:i:s').'|before_or_equal:now'])['al']]);
 
         return $this->fatto('Ripresa del protocollo annotata.');
+    }
+
+    /** Operazioni di ogni giornata e autorizzazione a proseguire oltre le 24 ore (art. 63, D.P.R. 445/2000). */
+    public function giornoEmergenza(Request $request, Emergenza $emergenza)
+    {
+        $this->consenti($request->user()->gestione());
+        $d = $request->validate(['giorno' => 'required|date|after_or_equal:'.$emergenza->dal->format('Y-m-d').'|before_or_equal:'.($emergenza->al ?? now())->format('Y-m-d'), 'operazioni' => 'required|integer|between:0,9999', 'proroga' => 'nullable|string|max:300'], ['giorno.after_or_equal' => 'Il giorno è fuori dal periodo di emergenza.', 'giorno.before_or_equal' => 'Il giorno è fuori dal periodo di emergenza.']);
+        $conteggi = [Carbon::parse($d['giorno'])->format('Y-m-d') => (int) $d['operazioni']] + ($emergenza->conteggi ?? []);
+        ksort($conteggi);
+        $emergenza->update(['conteggi' => $conteggi] + array_filter(['proroga' => $d['proroga'] ?? null]));
+
+        return $this->fatto('Operazioni del giorno annotate.');
     }
 
     public function moduloEmergenza(RegistroProtocollo $registro)
@@ -262,8 +274,8 @@ class ImpostazioniController extends Controller
 
     public function salvaDati(Request $request)
     {
-        $d = $request->validate(['aoo' => ['nullable', 'regex:/^A[A-Z0-9]{6}$/'], 'uffici' => 'nullable|string|max:500'], ['aoo.regex' => 'Il codice AOO è di 7 caratteri e inizia con A: si trova sull\'Indice delle pubbliche amministrazioni.']);
-        foreach (['aoo', 'uffici'] as $k) {
+        $d = $request->validate(['aoo' => ['nullable', 'regex:/^A[A-Z0-9]{6}$/'], 'uffici' => 'nullable|string|max:500', 'giorni' => 'required|integer|between:1,30'], ['aoo.regex' => 'Il codice AOO è di 7 caratteri e inizia con A: si trova sull\'Indice delle pubbliche amministrazioni.']);
+        foreach (['aoo', 'uffici', 'giorni'] as $k) {
             Impostazione::scrivi("protocollo_$k", $d[$k] ?? null);
         }
 

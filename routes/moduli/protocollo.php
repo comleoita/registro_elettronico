@@ -18,10 +18,12 @@ Route::middleware(['auth', 'utente', 'modulo:protocollo'])->prefix('protocollo')
         Route::get('documenti/{documento}/{copia?}', 'documento')->whereNumber('documento')->whereIn('copia', ['originale', 'timbrato'])->name('documento');
     });
 
+    Route::get('documenti/{documento}/contenuto', [P\AutenticitaController::class, 'contenuto'])->whereNumber('documento')->name('documento.contenuto');
+
     Route::middleware('can:personale')->controller(P\RegistrazioneController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('{registrazione}', 'show')->whereNumber('registrazione')->name('show');
-        Route::post('assegnazioni/{assegnazione}/{azione}', 'assegnazione')->whereIn('azione', ['prendi', 'concludi', 'togli'])->name('assegnazione');
+        Route::post('assegnazioni/{assegnazione}/{azione}', 'assegnazione')->whereIn('azione', ['prendi', 'concludi', 'togli', 'rifiuta', 'riassegna'])->name('assegnazione');
     });
 
     Route::middleware('can:protocollo')->group(function () {
@@ -37,6 +39,19 @@ Route::middleware(['auth', 'utente', 'modulo:protocollo'])->prefix('protocollo')
             Route::get('{registrazione}/foglio', 'foglio')->whereNumber('registrazione')->name('foglio');
             Route::get('{registrazione}/segnatura.xml', 'xml')->whereNumber('registrazione')->name('xml');
         });
+        Route::controller(P\AutenticitaController::class)->group(function () {
+            foreach (['verifica', 'conforme', 'marca', 'sigilla'] as $azione) {
+                Route::post("documenti/{documento}/$azione", $azione)->whereNumber('documento')->middleware('throttle:30,1')->name("documento.$azione");
+            }
+            Route::get('marche/{marca}', 'token')->name('marche');
+        });
+        Route::controller(P\GaraController::class)->group(function () {
+            Route::get('gare', 'index')->name('gare');
+            Route::post('gare/apri', 'apri')->name('gare.apri');
+            Route::post('{registrazione}/busta', 'store')->whereNumber('registrazione')->name('busta');
+        });
+        Route::post('{registrazione}/raccomandate', [P\RaccomandataController::class, 'store'])->whereNumber('registrazione')->name('raccomandate');
+        Route::put('raccomandate/{raccomandata}', [P\RaccomandataController::class, 'update'])->name('raccomandate.aggiorna');
         Route::controller(P\PostaController::class)->prefix('posta')->name('posta')->group(function () {
             Route::get('scrivi', 'scrivi')->name('.scrivi');
             Route::post('scrivi', 'invia')->name('.invia');
@@ -91,9 +106,22 @@ Route::middleware(['auth', 'utente', 'modulo:protocollo'])->prefix('protocollo')
             Route::put('versamenti/{versamento}', 'consegna')->name('consegna');
             Route::post('emergenze', 'apriEmergenza')->name('emergenza');
             Route::put('emergenze/{emergenza}', 'chiudiEmergenza')->name('emergenza.chiudi');
+            Route::post('emergenze/{emergenza}/giorno', 'giornoEmergenza')->name('emergenza.giorno');
             Route::get('emergenze/modulo', 'moduloEmergenza')->name('emergenza.modulo');
             Route::get('manuale', 'manuale')->name('manuale');
+            Route::controller(P\ScartoController::class)->middleware('can:gestione')->prefix('scarti')->name('scarti')->group(function () {
+                Route::get('/', 'index');
+                Route::post('/', 'store')->name('.crea');
+                Route::get('{scarto}', 'show')->name('.show');
+                Route::get('{scarto}/elenco', 'elenco')->name('.elenco');
+                Route::put('righe/{riga}', 'riga')->name('.riga');
+                Route::post('{scarto}/{azione}', 'avanza')->whereIn('azione', ['invia', 'autorizza', 'annulla', 'esegui'])->name('.avanza');
+            });
             Route::middleware('can:dirigenza')->group(function () {
+                Route::get('servizi', [P\ServiziController::class, 'index'])->name('servizi');
+                Route::post('servizi/marca/prova', [P\ServiziController::class, 'provaMarca'])->middleware('throttle:5,1')->name('servizi.prova');
+                Route::put('servizi/{servizio}', [P\ServiziController::class, 'salva'])->whereIn('servizio', ['marca', 'sigillo', 'conservatore'])->name('servizi.salva');
+                Route::post('versamenti/{versamento}/invia', [P\ServiziController::class, 'invia'])->name('versamento.invia');
                 Route::get('timbro', 'timbro')->name('timbro');
                 Route::put('timbro', 'salvaTimbro');
                 Route::post('timbro/prova', 'provaTimbro')->name('timbro.prova');

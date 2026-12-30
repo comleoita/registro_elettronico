@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Collection;
 use LogicException;
@@ -32,7 +33,7 @@ class Registrazione extends Model
 
     protected function casts(): array
     {
-        return ['registrata_il' => 'datetime', 'arrivata_il' => 'datetime', 'mittente_data' => Giorno::class, 'riservata' => 'boolean', 'riservata_fino' => Giorno::class, 'rispondere_entro' => Giorno::class, 'risposta_il' => 'datetime', 'emergenza_il' => 'datetime', 'annullata_il' => 'datetime'];
+        return ['registrata_il' => 'datetime', 'arrivata_il' => 'datetime', 'scartata_il' => 'datetime', 'mittente_data' => Giorno::class, 'riservata' => 'boolean', 'riservata_fino' => Giorno::class, 'rispondere_entro' => Giorno::class, 'risposta_il' => 'datetime', 'emergenza_il' => 'datetime', 'annullata_il' => 'datetime'];
     }
 
     protected static function booted(): void
@@ -72,6 +73,22 @@ class Registrazione extends Model
     public function pubblicazioni(): HasMany
     {
         return $this->hasMany(Pubblicazione::class)->orderBy('id');
+    }
+
+    public function busta(): HasOne
+    {
+        return $this->hasOne(Busta::class);
+    }
+
+    public function raccomandate(): HasMany
+    {
+        return $this->hasMany(Raccomandata::class)->orderBy('id');
+    }
+
+    /** Offerta di gara ancora in busta chiusa. */
+    public function sigillata(): bool
+    {
+        return $this->busta && ! $this->busta->aperta_il;
     }
 
     public function voce(): BelongsTo
@@ -181,7 +198,7 @@ class Registrazione extends Model
     /** I file: valgono anche le regole che il documento ha già nel registro. */
     public function apre(User $u): bool
     {
-        if (! $this->vede($u)) {
+        if (! $this->vede($u) || $this->sigillata() || $this->scartata_il) {
             return false;
         }
         if ($u->dirigenza() || $this->assegnataA($u) || $this->riguarda($u)) {

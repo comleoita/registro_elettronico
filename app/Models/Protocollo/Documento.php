@@ -7,9 +7,12 @@ use FirmaTessera\Modelli\Documento as DocumentoFirma;
 use FirmaTessera\Modelli\Firma;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Support\Collection;
 use LogicException;
+use RuntimeException;
 
 /** File protocollato: copia cifrata e immodificabile, con la sua impronta. */
 class Documento extends Model
@@ -36,6 +39,16 @@ class Documento extends Model
         return $this->belongsTo(Registrazione::class);
     }
 
+    public function verifica(): HasOne
+    {
+        return $this->hasOne(Verifica::class);
+    }
+
+    public function marche(): MorphMany
+    {
+        return $this->morphMany(Marca::class, 'oggetto')->orderBy('id');
+    }
+
     /** Copia con il timbro su cui si mettono le firme digitali. */
     public function copiaFirma(): MorphOne
     {
@@ -51,6 +64,10 @@ class Documento extends Model
     /** Legge il file e controlla che l'impronta sia ancora quella della registrazione. */
     public function contenuto(): string
     {
+        if ($this->registrazione->scartata_il) {
+            throw new RuntimeException('Il file è stato eliminato con lo scarto del '.$this->registrazione->scartata_il->format('d/m/Y').'.');
+        }
+
         return app(ArchivioProtocollo::class)->leggi($this->percorso, $this->sha256);
     }
 

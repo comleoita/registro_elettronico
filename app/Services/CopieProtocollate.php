@@ -30,7 +30,7 @@ class CopieProtocollate
     {
         $d = $r?->documenti->first();
 
-        return $d?->pdf() ? ($this->segnatura->timbra($d) ?? $d->contenuto()) : null;
+        return $d?->pdf() && ! $r->scartata_il ? ($this->segnatura->timbra($d) ?? $d->contenuto()) : null;
     }
 
     /** @param callable(): Response $altrimenti  per bozze e documenti che la scuola non protocolla */

@@ -96,6 +96,6 @@ class Contrassegno
     /** Che cosa può leggere chi ha in mano la copia: il file solo se non è riservato. */
     public static function libero(Registrazione $r): bool
     {
-        return ! $r->eRiservata() && ! $r->annullata_il;
+        return ! $r->eRiservata() && ! $r->annullata_il && ! $r->sigillata() && ! $r->scartata_il;
     }
 }

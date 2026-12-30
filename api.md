@@ -331,6 +331,7 @@ Firme, argomenti, appello, presenze per ora, giustificazioni e note. Le regole s
 | `GET registro/{classe}` | Registro di un giorno | personale |
 | `GET registro/{classe}/studenti/{alunno}` | Dati utili in classe: nascita, telefoni e deroghe | personale |
 | `POST registro/{classe}/firma` | Firma una o più ore | personale |
+| `PUT registro/lezioni/{lezione}` | Corregge argomento e spunte di una lezione firmata | personale |
 | `DELETE registro/lezioni/{lezione}` | Annulla una firma | personale |
 | `POST registro/{classe}/presenze` | Presenza di uno o più studenti nella giornata | personale |
 | `POST registro/{classe}/presenze/ora` | Stato di uno studente in una sola ora firmata | personale |

@@ -17,7 +17,13 @@ class Emergenza extends Model
 
     protected function casts(): array
     {
-        return ['dal' => 'datetime', 'al' => 'datetime'];
+        return ['dal' => 'datetime', 'al' => 'datetime', 'conteggi' => 'array'];
+    }
+
+    /** Dopo 24 ore serve un provvedimento per proseguire (art. 63, c. 2, D.P.R. 445/2000). */
+    public function oltre(): bool
+    {
+        return ! $this->al && ! $this->proroga && $this->dal < now()->subDay();
     }
 
     public function registrazioni(): HasMany

@@ -18,7 +18,7 @@ class Assegnazione extends Model
 
     protected function casts(): array
     {
-        return ['presa_il' => 'datetime', 'conclusa_il' => 'datetime', 'tolta_il' => 'datetime'];
+        return ['presa_il' => 'datetime', 'conclusa_il' => 'datetime', 'tolta_il' => 'datetime', 'rifiutata_il' => 'datetime'];
     }
 
     public function registrazione(): BelongsTo
@@ -39,6 +39,13 @@ class Assegnazione extends Model
     public function scopeAperte(Builder $q): void
     {
         $q->whereNull('conclusa_il')->whereNull('tolta_il');
+    }
+
+    /** Rifiutate, finché il documento non viene assegnato di nuovo. */
+    public function scopeTornate(Builder $q): void
+    {
+        $q->whereNotNull('rifiutata_il')->whereHas('registrazione', fn ($r) => $r->whereNull('annullata_il'))
+            ->whereNotExists(fn ($x) => $x->from('protocollo_assegnazioni as dopo')->whereColumn('dopo.registrazione_id', 'protocollo_assegnazioni.registrazione_id')->whereColumn('dopo.id', '>', 'protocollo_assegnazioni.id'));
     }
 
     public function getChiAttribute(): string

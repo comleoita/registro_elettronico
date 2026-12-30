@@ -60,14 +60,16 @@ class PacchettiProtocollo
      *
      * @return array{0: string, 1: Versamento} file temporaneo e riga del registro dei pacchetti
      */
-    public function versamento(Carbon $dal, Carbon $al, User $u): array
+    public function versamento(Carbon $dal, Carbon $al, ?User $u): array
     {
         $file = tempnam(sys_get_temp_dir(), 'ver');
         $zip = $this->apri($file);
         $indice = [['Tipo', 'Identificativo', 'Data', 'File', 'Impronta SHA-256']];
         $n = $peso = 0;
-        foreach (Registrazione::whereBetween('registrata_il', [$dal->copy()->startOfDay(), $al->copy()->endOfDay()])->with(['documenti', 'soggetti', 'voce', 'fascicoli', 'variazioni'])->orderBy('id')->lazy(100) as $r) {
-            foreach ($r->documenti as $i => $d) {
+        $tra = [$dal->copy()->startOfDay(), $al->copy()->endOfDay()];
+        foreach (Registrazione::where(fn ($q) => $q->whereBetween('registrata_il', $tra)->orWhereHas('busta', fn ($b) => $b->whereBetween('aperta_il', $tra)))->with(['documenti', 'soggetti', 'voce', 'fascicoli', 'variazioni'])->orderBy('id')->lazy(100) as $r) {
+            // Le offerte ancora in busta chiusa si versano dopo l'apertura: qui restano i soli dati della registrazione.
+            foreach ($r->sigillata() || $r->scartata_il ? [] : $r->documenti as $i => $d) {
                 $nome = "documenti/{$r->anno}/{$r->progressivo}/".($i + 1).'-'.self::nome($d->nome);
                 $zip->addFromString($nome, $d->contenuto());
                 $indice[] = [$d->principale ? 'Documento' : 'Allegato', $r->numero_completo, $r->registrata_il->format('Y-m-d'), $nome, $d->sha256];
@@ -99,7 +101,7 @@ class PacchettiProtocollo
         $zip->addFromString('indice.csv', self::csv($indice));
         $this->chiudi($zip);
 
-        return [$file, Versamento::create(['descrizione' => 'Protocollo dal '.$dal->format('d/m/Y').' al '.$al->format('d/m/Y'), 'dal' => $dal, 'al' => $al, 'documenti' => $n, 'sha256' => hash_file('sha256', $file), 'dimensione' => filesize($file), 'autore_id' => $u->id])];
+        return [$file, Versamento::create(['descrizione' => 'Protocollo dal '.$dal->format('d/m/Y').' al '.$al->format('d/m/Y'), 'dal' => $dal, 'al' => $al, 'documenti' => $n, 'sha256' => hash_file('sha256', $file), 'dimensione' => filesize($file), 'autore_id' => $u?->id])];
     }
 
     private function apri(string $file, bool $nuovo = true): ZipArchive

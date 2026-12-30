@@ -48,7 +48,7 @@ class PostaProtocollataTest extends TestCase
         $this->get('/protocollo/posta')->assertOk();
         $a = $this->arriva();
         $this->get('/protocollo/posta')->assertSee('Mario Bianchi');
-        $this->post('/protocollo', ['attesa' => $a->id, 'verso' => 'entrata', 'oggetto' => 'Domanda', 'corrispondente' => 'Mario Bianchi', 'recapito' => 'mario@example.org', 'mezzo' => 'email', 'rispondi' => 1])->assertSessionHasNoErrors();
+        $this->post('/protocollo', ['attesa' => $a->id, 'verso' => 'entrata', 'oggetto' => 'Domanda', 'corrispondente' => 'Mario Bianchi', 'recapito' => 'mario@example.org', 'mezzo' => 'email', 'differimento' => 'Ufficio chiuso', 'rispondi' => 1])->assertSessionHasNoErrors();
         $prima = Registrazione::latest('id')->first();
         $this->get("/protocollo/posta/messaggi/{$prima->id}")->assertOk()->assertSee('Posso avere informazioni?')->assertSee('value="mario@example.org"', false)->assertSee('Re: Domanda');
         $this->get("/protocollo/{$prima->id}")->assertSee("/protocollo/posta/messaggi/{$prima->id}", false);

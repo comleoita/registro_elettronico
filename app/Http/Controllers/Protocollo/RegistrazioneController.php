@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\LogAttivita;
 use App\Models\Protocollo\Assegnazione;
 use App\Models\Protocollo\Attesa;
+use App\Models\Protocollo\Busta;
 use App\Models\Protocollo\Corrispondente;
 use App\Models\Protocollo\Documento;
 use App\Models\Protocollo\Emergenza;
 use App\Models\Protocollo\ModelloRegistrazione;
+use App\Models\Protocollo\Raccomandata;
 use App\Models\Protocollo\Registrazione;
 use App\Models\Protocollo\Regola;
 use App\Models\Protocollo\Voce;
@@ -21,6 +23,7 @@ use App\Services\RegistroProtocollo;
 use App\Services\Segnatura;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -48,6 +51,10 @@ class RegistrazioneController extends Controller
             'gestisce' => $gestisce,
             'attese' => $gestisce ? Attesa::aperte()->latest('id')->paginate(25) : null,
             'mie' => Assegnazione::aperte()->with(['registrazione.soggetti', 'user', 'presaDa'])->where(fn ($q) => $q->where('user_id', $u->id)->when($gestisce, fn ($w) => $w->orWhereNull('user_id')))->latest('id')->limit(50)->get(),
+            'tornate' => $gestisce ? Assegnazione::tornate()->with(['registrazione.soggetti', 'registrazione.assegnazioni', 'registrazione.origine', 'user'])->latest('id')->limit(30)->get() : collect(),
+            'raccomandate' => $gestisce ? Raccomandata::senzaRicevuta()->with('registrazione')->orderBy('spedita_il')->limit(20)->get() : collect(),
+            'emergenza' => $gestisce ? Emergenza::whereNull('al')->latest('dal')->first() : null,
+            'gare' => $gestisce ? Busta::whereNull('aperta_il')->whereHas('registrazione', fn ($q) => $q->whereNull('annullata_il'))->selectRaw('gara, max(scade_il) as scade_il, count(*) as buste')->groupBy('gara')->get() : collect(),
             'scadenze' => $gestisce ? Registrazione::valide()->with(['soggetti', 'assegnazioni', 'origine'])->whereNotNull('rispondere_entro')->whereNull('risposta_il')->orderBy('rispondere_entro')->limit(20)->get() : collect(),
         ]);
     }
@@ -136,13 +143,17 @@ class RegistrazioneController extends Controller
             'differimento' => 'nullable|string|max:500', 'collocazione' => 'nullable|string|max:200', 'conservazione' => ['nullable', Rule::in(array_keys(config('protocollo.conservazione')))], 'rispondere_entro' => 'nullable|date|after_or_equal:today',
             'persone' => 'nullable|array|max:50', 'persone.*' => 'integer', 'uffici' => 'nullable|array', 'uffici.*' => Rule::in(self::uffici()), 'nota' => 'nullable|string|max:500', 'risposta' => 'nullable|exists:protocollo_registrazioni,id',
             'emergenza_id' => 'nullable|exists:protocollo_emergenze,id', 'emergenza_numero' => ['nullable', 'required_with:emergenza_id', 'integer', 'min:1', Rule::unique('protocollo_registrazioni')->where('emergenza_id', $request->input('emergenza_id'))], 'emergenza_il' => 'nullable|required_with:emergenza_id|date|before_or_equal:now',
-            'salva_modello' => 'nullable|string|max:120',
-        ], ['corrispondente.required_unless' => 'Scrivi chi lo manda, oppure a chi va.', 'emergenza_numero.unique' => 'Questo numero di emergenza è già stato riportato.', 'documenti.*.mimes' => 'Il formato del file non è fra quelli ammessi.'], ['verso' => 'tipo', 'documenti.*' => 'file']);
+            'salva_modello' => 'nullable|string|max:120', 'gara' => 'nullable|string|min:3|max:200', 'gara_scade' => 'nullable|required_with:gara|date',
+        ], ['corrispondente.required_unless' => 'Scrivi chi lo manda, oppure a chi va.', 'emergenza_numero.unique' => 'Questo numero di emergenza è già stato riportato.', 'documenti.*.mimes' => 'Il formato del file non è fra quelli ammessi.'], ['verso' => 'tipo', 'documenti.*' => 'file', 'gara_scade' => 'termine delle offerte']);
+        $this->ritardo($d, $attesa);
 
         $o = array_filter(Arr::only($d, ['riservata_fino', 'mezzo', 'tipo_documento', 'mittente_protocollo', 'mittente_data', 'arrivata_il', 'differimento', 'collocazione', 'conservazione', 'rispondere_entro', 'persone', 'uffici', 'nota', 'emergenza_id', 'emergenza_numero', 'emergenza_il']), fn ($v) => $v !== null && $v !== '');
         $o += ['voce' => $d['voce_id'] ?? null, 'riservata' => $request->boolean('riservata') || (bool) ($attesa?->riservata)];
         if (! $registro) {
             $o['corrispondenti'] = $this->corrispondenti($d);
+        }
+        if (! empty($d['gara']) && $d['verso'] === 'entrata' && ! $registro) {
+            $o['busta'] = ['gara' => trim($d['gara']), 'scade_il' => $d['gara_scade']];
         }
         if (! empty($d['risposta'])) {
             $prima = Registrazione::findOrFail($d['risposta']);
@@ -171,6 +182,18 @@ class RegistrazioneController extends Controller
         }
 
         return $request->boolean('rispondi') ? redirect()->to(route('protocollo.posta.show', $r).'#rispondi')->with('ok', "Protocollo n. {$r->numero_completo} registrato. Ora puoi rispondere.") : $this->fatto("Protocollo n. {$r->numero_completo} registrato.", 'protocollo.show', $r);
+    }
+
+    /** Un documento registrato oltre i giorni previsti deve dire perché. */
+    private function ritardo(array $d, ?Attesa $attesa): void
+    {
+        if ($d['verso'] !== 'entrata' || $attesa?->origine_type || ! empty($d['differimento']) || ! empty($d['emergenza_id'])) {
+            return;
+        }
+        $arrivo = ! empty($d['arrivata_il']) ? Carbon::parse($d['arrivata_il']) : ($attesa ? Carbon::parse($attesa->dati['arrivata_il'] ?? $attesa->created_at) : null);
+        if (Protocollo::ritardo($arrivo)) {
+            throw ValidationException::withMessages(['differimento' => 'Il documento è arrivato il '.$arrivo->format('d/m/Y').', oltre i '.impostazione('protocollo_giorni', '3').' giorni lavorativi previsti: scrivi il motivo del ritardo.']);
+        }
     }
 
     private function corrispondenti(array $d): array
@@ -210,14 +233,14 @@ class RegistrazioneController extends Controller
     public function show(Request $request, Registrazione $registrazione)
     {
         $u = $request->user();
-        $r = $registrazione->load(['soggetti', 'documenti.copiaFirma.firme.firmatario', 'pubblicazioni', 'voce', 'assegnazioni.user', 'assegnazioni.presaDa', 'fascicoli', 'collegate.soggetti', 'collegateDa.soggetti', 'variazioni', 'origine', 'emergenza']);
+        $r = $registrazione->load(['soggetti', 'documenti.copiaFirma.firme.firmatario', 'documenti.verifica', 'documenti.marche', 'pubblicazioni', 'voce', 'assegnazioni.user', 'assegnazioni.presaDa', 'fascicoli', 'collegate.soggetti', 'collegateDa.soggetti', 'variazioni', 'origine', 'emergenza', 'busta', 'raccomandate.documento']);
         $this->consenti($r->vede($u));
         if ($r->eRiservata()) {
             LogAttivita::scrivi('lettura', $r, ['numero' => $r->numero_completo]);
         }
 
         return view('protocollo.show', [
-            'r' => $r, 'apre' => $r->apre($u), 'gestisce' => $u->gestisceProtocollo(), 'voci' => $u->gestisceProtocollo() ? Voce::scelte($r->voce_id) : [], 'persone' => $u->gestisceProtocollo() ? self::persone() : [], 'uffici' => self::uffici(),
+            'r' => $r, 'apre' => $r->apre($u), 'gestisce' => $u->gestisceProtocollo(), 'voci' => $u->gestisceProtocollo() ? Voce::scelte($r->voce_id) : [], 'persone' => $u->gestisceProtocollo() || $r->assegnataA($u) ? self::persone() : [], 'uffici' => self::uffici(),
             'interoperabile' => app(Segnatura::class)->interoperabile(), 'altre' => $r->legami()->filter->vede($u),
         ]);
     }
@@ -275,6 +298,19 @@ class RegistrazioneController extends Controller
         $r = $assegnazione->registrazione;
         $this->consenti($azione === 'togli' ? $u->gestisceProtocollo() && $r->vede($u) : $assegnazione->riguarda($u));
         abort_if($assegnazione->conclusa_il || $assegnazione->tolta_il, 422, 'L\'assegnazione è già chiusa.');
+        if ($azione === 'rifiuta') {
+            $this->protocollo->rifiuta($assegnazione, $request->validate(['motivo' => 'required|string|min:3|max:500'])['motivo'], $u);
+
+            return $this->fatto('Documento restituito al protocollo.', 'protocollo.index');
+        }
+        if ($azione === 'riassegna') {
+            // Un documento riservato torna al protocollo: chi lo riceve non decide chi altro può leggerlo.
+            abort_if($r->eRiservata() && ! $u->dirigenza(), 422, 'Il documento è riservato: restituiscilo al protocollo.');
+            $d = $request->validate(['persona' => ['nullable', 'required_without:ufficio', 'prohibits:ufficio', Rule::in(array_keys(Arr::except(self::persone(), [$u->id])))], 'ufficio' => ['nullable', Rule::in(self::uffici())], 'motivo' => 'required|string|min:3|max:400'], ['persona.required_without' => 'Scegli una persona o un ufficio.', 'persona.prohibits' => 'Scegli una persona oppure un ufficio, non tutti e due.']);
+            $this->protocollo->riassegna($assegnazione, isset($d['persona']) ? (int) $d['persona'] : null, $d['ufficio'] ?? null, $d['motivo'], $u);
+
+            return $this->fatto('Documento passato: la storia dice da chi e perché.', 'protocollo.index');
+        }
         DB::transaction(function () use ($azione, $assegnazione, $u, $r) {
             $assegnazione->update(match ($azione) {
                 'prendi' => ['presa_il' => now(), 'presa_da' => $u->id], 'concludi' => ['conclusa_il' => now(), 'presa_il' => $assegnazione->presa_il ?? now(), 'presa_da' => $assegnazione->presa_da ?? $u->id], 'togli' => ['tolta_il' => now()],

@@ -17,6 +17,6 @@ class Versamento extends Model
 
     protected function casts(): array
     {
-        return ['dal' => Giorno::class, 'al' => Giorno::class, 'consegnato_il' => Giorno::class];
+        return ['dal' => Giorno::class, 'al' => Giorno::class, 'consegnato_il' => Giorno::class, 'inviato_il' => 'datetime'];
     }
 }
