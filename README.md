@@ -347,7 +347,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 | Codici QR di verifica sui PDF | La lettura con un telefono da una copia stampata |
 | SPID, CIE ed eIDAS | Il Gateway delle Identità del Ministero, con le credenziali di una scuola |
 | SPID e CIE installati a scuola | Un server pubblico e l'accreditamento presso AgID e Ministero dell'Interno |
-| CNS | Una carta, un lettore e un server web che chiede il certificato |
+| CNS | Un vero server della scuola. Provata su un solo computer, con Apache e una Tessera Sanitaria lombarda; il rifiuto delle carte revocate è stato provato chiedendo all'ente lo stato di una carta vera, non con un accesso completo |
 | [Importazione da LAMPSchool](lampschool.md) | I dati di una vera scuola: è stata provata con lo schema originale della versione 2026.2 e dati inventati |
 | [Importazione da giua@school](giuaschool.md) | I dati di una vera scuola: è stata provata con la struttura della versione 1.6.3 e dati inventati |
 | [Aule e spazi](aule.md): disegno | L'uso da parte di chi lavora in una scuola; il tocco con due dita su telefoni e tablet veri |
