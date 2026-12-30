@@ -27,6 +27,13 @@ class Cns
 
     public const AUTORITA = 'cns/autorita.pem';
 
+    /** Codici degli errori che hanno un messaggio proprio nella pagina di ingresso. */
+    public const REVOCATA = 1;
+
+    public const NON_CONTROLLATA = 2;
+
+    public function __construct(private RevocaCarta $revoca) {}
+
     public static function indirizzo(): string
     {
         return rtrim((string) impostazione('cns_indirizzo'), '/');
@@ -59,8 +66,15 @@ class Cns
         if ($request->getHost() !== parse_url(self::indirizzo(), PHP_URL_HOST) || ! $request->isSecure() || $s->get('SSL_CLIENT_VERIFY') !== 'SUCCESS' || ! is_string($s->get('SSL_CLIENT_CERT'))) {
             throw new RuntimeException('Il server non ha ricevuto un certificato valido.');
         }
+        $pem = preg_replace('/\n[ \t]+/', "\n", $s->get('SSL_CLIENT_CERT'));
+        $cf = self::codiceFiscale($pem);
+        match ($this->revoca->stato($pem)) {
+            'valido' => null,
+            'revocato' => throw new RuntimeException('La carta è stata revocata.', self::REVOCATA),
+            default => throw new RuntimeException('Non è stato possibile sapere se la carta è stata revocata.', self::NON_CONTROLLATA),
+        };
         $codice = Str::random(60);
-        Cache::put('cns.'.hash('sha256', $codice), ['stato' => $stato, 'cf' => self::codiceFiscale($s->get('SSL_CLIENT_CERT'))], now()->addMinute());
+        Cache::put('cns.'.hash('sha256', $codice), ['stato' => $stato, 'cf' => $cf], now()->addMinute());
 
         return Collegamento::verso('accesso.ritorno', 'cns').'?'.http_build_query(['codice' => $codice, 'stato' => $stato]);
     }

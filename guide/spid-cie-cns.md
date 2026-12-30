@@ -93,4 +93,6 @@ Il certificato lo chiede e lo controlla il server web. Serve un indirizzo dedica
 
 3. Scrivi l'indirizzo in Accessi e sicurezza e accendi l'accesso.
 
-Limiti: il registro non controlla se una carta è stata revocata (si può aggiungere nel server web con `SSLOCSPEnable` o `ssl_ocsp`) e non verifica la firma dell'elenco di AgID, che scarica con HTTPS.
+A ogni accesso il registro chiede all'ente che ha rilasciato la carta se è stata revocata, con il suo servizio (OCSP) o con l'elenco dei revocati (CRL). Il server deve quindi poter uscire verso internet. Se l'ente non risponde l'accesso è rifiutato.
+
+Limite: il registro non verifica la firma dell'elenco di AgID, che scarica con HTTPS.

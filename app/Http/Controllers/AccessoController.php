@@ -187,7 +187,7 @@ class AccessoController extends Controller
         } catch (RuntimeException $e) {
             LogAttivita::scrivi('login fallito', null, ['con' => 'cns', 'motivo' => $e->getMessage()]);
 
-            return redirect()->away(Collegamento::verso('login', ['cns' => 'errore']));
+            return redirect()->away(Collegamento::verso('login', ['cns' => [Cns::REVOCATA => 'revocata', Cns::NON_CONTROLLATA => 'controllo'][$e->getCode()] ?? 'errore']));
         }
     }
 

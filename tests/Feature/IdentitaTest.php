@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Cns;
 use App\Services\IdentitaPropria;
 use App\Services\MetodiAccesso;
+use App\Services\RevocaCarta;
 use Firebase\JWT\JWT;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -152,6 +153,10 @@ class IdentitaTest extends TestCase
         $u->update(['codice_fiscale' => self::CF]);
         $this->get('/login')->assertSee('Entra con CNS');
         $server = ['SSL_CLIENT_VERIFY' => 'SUCCESS', 'SSL_CLIENT_CERT' => $this->cartaCns()];
+        $revoca = 'valido';
+        $this->mock(RevocaCarta::class)->shouldReceive('stato')->andReturnUsing(function () use (&$revoca) {
+            return $revoca;
+        });
 
         $url = $this->get('/accesso/cns')->headers->get('Location');
         $this->assertStringStartsWith('https://cns.scuola.test/accesso/cns/carta?stato=', $url);
@@ -172,6 +177,13 @@ class IdentitaTest extends TestCase
         $rifiutata($url, ['HTTP_SSL_CLIENT_VERIFY' => 'SUCCESS', 'HTTP_SSL_CLIENT_CERT' => $server['SSL_CLIENT_CERT']]);
         $rifiutata(str_replace('https://cns.scuola.test', rtrim(config('app.url'), '/'), $url), $server);
         $this->get('/login?cns=errore')->assertOk()->assertSee('La carta non è stata letta');
+        // Revocata, o senza risposta dall'ente: non si entra.
+        foreach (['revocato' => ['revocata', 'è stata revocata'], 'ignoto' => ['controllo', 'Non è stato possibile controllare']] as $revoca => [$codice, $testo]) {
+            $this->assertStringContainsString("/login?cns=$codice", $this->call('GET', $url, server: $server)->headers->get('Location'));
+            $this->get(rtrim(config('app.url'), '/')."/login?cns=$codice")->assertSee($testo);
+            $this->assertGuest();
+        }
+        $revoca = 'valido';
         // Da quell'indirizzo non si raggiunge altro.
         $this->get('https://cns.scuola.test/login')->assertNotFound();
         // Una carta letta in un'altra sessione non vale per questa.

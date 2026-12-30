@@ -382,7 +382,7 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 - Protocollo: mancano la segnatura XML nei messaggi PEC, il sigillo elettronico sulla segnatura, l'invio automatico al conservatore e la procedura di scarto.
 - Nessun collegamento diretto con il SIDI: i file si [scaricano e si caricano a mano](sidi.md). Nessun collegamento con PagoPA.
 - SPID, CIE ed eIDAS richiedono l'adesione al Gateway del Ministero oppure l'accreditamento come fornitore di servizi.
-- CNS: la revoca della carta non viene controllata.
+- CNS: se l'ente della carta non risponde al controllo della revoca, l'accesso è rifiutato e bisogna usarne un altro.
 - Classe virtuale: nei quiz non si può dare più tempo a un singolo studente.
 - Nell'elenco delle classi di concorso mancano quelle con lingua slovena o altre lingue (da A-70 in poi) e B-29, B-30, B-31, B-33. Si aggiungono da Impostazioni.
 - Quadri orari: per i nuovi istituti tecnici (classi prime dal 2026/27) alcuni indirizzi sono segnati "da verificare" perché le fonti non concordano, e il nuovo "Trasporti e logistica" manca. Negli istituti professionali le ore sono indicative, perché le decide la scuola.
