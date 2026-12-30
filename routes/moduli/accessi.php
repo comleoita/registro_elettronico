@@ -41,10 +41,12 @@ Route::middleware(['auth', 'utente'])->group(function () {
     Route::controller(C\ProfiloController::class)->prefix('profilo')->name('profilo.')->group(function () {
         Route::get('/', 'show')->name('show');
         Route::get('codice', 'codice')->name('codice');
+        Route::get('codice-fiscale', 'fiscale')->name('fiscale');
         Route::get('codice/recupero', 'recupero')->name('codice.recupero');
         Route::get('email/{codice}', 'confermaEmail')->where('codice', '[a-f0-9]{48}')->name('email.conferma');
         // Il limite frena anche chi, da una sessione lasciata aperta, prova a indovinare la password.
         Route::middleware('throttle:15,1')->group(function () {
+            Route::post('codice-fiscale', 'salvaFiscale')->name('fiscale.salva');
             Route::post('email', 'email')->name('email');
             Route::post('email/{codice}', 'salvaEmail')->where('codice', '[a-f0-9]{48}')->name('email.salva');
             Route::put('notifiche', 'notifiche')->name('notifiche');

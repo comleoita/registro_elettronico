@@ -209,11 +209,63 @@ class ImportaAnagrafica
                 }
             }
             $modello = $tipo === 'alunni' ? Alunno::class : Docente::class;
-            $r['_esiste'] = $cf !== '' && $this->trova($modello, $cf, $r) !== null;
+            $m = $cf !== '' ? $this->trova($modello, $cf, $r) : null;
+            $r['_esiste'] = $m !== null;
+            $a = [];
+            if ($m && ($motivo = self::ostacolo($m, $cf))) {
+                $e[] = $motivo;
+            } elseif (CodiceFiscale::valido($cf) && ! CodiceFiscale::corrisponde($cf, $r['cognome'], $r['nome'])) {
+                $a[] = 'Il codice fiscale non corrisponde a cognome e nome';
+            }
+            foreach ($tipo === 'alunni' ? ['gen1', 'gen2'] : [] as $g) {
+                [$gcf, $gc, $gn] = [$r["{$g}_cf"] ?? '', $r["{$g}_cognome"] ?? '', $r["{$g}_nome"] ?? ''];
+                if ($gc === '' || $gn === '' || ! CodiceFiscale::valido($gcf)) {
+                    continue;
+                }
+                if ($m && ($gen = self::daCompletare($m, $gc, $gn, $gcf)) && ($motivo = self::ostacolo($gen, $gcf))) {
+                    $e[] = "$gc $gn: $motivo";
+                } elseif (! CodiceFiscale::corrisponde($gcf, $gc, $gn)) {
+                    $a[] = "$gc $gn: il codice fiscale non corrisponde a cognome e nome";
+                }
+            }
             $r['_errori'] = $e;
+            $r['_avvisi'] = $a;
         }
 
         return $righe;
+    }
+
+    /**
+     * Con il codice fiscale si entra da SPID, CIE e CNS: un file non lo aggiunge a una scheda che non ne ha se non torna con il nome,
+     * se è di chi fa parte della dirigenza o se l'utenza ne ha già un altro. Restituisce il motivo.
+     */
+    public static function ostacolo(Model $m, string $cf): ?string
+    {
+        $suo = CodiceFiscale::pulito($m->user?->codice_fiscale);
+
+        return match (true) {
+            filled($m->codice_fiscale) => null,
+            (bool) $m->user?->dirigenza() => 'Fa parte della dirigenza: il codice fiscale lo scrive il dirigente dalla scheda',
+            $suo !== null && $suo !== CodiceFiscale::pulito($cf) => 'La sua utenza ha già un altro codice fiscale: correggilo dalla scheda',
+            ! CodiceFiscale::corrisponde($cf, $m->cognome, $m->nome) => 'La scheda è senza codice fiscale e questo non corrisponde a cognome e nome: controllalo e scrivilo dalla scheda',
+            default => null,
+        };
+    }
+
+    /** Genitore già collegato allo studente ma ancora senza codice fiscale. */
+    private static function daCompletare(Alunno $a, string $cognome, string $nome, string $cf): ?Genitore
+    {
+        return Genitore::where('codice_fiscale', $cf)->exists() ? null : $a->genitori()->whereNull('codice_fiscale')->where(['cognome' => $cognome, 'nome' => $nome])->first();
+    }
+
+    /** Chi ha già un'utenza sa sempre quando un file gli aggiunge il codice fiscale. */
+    private function aggiorna(Model $m, array $dati): void
+    {
+        $mancava = blank($m->codice_fiscale);
+        $m->update($dati);
+        if ($mancava && filled($m->codice_fiscale) && $m->user && $m->user_id !== auth()->id()) {
+            app(Notifiche::class)->invia([$m->user], 'accesso', 'Il tuo codice fiscale è stato aggiunto', 'Con il codice fiscale si entra da SPID, CIE e CNS. Se non è corretto, avvisa subito la segreteria.', route('profilo.show'));
+        }
     }
 
     /** Scelta sull'ora di religione: sì, no, la voce per esteso o la lettera del modulo ministeriale (A-D). */
@@ -291,7 +343,7 @@ class ImportaAnagrafica
     {
         $m = $cf ? $this->trova($modello, $cf, $dati) : null;
         $nuovo = $m === null;
-        $m = $nuovo ? $modello::create($dati) : tap($m)->update($dati);
+        $nuovo ? $m = $modello::create($dati) : $this->aggiorna($m, $dati);
 
         return [$m, $nuovo];
     }
@@ -319,8 +371,11 @@ class ImportaAnagrafica
             }
             $genitore = array_filter(['cognome' => $r["{$g}_cognome"], 'nome' => $r["{$g}_nome"], 'codice_fiscale' => $r["{$g}_cf"] ?? null, 'email' => $r["{$g}_email"] ?? null, 'telefono' => $r["{$g}_telefono"] ?? null]);
             // Un genitore già collegato ma ancora senza codice fiscale si completa.
-            $esistente = Genitore::where('codice_fiscale', $genitore['codice_fiscale'])->exists() ? null : $alunno->genitori()->whereNull('codice_fiscale')->where(['cognome' => $genitore['cognome'], 'nome' => $genitore['nome']])->first();
-            $gen = $esistente ? tap($esistente)->update($genitore) : $this->salva(Genitore::class, $genitore['codice_fiscale'], $genitore)[0];
+            if ($gen = self::daCompletare($alunno, $genitore['cognome'], $genitore['nome'], $genitore['codice_fiscale'])) {
+                $this->aggiorna($gen, $genitore);
+            } else {
+                $gen = $this->salva(Genitore::class, $genitore['codice_fiscale'], $genitore)[0];
+            }
             $alunno->genitori()->syncWithoutDetaching([$gen->id]);
         }
 

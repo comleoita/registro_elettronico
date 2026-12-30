@@ -263,6 +263,10 @@ class Confronto
                     $esito['problemi'][] = "{$a->nominativo}: il codice fiscale del SIDI non è valido o è di un altro studente, resta quello del registro.";
                     unset($nuovi['codice_fiscale']);
                 }
+                if (isset($nuovi['codice_fiscale']) && ($motivo = ImportaAnagrafica::ostacolo($a, $nuovi['codice_fiscale']))) {
+                    $esito['problemi'][] = "{$a->nominativo}: $motivo.";
+                    unset($nuovi['codice_fiscale']);
+                }
                 if (isset($nuovi['email']) && ! filter_var($nuovi['email'], FILTER_VALIDATE_EMAIL)) {
                     unset($nuovi['email']);
                 }

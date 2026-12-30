@@ -19,6 +19,7 @@ use App\Models\PresenzaOra;
 use App\Models\Scrutinio;
 use App\Models\Voto;
 use App\Services\Credenziali;
+use App\Services\ImportaAnagrafica;
 use App\Support\CodiceFiscale;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -218,6 +219,10 @@ abstract class Copia
     /** Aggiunge solo ciò che nel registro manca. */
     protected function completa($persona, array $dati): void
     {
+        if (! empty($dati['codice_fiscale']) && ImportaAnagrafica::ostacolo($persona, $dati['codice_fiscale'])) {
+            unset($dati['codice_fiscale']);
+            $this->salta('Codici fiscali non aggiunti a schede già presenti, da controllare a mano');
+        }
         $persona->fill(array_filter($dati, fn ($v, $k) => $v !== null && blank($persona->$k), ARRAY_FILTER_USE_BOTH));
         if ($persona->isDirty()) {
             $persona->save();

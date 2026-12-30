@@ -6,6 +6,7 @@ use App\Models\Alunno;
 use App\Models\Docente;
 use App\Models\Genitore;
 use App\Models\User;
+use App\Services\OpenId;
 use App\Services\SchedePersone;
 use App\Support\CodiceFiscale;
 use Illuminate\Http\UploadedFile;
@@ -162,6 +163,7 @@ class AnagraficaCompletaTest extends TestCase
         $a = Alunno::find(1);
         $cf = CodiceFiscale::calcola($a->cognome, $a->nome, 'M', $a->data_nascita, 'H501');
         $a->forceFill(['codice_fiscale' => null])->saveQuietly();
+        $a->user->forceFill(['codice_fiscale' => null])->saveQuietly();
         $quanti = Alunno::count();
         $csv = "Cognome;Nome;CF\n{$a->cognome};{$a->nome};$cf\nAltra;Persona;\n";
         $this->come('segreteria');
@@ -169,5 +171,74 @@ class AnagraficaCompletaTest extends TestCase
         $this->post('/importazione/alunni/conferma')->assertSessionHas('ok', 'Importazione completata: 0 creati, 1 aggiornati, 1 scartati.');
         $this->assertSame([$cf, $quanti], [$a->fresh()->codice_fiscale, Alunno::count()]);
         $this->assertSame(0, array_sum(array_map(fn ($t) => SchedePersone::senzaCodice($t)->count(), array_keys(SchedePersone::TIPI))));
+    }
+
+    /** Vicedirigente senza codice in anagrafica e un file con il codice di un'altra persona nata lo stesso giorno. */
+    public function test_un_file_non_mette_il_codice_di_un_altro_a_chi_ne_e_privo(): void
+    {
+        $vice = User::firstWhere('username', 'vicedirigente');
+        $docente = User::firstWhere('username', 'docente.arte');
+        $altro = CodiceFiscale::calcola('Inventato', 'Ugo', 'M', '1970-01-01', 'F205');
+        $righe = "Cognome;Nome;CF\n";
+        foreach ([$vice, $docente] as $u) {
+            $u->docente->forceFill(['codice_fiscale' => null, 'data_nascita' => '1970-01-01'])->saveQuietly();
+            $u->forceFill(['codice_fiscale' => null])->saveQuietly();
+        }
+        $importa = function (string $riga) use ($righe) {
+            $r = $this->post('/importazione/docenti', ['file' => UploadedFile::fake()->createWithContent('d.csv', $righe.$riga."\n")])->assertOk();
+            $this->post('/importazione/docenti/conferma');
+
+            return $r;
+        };
+        $d = $docente->docente;
+        $suo = CodiceFiscale::calcola($d->cognome, $d->nome, 'M', '1970-01-01', 'H501');
+        $this->come('segreteria');
+        $importa("{$vice->docente->cognome};{$vice->docente->nome};$altro")->assertSee('Fa parte della dirigenza');
+        $importa("{$d->cognome};{$d->nome};$altro")->assertSee('non corrisponde a cognome e nome');
+        $this->assertTrue(app(OpenId::class)->perCodiceFiscale($altro)->isEmpty());
+        // Un'utenza che ha già un codice non lo cambia per un file.
+        $docente->forceFill(['codice_fiscale' => CodiceFiscale::calcola($d->cognome, $d->nome, 'M', '1970-01-01', 'F205')])->saveQuietly();
+        $importa("{$d->cognome};{$d->nome};$suo")->assertSee('ha già un altro codice fiscale');
+        $docente->forceFill(['codice_fiscale' => null])->saveQuietly();
+        $importa("{$d->cognome};{$d->nome};$suo");
+        $this->assertSame([$suo, $suo], [$d->fresh()->codice_fiscale, $docente->fresh()->codice_fiscale]);
+        $this->assertDatabaseHas('avvisi', ['user_id' => $docente->id, 'titolo' => 'Il tuo codice fiscale è stato aggiunto']);
+        // Una persona nuova con un codice che non torna si crea, ma l'anteprima lo segnala.
+        $importa("Nuovissima;Persona;$altro")->assertSee('Da controllare');
+    }
+
+    public function test_senza_codice_valido_il_registro_non_si_usa(): void
+    {
+        foreach ([null, 'RSSMRA80A01H501X'] as $manca) {
+            $u = User::firstWhere('username', 'studente1');
+            $a = $u->alunno;
+            $u->forceFill(['codice_fiscale' => $manca])->saveQuietly();
+            $a->forceFill(['codice_fiscale' => $manca])->saveQuietly();
+            $this->assertTrue(SchedePersone::senzaCodice('studente')->whereKey($a->id)->exists());
+            $this->come('studente1');
+            foreach (['/', '/voti', '/profilo'] as $url) {
+                $this->get($url)->assertRedirect('/profilo/codice-fiscale');
+            }
+            $this->get('/profilo/codice-fiscale')->assertOk()->assertSee('tessera sanitaria');
+            $cf = fn (string $cognome, string $nome, $nato) => CodiceFiscale::calcola($cognome, $nome, 'M', $nato, 'H501');
+            $di = Alunno::whereKeyNot($a->id)->whereNotNull('codice_fiscale')->value('codice_fiscale');
+            foreach (['ABC', $di, $cf('Altro', 'Nome', $a->data_nascita), $cf($a->cognome, $a->nome, $a->data_nascita->copy()->addDay())] as $no) {
+                $this->post('/profilo/codice-fiscale', ['codice_fiscale' => $no])->assertSessionHasErrors('codice_fiscale');
+            }
+            $buono = $cf($a->cognome, $a->nome, $a->data_nascita);
+            $this->post('/profilo/codice-fiscale', ['codice_fiscale' => strtolower($buono)])->assertSessionHasNoErrors()->assertRedirect();
+            $this->assertSame([$buono, $buono], [$a->fresh()->codice_fiscale, $u->fresh()->codice_fiscale]);
+            $this->get('/')->assertOk();
+            // Chi lo ha già non può cambiarselo da solo.
+            $this->get('/profilo/codice-fiscale')->assertRedirect('/');
+            $this->post('/profilo/codice-fiscale', ['codice_fiscale' => $buono])->assertForbidden();
+        }
+        // Il dirigente non ha nessuno a cui rivolgersi: basta un codice valido.
+        $capo = User::firstWhere('username', 'dirigente');
+        $capo->forceFill(['codice_fiscale' => null])->saveQuietly();
+        $this->come('dirigente');
+        $this->get('/')->assertRedirect('/profilo/codice-fiscale');
+        $this->post('/profilo/codice-fiscale', ['codice_fiscale' => CodiceFiscale::calcola('Altro', 'Nome', 'M', '1970-01-01', 'H501')])->assertSessionHasNoErrors();
+        $this->get('/')->assertOk();
     }
 }

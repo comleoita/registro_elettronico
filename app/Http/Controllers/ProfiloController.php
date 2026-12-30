@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\ControllaUtente;
 use App\Mail\Messaggio;
 use App\Models\Api\Dispositivo;
 use App\Models\ChiaveDueFattori;
@@ -15,6 +16,7 @@ use App\Services\Api\Dispositivi;
 use App\Services\DueFattori;
 use App\Services\Notifiche;
 use App\Services\Posta;
+use App\Services\SchedePersone;
 use App\Services\Sessioni;
 use App\Services\Telegram;
 use App\Support\Collegamento;
@@ -38,6 +40,21 @@ class ProfiloController extends Controller
             'chiave' => ChiaveDueFattori::whereKey($u->id)->whereNotNull('attivo_il')->first(), 'obbligatorio' => DueFattori::obbligatorio($u),
             'google' => IdentitaEsterna::where(['user_id' => $u->id, 'fornitore' => 'google'])->first(), 'sessioni' => $sessioni->elenco($u, $request), 'dispositivi' => Dispositivo::with('applicazione')->where('user_id', $u->id)->validi()->orderByDesc('ultimo_uso')->get(),
         ]);
+    }
+
+    // --- Codice fiscale, per chi non ne ha ancora uno valido
+
+    public function fiscale(Request $request)
+    {
+        return ControllaUtente::fiscaleDaIndicare($request->user()) ? view('profilo.fiscale') : redirect()->route('home');
+    }
+
+    public function salvaFiscale(Request $request, SchedePersone $schede)
+    {
+        $this->consenti(ControllaUtente::fiscaleDaIndicare($request->user()));
+        $schede->indica($request->user(), $request->validate(['codice_fiscale' => 'required|string|max:32'])['codice_fiscale']);
+
+        return redirect()->intended(route('home'))->with('ok', 'Codice fiscale salvato.');
     }
 
     // --- Email

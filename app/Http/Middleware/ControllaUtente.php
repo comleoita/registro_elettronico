@@ -5,13 +5,14 @@ namespace App\Http\Middleware;
 use App\Enums\Ruolo;
 use App\Services\Accesso;
 use App\Services\DueFattori;
+use App\Support\CodiceFiscale;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Blocca le utenze disattivate o fuori servizio e le sessioni precedenti al cambio password; impone password personale e codice temporaneo. */
+/** Blocca le utenze disattivate o fuori servizio e le sessioni precedenti al cambio password; impone password personale, codice fiscale valido e codice temporaneo. */
 class ControllaUtente
 {
     /** Pagine aperte a collaboratori scolastici e tecnici: ciò che non è qui resta chiuso, anche se nuovo. Ognuna controlla comunque i suoi permessi. */
@@ -42,7 +43,10 @@ class ControllaUtente
         if ($u && self::passwordDaCambiare($u) && ! $request->routeIs('password.*', 'logout')) {
             return redirect()->route('password.modifica');
         }
-        if ($u && ! self::passwordDaCambiare($u) && self::codiceDaAttivare($u) && ! $request->routeIs('profilo.codice*', 'password.*', 'logout')) {
+        if ($u && ! self::passwordDaCambiare($u) && self::fiscaleDaIndicare($u) && ! $request->routeIs('profilo.fiscale*', 'password.*', 'logout')) {
+            return redirect()->route('profilo.fiscale');
+        }
+        if ($u && ! self::passwordDaCambiare($u) && ! self::fiscaleDaIndicare($u) && self::codiceDaAttivare($u) && ! $request->routeIs('profilo.codice*', 'password.*', 'logout')) {
             return redirect()->route('profilo.codice');
         }
         // Le pagine che si aprono anche senza accesso restano aperte.
@@ -63,6 +67,12 @@ class ControllaUtente
         return $u->cambio_password && ($metodo ?? session('accesso.metodo', 'password')) === 'password';
     }
 
+    /** Nessuno usa il registro senza un codice fiscale valido, nemmeno chi arriva da un altro registro. */
+    public static function fiscaleDaIndicare($u): bool
+    {
+        return ! CodiceFiscale::valido($u->fiscale());
+    }
+
     public static function codiceDaAttivare($u, ?string $metodo = null): bool
     {
         return DueFattori::obbligatorio($u) && ! DueFattori::sostituito($metodo ?? session('accesso.metodo')) && ! app(DueFattori::class)->attivo($u);
@@ -71,7 +81,7 @@ class ControllaUtente
     /** Finché mancano questi passaggi le altre pagine non si aprono e il menu resta nascosto. */
     public static function daCompletare($u, ?string $metodo = null): bool
     {
-        return self::passwordDaCambiare($u, $metodo) || self::codiceDaAttivare($u, $metodo);
+        return self::passwordDaCambiare($u, $metodo) || self::fiscaleDaIndicare($u) || self::codiceDaAttivare($u, $metodo);
     }
 
     public static function bloccato($u): ?string

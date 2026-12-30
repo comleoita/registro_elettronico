@@ -169,6 +169,8 @@ Da **Anagrafiche > Lettere con le credenziali** segreteria e dirigenza stampano 
 
 Al posto del nome utente si possono scrivere l'email o il codice fiscale. Chi ha più utenze con lo stesso codice fiscale, per esempio docente e genitore, passa dall'una all'altra dal menu personale.
 
+Il codice fiscale è obbligatorio per tutti. Chi non ne ha uno valido, per esempio perché arriva da un altro registro, lo indica al primo accesso e finché manca non può usare il registro. Se il codice non corrisponde ai dati della scuola, lo inserisce la segreteria.
+
 L'accesso con SPID, CIE o CNS confronta solo il codice fiscale con quello in anagrafica. Come attivarli: [guida a SPID, CIE e CNS](guide/spid-cie-cns.md).
 
 ## Ruoli
@@ -188,6 +190,8 @@ L'impostazione sulla firma in sostituzione, attiva all'inizio, permette a ogni d
 ## Importazione
 
 La prima riga contiene i nomi delle colonne; sono obbligatorie `Cognome`, `Nome` e, per ogni persona nuova, il codice fiscale. La pagina di importazione elenca le altre colonne riconosciute. Un codice fiscale già presente aggiorna la scheda esistente.
+
+Un file non aggiunge il codice fiscale a dirigente e vicedirigenti, a chi ha un'utenza con un codice diverso o quando il codice non corrisponde a cognome e nome: quelle righe si scartano, con il motivo, e il codice si scrive dalla scheda della persona.
 
 ## Moduli del registro
 Da **Impostazioni > Moduli del registro** dirigente e vicedirigenti attivano o disattivano, uno per uno: registro elettronico, orario, sostituzioni, CAD e disposizione aule, protocollo e gestione documentale, libri di testo, scuola-lavoro (ex PCTO), classe virtuale, sito web, elezioni, magazzino, scambio con il SIDI, Erasmus ed eTwinning. Durante l'installazione si sceglie quali usare. La scuola-lavoro non compare e non si può attivare dove non ci sono le superiori, per esempio in un istituto comprensivo.
