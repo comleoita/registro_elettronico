@@ -25,6 +25,11 @@ class FamigliaController extends Controller
         return $this->prosegui($this->azioni->giustifica($request, $evento));
     }
 
+    public function conferma(Request $request, Alunno $alunno)
+    {
+        return $this->prosegui($this->azioni->confermaLettura($request, $alunno));
+    }
+
     public function prenota(Request $request, Alunno $alunno, DisponibilitaColloquio $disponibilita)
     {
         return $this->prosegui($this->azioni->prenota($request, $alunno, $disponibilita));

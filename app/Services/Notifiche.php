@@ -37,6 +37,7 @@ class Notifiche
         'autorizzazione' => ['Autorizzazioni', null, 'Autorizzazione da vedere', false],
         'consultazione' => ['Consultazioni', null, 'Nuova consultazione', false],
         'elezione' => ['Elezioni', null, 'Novità sulle elezioni', false],
+        'scrutinio' => ['Pagelle, recuperi e pagelline', 'famiglia', 'Nuovo documento di valutazione da leggere', false],
         'documento' => ['Documenti didattici e certificazioni', null, 'Novità su un documento', false],
         'protocollo' => ['Protocollo: documenti assegnati', 'personale', 'Documento da vedere nel protocollo', false],
         'magazzino' => ['Magazzino: richieste, scorte e beni affidati', 'magazzino', 'Novità dal magazzino', false],

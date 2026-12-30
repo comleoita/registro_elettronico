@@ -251,6 +251,8 @@ Ciò che lo studente e i suoi genitori vedono nel registro. L'alunno deve essere
 | `GET alunni/{alunno}/note` | Note e osservazioni | studenti e genitori |
 | `GET alunni/{alunno}/materiali` | Materiali condivisi dai docenti | studenti e genitori |
 | `GET alunni/{alunno}/documenti` | Pagelle pubblicate, certificati e altri documenti | studenti e genitori |
+| `GET alunni/{alunno}/scrutini` | Pagelle, comunicazioni dei recuperi e pagelline, con le proprie conferme di lettura | studenti e genitori |
+| `POST alunni/{alunno}/scrutini/conferma` | Conferma la lettura di un documento dello scrutinio | studenti e genitori |
 | `GET alunni/{alunno}/colloqui` | Disponibilità dei docenti e prenotazioni | studenti e genitori |
 | `POST alunni/{alunno}/colloqui/{disponibilita}` | Prenota un colloquio | studenti e genitori |
 | `DELETE colloqui/prenotazioni/{prenotazione}` | Annulla una prenotazione | studenti e genitori |
@@ -507,6 +509,8 @@ File e PDF. Gli indirizzi si trovano nel campo url delle altre risposte e chiedo
 | `GET allegati/{allegato}` | Allegato | tutti |
 | `GET circolari/{circolare}/pdf` | Circolare in PDF | tutti |
 | `GET pagelle/{scrutinio}/{alunno}/pdf` | Pagella pubblicata | tutti |
+| `GET recuperi/{scrutinio}/{alunno}/pdf` | Comunicazione dei recuperi | tutti |
+| `GET pagelline/{pagellina}/{alunno}/pdf` | Pagellina pubblicata | tutti |
 | `GET pagelle/anni-passati/{registro}/pdf` | Pagella di un anno passato | tutti |
 | `GET competenze/{scrutinio}/{alunno}/pdf` | Certificazione delle competenze | tutti |
 | `GET certificati/{certificato}/pdf` | Certificato | tutti |

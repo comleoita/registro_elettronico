@@ -7,7 +7,7 @@
                 <x-scheda :titolo="$r['alunno']->nominativo.($r['classe'] ? ' - '.$r['classe']->nome : '')">
                     @if (! modulo('registro'))<p class="mb-0">Comunicazioni, moduli e gli altri servizi della scuola sono nel menu.</p>
                     @elseif ($r['classe'])
-                        @if ($alunni->count() > 1)<p class="d-flex flex-wrap gap-2 mb-4">@foreach (['voti' => 'Voti', 'assenze' => 'Assenze', 'agenda' => 'Agenda', 'documenti' => 'Pagelle', 'colloqui' => 'Colloqui'] as $s => $n)<a class="btn btn-outline-primary btn-sm" href="{{ route('famiglia.show', [$r['alunno'], $s]) }}">{{ $n }}</a>@endforeach</p>@endif
+                        @if ($alunni->count() > 1)<p class="d-flex flex-wrap gap-2 mb-4">@foreach (['voti' => 'Voti', 'assenze' => 'Assenze', 'agenda' => 'Agenda', 'scrutini' => 'Scrutini', 'colloqui' => 'Colloqui'] as $s => $n)<a class="btn btn-outline-primary btn-sm" href="{{ route('famiglia.show', [$r['alunno'], $s]) }}">{{ $n }}</a>@endforeach</p>@endif
                         <div class="numeri">
                             <div><strong>{{ $r['frequenza']['assenze'] }}</strong>Giorni di assenza</div>
                             <div><strong>{{ $r['frequenza']['da_giustificare'] }}</strong><a href="{{ route('famiglia.show', [$r['alunno'], 'assenze']) }}">Da giustificare</a></div>

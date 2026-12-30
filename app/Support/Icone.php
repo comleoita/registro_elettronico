@@ -16,7 +16,7 @@ class Icone
     public const VOCI = [
         'Scambio con il SIDI' => 'accessi', 'Ufficio del DSGA' => 'quadro', 'Classe virtuale' => 'aula-virtuale', 'Registro' => 'registro', 'Registro di sostegno' => 'sostegno', 'Argomenti' => 'lezioni', 'Voti' => 'voti', 'Agenda' => 'agenda', 'Note' => 'note', 'Materiali' => 'materiali',
         'Orario' => 'orario', 'Consulta' => 'orario', 'Genera e pubblica' => 'generatore', 'Aule e laboratori' => 'laboratori', 'Disponibilità' => 'disponibilita', 'Suddivisione delle ore' => 'suddivisione', 'Aule e spazi' => 'aule', 'Panoramica delle aule' => 'aule', 'Planimetrie da stampare' => 'documenti', 'Dove si trova' => 'aule', 'Disegno della scuola' => 'istituto', 'Aule e capienza' => 'aule', 'Disposizione delle classi' => 'classi', 'Aule per materia (DADA)' => 'materie', 'Modifica manuale' => 'modifica',
-        'Circolari' => 'circolari', 'Scrutini' => 'scrutini', 'Pagelle e documenti' => 'pagelle', 'Colloqui' => 'colloqui', 'Attività' => 'extra',
+        'Circolari' => 'circolari', 'Scrutini' => 'scrutini', 'Pagelline per le famiglie' => 'pagelle', 'Colloqui' => 'colloqui', 'Attività' => 'extra',
         'Riunioni' => 'riunioni', 'Le tue riunioni' => 'riunioni', 'Documenti da firmare' => 'firma', 'Delibere' => 'delibere', 'Tutte le riunioni' => 'riunioni', 'Calendario di scrutini e consigli' => 'calendario', 'Tabelloni e proposte' => 'scrutini', 'Prove di recupero' => 'scrutini', 'Tipi di riunione' => 'modelli',
         'Le mie classi' => 'classi', 'Anagrafiche' => 'classi', 'Studenti' => 'studenti', 'Genitori' => 'genitori', 'Classi' => 'classi', 'Utenze e credenziali' => 'utenze',
         'Personale' => 'docenti', 'Docenti' => 'docenti', 'Tempo determinato' => 'determinato', 'Cattedre' => 'cattedre', 'Assenze e supplenze' => 'supplenze', 'Sostituzioni' => 'sostituzioni', 'Ore a disposizione' => 'disposizione', 'Documenti delle riunioni' => 'documenti', 'Incarichi e rappresentanti' => 'incarichi',
@@ -41,7 +41,7 @@ class Icone
         'gestione-sito.raccolta' => 'immagini', 'gestione-minisiti.*' => 'minisiti', 'gestione-sito.*' => 'sito', 'passaggio.*' => 'nuovo-anno', 'archivio.*' => 'archivio-registri',
         'registro.*' => 'registro', 'sostegno.*' => 'sostegno', 'voti.*' => 'voti', 'agenda.*' => 'agenda', 'colloqui.*' => 'colloqui', 'materiali.*' => 'materiali',
         'orari' => 'orario', 'orario.aule.*' => 'laboratori', 'orario.generatore' => 'generatore', 'orario.vincoli' => 'disponibilita', 'orario.attivita' => 'suddivisione', 'orario.index' => 'modifica', 'orario.disposizioni' => 'disposizione', 'orario.*' => 'orario',
-        'circolari.*' => 'circolari', 'scrutini.*' => 'scrutini', 'recuperi.*' => 'scrutini', 'attivita.*' => 'extra',
+        'circolari.*' => 'circolari', 'scrutini.*' => 'scrutini', 'recuperi.*' => 'scrutini', 'pagelline.*' => 'pagelle', 'attivita.*' => 'extra',
         'riunioni.firma' => 'firma', 'riunioni.delibere' => 'delibere', 'riunioni.documenti' => 'documenti', 'riunioni.tipi.*' => 'modelli', 'riunioni.*' => 'riunioni',
         'alunni.*' => 'studenti', 'genitori.*' => 'genitori', 'classi.*' => 'classi', 'gruppi.*' => 'classi', 'utenti.*' => 'utenze',
         'docenti.determinato' => 'determinato', 'docenti.*' => 'docenti', 'cattedre.*' => 'cattedre', 'supplenze.*' => 'supplenze', 'sostituzioni.*' => 'sostituzioni', 'incarichi.*' => 'incarichi',
@@ -53,7 +53,7 @@ class Icone
     ];
 
     /** Sezione del registro visto dalle famiglie => icona. */
-    private const SEZIONI = ['voti' => 'voti', 'assenze' => 'assenze', 'agenda' => 'agenda', 'lezioni' => 'lezioni', 'note' => 'note', 'materiali' => 'materiali', 'documenti' => 'pagelle', 'colloqui' => 'colloqui'];
+    private const SEZIONI = ['voti' => 'voti', 'assenze' => 'assenze', 'agenda' => 'agenda', 'lezioni' => 'lezioni', 'note' => 'note', 'materiali' => 'materiali', 'scrutini' => 'pagelle', 'documenti' => 'documenti', 'colloqui' => 'colloqui'];
 
     /** Icona di una voce di menu; per i nomi non elencati (per esempio il nome di un figlio) vale il ripiego. */
     public static function per(string $voce, string $ripiego = 'documenti'): string

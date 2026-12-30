@@ -62,6 +62,16 @@ class FamigliaController extends ApiController
         return $this->dati(Studente::documenti($this->azioni->sezione($request, $alunno, 'documenti')));
     }
 
+    public function scrutini(Request $request, Alunno $alunno)
+    {
+        return $this->lista($this->azioni->sezione($request, $alunno, 'scrutini')['letture'], fn ($x) => Studente::scrutinio($x, $alunno));
+    }
+
+    public function conferma(Request $request, Alunno $alunno)
+    {
+        return $this->riuscita($this->azioni->confermaLettura($request, $alunno));
+    }
+
     public function colloqui(Request $request, Alunno $alunno)
     {
         return $this->dati(Studente::colloqui($this->azioni->sezione($request, $alunno, 'colloqui'), $request->user()));

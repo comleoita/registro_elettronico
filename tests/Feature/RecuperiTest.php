@@ -101,13 +101,13 @@ class RecuperiTest extends TestCase
             $this->post("/recuperi/prove/{$x->prova_id}/docenti", ['incaricato' => $x->id])->assertSessionHas('ok');
         }
         $this->come('genitore13');
-        $this->get('/famiglia/13/documenti')->assertOk()->assertDontSee('Prove di recupero');
+        $this->get('/famiglia/13/scrutini')->assertOk()->assertDontSee('Prove di recupero');
         $this->come('dirigente');
         $this->post('/recuperi/pubblica')->assertSessionHas('ok');
         $this->assertDatabaseHas('avvisi', ['titolo' => 'Prove di recupero: i tuoi turni', 'user_id' => $collega->user_id]);
         $this->assertDatabaseHas('avvisi', ['titolo' => 'Prove di recupero di '.Alunno::find(13)->nome]);
         $this->come('genitore13');
-        $this->get('/famiglia/13/documenti')->assertSee('Prove di recupero')->assertSee('Matematica');
+        $this->get('/famiglia/13/scrutini')->assertSee('Prove di recupero')->assertSee('Matematica');
 
         // Il voto è la media delle prove; lo assegna il Consiglio nello scrutinio differito.
         $prove = Prova::where('materia_id', Materia::firstWhere('sigla', 'MAT')->id)->with('studenti')->get();

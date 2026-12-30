@@ -26,7 +26,7 @@ use Tests\ApiTestCase;
 
 class ApiFamiglieTest extends ApiTestCase
 {
-    private const SEZIONI = ['voti', 'assenze', 'agenda', 'lezioni', 'sostegno', 'note', 'materiali', 'documenti', 'colloqui'];
+    private const SEZIONI = ['voti', 'assenze', 'agenda', 'lezioni', 'sostegno', 'note', 'materiali', 'documenti', 'scrutini', 'colloqui'];
 
     public function test_profilo_e_figli(): void
     {

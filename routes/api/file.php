@@ -10,6 +10,8 @@ return ['nome' => 'File', 'descrizione' => 'File e PDF. Gli indirizzi si trovano
         'GET allegati/{allegato}' => ['tutti', [C\AllegatoController::class, '__invoke'], 'Allegato', 'chiave' => 'allegato', 'scarica' => '*/*'],
         'GET circolari/{circolare}/pdf' => ['tutti', [C\CircolareController::class, 'pdf'], 'Circolare in PDF', 'chiave' => 'circolare', 'scarica' => $pdf],
         'GET pagelle/{scrutinio}/{alunno}/pdf' => ['tutti', [C\ScrutinioController::class, 'pagella'], 'Pagella pubblicata', 'chiave' => 'pagella', 'scarica' => $pdf],
+        'GET recuperi/{scrutinio}/{alunno}/pdf' => ['tutti', [C\ScrutinioController::class, 'recuperi'], 'Comunicazione dei recuperi', 'chiave' => 'recuperi', 'modulo' => 'registro', 'scarica' => $pdf],
+        'GET pagelline/{pagellina}/{alunno}/pdf' => ['tutti', [C\PagellinaController::class, 'studente'], 'Pagellina pubblicata', 'chiave' => 'pagellina', 'modulo' => 'registro', 'scarica' => $pdf],
         'GET pagelle/anni-passati/{registro}/pdf' => ['tutti', [C\ArchivioController::class, 'scarica'], 'Pagella di un anno passato', 'chiave' => 'archivio', 'scarica' => $pdf],
         'GET competenze/{scrutinio}/{alunno}/pdf' => ['tutti', [C\CompetenzeController::class, 'pdf'], 'Certificazione delle competenze', 'chiave' => 'competenze', 'scarica' => $pdf],
         'GET certificati/{certificato}/pdf' => ['tutti', [C\CertificatoController::class, 'pdf'], 'Certificato', 'chiave' => 'certificato', 'scarica' => $pdf],

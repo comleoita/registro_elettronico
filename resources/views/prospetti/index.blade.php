@@ -10,7 +10,7 @@
     </x-scheda>
     @if ($voti && $periodi->isNotEmpty())
         <x-scheda titolo="Pagellina">
-            <p>I voti fino a oggi in tutte le materie, con assenze e ritardi. Non è un documento ufficiale.</p>
+            <p>I voti fino a oggi in tutte le materie, con assenze e ritardi. Non è un documento ufficiale. Per consegnarla alle famiglie, con la conferma di lettura, usa <a href="{{ route('pagelline.index') }}">Pagelline</a>.</p>
             <form method="get" action="{{ route('prospetti.pagellina', $classe) }}"><div class="row">
                 <x-scelta nome="periodo" etichetta="Periodo" :opzioni="$periodi->filter(fn ($p) => $p->inizio->lte(today()))->pluck('nome', 'id')->all()" :valore="$corrente" />
                 <x-scelta nome="alunno" etichetta="Studente" :opzioni="$alunni->pluck('nominativo', 'id')->all()" vuoto="Tutta la classe" />

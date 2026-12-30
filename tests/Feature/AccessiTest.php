@@ -86,7 +86,7 @@ class AccessiTest extends TestCase
     public function test_la_famiglia_vede_solo_i_propri_figli(): void
     {
         $this->come('genitore1');
-        foreach (['voti', 'assenze', 'agenda', 'lezioni', 'note', 'materiali', 'documenti', 'colloqui'] as $s) {
+        foreach (['voti', 'assenze', 'agenda', 'lezioni', 'note', 'materiali', 'scrutini', 'documenti', 'colloqui'] as $s) {
             $this->get("/famiglia/1/$s")->assertOk();
             $this->get("/famiglia/13/$s")->assertOk();
             $this->get("/famiglia/2/$s")->assertForbidden();

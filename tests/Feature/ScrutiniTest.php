@@ -113,7 +113,7 @@ class ScrutiniTest extends TestCase
         $this->come('genitore13');
         $this->get("/scrutini/{$s->id}/pagella/13")->assertOk();
         $this->get("/scrutini/{$s->id}/pagella/14")->assertForbidden();
-        $this->get('/famiglia/13/documenti')->assertSee('Secondo quadrimestre (PDF)');
+        $this->get('/famiglia/13/scrutini')->assertSee('Pagella - Secondo quadrimestre');
     }
 
     public function test_scrutinio_integrativo(): void

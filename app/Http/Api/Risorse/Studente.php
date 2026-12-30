@@ -69,7 +69,7 @@ class Studente extends Risorsa
         $a = $d['alunno'];
 
         return [
-            'pagelle' => self::tutte($d['scrutini'], fn ($s) => ['id' => $s->id, 'titolo' => $s->periodo->nome, 'data' => self::giorno($s->pubblicato_il), 'url' => self::url('file.pagella', [$s, $a])]),
+            'pagelle' => self::tutte($d['letture']->where('tipo', 'pagella')->reverse(), fn ($x) => ['id' => $x['id'], 'titolo' => $x['periodo'], 'data' => self::giorno($x['versione']), 'url' => self::url('file.pagella', [$x['id'], $a])]),
             'anni_passati' => self::tutte($d['archiviati'], fn ($r) => ['id' => $r->id, 'titolo' => 'Anno '.$r->annoScolastico->nome, 'data' => null, 'url' => self::url('file.archivio', $r)]),
             'certificati' => self::tutte($d['certificati'], fn ($c) => ['id' => $c->id, 'titolo' => $c->titolo, 'data' => self::giorno($c->emesso_il), 'url' => self::url('file.certificato', $c)]),
             'competenze' => self::tutte($d['certificazioni'], fn ($c) => ['id' => $c->id, 'titolo' => config("competenze.modelli.{$c->modello}.nome").', '.$c->scrutinio->classe->annoScolastico->nome, 'data' => null, 'url' => self::url('file.competenze', [$c->scrutinio_id, $a])]),
@@ -78,6 +78,13 @@ class Studente extends Risorsa
             'recuperi' => self::tutte($d['prove'], fn ($p) => ['data' => self::giorno($p->data), 'inizio' => self::ora($p->inizio), 'fine' => self::ora($p->fine), 'materia' => self::materia($p->materia), 'tipo' => $p->tipo, 'tipo_testo' => etichetta('tipi_prova', $p->tipo), 'aula' => $p->aula?->nome]),
             'formazione' => self::tutte(modulo('fsl') ? $a->formazioneLavoro : [], fn ($f) => ['titolo' => $f->titolo, 'ente' => $f->ente, 'dal' => self::giorno($f->dal), 'al' => self::giorno($f->al), 'ore' => $f->ore + 0]),
         ];
+    }
+
+    /** Documento dello scrutinio con la lettura di chi chiede. */
+    public static function scrutinio(array $x, Alunno $a): array
+    {
+        return ['tipo' => $x['tipo'], 'id' => $x['id'], 'titolo' => $x['titolo'], 'periodo' => $x['periodo'], 'data' => self::giorno($x['versione']), 'url' => self::url("file.{$x['tipo']}", [$x['id'], $a]),
+            'aperto_il' => self::momento($x['lettura']?->aperta_il), 'confermato_il' => self::momento($x['lettura']?->confermata_il)];
     }
 
     public static function colloqui(array $d, User $u): array

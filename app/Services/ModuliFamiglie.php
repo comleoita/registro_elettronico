@@ -35,6 +35,9 @@ class ModuliFamiglie
             }
         };
         if ($u->famiglia()) {
+            foreach (modulo('registro') ? app(LettureScrutinio::class)->daConfermare($u) : [] as $r) {
+                $aggiungi($r['quanti'], "Un documento dello scrutinio di {$r['alunno']->nome} da leggere e confermare", "documenti dello scrutinio di {$r['alunno']->nome} da leggere e confermare", route('famiglia.show', [$r['alunno'], 'scrutini']));
+            }
             foreach ($this->daFirmare($u) as [$a, $alunno]) {
                 $voci[] = ['testo' => "Autorizzazione per {$alunno->nome}: {$a->titolo}, entro il ".$a->scadenza->format('d/m/Y'), 'url' => route('moduli.autorizzazioni.show', $a)];
             }

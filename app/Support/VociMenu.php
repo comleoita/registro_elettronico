@@ -13,9 +13,9 @@ use App\Services\Obiettivi;
  */
 class VociMenu
 {
-    private const ICONE = ['voti' => 'voti', 'assenze' => 'assenze', 'agenda' => 'agenda', 'lezioni' => 'registro', 'note' => 'note', 'materiali' => 'materiali', 'documenti' => 'documenti', 'colloqui' => 'colloqui'];
+    private const ICONE = ['voti' => 'voti', 'assenze' => 'assenze', 'agenda' => 'agenda', 'lezioni' => 'registro', 'note' => 'note', 'materiali' => 'materiali', 'scrutini' => 'scrutini', 'documenti' => 'documenti', 'colloqui' => 'colloqui'];
 
-    private const FAMIGLIA = ['voti' => 'Valutazioni e medie', 'assenze' => 'Assenze, ritardi e giustificazioni', 'agenda' => 'Compiti, verifiche e comunicazioni', 'lezioni' => 'Argomenti svolti in classe', 'note' => 'Note e annotazioni', 'materiali' => 'Materiale per la didattica', 'documenti' => 'Pagelle e documenti da scaricare', 'colloqui' => 'Prenota i colloqui con i docenti'];
+    private const FAMIGLIA = ['voti' => 'Valutazioni e medie', 'assenze' => 'Assenze, ritardi e giustificazioni', 'agenda' => 'Compiti, verifiche e comunicazioni', 'lezioni' => 'Argomenti svolti in classe', 'note' => 'Note e annotazioni', 'materiali' => 'Materiale per la didattica', 'scrutini' => 'Pagelle, recuperi e pagelline da leggere', 'documenti' => 'Certificati e altri documenti', 'colloqui' => 'Prenota i colloqui con i docenti'];
 
     /** @return list<array{nome: string, icona: string, descrizione: string, url: ?string, voci: array<string, string>}> */
     public static function per(User $u): array
@@ -31,7 +31,7 @@ class VociMenu
     private const DIRETTE = ['insegnante' => ['Registro', 'Voti', 'Agenda', 'Orario'], 'gestione' => ['Orario'], 'famiglia' => ['Voti', 'Assenze', 'Agenda', 'Orario']];
 
     private const GRUPPI = [
-        'Didattica' => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Pagelle e documenti', 'Le mie classi', 'Materiali', 'Libri di testo', 'Attività', 'Documenti', 'Dove si trova', 'Mensa', 'Ritiro degli alunni', 'Materiale e beni'],
+        'Didattica' => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Le mie classi', 'Materiali', 'Libri di testo', 'Attività', 'Documenti', 'Dove si trova', 'Mensa', 'Ritiro degli alunni', 'Materiale e beni'],
         'Comunicazioni' => ['Circolari', 'Colloqui', 'Moduli', 'Riunioni', 'Elezioni', 'Protocollo', 'Accesso agli atti', 'Firma digitale', 'Certificati'],
         'Persone' => ['Anagrafiche', 'Personale', 'Ufficio del DSGA', 'Scambio con il SIDI'],
         'Aule e magazzino' => ['Aule e spazi', 'Magazzino'],
@@ -80,7 +80,7 @@ class VociMenu
     public static function scorciatoie(User $u): array
     {
         $scelte = match (true) {
-            $u->famiglia() => ['Classe virtuale', 'Voti', 'Assenze', 'Agenda', 'Argomenti', 'Pagelle e documenti', 'Colloqui', 'Circolari', 'Richieste', 'Orario', 'Attività'],
+            $u->famiglia() => ['Classe virtuale', 'Voti', 'Assenze', 'Agenda', 'Argomenti', 'Scrutini', 'Colloqui', 'Circolari', 'Richieste', 'Orario', 'Attività'],
             $u->gestione() => ['Studenti', 'Docenti', $u->dirigenza() && modulo('sostituzioni') ? 'Sostituzioni' : 'Assenze e supplenze', 'Registro', 'Circolari', 'Scrutini', 'Orario', 'Riunioni'],
             default => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Circolari', 'Scrutini', 'Orario', 'Richieste', 'Riunioni'],
         };
@@ -187,7 +187,7 @@ class VociMenu
         }
         $voci[] = self::voce('Circolari', 'circolari', 'Circolari e comunicazioni della scuola', route('circolari.index'));
         if ($registro) {
-            $voci[] = self::voce('Scrutini', 'scrutini', 'Proposte di voto, tabelloni e prove di recupero', ['Tabelloni e proposte' => route('scrutini.index'), 'Calendario di scrutini e consigli' => route('riunioni.calendario'), 'Prove di recupero' => route('recuperi.index'), 'Obiettivi della primaria' => app(Obiettivi::class)->vede($u) ? route('scrutini.obiettivi') : null]);
+            $voci[] = self::voce('Scrutini', 'scrutini', 'Proposte di voto, tabelloni e prove di recupero', ['Tabelloni e proposte' => route('scrutini.index'), 'Calendario di scrutini e consigli' => route('riunioni.calendario'), 'Pagelline per le famiglie' => $u->dirigenza() || $u->classiCoordinate()->isNotEmpty() ? route('pagelline.index') : null, 'Prove di recupero' => route('recuperi.index'), 'Obiettivi della primaria' => app(Obiettivi::class)->vede($u) ? route('scrutini.obiettivi') : null]);
         }
         $voci[] = self::voce('Riunioni', 'riunioni', 'Convocazioni, votazioni, verbali e firme', ['Le tue riunioni' => route('riunioni.index'), 'Documenti da firmare' => route('riunioni.firma'), 'Delibere' => route('riunioni.delibere'), 'Documenti delle riunioni' => route('riunioni.documenti'), 'Calendario di scrutini e consigli' => route('riunioni.calendario'), 'Tutte le riunioni' => $u->gestisceRiunioni() || $u->classiCoordinate()->isNotEmpty() ? route('riunioni.index', ['vista' => 'tutte']) : null, 'Tipi di riunione' => $u->gestione() ? route('riunioni.tipi.index') : null]);
         $voci[] = self::voce('Attività', 'extra', 'Corsi e progetti extrascolastici, presenze e attestati', route('attivita.index'));

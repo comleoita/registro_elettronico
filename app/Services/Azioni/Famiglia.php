@@ -19,22 +19,22 @@ use App\Models\PrenotazioneColloquio;
 use App\Models\PresenzaOra;
 use App\Models\Recuperi\Prova;
 use App\Models\RegistroArchiviato;
-use App\Models\Scrutinio;
 use App\Services\Competenze;
 use App\Services\Frequenza;
-use App\Services\GestoreScrutinio;
+use App\Services\LettureScrutinio;
 use App\Services\Notifiche;
 use App\Services\ScuolaLavoro;
 use App\Support\Valutazione;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /** Ciò che studenti e genitori vedono e fanno per ogni alunno. Vale per le pagine e per le API. */
 class Famiglia extends Azione
 {
-    public const SEZIONI = ['voti' => 'Voti', 'assenze' => 'Assenze', 'agenda' => 'Agenda', 'lezioni' => 'Argomenti', 'note' => 'Note', 'materiali' => 'Materiali', 'documenti' => 'Pagelle e documenti', 'colloqui' => 'Colloqui'];
+    public const SEZIONI = ['voti' => 'Voti', 'assenze' => 'Assenze', 'agenda' => 'Agenda', 'lezioni' => 'Argomenti', 'note' => 'Note', 'materiali' => 'Materiali', 'scrutini' => 'Scrutini', 'documenti' => 'Documenti', 'colloqui' => 'Colloqui'];
 
     /** Dati di una sezione della pagina dell'alunno. */
     public function sezione(Request $request, Alunno $alunno, string $sezione): array
@@ -57,20 +57,39 @@ class Famiglia extends Azione
             'note' => ['note' => $this->note($alunno, $classe), 'osservazioni' => Osservazione::with('autore')->where('alunno_id', $alunno->id)->where('visibile_famiglia', true)->orderByDesc('data')->get()],
             'materiali' => ['materiali' => Materiale::with(['materia', 'docente', 'allegati'])->perFamiglia($alunno, $classe)->orderByDesc('id')->get()],
             'documenti' => [
-                'scrutini' => Scrutinio::with(['periodo', 'classe'])->whereIn('classe_id', $alunno->iscrizioni()->whereIn('classe_id', $classe->dellAnno())->select('classe_id'))->whereNotNull('pubblicato_il')->get()
-                    // Dopo un cambio di classe vale lo scrutinio della classe frequentata alla fine del periodo.
-                    ->filter(fn ($s) => app(GestoreScrutinio::class)->alunni($s)->contains('id', $alunno->id))->sortBy('periodo.inizio')->values(),
-                'prove' => Prova::with(['materia', 'aula'])->whereRelation('studenti', 'alunno_id', $alunno->id)->whereHas('sessione', fn ($q) => $q->whereNotNull('pubblicata_il')->where('anno_scolastico_id', anno_corrente()?->id))->orderBy('data')->orderBy('inizio')->get(),
                 'documenti' => $alunno->documenti()->with('allegati')->where('visibile_famiglia', true)->get(), 'formazione' => modulo('fsl') ? app(ScuolaLavoro::class)->alunno($alunno) : null,
                 'didattici' => DocumentoDidattico::perFamiglia($alunno, $classe),
                 'certificati' => Certificato::where('alunno_id', $alunno->id)->where('visibile', true)->whereNull('annullato_il')->latest('id')->get(),
-                'archiviati' => RegistroArchiviato::visibiliA($request->user())->with('annoScolastico')->where('alunno_id', $alunno->id)->where('anno_scolastico_id', '!=', anno_corrente()->id)->orderByDesc('anno_scolastico_id')->get(),
                 'certificazioni' => CertificazioneCompetenze::with('scrutinio.classe.annoScolastico')->where('alunno_id', $alunno->id)->get()->filter(fn ($c) => app(Competenze::class)->visibileAllaFamiglia($c)),
-            ],
+            ] + $this->valutazione($request, $alunno, $classe),
+            'scrutini' => $this->valutazione($request, $alunno, $classe),
             'colloqui' => $this->colloqui($request, $alunno, $classe),
         };
 
         return $dati + ['alunno' => $alunno, 'classe' => $classe, 'sezione' => $sezione];
+    }
+
+    /** Pagelle, comunicazioni dei recuperi, pagelline e prove, con le conferme di lettura di chi guarda. */
+    private function valutazione(Request $request, Alunno $alunno, Classe $classe): array
+    {
+        return [
+            'letture' => app(LettureScrutinio::class)->per($request->user(), $alunno, $classe),
+            'prove' => Prova::with(['materia', 'aula'])->whereRelation('studenti', 'alunno_id', $alunno->id)->whereHas('sessione', fn ($q) => $q->whereNotNull('pubblicata_il')->where('anno_scolastico_id', anno_corrente()?->id))->orderBy('data')->orderBy('inizio')->get(),
+            'archiviati' => RegistroArchiviato::visibiliA($request->user())->with('annoScolastico')->where('alunno_id', $alunno->id)->where('anno_scolastico_id', '!=', anno_corrente()->id)->orderByDesc('anno_scolastico_id')->get(),
+        ];
+    }
+
+    /** Ogni genitore e lo studente confermano per sé, dopo aver aperto il documento. */
+    public function confermaLettura(Request $request, Alunno $alunno): Esito
+    {
+        $u = $request->user();
+        $this->consenti($u->famiglia() && $u->vedeAlunno($alunno));
+        $dati = $request->validate(['tipo' => ['required', Rule::in(array_keys(LettureScrutinio::TIPI))], 'id' => 'required|integer']);
+        if ($errore = app(LettureScrutinio::class)->conferma($u, $alunno, $dati['tipo'], (int) $dati['id'])) {
+            $this->rifiuta(['documento' => $errore]);
+        }
+
+        return $this->fatto('Lettura confermata.');
     }
 
     /** Note personali di tutto l'anno e note di classe dei giorni in cui l'alunno era in quella classe. */

@@ -19,8 +19,10 @@ use App\Services\CopieProtocollate;
 use App\Services\CreditiTriennio;
 use App\Services\CriteriCredito;
 use App\Services\DocumentiProtocollo;
+use App\Services\EsportaTabella;
 use App\Services\Frequenza;
 use App\Services\GestoreScrutinio;
+use App\Services\LettureScrutinio;
 use App\Services\Obiettivi;
 use App\Services\Pagella;
 use App\Services\Protocollo;
@@ -472,8 +474,11 @@ class ScrutinioController extends Controller
         abort_unless($scrutinio->chiuso(), 422, 'Chiudere prima lo scrutinio.');
         $scrutinio->update(['pubblicato_il' => $scrutinio->pubblicato_il ? null : now()]);
         $this->protocolla($scrutinio, ['pagella']);
+        if ($scrutinio->pubblicato_il) {
+            app(LettureScrutinio::class)->avvisa($this->gestore->alunni($scrutinio), 'Pagella');
+        }
 
-        return $this->fatto($scrutinio->pubblicato_il ? 'Documenti di valutazione visibili alle famiglie.' : 'Pubblicazione revocata.');
+        return $this->fatto($scrutinio->pubblicato_il ? 'Documenti di valutazione visibili alle famiglie: genitori e studenti hanno ricevuto un avviso.' : 'Pubblicazione revocata.');
     }
 
     /** Gli atti prendono il numero alla chiusura; le pagelle quando sono pubblicate, una per studente. */
@@ -576,6 +581,9 @@ class ScrutinioController extends Controller
             } else {
                 $scrutinio->update(['integrativo_chiuso_il' => now()]);
                 $this->protocolla($scrutinio, $this->conRiunione($scrutinio, true) ? ['tabellone', 'pagella'] : ['tabellone', 'verbale_scrutinio', 'pagella']);
+                if ($scrutinio->pubblicato_il) {
+                    app(LettureScrutinio::class)->avvisa($sospesi->pluck('alunno'), 'Pagella aggiornata');
+                }
             }
         }
 
@@ -669,7 +677,54 @@ class ScrutinioController extends Controller
         $this->consenti($u->famiglia() ? ($scrutinio->pubblicato_il !== null && $u->vedeAlunno($alunno)) : $u->vedeScrutinio($scrutinio));
         $alunni = $this->gestore->alunni($scrutinio->loadMissing(['classe', 'periodo']))->where('id', $alunno->id);
         abort_if($alunni->isEmpty(), 404);
+        app(LettureScrutinio::class)->aperto($u, $alunno, 'pagella', $scrutinio->id);
 
         return $this->pagelle($scrutinio, $alunni->values(), 'documento-valutazione-'.Str::slug($alunno->nominativo).'.pdf');
+    }
+
+    /** Comunicazione dei recuperi di uno studente: la famiglia la vede insieme alla pagella. */
+    public function recuperi(Request $request, Scrutinio $scrutinio, Alunno $alunno, LettureScrutinio $letture)
+    {
+        $u = $request->user();
+        $this->consenti($u->famiglia() ? ($scrutinio->pubblicato_il !== null && $u->vedeAlunno($alunno)) : $u->vedeScrutinio($scrutinio));
+        abort_unless($letture->conCarenze($scrutinio)->contains($alunno->id), 404);
+        $dati = $this->dati($scrutinio);
+        $dati['alunni'] = $dati['alunni']->where('id', $alunno->id)->values();
+        abort_if($dati['alunni']->isEmpty(), 404);
+        $letture->aperto($u, $alunno, 'recuperi', $scrutinio->id);
+
+        return Pdf::loadView('pdf.recuperi', $dati)->download('recuperi-'.Str::slug($alunno->nominativo).'.pdf');
+    }
+
+    /* ---------- Conferme di lettura ---------- */
+
+    private function vedeLetture(Request $request, Scrutinio $s): void
+    {
+        $this->consenti($request->user()->gestione() || $request->user()->gestisceScrutinio($s));
+        abort_unless($s->pubblicato_il, 422, 'I documenti di questo scrutinio non sono pubblicati.');
+    }
+
+    public function letture(Request $request, Scrutinio $scrutinio, LettureScrutinio $letture)
+    {
+        $this->vedeLetture($request, $scrutinio);
+
+        return view('scrutini.letture', ['s' => $scrutinio, 'documenti' => $letture->delloScrutinio($scrutinio)]);
+    }
+
+    public function sollecita(Request $request, Scrutinio $scrutinio, LettureScrutinio $letture)
+    {
+        $this->vedeLetture($request, $scrutinio);
+        $righe = collect($letture->delloScrutinio($scrutinio))->flatten(1);
+
+        return $this->fatto('Persone avvisate: '.$letture->sollecita($righe, 'documenti dello scrutinio').'.');
+    }
+
+    public function esportaLetture(Request $request, Scrutinio $scrutinio, string $formato, LettureScrutinio $letture, EsportaTabella $esporta)
+    {
+        $this->vedeLetture($request, $scrutinio);
+        $righe = collect($letture->delloScrutinio($scrutinio))->flatMap(fn ($r, $tipo) => $r->map(fn ($x) => [LettureScrutinio::TIPI[$tipo], $x['alunno']->nominativo, $x['nome'], $x['chi'],
+            $x['accesso'] ? '' : 'Senza accesso', $x['lettura']?->aperta_il?->format('d/m/Y H:i'), $x['lettura']?->confermata_il?->format('d/m/Y H:i')]));
+
+        return $esporta->risposta($formato, "Conferme di lettura {$scrutinio->classe->nome} {$scrutinio->periodo->nome}", ['Documento', 'Studente', 'Persona', 'Ruolo', 'Accesso', 'Aperto il', 'Confermato il'], $righe);
     }
 }

@@ -76,7 +76,7 @@ class RecuperoController extends Controller
         $periodo = 'Dal '.$s->dal->format('d/m/Y').' al '.$s->al->format('d/m/Y');
         $notifiche->invia($prove->flatMap(fn ($p) => $p->docenti->pluck('docente.user_id'))->filter()->unique()->values(), 'riunione', 'Prove di recupero: i tuoi turni', "$periodo. Apri il calendario per vedere giorni, orari e aule.", route('recuperi.index'));
         foreach ($prove->flatMap->studenti->pluck('alunno')->unique('id') as $a) {
-            $notifiche->invia($a->genitori->pluck('user_id')->push($a->user_id)->filter()->unique()->values(), 'comunicazione', "Prove di recupero di {$a->nome}", "$periodo. Trovi giorni, orari e aule nella pagina dello studente.", route('famiglia.show', [$a, 'documenti']));
+            $notifiche->invia($a->genitori->pluck('user_id')->push($a->user_id)->filter()->unique()->values(), 'comunicazione', "Prove di recupero di {$a->nome}", "$periodo. Trovi giorni, orari e aule nella pagina dello studente.", route('famiglia.show', [$a, 'scrutini']));
         }
 
         return $this->fatto('Calendario pubblicato: docenti e famiglie interessate hanno ricevuto un avviso.');
