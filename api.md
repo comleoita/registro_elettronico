@@ -401,6 +401,7 @@ Ricevimenti con le prenotazioni e materiali condivisi. Le famiglie prenotano da 
 |---|---|---|
 | `GET colloqui` | I propri ricevimenti | docenti |
 | `POST colloqui` | Aggiunge una disponibilità | docenti |
+| `PUT colloqui/{disponibilita}` | Modifica una disponibilità | docenti |
 | `DELETE colloqui/{disponibilita}` | Elimina, sospende o riattiva | docenti |
 | `PUT colloqui/prenotazioni/{prenotazione}` | Annota l'esito | docenti |
 | `GET materiali` | I propri materiali | docenti |

@@ -21,6 +21,11 @@ class ColloquioController extends Controller
         return $this->prosegui($this->azioni->store($request));
     }
 
+    public function update(Request $request, DisponibilitaColloquio $disponibilita)
+    {
+        return $this->prosegui($this->azioni->update($request, $disponibilita));
+    }
+
     public function destroy(Request $request, DisponibilitaColloquio $disponibilita)
     {
         return $this->prosegui($this->azioni->destroy($request, $disponibilita));

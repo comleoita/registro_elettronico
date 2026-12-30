@@ -24,6 +24,11 @@ class ColloquiController extends ApiController
         return $this->riuscita($this->colloqui->store($request));
     }
 
+    public function update(Request $request, DisponibilitaColloquio $disponibilita)
+    {
+        return $this->riuscita($this->colloqui->update($request, $disponibilita));
+    }
+
     public function destroy(Request $request, DisponibilitaColloquio $disponibilita)
     {
         return $this->riuscita($this->colloqui->destroy($request, $disponibilita));
