@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\IoController;
+use App\Support\ModuliRegistro;
 
 // Schemi usati da più gruppi: Voce, Allegato, Materia, Classe, Persona.
 return ['nome' => 'Profilo e scuola', 'descrizione' => 'Chi ha fatto l\'accesso, che cosa può fare, dati della scuola e dispositivo in uso.', 'ordine' => 10,
@@ -13,7 +14,7 @@ return ['nome' => 'Profilo e scuola', 'descrizione' => 'Chi ha fatto l\'accesso,
         'Io' => ['id' => 'int', 'nome' => 'str', 'cognome' => 'str', 'nome_utente' => 'str', 'ruolo' => 'str(dirigente,vicedirigente,segreteria,ata,docente,studente,genitore)', 'ruolo_testo' => 'str', 'email' => 'email?', 'email_confermata' => 'bool',
             'gruppi' => '[str(famiglia,personale,insegnante,gestione,dirigenza,dirigente)] Permessi generali, come nella descrizione di ogni rotta', 'alunni' => '[@AlunnoSeguito] Per lo studente sé stesso, per il genitore i figli', 'avvisi_da_leggere' => 'int'],
         'AlunnoSeguito' => ['id' => 'int', 'nome' => 'str', 'cognome' => 'str', 'classe' => '@Classe?', 'classe_completa' => 'str?', 'maggiorenne' => 'bool', 'puo_agire' => 'bool Vero se chi usa l\'app può giustificare, chiedere permessi e prenotare colloqui'],
-        'Istituto' => ['nome' => 'str?', 'anno' => 'str?', 'periodi' => '[@Periodo]', 'ore' => '[@OraLezione]', 'giorni' => '[@Voce]', 'chiusure' => '[@Chiusura]', 'moduli' => '[str(registro,orario,sostituzioni,aule,protocollo,firma,corsi,libri,fsl,sito,elezioni,erasmus,magazzino,sidi,mensa)] Parti del registro che la scuola usa: quelle spente rispondono 404 modulo_spento'],
+        'Istituto' => ['nome' => 'str?', 'anno' => 'str?', 'periodi' => '[@Periodo]', 'ore' => '[@OraLezione]', 'giorni' => '[@Voce]', 'chiusure' => '[@Chiusura]', 'moduli' => '[str('.implode(',', array_keys(ModuliRegistro::TUTTI)).')] Parti del registro che la scuola usa: quelle spente rispondono 404 modulo_spento'],
         'Periodo' => ['id' => 'int', 'nome' => 'str', 'inizio' => 'data', 'fine' => 'data'],
         'OraLezione' => ['numero' => 'int', 'inizio' => 'ora', 'fine' => 'ora'],
         'Chiusura' => ['dal' => 'data', 'al' => 'data', 'descrizione' => 'str'],
