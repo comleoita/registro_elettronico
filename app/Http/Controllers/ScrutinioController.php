@@ -470,15 +470,70 @@ class ScrutinioController extends Controller
 
     public function pubblica(Request $request, Scrutinio $scrutinio)
     {
-        $this->consenti($request->user()->dirigenza());
+        $this->consenti($request->user()->gestione());
         abort_unless($scrutinio->chiuso(), 422, 'Chiudere prima lo scrutinio.');
-        $scrutinio->update(['pubblicato_il' => $scrutinio->pubblicato_il ? null : now()]);
-        $this->protocolla($scrutinio, ['pagella']);
-        if ($scrutinio->pubblicato_il) {
-            app(LettureScrutinio::class)->avvisa($this->gestore->alunni($scrutinio), 'Pagella');
-        }
+        $this->mostra($scrutinio, ! $scrutinio->pubblicato_il);
 
         return $this->fatto($scrutinio->pubblicato_il ? 'Documenti di valutazione visibili alle famiglie: genitori e studenti hanno ricevuto un avviso.' : 'Pubblicazione revocata.');
+    }
+
+    private function mostra(Scrutinio $s, bool $visibile): void
+    {
+        $s->update(['pubblicato_il' => $visibile ? now() : null]);
+        $this->protocolla($s, ['pagella']);
+        if ($visibile) {
+            app(LettureScrutinio::class)->avvisa($this->gestore->alunni($s), 'Pagella');
+        }
+    }
+
+    /** Scrutini di un periodo da mostrare alle famiglie, scelti per anno di corso, ordine di scuola e stato. */
+    public function pubblicazione(Request $request)
+    {
+        $this->consenti($request->user()->gestione());
+        $periodi = anno_corrente()?->periodi ?? collect();
+        $tutti = Scrutinio::whereIn('classe_id', Classe::correnti()->reorder()->select('id'))->whereIn('periodo_id', $periodi->pluck('id'))->get();
+        // Si parte dal periodo che ha qualcosa da pubblicare, altrimenti dall'ultimo con scrutini chiusi.
+        $chiusi = $tutti->filter->chiuso();
+        $periodo = $periodi->firstWhere('id', $request->integer('periodo'))
+            ?? $periodi->last(fn ($p) => $chiusi->contains(fn ($s) => $s->periodo_id === $p->id && ! $s->pubblicato_il))
+            ?? $periodi->last(fn ($p) => $chiusi->contains('periodo_id', $p->id)) ?? $periodi->first();
+        $stato = in_array($request->query('stato'), ['pubblicati', 'aperti'], true) ? $request->query('stato') : 'chiusi';
+        $suoi = $tutti->where('periodo_id', $periodo?->id)->keyBy('classe_id');
+        $classi = Classe::correnti()->get();
+        $righe = $classi->map(fn ($c) => ['classe' => $c, 'scrutinio' => $s = $suoi->get($c->id), 'stato' => match (true) {
+            ! $s?->chiuso() => 'aperti', (bool) $s->pubblicato_il => 'pubblicati', default => 'chiusi',
+        }])->when($request->integer('anno'), fn ($r, $anno) => $r->filter(fn ($x) => (int) $x['classe']->anno === $anno))
+            ->when(is_string($o = $request->query('ordine')) && $o !== '' ? $o : null, fn ($r, $o) => $r->filter(fn ($x) => $x['classe']->ordine === $o));
+
+        return view('scrutini.pubblicazione', [
+            'periodi' => $periodi, 'periodo' => $periodo, 'stato' => $stato, 'conta' => $righe->countBy('stato'), 'righe' => $righe->where('stato', $stato)->values(),
+            'anni' => $classi->pluck('anno')->unique()->sort()->values(), 'ordini' => $classi->pluck('ordine')->unique()->values(),
+        ]);
+    }
+
+    public function salvaPubblicazione(Request $request)
+    {
+        $this->consenti($request->user()->gestione());
+        $dati = $request->validate(['azione' => 'required|in:pubblica,nascondi', 'scrutini' => 'required|array|max:300', 'scrutini.*' => 'integer'], ['scrutini.required' => 'Scegli almeno una classe.']);
+        $visibile = $dati['azione'] === 'pubblica';
+        set_time_limit(0);
+        $n = 0;
+        $scelti = Scrutinio::whereIn('id', $dati['scrutini'])->whereIn('classe_id', Classe::correnti()->reorder()->select('id'))->pluck('id');
+        foreach ($scelti as $id) {
+            // Riletto dentro la transazione: due invii insieme non avvisano due volte.
+            $n += DB::transaction(function () use ($id, $visibile) {
+                $s = Scrutinio::lockForUpdate()->find($id);
+                if (! $s?->chiuso() || (bool) $s->pubblicato_il === $visibile) {
+                    return 0;
+                }
+                $this->mostra($s, $visibile);
+
+                return 1;
+            });
+        }
+        $saltati = count(array_unique($dati['scrutini'])) - $n;
+
+        return $this->fatto(($visibile ? "Classi pubblicate: $n. Genitori e studenti hanno ricevuto un avviso." : "Classi nascoste alle famiglie: $n.").($saltati ? " Saltate: $saltati, perché non chiuse o già a posto." : ''));
     }
 
     /** Gli atti prendono il numero alla chiusura; le pagelle quando sono pubblicate, una per studente. */

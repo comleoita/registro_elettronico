@@ -192,6 +192,8 @@ Route::middleware(['auth', 'utente'])->group(function () {
             Route::post('proposte/{cattedra}/{periodo}', 'salvaProposte');
             Route::get('apri/{classe}/{periodo}', 'apri')->name('apri');
             Route::post('apertura', 'apertura')->name('apertura');
+            Route::get('pubblicazione', 'pubblicazione')->name('pubblicazione');
+            Route::post('pubblicazione', 'salvaPubblicazione');
             Route::get('credito', [C\CriteriCreditoController::class, 'edit'])->name('credito');
             Route::put('credito', [C\CriteriCreditoController::class, 'update']);
             Route::get('obiettivi', [C\ObiettiviController::class, 'index'])->name('obiettivi');
