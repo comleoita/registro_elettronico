@@ -96,13 +96,13 @@ Le ore di sostegno le vede solo il personale e non compaiono mai nelle stampe de
 
 ## Casi particolari
 
-- **Liceo e professionale insieme**: la scansione oraria deve comprendere tutte le ore, per esempio otto. Con i limiti giornalieri il liceo si ferma a cinque o sei e il professionale arriva a otto solo nei giorni stabiliti.
+- **Liceo e professionale insieme**: la scansione oraria deve comprendere tutte le ore, per esempio otto. Con i limiti giornalieri il liceo si ferma a cinque o sei e il professionale arriva a otto solo nei giorni stabiliti. Un docente può insegnare in entrambi, per esempio la mattina al liceo e il pomeriggio al professionale.
 - **Classi articolate**: le materie comuni si fanno insieme, quelle dei singoli indirizzi si abbinano da sole nella stessa ora. Quando la classe si divide, il gruppo con più studenti resta nella sua aula e l'altro va in un'aula libera con abbastanza posti. In **Classi > Classe articolata** si può indicare quale: l'orario la usa quando è libera.
 - **Religione**: attività alternativa e studio assistito si svolgono nella stessa ora.
 - **Compresenze e sostegno**: la compresenza segue la cattedra del titolare. Il sostegno si colloca nelle ore in cui la classe ha lezione.
 - **Più plessi**: un docente può avere cattedre in tutti. Si può chiedere un'ora libera quando si sposta.
 - **Due plessi nello stesso edificio**, per esempio liceo e professionale: in **Impostazioni > Scuola e plessi** si indica che stanno insieme. I docenti passano dall'uno all'altro senza ora libera e si condividono aule, laboratori e sostituti.
-- **Plessi con orari delle ore diversi**: se un docente lavora in entrambi, le sue ore non si accavallano mai, anche quando hanno numeri diversi.
+- **Plessi con orari delle ore diversi**: si scrivono in **Impostazioni > Scuola e plessi**, tante ore quante ne ha la scansione della scuola. Se un docente lavora in entrambi, le sue ore non si accavallano mai, anche quando hanno numeri diversi.
 - **Educazione civica**: si svolge nelle ore delle altre materie, quindi non occupa posti nell'orario.
 
 ## Come funziona il calcolo
@@ -120,7 +120,8 @@ php artisan registro:orario --secondi=300 --bozza=3   # riprende la bozza numero
 
 ## Limiti
 
-- La scansione oraria (inizio e fine delle ore) è una sola per tutta la scuola.
+- Ogni plesso può avere i suoi orari di inizio e fine delle ore, ma il numero di ore è uguale per tutta la scuola. Nello stesso plesso due indirizzi non possono avere ore di durata diversa.
+- Un docente che lavora in due plessi non può avere in entrambi la stessa ora (per esempio la prima), anche se comincia in momenti diversi.
 - Se i vincoli sono troppo stretti, qualche ora può restare fuori: la bozza elenca quali.
 - L'orario va sempre controllato da chi conosce la scuola prima di pubblicarlo.
 

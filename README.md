@@ -221,7 +221,7 @@ php artisan registro:orario --secondi=120
 
 Il metodo è lo scambio ricorsivo delle lezioni, descritto pubblicamente dagli autori di [FET](https://lalescu.ro/liviu/fet/doc/en/generation-algorithm-description.html). È una realizzazione indipendente: il codice di FET non è stato usato.
 
-Se nella scuola convivono indirizzi con giornate diverse, per esempio un liceo da 5-6 ore e un professionale da 8, la scansione oraria deve comprendere tutte le ore. In Orario > Disponibilità > Classe si indica quante ore al massimo si fanno ogni giorno, anche per tutto l'indirizzo. La scansione (inizio e fine delle ore) è una sola per tutta la scuola.
+Se nella scuola convivono indirizzi con giornate diverse, per esempio un liceo da 5-6 ore e un professionale da 8, la scansione oraria deve comprendere tutte le ore. In Orario > Disponibilità > Classe si indica quante ore al massimo si fanno ogni giorno, anche per tutto l'indirizzo. Se un plesso ha campanelle diverse, i suoi orari si scrivono in Impostazioni > Scuola e plessi.
 
 ## Accesso unico per altri servizi
 
@@ -391,7 +391,8 @@ Il programma segnala e controlla, ma le decisioni restano agli organi collegiali
 
 - I codici QR permettono di confrontare la copia stampata con l'originale; non sono un contrassegno con firma digitale qualificata.
 - Le elezioni non gestiscono schede cartacee, riserve di posti per scuole aggregate e ricorsi.
-- La scansione oraria è unica: due indirizzi non possono avere ore di durata diversa.
+- Ogni plesso può avere i suoi orari di inizio e fine delle ore, ma il numero di ore è uguale per tutta la scuola. Nello stesso plesso due indirizzi non possono avere ore di durata diversa.
+- Un docente che lavora in due plessi non può avere in entrambi la stessa ora (per esempio la prima), anche se comincia in momenti diversi.
 - Protocollo: manca la segnatura XML nei messaggi PEC. Marca temporale, sigillo elettronico e invio al conservatore richiedono un fornitore esterno.
 - Nessun collegamento diretto con il SIDI: i file si [scaricano e si caricano a mano](sidi.md). Nessun collegamento con PagoPA.
 - SPID, CIE ed eIDAS richiedono l'adesione al Gateway del Ministero oppure l'accreditamento come fornitore di servizi.
