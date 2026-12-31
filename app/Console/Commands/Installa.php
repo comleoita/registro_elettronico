@@ -58,7 +58,7 @@ class Installa extends Command
         }
         $moduli = ModuliRegistro::completa($moduli);
         if (in_array('protocollo', $moduli, true)) {
-            $this->warn(implode(' ', ModuliRegistro::AVVISO_PROTOCOLLO));
+            $this->warn($nomi['protocollo'].'. '.implode(' ', ModuliRegistro::AVVISO_PROTOCOLLO));
             if ($chiedi && ! $this->confirm('Attivare comunque il protocollo?', false)) {
                 $moduli = array_values(array_filter($moduli, fn ($m) => $m !== 'protocollo' && (ModuliRegistro::RICHIEDE[$m] ?? null) !== 'protocollo'));
             }

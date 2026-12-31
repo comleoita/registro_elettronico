@@ -146,7 +146,7 @@ $campo = function (string $nome, string $etichetta, string $valore = '', string 
     <?php foreach ($moduli as $m) { ?><input type="hidden" name="moduli[]" value="<?= $e($m) ?>"><?php } ?>
     <h2 class="h4">Moduli</h2>
     <p><?= $moduli ? $e(implode(', ', array_map(fn ($m) => ModuliRegistro::TUTTI[$m][0], $moduli)).'.') : 'Nessuno: restano le funzioni di base.' ?><?php if ($aggiunti = array_diff($moduli, $chiesti)) { ?><br><small class="text-secondary"><?= $e('Aggiunto perché serve agli altri: '.implode(', ', array_map(fn ($m) => ModuliRegistro::TUTTI[$m][0], $aggiunti)).'.') ?></small><?php } ?></p>
-    <?php if (in_array('protocollo', $moduli, true)) { ?><div class="alert alert-warning"><strong><?= $e(ModuliRegistro::AVVISO_PROTOCOLLO[0]) ?></strong> <?= $e(ModuliRegistro::AVVISO_PROTOCOLLO[1]) ?></div><?php } ?>
+    <?php if (in_array('protocollo', $moduli, true)) { ?><div class="alert alert-warning"><?= $e(ModuliRegistro::TUTTI['protocollo'][0]) ?>. <strong><?= $e(ModuliRegistro::AVVISO_PROTOCOLLO[0]) ?></strong> <?= $e(ModuliRegistro::AVVISO_PROTOCOLLO[1]) ?></div><?php } ?>
     <h2 class="h4">Scuola e dirigente</h2>
     <?php $campo('scuola', 'Nome della scuola', $post('scuola'), 'required maxlength="200"');
     $campo('cognome', 'Cognome del dirigente scolastico', $post('cognome'), 'required maxlength="100"');
