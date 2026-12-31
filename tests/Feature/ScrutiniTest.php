@@ -217,8 +217,15 @@ class ScrutiniTest extends TestCase
         $this->post("/scrutini/{$s->id}/chiudi")->assertSessionHasNoErrors()->assertRedirect("/riunioni/{$r->id}");
         $this->assertSame('Tabellone definitivo.pdf', $r->allegati()->sole()->nome);
         $this->assertSame(0, $s->protocolli()->where('tipo', 'verbale_scrutinio')->count());
+        $this->get("/scrutini/{$s->id}")->assertOk()->assertSee('Verbale da chiudere')->assertDontSee('/protocollo/attese/verbale_scrutinio');
         $this->post("/riunioni/{$r->id}/verbale", ['azione' => 'componi']);
         $testo = $r->fresh()->verbale;
+        // Finché mancano le firme il verbale non si protocolla: la pagina dice di chi sono.
+        $r->update(['stato' => 'in_firma']);
+        $r->partecipanti()->reorder()->where('ruolo', 'presidente')->update(['deve_firmare' => true]);
+        $this->get("/scrutini/{$s->id}")->assertOk()->assertSee('Verbale da firmare')->assertSee('Manca la firma di')->assertSee($r->partecipanti()->where('ruolo', 'presidente')->value('nome'));
+        $r->partecipanti()->reorder()->update(['deve_firmare' => false]);
+        $r->update(['stato' => 'in_corso']);
         $this->assertStringContainsString('Esiti dello scrutinio', $testo);
         $this->assertStringContainsString('Il voto di educazione civica è proposto dal coordinatore', $testo);
         $this->assertStringContainsString($a->nominativo, $testo);

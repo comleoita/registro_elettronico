@@ -21,7 +21,11 @@
     <p>Stato: <strong>{{ $aperto ? 'in corso' : 'chiuso il '.$scrutinio->chiuso_il->format('d/m/Y H:i') }}</strong>{{ $scrutinio->pubblicato_il ? ', pubblicato alle famiglie' : '' }}.</p>
     @if ($scrutinio->pubblicato_il && ($gestisce || $u->gestione()))<p><a class="btn btn-outline-primary btn-sm" href="{{ route('scrutini.letture', $scrutinio) }}">Chi ha letto</a></p>@endif
     @if ($finale && ! $aperto)<p class="small text-secondary">Il tabellone da affiggere contiene solo nomi ed esiti, senza voti: si espone all'interno della scuola, mai online.@if ($ordine === 'secondo_grado' && $scrutinio->classe->terminale()) <strong>Per le quinte l'O.M. 54/2026 prevedeva gli esiti solo nell'area riservata del registro: controlla l'ordinanza dell'anno prima di affiggerlo.</strong>@endif</p>@endif
-    @if (! $aperto)<x-protocollo :di="$scrutinio" :tipi="['tabellone', 'verbale_scrutinio']" />@endif
+    @if (! $aperto)
+        @php($riunione = $scrutinio->riunione() ?? $scrutinio->riunione(true))
+        <x-protocollo :di="$scrutinio" :tipi="$riunione ? ['tabellone'] : ['tabellone', 'verbale_scrutinio']" />
+        @if ($riunione)@include('scrutini.verbale-riunione')@endif
+    @endif
     @if ($gestisce && $aperto)
         <div class="d-flex flex-wrap gap-2 mb-4"><x-azione :url="route('scrutini.importa', $scrutinio)">Copia i voti proposti mancanti</x-azione><x-azione :url="route('scrutini.importa', $scrutinio)" :dati="['sovrascrivi' => 1]" conferma="Sostituire anche i voti definitivi già inseriti?">Copia e sovrascrivi</x-azione></div>
     @endif
