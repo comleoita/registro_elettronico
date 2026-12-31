@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Models\Concerns\Tracciabile;
+use App\Models\Recuperi\InCorso;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ScrutinioVoto extends Model
 {
@@ -34,6 +36,11 @@ class ScrutinioVoto extends Model
     public function scrutinio(): BelongsTo
     {
         return $this->belongsTo(Scrutinio::class);
+    }
+
+    public function recuperoInCorso(): HasOne
+    {
+        return $this->hasOne(InCorso::class);
     }
 
     public function alunno(): BelongsTo
