@@ -3,8 +3,8 @@ publiccodeYmlVersion: "0"
 name: Registro elettronico
 url: "https://github.com/comleoita/registro_elettronico.git"
 landingURL: "https://github.com/comleoita/registro_elettronico"
-softwareVersion: "1.0.1"
-releaseDate: "2026-12-30"
+softwareVersion: "1.1.0"
+releaseDate: "2026-12-31"
 
 platforms:
   - web

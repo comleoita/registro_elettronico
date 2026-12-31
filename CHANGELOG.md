@@ -2,7 +2,7 @@
 
 Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I cambiamenti non compatibili arrivano solo con un nuovo primo numero.
 
-## In arrivo
+## 1.1.0 - 2026-12-31
 
 - Protocollo e gestione documentale: parte spento nelle scuole nuove. Chi lo attiva legge prima che serve una struttura esterna con i requisiti AgID per la conservazione. Dove ci sono già documenti protocollati resta acceso.
 - Registro di protocollo e altre pagine lunghe: i pulsanti per cambiare pagina si vedono di nuovo bene.
@@ -37,7 +37,6 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 - Manuale di gestione documentale: modello completo in 24 capitoli. Il testo già modificato da una scuola non cambia.
 - Dominio della scuola: il registro riconosce chi gestisce il DNS e propone i record per sito, registro, minisiti e CNS. Se è Cloudflare li crea lui, dopo una conferma. [Guida](dominio.md).
 - Minisiti: con il DNS già pronto ogni minisito riceve il suo indirizzo, per esempio `erasmus.scuola.edu.it`.
-- Dopo l'aggiornamento serve `php artisan migrate`. Chi non usa `schedule:run` aggiunga ogni notte `registro:accesso-atti`.
 
 ## 1.0.1 - 2026-12-30
 
