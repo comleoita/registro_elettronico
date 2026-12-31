@@ -8,6 +8,7 @@
         'cns' => ['Entra con CNS', 'Usa la Carta Nazionale dei Servizi, per esempio la Tessera Sanitaria già attivata. Serve un computer con il lettore di smart card, il programma della carta e il PIN.', 'https://www.agid.gov.it/it/piattaforme/carta-nazionale-servizi', 'Che cos\'è la CNS.'],
         'google' => ['Entra con Google', 'Usa l\'account Google che ti ha dato la scuola, non quello personale.', null, null],
     ];
+    $ministero = impostazione('spid_modo') !== 'propria';
     $schede = ['registro' => 'Credenziali della scuola'] + $metodi;
 @endphp
 <link rel="stylesheet" href="{{ risorsa('css/accesso.css') }}">
@@ -31,8 +32,15 @@
     @foreach ($metodi as $k => $n)
     <div class="tab-pane fade" id="{{ $id }}-{{ $k }}" role="tabpanel" aria-labelledby="{{ $id }}-scheda-{{ $k }}">
         <p>{{ $testi[$k][1] }}</p>
+        @if ($ministero && in_array($k, ['spid', 'cie'], true))<p>Si apre la pagina del Ministero dell'Istruzione e del Merito: {{ $k === 'spid' ? 'lì scegli il tuo gestore SPID' : 'lì scegli la CIE' }}.</p>@endif
         @if ($testi[$k][2])<p>{{ $testi[$k][3] }} <a href="{{ $testi[$k][2] }}">Maggiori informazioni</a></p>@endif
-        <div class="accesso-piede"><a class="btn btn-primary btn-icon" href="{{ route('accesso.esterno', $k) }}"><svg class="icon icon-white" aria-hidden="true"><use href="{{ risorsa('svg/registro.svg') }}#reg-accesso-{{ $k === 'google' ? 'esterno' : $k }}"></use></svg><span>{{ $testi[$k][0] }}</span></a></div>
+        <div class="accesso-piede">
+            @if ($k === 'spid')<a class="accesso-marchio accesso-spid" href="{{ route('accesso.esterno', $k) }}"><span class="simbolo"><img src="{{ risorsa('svg/accesso/spid-ico-circle-bb.svg') }}" alt=""></span><span class="testo">Entra con SPID</span></a>
+            @elseif ($k === 'cie')<a class="accesso-marchio" href="{{ route('accesso.esterno', $k) }}"><img src="{{ risorsa('svg/accesso/entra-con-cie.svg') }}" alt="Entra con CIE" width="230" height="46"></a>
+            @elseif ($k === 'cns')<a class="accesso-marchio accesso-cns" href="{{ route('accesso.esterno', $k) }}"><span class="simbolo"><img src="{{ risorsa('svg/accesso/cns.svg') }}" alt=""></span><span class="testo">Entra con CNS</span></a>
+            @else<a class="btn btn-primary btn-icon" href="{{ route('accesso.esterno', $k) }}"><svg class="icon icon-white" aria-hidden="true"><use href="{{ risorsa('svg/registro.svg') }}#reg-accesso-esterno"></use></svg><span>{{ $testi[$k][0] }}</span></a>
+            @endif
+        </div>
     </div>
     @endforeach
 </div>

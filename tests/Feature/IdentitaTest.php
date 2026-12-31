@@ -81,7 +81,7 @@ class IdentitaTest extends TestCase
         $chiavi = $this->propria();
         $u = User::firstWhere('username', 'genitore1');
         $u->update(['codice_fiscale' => self::CF]);
-        $this->get('/login')->assertOk()->assertSee('Entra con SPID')->assertSee('Entra con la CIE')->assertDontSee('Entra con CNS');
+        $this->get('/login')->assertOk()->assertSee('Entra con SPID')->assertSee('Entra con CIE')->assertDontSee('Entra con CNS')->assertDontSee('Si apre la pagina del Ministero');
 
         $url = $this->get('/accesso/cie')->headers->get('Location');
         $this->assertStringStartsWith('https://accesso.scuola.test/proxy.php?action=login&idp=CIE&client_id=registro', $url);

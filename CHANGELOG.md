@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 
 ## In arrivo
 
+- Accesso: pulsanti ufficiali "Entra con SPID" ed "Entra con CIE".
 - Testata documenti: dirigente e vicedirigenti compongono con un editor grafico la testata di tutti i documenti, con testi, dati della scuola, linee, immagini e una raccolta di loghi istituzionali già pronti. Prova in PDF prima di salvare.
 - API: gli scrutini pubblicati si leggono di nuovo.
 - Documenti: la testata riporta insieme tipo e nome della scuola, per esempio "Istituto di Istruzione Superiore Giovanni Esempio".
