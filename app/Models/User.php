@@ -9,6 +9,7 @@ use App\Models\Concerns\HaPermessi;
 use App\Models\Concerns\Tracciabile;
 use App\Services\Api\Dispositivi;
 use FirmaTessera\Contratti\Firmatario;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -94,5 +95,11 @@ class User extends Authenticatable implements Firmatario
     public function circolari(): BelongsToMany
     {
         return $this->belongsToMany(Circolare::class, 'circolare_utente')->withPivot('letta_il', 'confermata_il', 'adesione');
+    }
+
+    /** Il dirigente e chi ha ricevuto da lui l'incarico per gli scioperi. */
+    public function scopeGestoriScioperi(Builder $q): void
+    {
+        $q->where('attivo', true)->where(fn ($w) => $w->where('ruolo', Ruolo::Dirigente)->orWhereIn('id', Incarico::attivi()->where('tipo', 'scioperi')->select('user_id')));
     }
 }

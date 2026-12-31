@@ -50,6 +50,7 @@ class ModuliRegistro
         'fsl' => ['Scuola-lavoro (ex PCTO)', 'scuola-lavoro', 'Ore degli studenti, percorsi in azienda, strutture e convenzioni.'],
         'erasmus' => ['Erasmus ed eTwinning', 'erasmus', 'Progetti europei, selezioni, mobilità di studenti e personale, documenti, conti e certificati di qualità.'],
         'mensa' => ['Mensa', 'mensa', 'Iscritti al servizio, presenze a pasto, diete speciali, menu, foglio per la cucina e conteggio dei pasti.'],
+        'scioperi' => ['Gestione scioperi', 'consultazioni', 'Scadenze, risposte del personale, previsione per classe, foglio delle firme, avvisi alle famiglie e dati finali.'],
         'sito' => ['Sito web', 'sito', 'Sito pubblico della scuola e minisiti.'],
         'elezioni' => ['Elezioni', 'elezioni', 'Voto per gli organi collegiali, online e al seggio.'],
         'magazzino' => ['Magazzino e inventario', 'materiali', 'Materiale di consumo, richieste del personale, beni affidati, etichette e inventario della scuola.'],
@@ -70,7 +71,7 @@ class ModuliRegistro
     public const ORDINI = ['fsl' => ['secondo_grado']];
 
     /** Incarichi che hanno senso solo con il loro modulo. */
-    private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe'], 'erasmus' => ['erasmus'], 'mensa' => ['mensa'], 'magazzino' => ['magazzino', 'sub_consegnatario']];
+    private const INCARICHI = ['protocollo' => ['protocollo'], 'sito' => ['web'], 'fsl' => ['fsl_istituto', 'fsl_classe'], 'erasmus' => ['erasmus'], 'mensa' => ['mensa'], 'scioperi' => ['scioperi'], 'magazzino' => ['magazzino', 'sub_consegnatario']];
 
     public static function acceso(string $modulo): bool
     {
@@ -190,6 +191,10 @@ class ModuliRegistro
                 array_filter(array_keys(Posta::CASELLE), app(CaselleInArrivo::class)->attiva(...)) ? 'Il registro smette di leggere le caselle di posta. Riattivandolo recupera i messaggi arrivati nel frattempo.' : null,
                 self::acceso('sito') ? 'Sul sito, i pulsanti Albo online e Amministrazione trasparente hanno bisogno dei nuovi indirizzi: te li chiedo subito dopo.' : null,
                 ($n = Pubblicazione::inCorso()->count()) ? $q($n, 'atto è', 'atti sono').' in pubblicazione: sul sito si vedono finché non scrivi i nuovi indirizzi.' : null,
+            ])),
+            'scioperi' => array_values(array_filter([
+                'Gli scioperi non si organizzano più da qui e il personale non può rispondere dal registro. Quelli già inseriti si conservano.',
+                self::acceso('sostituzioni') ? 'Le sostituzioni automatiche funzionano anche nei giorni di sciopero.' : null,
             ])),
             'sidi' => [
                 'Non si preparano più i file per il SIDI né si confrontano gli elenchi del Ministero: anagrafe, frequenze e scrutini vanno comunicati comunque, da un altro programma o a mano.',

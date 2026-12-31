@@ -15,6 +15,7 @@
         <a class="btn btn-outline-primary btn-sm" href="{{ $vai($q->data->copy()->addDay()) }}" aria-label="Giorno successivo">›</a>
         <strong>{{ ucfirst($q->data->translatedFormat('l j F Y')) }}</strong></div>
     @if ($q->chiusura)<div class="alert alert-warning">{{ $q->chiusura }}</div>@endif
+    @if ($q->sciopero)<div class="alert alert-warning">Sciopero dei docenti. Le sostituzioni si scelgono una per una, solo fra chi oggi ha già ore a scuola: chi ha il giorno libero non si può chiamare. L'accordo consente di spostare chi non sciopera, se lo sciopero non viene ostacolato: la decisione è del dirigente.</div>@endif
 
     <div class="row">
         <div class="col-lg-6"><x-scheda titolo="Docenti assenti tutto il giorno"><x-tabella :colonne="['Docente', 'Motivo', 'Fino al']" vuoto="Nessuno.">
@@ -30,7 +31,7 @@
         <x-slot:azioni>
             @if ($righe->contains(fn ($r) => $r->supplenza?->automatica))<x-azione :url="route('sostituzioni.azzera')" :dati="['data' => $g]" conferma="Togliere gli abbinamenti automatici di questo giorno? Quelli scelti a mano restano." classe="btn btn-outline-primary btn-sm">Togli le automatiche</x-azione>@endif
             @if ($daAvvisare)<x-azione :url="route('sostituzioni.avvisa')" :dati="['data' => $g]" classe="btn btn-outline-primary btn-sm">Avvisa i docenti</x-azione>@endif
-            <x-azione :url="route('sostituzioni.genera')" :dati="['data' => $g]" classe="btn btn-primary btn-sm">Genera le sostituzioni</x-azione>
+            @unless ($q->sciopero)<x-azione :url="route('sostituzioni.genera')" :dati="['data' => $g]" classe="btn btn-primary btn-sm">Genera le sostituzioni</x-azione>@endunless
         </x-slot:azioni>
         <ul class="legenda"><li><span class="stato stato-sost-scoperta">{{ $conta['scoperta'] ?? 0 }}</span> scoperte</li><li><span class="stato stato-sost-coperta">{{ $conta['coperta'] ?? 0 }}</span> coperte</li><li><span class="stato stato-sost-pagamento">{{ $conta['pagamento'] ?? 0 }}</span> a pagamento</li></ul>
         <x-tabella :colonne="['Ora', 'Classe', 'Aula', 'Materia', 'Assente', 'Sostituto', '']" vuoto="Nessuna ora da coprire." class="sostituzioni">

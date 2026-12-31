@@ -57,6 +57,9 @@ class SostituzioniGiorno extends Azione
         if ($q->chiusura) {
             $this->rifiuta($q->chiusura);
         }
+        if ($q->sciopero) {
+            $this->rifiuta('È un giorno di sciopero dei docenti: le sostituzioni si scelgono una per una.');
+        }
         ['assegnate' => $n, 'scoperte' => $resto] = $q->genera();
 
         return $this->torna(match (true) {

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Incarico o carica elettiva. Danno permessi in più solo il responsabile BES (fascicoli), il responsabile delle riunioni, i referenti FSL e i permessi Web (sito), Protocollo, Magazzino e inventario, Mensa. */
+/** Incarico o carica elettiva. Danno permessi in più solo il responsabile BES (fascicoli), il responsabile delle riunioni, i referenti FSL e i permessi Web (sito), Protocollo, Magazzino e inventario, Mensa, Scioperi. */
 class Incarico extends Model
 {
     use Protocollabile, Tracciabile;
@@ -29,6 +29,7 @@ class Incarico extends Model
         'erasmus' => ['Referente Erasmus ed eTwinning', [Ruolo::Docente, Ruolo::Vicedirigente], false, true],
         'magazzino' => ['Magazzino: cura il materiale e i beni della scuola', [Ruolo::Docente, Ruolo::Ata], false, true],
         'mensa' => ['Mensa: cura il servizio di refezione', [Ruolo::Docente, Ruolo::Ata], false, true],
+        'scioperi' => ['Scioperi: vede chi aderisce e prepara la giornata', [Ruolo::Vicedirigente, Ruolo::Docente, ...Ruolo::UFFICIO], false, true],
         'sostituto_consegnatario' => ['Sostituto del DSGA', [Ruolo::Segreteria, Ruolo::Ata], false, true],
         'sub_consegnatario' => ['Sub-consegnatario dei beni di un plesso', self::PERSONALE, false, true],
         'rappresentante_genitori' => ['Rappresentante dei genitori della classe', [Ruolo::Genitore], true, false],
@@ -56,6 +57,15 @@ class Incarico extends Model
 
     /** Incarichi che solo la dirigenza può dare o togliere. */
     public const DELLA_DIRIGENZA = ['responsabile_bes', 'web', 'protocollo', 'magazzino', 'erasmus', 'mensa', 'sostituto_consegnatario', 'sub_consegnatario', 'fsl_istituto', 'fsl_classe'];
+
+    /** Incarichi che dà o toglie solo il dirigente: mostrano chi aderisce a uno sciopero. */
+    public const DEL_DIRIGENTE = ['scioperi'];
+
+    /** Vero se l'utente può dare, cambiare o togliere un incarico di questo tipo. */
+    public static function puoDare(User $u, string $tipo): bool
+    {
+        return $u->dirigente() || (! in_array($tipo, self::DEL_DIRIGENTE, true) && ($u->dirigenza() || ! in_array($tipo, self::DELLA_DIRIGENZA, true)));
+    }
 
     public static function nomi(): array
     {

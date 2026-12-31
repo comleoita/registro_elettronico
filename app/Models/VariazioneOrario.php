@@ -7,7 +7,7 @@ use App\Models\Concerns\Tracciabile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Una classe entra più tardi o esce prima perché mancano i docenti: le ore indicate non si svolgono. */
+/** Una classe entra più tardi, esce prima o non fa lezione perché mancano i docenti: le ore indicate non si svolgono. */
 class VariazioneOrario extends Model
 {
     use Tracciabile;
@@ -39,6 +39,9 @@ class VariazioneOrario extends Model
     /** Per esempio "Uscita anticipata alle 12:00, dopo la 4ª ora". */
     public function getTestoAttribute(): string
     {
+        if ($this->tipo === 'sospesa') {
+            return 'Lezioni sospese';
+        }
         $ore = $this->classe->ore()->keyBy('numero');
 
         return $this->tipo === 'uscita'

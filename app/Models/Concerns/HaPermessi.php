@@ -368,6 +368,12 @@ trait HaPermessi
         return $this->gestione() || once(fn () => $this->personale() && Incarico::attivi()->where('tipo', 'protocollo')->where('user_id', $this->id)->exists());
     }
 
+    /** Scioperi: risposte e adesioni le vede solo il dirigente e chi ha ricevuto da lui l'incarico. */
+    public function gestisceScioperi(): bool
+    {
+        return modulo('scioperi') && ($this->dirigente() || once(fn () => $this->personale() && Incarico::attivi()->where('tipo', 'scioperi')->where('user_id', $this->id)->exists()));
+    }
+
     /** Mensa: menu e presenze per chi lavora a scuola, iscrizione e diete dei figli per le famiglie. */
     public function usaMensa(): bool
     {

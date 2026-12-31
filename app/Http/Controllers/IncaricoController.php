@@ -54,7 +54,7 @@ class IncaricoController extends Controller
     /** Tipi che l'utente può assegnare. */
     private function tipi(User $u): array
     {
-        return array_diff_key(Incarico::nomi(), array_flip([...ModuliRegistro::incarichiSpenti(), ...($u->dirigenza() ? [] : Incarico::DELLA_DIRIGENZA)]));
+        return array_filter(array_diff_key(Incarico::nomi(), array_flip(ModuliRegistro::incarichiSpenti())), fn ($t) => Incarico::puoDare($u, $t), ARRAY_FILTER_USE_KEY);
     }
 
     /** Persone che possono ricevere l'incarico. */

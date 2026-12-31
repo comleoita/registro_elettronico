@@ -27,6 +27,7 @@ class Icone
         'Mensa' => 'mensa', 'Presenze a mensa' => 'mensa', 'Iscritti alla mensa' => 'studenti', 'Diete speciali' => 'fascicolo', 'Foglio per la cucina' => 'documenti', 'Pasti del mese' => 'quadro', 'Menu della mensa' => 'mensa', 'Turni e impostazioni della mensa' => 'impostazioni',
         'Erasmus ed eTwinning' => 'erasmus', 'eTwinning' => 'erasmus',
         'Scuola-lavoro (ex PCTO)' => 'scuola-lavoro', 'Percorsi in azienda' => 'incarichi', 'Strutture e convenzioni' => 'delibere',
+        'Scioperi' => 'consultazioni',
         'Magazzino' => 'materiali', 'Materiale e beni' => 'materiali', 'Panoramica del magazzino' => 'materiali', 'Materiale di consumo' => 'materiali', 'Giornale dei movimenti' => 'cronologia', 'Richieste di materiale' => 'richieste', 'Beni della scuola' => 'laboratori', 'Affidamenti' => 'delibere', 'Le tue richieste e i tuoi beni' => 'persona',
         'Nuovo anno scolastico' => 'nuovo-anno', 'Archivio dei registri' => 'archivio-registri',
         'Impostazioni' => 'impostazioni', 'Servizi collegati' => 'accessi', 'Google Workspace' => 'accessi', 'Sito web' => 'sito', 'Panoramica del sito' => 'sito', 'Immagini' => 'immagini', 'Minisiti' => 'minisiti', 'Pagine e notizie' => 'circolari', 'Pagina iniziale' => 'istituto', 'Menu del sito' => 'suddivisione', 'File' => 'documenti', 'Avvisi del sito' => 'notifiche', 'Dal registro al sito' => 'archivio-registri', 'Permessi del sito' => 'accessi', 'Indirizzi di studio' => 'indirizzi', 'Materie' => 'materie', 'Classi di concorso' => 'concorso', 'Istituto' => 'istituto', 'Gestione orario' => 'calendario', 'Modelli dei documenti' => 'modelli', 'Tema grafico' => 'tema', 'Registro delle attività' => 'cronologia', 'Avvisi, Telegram e SMS' => 'notifiche', 'Posta elettronica' => 'protocollo', 'Accessi e sicurezza' => 'accessi',
@@ -34,7 +35,7 @@ class Icone
 
     /** Nome della rotta => icona del titolo di pagina; vale la prima riga che corrisponde. */
     private const PAGINE = [
-        'ritiro.*' => 'genitori', 'scrutini.obiettivi*' => 'competenze', 'erasmus.*' => 'erasmus', 'mensa.*' => 'mensa', 'sidi.*' => 'accessi', 'dsga.*' => 'quadro', 'aule.disegno*' => 'istituto', 'aule.disposizione*' => 'classi', 'aule.dada*' => 'materie', 'aule.*' => 'aule',
+        'scioperi.*' => 'consultazioni', 'ritiro.*' => 'genitori', 'scrutini.obiettivi*' => 'competenze', 'erasmus.*' => 'erasmus', 'mensa.*' => 'mensa', 'sidi.*' => 'accessi', 'dsga.*' => 'quadro', 'aule.disegno*' => 'istituto', 'aule.disposizione*' => 'classi', 'aule.dada*' => 'materie', 'aule.*' => 'aule',
         'magazzino.movimenti*' => 'cronologia', 'magazzino.richieste.*' => 'richieste', 'magazzino.beni.*' => 'laboratori', 'magazzino.affidamenti.*' => 'delibere', 'magazzino.*' => 'materiali',
         'scuola-lavoro.percorsi.*' => 'incarichi', 'scuola-lavoro.strutture.*' => 'delibere', 'scuola-lavoro.convenzioni.*' => 'delibere', 'scuola-lavoro.*' => 'scuola-lavoro',
         'corsi.*' => 'aula-virtuale', 'certificati.*' => 'competenze', 'libri.*' => 'libri', 'protocollo.*' => 'protocollo', 'accesso-atti.*' => 'accesso-atti', 'firma-tessera.*' => 'firma', 'elezioni.*' => 'elezioni',

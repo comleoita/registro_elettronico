@@ -32,7 +32,7 @@ class VociMenu
 
     private const GRUPPI = [
         'Didattica' => ['Registro', 'Classe virtuale', 'Voti', 'Agenda', 'Argomenti', 'Note', 'Scrutini', 'Le mie classi', 'Materiali', 'Libri di testo', 'Attività', 'Documenti', 'Dove si trova', 'Mensa', 'Ritiro degli alunni', 'Materiale e beni'],
-        'Comunicazioni' => ['Circolari', 'Colloqui', 'Moduli', 'Riunioni', 'Elezioni', 'Protocollo', 'Accesso agli atti', 'Firma digitale', 'Certificati'],
+        'Comunicazioni' => ['Circolari', 'Colloqui', 'Moduli', 'Riunioni', 'Elezioni', 'Scioperi', 'Protocollo', 'Accesso agli atti', 'Firma digitale', 'Certificati'],
         'Persone' => ['Anagrafiche', 'Personale', 'Ufficio del DSGA', 'Scambio con il SIDI'],
         'Aule e magazzino' => ['Aule e spazi', 'Magazzino'],
         'Sito web' => ['Sito web', 'Minisiti'],
@@ -163,7 +163,7 @@ class VociMenu
         if (Partecipante::where('user_id', $u->id)->exists()) {
             $voci[] = self::voce('Riunioni', 'riunioni', 'Convocazioni, votazioni e verbali', route('riunioni.index'));
         }
-        foreach ([Menu\Aule::class, Menu\Elezioni::class, Menu\Minisiti::class, Menu\Magazzino::class, Menu\Mensa::class, Menu\Erasmus::class, Menu\Dsga::class, Menu\RitiroAlunni::class] as $m) {
+        foreach ([Menu\Aule::class, Menu\Elezioni::class, Menu\Minisiti::class, Menu\Magazzino::class, Menu\Mensa::class, Menu\Scioperi::class, Menu\Erasmus::class, Menu\Dsga::class, Menu\RitiroAlunni::class] as $m) {
             foreach ($m::voci($u) as $nome => $v) {
                 $voci[] = self::voce($nome, $v['icona'], $v['descrizione'], $v['url'] ?? $v['voci']);
             }

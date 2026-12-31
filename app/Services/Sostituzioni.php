@@ -11,6 +11,7 @@ use App\Models\Docente;
 use App\Models\EventoAgenda;
 use App\Models\Plesso;
 use App\Models\Richiesta;
+use App\Models\Scioperi\Sciopero;
 use App\Models\Sostituzione;
 use App\Models\SupplenzaOraria;
 use App\Models\VariazioneOrario;
@@ -52,6 +53,9 @@ class Sostituzioni
     /** @var array<int, list<int>> docenti a disposizione per ora */
     private array $disposizione = [];
 
+    /** In un giorno di sciopero non si chiama chi ha il giorno libero e decide sempre una persona. */
+    public ?Sciopero $sciopero;
+
     /** Una riga per ogni lezione rimasta senza docente. Due gruppi di una classe articolata hanno righe separate. */
     public Collection $righe;
 
@@ -70,6 +74,7 @@ class Sostituzioni
         $g = $data->format('Y-m-d');
         $this->data = $data;
         $this->chiusura = ModuliFamiglie::giornoSenzaLezioni($data);
+        $this->sciopero = Scioperi::del($data);
         $this->assenti = AssenzaDocente::valideIl($g)->with(['docente', 'richiesta', 'autorizzazione'])->get()->sortBy('docente.nominativo')->values();
         $this->supplenze = SupplenzaOraria::with(['classe', 'supplente', 'docenteAssente', 'cattedra.materia'])->where('data', $g)->orderBy('ora')->get();
         $this->orario = $this->chiusura ? collect() : $this->assenze->lezioni($data)->toBase();
@@ -169,7 +174,9 @@ class Sostituzioni
         $insieme = fn (int $altra, ?Classe $c) => $altra === $ora || ($per && $c && Plesso::accavalla($per->sede, $ora, $c->sede, $altra));
         $occupati = $this->orario->filter(fn ($o) => $insieme($o->ora, $o->cattedra->classe) && $this->inUscita($o->cattedra->classe_id, $o->ora) === null)->pluck('in_cattedra')->merge($this->supplenze->filter(fn ($s) => $insieme($s->ora, $s->classe))->pluck('supplente_id'))->flip();
 
-        return $this->docenti->reject(fn ($d) => isset($occupati[$d->id]) || $this->assenza($d->id, $ora));
+        $aScuola = $this->sciopero ? $this->orario->pluck('in_cattedra')->merge(collect($this->disposizione)->flatten())->flip() : null;
+
+        return $this->docenti->reject(fn ($d) => isset($occupati[$d->id]) || $this->assenza($d->id, $ora) || ($aScuola && ! isset($aScuola[$d->id])));
     }
 
     /** @return Collection<int, Docente> a disposizione e ancora liberi */
@@ -306,7 +313,7 @@ class Sostituzioni
             return "{$d->nominativo} ha già una sostituzione a quell'ora.";
         }
         if (! $this->senzaImpegni($ora, Classe::find($dati['classe_id'] ?? Cattedra::find($dati['cattedra_id'] ?? null)?->classe_id))->has($d->id)) {
-            return "{$d->nominativo} ha lezione a quell'ora.";
+            return $this->sciopero && ! $this->orario->contains('in_cattedra', $d->id) ? "{$d->nominativo} ha il giorno libero: durante uno sciopero non si può chiamare." : "{$d->nominativo} ha lezione a quell'ora.";
         }
         $riga = isset($dati['cattedra_id']) ? $this->righe->first(fn ($r) => $r->ora === $ora && $r->cattedra_id === (int) $dati['cattedra_id']) : null;
         if (isset($dati['cattedra_id']) && ! $riga) {
