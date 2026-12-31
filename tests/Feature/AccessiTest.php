@@ -23,7 +23,9 @@ class AccessiTest extends TestCase
 
     private const PERSONALE = ['magazzino', 'magazzino/mie', 'magazzino/richieste/nuova', 'protocollo', 'libri', 'libri/catalogo', 'archivio', 'registro', 'registro/1', 'registro/1/argomenti', 'classi', 'classi/1', 'studenti/1', 'prospetti/1', 'prospetti/1/assenze', 'prospetti/1/periodo', 'agenda', 'scrutini', 'recuperi', 'calendario-riunioni', 'circolari/nuova', 'circolari?vista=gestite', 'competenze'];
 
-    private const INSEGNANTE = ['colloqui', 'materiali', 'corsi/da-correggere', 'corsi/griglie', 'corsi/griglie/nuova', 'corsi/domande', 'corsi/domande/nuova'];
+    private const CORSI = ['corsi/da-correggere', 'corsi/griglie', 'corsi/griglie/nuova', 'corsi/domande', 'corsi/domande/nuova'];
+
+    private const INSEGNANTE = ['colloqui', 'materiali', ...self::CORSI];
 
     private const DIDATTICA = ['corsi/nuovo', 'osservazioni', 'osservazioni/appunti', 'osservazioni/riepilogo/1'];
 
@@ -33,7 +35,7 @@ class AccessiTest extends TestCase
         $comuni = ['erasmus/mie', '', 'elezioni', 'circolari', 'password', 'orari', 'attivita', 'riunioni', 'riunioni/firma', 'riunioni/delibere', 'avvisi', 'avvisi?vista=tutti', 'profilo', 'profilo/codice', 'moduli/richieste', 'moduli/autorizzazioni', 'moduli/consultazioni'];
 
         return [
-            'dirigente' => ['dirigente', [...$comuni, 'corsi', 'corsi?classe=1', 'corsi/1', 'corsi/elementi/2', ...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::DIDATTICA, 'documenti/quadro', 'impostazioni/temi', 'impostazioni/google', 'voti'], self::INSEGNANTE],
+            'dirigente' => ['dirigente', [...$comuni, 'corsi', 'corsi?classe=1', 'corsi/1', 'corsi/elementi/2', ...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::DIDATTICA, 'documenti/quadro', 'impostazioni/temi', 'impostazioni/google', 'voti', ...self::CORSI], ['colloqui', 'materiali']],
             'vicedirigente' => ['vicedirigente', [...$comuni, ...self::GESTIONE, ...self::DIRIGENZA, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti', 'documenti/quadro'], ['impostazioni/temi', 'impostazioni/google']],
             'segreteria' => ['segreteria', [...$comuni, ...self::GESTIONE, ...self::PERSONALE], ['corsi', 'corsi/1', 'corsi/1/lezioni', 'corsi/1/valutazioni', 'corsi/elementi/2', 'corsi/da-fare', ...self::DIRIGENZA, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti/quadro', 'impostazioni/temi']],
             'coordinatore' => ['docente.italiano', [...$comuni, ...self::PERSONALE, ...self::INSEGNANTE, ...self::DIDATTICA, 'documenti', 'documenti/quadro', 'voti/classe/1'], [...self::GESTIONE, 'documenti/fascicoli', 'impostazioni/istituto', 'impostazioni/temi', 'voti/classe/2']],

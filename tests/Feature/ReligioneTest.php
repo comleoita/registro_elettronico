@@ -17,11 +17,19 @@ use App\Services\Pagella;
 use App\Support\Valutazione;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /** 3ª C della demo: religione alla prima ora del lunedì; 38 segue l'alternativa, 42 non è a scuola, 44 studia da solo. */
 class ReligioneTest extends TestCase
 {
+    /** Le anteprime hanno il nome dell'utente: senza disco finto due gruppi eseguiti insieme se le tolgono a vicenda. */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+    }
+
     private const LUNEDI = '2026-12-07';
 
     private function classe(): Classe

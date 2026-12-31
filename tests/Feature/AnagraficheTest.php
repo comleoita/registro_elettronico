@@ -10,6 +10,7 @@ use App\Models\Materia;
 use App\Models\User;
 use App\Support\CodiceFiscale;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -17,6 +18,13 @@ use Tests\TestCase;
 
 class AnagraficheTest extends TestCase
 {
+    /** Le anteprime hanno il nome dell'utente: senza disco finto due gruppi eseguiti insieme se le tolgono a vicenda. */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+    }
+
     private function cf(string $primi15): string
     {
         return $primi15.CodiceFiscale::controllo($primi15);
