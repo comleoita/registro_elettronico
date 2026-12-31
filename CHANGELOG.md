@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 
 ## In arrivo
 
+- Protocollo e gestione documentale: parte spento nelle scuole nuove. Chi lo attiva legge prima che serve una struttura esterna con i requisiti AgID per la conservazione. Dove ci sono già documenti protocollati resta acceso.
 - Registro di protocollo e altre pagine lunghe: i pulsanti per cambiare pagina si vedono di nuovo bene.
 - Scrutini: a scrutinio chiuso si vede quali firme mancano al verbale della riunione. Prima compariva un pulsante per protocollarlo che dava errore.
 - Recuperi in corso d'anno: per le insufficienze del primo periodo il docente della materia inserisce prova e voto senza calendario; dirigenza e segreteria vedono tutte le classi, le famiglie l'esito a scrutinio pubblicato.

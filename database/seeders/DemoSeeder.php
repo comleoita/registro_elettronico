@@ -106,6 +106,7 @@ class DemoSeeder extends Seeder
         mt_srand(2026);
         EducazioneCivica::$sospesa = true;
         $this->call(DatiBaseSeeder::class);
+        Impostazione::scrivi('modulo_protocollo', '1'); // Una scuola vera parte senza: qui serve a mostrarlo con documenti inventati.
         foreach (['istituto_nome' => 'Istituto di Istruzione Superiore "Esempio"', 'istituto_codice' => 'XXIS000000', 'istituto_indirizzo' => 'Via della Scuola 1', 'istituto_comune' => '00100 Città di Esempio', 'istituto_email' => 'segreteria@example.org', 'istituto_dirigente' => 'Prof.ssa Livia Dirigente'] as $k => $v) {
             Impostazione::scrivi($k, $v);
         }

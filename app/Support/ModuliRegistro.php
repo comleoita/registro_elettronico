@@ -32,7 +32,7 @@ use FirmaTessera\Modelli\Firma;
 
 /**
  * Parti del registro che la dirigenza attiva o disattiva una per una. Disattivare nasconde e ferma, non cancella nulla:
- * riattivando si ritrova tutto. Chi non ha mai scelto le ha tutte attive, tranne quelle ancora in sviluppo e la mensa.
+ * riattivando si ritrova tutto. Chi non ha mai scelto le ha tutte attive, tranne quelle in IN_SVILUPPO e A_RICHIESTA.
  */
 class ModuliRegistro
 {
@@ -59,10 +59,16 @@ class ModuliRegistro
     /** Moduli non ancora affidabili: partono disattivi e chi li attiva vede un avviso. */
     public const IN_SVILUPPO = ['firma'];
 
-    /** Moduli che non tutte le scuole usano: partono spenti ovunque, anche nell'installazione. */
-    public const A_RICHIESTA = ['mensa'];
+    /** Moduli che non tutte le scuole usano, o che da soli non bastano: partono spenti ovunque, anche nell'installazione. */
+    public const A_RICHIESTA = ['mensa', 'protocollo'];
 
     public const AVVISO = 'Attenzione: il modulo è ancora in sviluppo.';
+
+    /** Che cosa manca al protocollo per essere a norma: si legge prima di attivarlo. */
+    public const AVVISO_PROTOCOLLO = [
+        'Attenzione: da solo questo modulo non è a norma.',
+        'I documenti protocollati e il registro giornaliero vanno conservati nel tempo secondo le regole di AgID (Codice dell\'amministrazione digitale, art. 34 e 44). Il registro prepara i file, ma non è un sistema di conservazione. La scuola deve affidarsi a una struttura esterna con i requisiti AgID, per esempio una di quelle iscritte fra i servizi di conservazione del Cloud Marketplace.',
+    ];
 
     /** Moduli che funzionano solo insieme a un altro. */
     public const RICHIEDE = ['sostituzioni' => 'orario', 'corsi' => 'registro', 'firma' => 'protocollo'];
@@ -84,6 +90,16 @@ class ModuliRegistro
         $ordini = self::ORDINI[$modulo] ?? null;
 
         return ! $ordini || (bool) array_intersect($ordini, TipoScuola::presenti());
+    }
+
+    /** Avviso da leggere prima di attivare: titolo e spiegazione. @return array{string, string}|null */
+    public static function avviso(string $modulo): ?array
+    {
+        return match (true) {
+            in_array($modulo, self::IN_SVILUPPO, true) => [self::AVVISO, 'Può contenere errori e problemi di sicurezza: provalo solo con dati inventati.'],
+            $modulo === 'protocollo' => self::AVVISO_PROTOCOLLO,
+            default => null,
+        };
     }
 
     /** Nome del modulo disattivo senza il quale questo non può funzionare. */

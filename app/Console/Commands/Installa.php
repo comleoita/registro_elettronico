@@ -53,10 +53,16 @@ class Installa extends Command
 
                 return self::FAILURE;
             }
-        } elseif ($chiedi && ! $this->confirm('Vuoi usare tutti i moduli pronti? Si attivano e si disattivano anche dopo', true)) {
-            $moduli = array_keys(array_filter($nomi, fn ($n, $m) => $this->confirm("Usare \"$n\"?".$avviso($m), ! $avviso($m)), ARRAY_FILTER_USE_BOTH));
+        } elseif ($chiedi && ! $this->confirm('Vuoi usare i moduli consigliati? Restano disattivi: '.implode(', ', array_diff_key($nomi, array_flip($moduli))).'. Si cambia anche dopo', true)) {
+            $moduli = array_keys(array_filter($nomi, fn ($n, $m) => $this->confirm("Usare \"$n\"?".$avviso($m), in_array($m, $moduli, true)), ARRAY_FILTER_USE_BOTH));
         }
         $moduli = ModuliRegistro::completa($moduli);
+        if (in_array('protocollo', $moduli, true)) {
+            $this->warn(implode(' ', ModuliRegistro::AVVISO_PROTOCOLLO));
+            if ($chiedi && ! $this->confirm('Attivare comunque il protocollo?', false)) {
+                $moduli = array_values(array_filter($moduli, fn ($m) => $m !== 'protocollo' && (ModuliRegistro::RICHIEDE[$m] ?? null) !== 'protocollo'));
+            }
+        }
         $sito = $this->option('sito') || ($chiedi && in_array('sito', $moduli, true) && $this->confirm('Vuoi attivare anche il sito pubblico della scuola? Si può fare anche dopo, dalle Impostazioni', false));
         $utente = $installazione->esegui($scuola, $cognome, $nome, $fiscale, $sito, $moduli, $tipo);
         $this->line('Moduli attivi: '.(implode(', ', array_intersect_key($nomi, array_flip($moduli))) ?: 'nessuno').'.');

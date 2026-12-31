@@ -147,7 +147,7 @@ class Installatore
     {
         @unlink($this->fileCodice());
         // Solo i file di questa procedura, senza seguire collegamenti.
-        foreach (['Installatore.php', 'index.php'] as $f) {
+        foreach (['Installatore.php', 'index.php', 'installa.js'] as $f) {
             @unlink($this->cartella.'/'.$f);
         }
 

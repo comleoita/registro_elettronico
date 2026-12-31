@@ -32,7 +32,10 @@ class InstallazioneTest extends TestCase
         }
         File::put("{$this->radice}/vendor/autoload.php", '<?php');
         File::put("{$this->radice}/.env.example", "APP_ENV=local\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://localhost\nDB_CONNECTION=sqlite\n# DB_HOST=127.0.0.1\n# DB_PASSWORD=\n");
-        File::put("{$this->radice}/public/install/index.php", '');
+        // Gli stessi file della cartella vera: la cancellazione deve toglierli tutti.
+        foreach (File::files(public_path('install')) as $f) {
+            File::put("{$this->radice}/public/install/{$f->getFilename()}", '');
+        }
         $this->i = new Installatore($this->radice, "{$this->radice}/public/install");
     }
 

@@ -1,6 +1,9 @@
 # Protocollo e accesso agli atti
 
-Il protocollo dà un numero ai documenti che arrivano, che partono e che il registro produce, e li conserva cifrati. È un modulo: senza, il resto del registro funziona lo stesso e non prende numeri.
+Il protocollo dà un numero ai documenti che arrivano, che partono e che il registro produce, e li conserva cifrati. È un modulo spento di partenza: senza, il resto del registro funziona lo stesso e non prende numeri. Si attiva da **Impostazioni > Moduli del registro** o durante l'installazione.
+
+> [!IMPORTANT]
+> **Da solo non è a norma.** I documenti protocollati e il registro giornaliero vanno conservati nel tempo: la scuola deve affidarsi a una struttura esterna con i requisiti [AgID per la conservazione](https://www.agid.gov.it/it/piattaforme/conservazione). Il registro prepara i file, ma non è un sistema di conservazione.
 
 Tutte le immagini mostrano persone, enti e documenti inventati.
 

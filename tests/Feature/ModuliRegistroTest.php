@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Ruolo;
 use App\Models\Alunno;
 use App\Models\Attivita;
 use App\Models\Circolare;
@@ -11,10 +12,13 @@ use App\Models\Elezioni\Elezione;
 use App\Models\Impostazione;
 use App\Models\Protocollo\Registrazione;
 use App\Models\Sito\Minisito;
+use App\Models\User;
 use App\Services\CaselleInArrivo;
 use App\Services\Protocollo;
 use App\Services\Sito;
 use App\Support\ModuliRegistro;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Tests\TestCase;
 
@@ -92,6 +96,41 @@ class ModuliRegistroTest extends TestCase
         $this->put('/impostazioni/moduli/firma', ['acceso' => 1])->assertSessionHasNoErrors();
         $this->get('/firme')->assertOk();
         $this->get('/impostazioni/moduli')->assertDontSee('id="attiva-firma"', false)->assertSee('id="disattiva-firma"', false);
+    }
+
+    public function test_il_protocollo_parte_spento_e_avvisa_che_da_solo_non_e_a_norma(): void
+    {
+        foreach (config('registro.tipi_scuola') as [, $ordini]) {
+            $this->assertNotContains('protocollo', ModuliRegistro::predefiniti($ordini));
+        }
+        $this->come('dirigente');
+        $this->get('/impostazioni/moduli')->assertOk()->assertDontSee('id="attiva-protocollo"', false);
+        DB::table('impostazioni')->where('chiave', 'modulo_protocollo')->delete();
+        Cache::flush();
+        $this->assertFalse(ModuliRegistro::acceso('protocollo'));
+        $this->get('/protocollo')->assertNotFound();
+        $this->get('/impostazioni/moduli')->assertOk()->assertSee('id="attiva-protocollo"', false)->assertSee('da solo questo modulo non è a norma')->assertSee('struttura esterna con i requisiti AgID');
+        // Chi ha già documenti protocollati, senza una scelta scritta, lo ritrova acceso. Chi lo ha spento lo tiene spento.
+        $migrazione = require database_path('migrations/2027_03_07_000100_protocollo_spento_di_partenza.php');
+        $migrazione->up();
+        $this->assertTrue(ModuliRegistro::acceso('protocollo'));
+        $this->spegni('protocollo');
+        $migrazione->up();
+        $this->assertFalse(ModuliRegistro::acceso('protocollo'));
+        $this->put('/impostazioni/moduli/protocollo', ['acceso' => 1])->assertSessionHasNoErrors();
+        $this->get('/protocollo')->assertOk();
+    }
+
+    public function test_l_installazione_avvisa_e_chiede_conferma_per_il_protocollo(): void
+    {
+        User::query()->where('ruolo', Ruolo::Dirigente)->update(['ruolo' => Ruolo::Vicedirigente]);
+        $dati = ['--scuola' => 'Scuola Nuova', '--cognome' => 'Verdi', '--nome' => 'Anna', '--codice-fiscale' => $this->fiscale('Verdi', 'Anna', '1970-05-01', 'F')];
+        $this->artisan('registro:installa', $dati + ['--moduli' => 'registro,firma'])->expectsOutputToContain('non è a norma')->assertSuccessful();
+        $this->assertTrue(ModuliRegistro::acceso('protocollo'));
+        User::query()->where('ruolo', Ruolo::Dirigente)->update(['ruolo' => Ruolo::Vicedirigente]);
+        $this->artisan('registro:installa', ['--codice-fiscale' => $this->fiscale('Neri', 'Ugo', '1970-05-01')] + $dati)->doesntExpectOutputToContain('non è a norma')->assertSuccessful();
+        $this->assertFalse(ModuliRegistro::acceso('protocollo'));
+        $this->assertTrue(ModuliRegistro::acceso('registro'));
     }
 
     public function test_senza_superiori_la_scuola_lavoro_non_si_puo_attivare(): void

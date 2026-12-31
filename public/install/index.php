@@ -102,7 +102,7 @@ $campo = function (string $nome, string $etichetta, string $valore = '', string 
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
     <title>Installazione del registro elettronico</title>
     <link rel="stylesheet" href="../themes/bootstrap-italia/css/bootstrap-italia.min.css">
-    <style>body{background:#f3f6fa}main{max-width:44rem;margin:0 auto;padding:1rem}.testa{background:#06c;color:#fff;padding:1.25rem 1rem;text-align:center}.testa h1{font-size:1.5rem;margin:0;color:#fff}.riquadro{background:#fff;border:1px solid #d9dadb;border-radius:.5rem;padding:1.5rem;margin-top:1rem}.passi{display:flex;gap:.5rem;list-style:none;padding:0;margin:1rem 0 0}.passi li{flex:1;border-top:4px solid #c5c7c9;padding-top:.35rem;font-size:.9rem;color:#455b71}.passi li[aria-current]{border-color:#06c;color:#06c;font-weight:600}.esiti{list-style:none;padding:0}.esiti li{padding:.6rem 0;border-bottom:1px solid #e6e9f2}.si,.no,.forse{display:inline-block;min-width:4.5rem;font-weight:600}.si{color:#00663a}.no{color:#b3203c}.forse{color:#7a4a00}code{word-break:break-all}label.casella{display:flex;gap:.6rem;align-items:flex-start}label.casella input{margin-top:.35rem}.mysql{display:none}form:has(#tipo option:not([value=sqlite]):checked) .mysql{display:block}</style>
+    <style>body{background:#f3f6fa}main{max-width:44rem;margin:0 auto;padding:1rem}.testa{background:#06c;color:#fff;padding:1.25rem 1rem;text-align:center}.testa h1{font-size:1.5rem;margin:0;color:#fff}.riquadro{background:#fff;border:1px solid #d9dadb;border-radius:.5rem;padding:1.5rem;margin-top:1rem}.passi{display:flex;gap:.5rem;list-style:none;padding:0;margin:1rem 0 0}.passi li{flex:1;border-top:4px solid #c5c7c9;padding-top:.35rem;font-size:.9rem;color:#455b71}.passi li[aria-current]{border-color:#06c;color:#06c;font-weight:600}.esiti{list-style:none;padding:0}.esiti li{padding:.6rem 0;border-bottom:1px solid #e6e9f2}.si,.no,.forse{display:inline-block;min-width:4.5rem;font-weight:600}.si{color:#00663a}.no{color:#b3203c}.forse{color:#7a4a00}code{word-break:break-all}label.casella{display:flex;gap:.6rem;align-items:flex-start}label.casella input{margin-top:.35rem}dialog{max-width:34rem;border:0;border-radius:.5rem;padding:1.5rem}dialog::backdrop{background:rgba(0,0,0,.5)}.mysql{display:none}form:has(#tipo option:not([value=sqlite]):checked) .mysql{display:block}</style>
 </head>
 <body>
 <header class="testa"><h1>Installazione del registro elettronico</h1></header>
@@ -131,17 +131,22 @@ $campo = function (string $nome, string $etichetta, string $valore = '', string 
     <button class="btn btn-primary">Avanti</button></form>
 <?php } elseif ($passo === 'moduli') { ?>
     <h2 class="h4">Che cosa vuoi usare?</h2>
-    <p>Togli la spunta a ciò che non serve. Anagrafiche, circolari, riunioni, moduli per le famiglie e certificati ci sono sempre. La dirigenza può cambiare la scelta in qualsiasi momento.</p>
-    <form method="post"><input type="hidden" name="passo" value="moduli"><input type="hidden" name="tipo_scuola" value="<?= $e($tipoScuola) ?>">
+    <p>Scegli che cosa usare: le spunte già messe sono quelle consigliate. Anagrafiche, circolari, riunioni, moduli per le famiglie e certificati ci sono sempre. La dirigenza può cambiare la scelta in qualsiasi momento.</p>
+    <form method="post" id="scelta-moduli"><input type="hidden" name="passo" value="moduli"><input type="hidden" name="tipo_scuola" value="<?= $e($tipoScuola) ?>">
     <?php foreach (array_diff_key(ModuliRegistro::TUTTI, array_flip($superflui)) as $k => [$nome, , $testo]) {
         $altro = ModuliRegistro::RICHIEDE[$k] ?? null; ?><label class="casella mb-3"><input type="checkbox" name="moduli[]" value="<?= $e($k) ?>"<?= in_array($k, ModuliRegistro::predefiniti($tipi[$tipoScuola][1]), true) ? ' checked' : '' ?>><span><?= $e($nome) ?><?= $sviluppo = in_array($k, ModuliRegistro::IN_SVILUPPO, true) ? ' (in sviluppo)' : '' ?><br><small class="text-secondary"><?= $e($testo) ?><?= $sviluppo ? ' <strong>'.$e(ModuliRegistro::AVVISO).'</strong>' : '' ?><?= $altro ? ' '.$e('Attiva anche "'.ModuliRegistro::TUTTI[$altro][0].'", che gli serve.') : '' ?></small></span></label>
     <?php } ?>
     <button class="btn btn-primary">Avanti</button></form>
+    <dialog id="avviso-protocollo" aria-labelledby="avviso-titolo"><h2 class="h5" id="avviso-titolo">Attivare <?= $e(ModuliRegistro::TUTTI['protocollo'][0]) ?>?</h2>
+        <div class="alert alert-warning"><strong><?= $e(ModuliRegistro::AVVISO_PROTOCOLLO[0]) ?></strong></div><p><?= $e(ModuliRegistro::AVVISO_PROTOCOLLO[1]) ?></p>
+        <button type="button" class="btn btn-outline-primary btn-sm" value="no">Lascia disattivo</button> <button type="button" class="btn btn-primary btn-sm" value="si">Attiva comunque</button></dialog>
+    <script src="installa.js"></script>
 <?php } elseif ($passo === 'dati') { ?>
     <form method="post"><input type="hidden" name="passo" value="dati"><input type="hidden" name="tipo_scuola" value="<?= $e($tipoScuola) ?>">
     <?php foreach ($moduli as $m) { ?><input type="hidden" name="moduli[]" value="<?= $e($m) ?>"><?php } ?>
     <h2 class="h4">Moduli</h2>
     <p><?= $moduli ? $e(implode(', ', array_map(fn ($m) => ModuliRegistro::TUTTI[$m][0], $moduli)).'.') : 'Nessuno: restano le funzioni di base.' ?><?php if ($aggiunti = array_diff($moduli, $chiesti)) { ?><br><small class="text-secondary"><?= $e('Aggiunto perché serve agli altri: '.implode(', ', array_map(fn ($m) => ModuliRegistro::TUTTI[$m][0], $aggiunti)).'.') ?></small><?php } ?></p>
+    <?php if (in_array('protocollo', $moduli, true)) { ?><div class="alert alert-warning"><strong><?= $e(ModuliRegistro::AVVISO_PROTOCOLLO[0]) ?></strong> <?= $e(ModuliRegistro::AVVISO_PROTOCOLLO[1]) ?></div><?php } ?>
     <h2 class="h4">Scuola e dirigente</h2>
     <?php $campo('scuola', 'Nome della scuola', $post('scuola'), 'required maxlength="200"');
     $campo('cognome', 'Cognome del dirigente scolastico', $post('cognome'), 'required maxlength="100"');
