@@ -1,4 +1,5 @@
 @if ($s->stato === 'revocato')<x-scheda><p class="mb-0">Lo sciopero è stato revocato: non ci sono dati.</p></x-scheda>
+@elseif ($s->data->isFuture())<x-scheda><p class="mb-0">I numeri compaiono dal giorno dello sciopero.</p></x-scheda>
 @else
 <x-scheda titolo="Numeri per il SIDI">
     @if ($s->attivo())<div class="alert alert-info">Sono provvisori finché non chiudi lo sciopero.</div>@endif

@@ -86,7 +86,7 @@ class ScioperoController extends Controller
             'classi' => ['classi' => $this->scioperi->classi($sciopero)],
             'personale' => ['persone' => $sciopero->nominativi_eliminati_il ? collect() : $this->scioperi->persone($sciopero)],
             'servizi' => ['servizi' => $sciopero->servizi()->with('user')->get(), 'persone' => $sciopero->attivo() ? User::whereIn('id', $this->scioperi->persone($sciopero)->pluck('user_id')->filter())->orderBy('cognome')->orderBy('nome')->get() : collect()],
-            'dati' => ['totali' => $sciopero->totali ?? $this->scioperi->totali($sciopero)],
+            'dati' => ['totali' => $sciopero->totali ?? ($sciopero->data->isFuture() ? null : $this->scioperi->totali($sciopero))],
             default => ['conta' => $this->conta($sciopero), 'scadenze' => $this->scadenze($sciopero), 'precedenti' => $this->scioperi->precedenti($sciopero)],
         };
 

@@ -22,6 +22,7 @@ Guide con le schermate:
 - **[Orario](orario.md)**: da aule e disponibilità alla generazione automatica, fino alle stampe.
 - **[Pagelle](pagelle.md)**: i documenti di valutazione di primaria, medie e superiori, con competenze, giudizio sospeso e tabellone.
 - **[Magazzino](magazzino.md)** e **[inventario](inventario.md)**: materiale di consumo, richieste del personale, beni affidati, etichette e inventario della scuola secondo il D.I. 129/2018.
+- **[Gestione scioperi](scioperi.md)**: scadenze, risposte del personale, previsione per classe, foglio delle firme in A3, avvisi e dati finali.
 - **[Mensa](mensa.md)**: iscritti, presenze a pasto, diete, menu, foglio per la cucina e conteggi del mese. Senza pagamenti.
 - **[Scambio con il SIDI](sidi.md)**: elenchi del Ministero confrontati con il registro, file nei tracciati pubblicati e prospetti. Si scarica e si carica a mano.
 - **[Erasmus ed eTwinning](erasmus.md)**: progetti, selezioni, mobilità, autorizzazioni, documenti, conti e scadenze, con uno o più referenti nominati dal dirigente.

@@ -1,7 +1,7 @@
 @use('App\Models\Scioperi\Sciopero')
 <div class="row">
     <div class="col-lg-6"><x-scheda titolo="Lo sciopero">
-        <dl><dt>Sindacati</dt><dd class="testo-libero">{!! nl2br(e($s->sigle)) !!}</dd>@if ($s->motivazioni)<dt>Motivazioni</dt><dd>{!! nl2br(e($s->motivazioni)) !!}</dd>@endif
+        <dl><dt>Sindacati</dt><dd>{!! nl2br(e($s->sigle)) !!}</dd>@if ($s->motivazioni)<dt>Motivazioni</dt><dd>{!! nl2br(e($s->motivazioni)) !!}</dd>@endif
             <dt>Riguarda</dt><dd>{{ Sciopero::PERSONALE[$s->personale] }}, {{ mb_strtolower(Sciopero::DURATE[$s->durata]) }}</dd><dt>Assenze degli alunni</dt><dd>{{ Sciopero::ASSENZE[$s->assenze_alunni] }}</dd></dl>
         @if ($precedenti->isNotEmpty())<h3 class="h6">Scioperi precedenti nel registro</h3><ul class="mb-0">@foreach ($precedenti as $p)<li>{{ $p }}</li>@endforeach</ul>@endif
     </x-scheda></div>

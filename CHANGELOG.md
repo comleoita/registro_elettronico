@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 
 ## In arrivo
 
+- Gestione scioperi: risposte volontarie del personale, previsione per classe, circolari già pronte, foglio delle firme in A3, presenze ricavate anche dalle firme nel registro e numeri per il SIDI. Le adesioni le vede solo il dirigente e chi sceglie lui. [Guida](scioperi.md)
 - Sito: moduli di contatto, spenti finché non si accendono. Si sceglie dove metterli, che cosa chiedono e chi riceve i messaggi, nel registro e per email. Non passano dal protocollo.
 - Accesso: pulsanti ufficiali "Entra con SPID" ed "Entra con CIE".
 - Testata documenti: dirigente e vicedirigenti compongono con un editor grafico la testata di tutti i documenti, con testi, dati della scuola, linee, immagini e una raccolta di loghi istituzionali già pronti. Prova in PDF prima di salvare.

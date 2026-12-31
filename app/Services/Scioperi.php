@@ -122,9 +122,10 @@ class Scioperi
             $scelta === 'aderisce' && $r['firmate'] > 0 => ['verificare', 'Ha dichiarato di aderire, ma ha firmato nel registro'],
             $r['firmate'] > 0 => ['presente', $r['ore'] && $r['firmate'] < $r['ore']->count() ? "Firmate {$r['firmate']} ore su {$r['ore']->count()}" : 'Ha firmato nel registro'],
             $r['assente'] => ['assente', 'Assenza già registrata'],
+            // Chi quel giorno non lavora non può scioperare, anche se ha detto di aderire.
+            $libero => ['libero', null],
             $scelta === 'aderisce' => ['sciopero', 'Lo ha dichiarato'],
             $r['fuori'] => ['presente', 'Fuori sede per la scuola'],
-            $libero => ['libero', null],
             $r['tardive'] > 0 => ['verificare', 'Ha firmato, ma in un altro giorno'],
             default => ['verificare', null],
         };
