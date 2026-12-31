@@ -498,6 +498,7 @@ Questo progetto deve molto al lavoro di altri.
 
 - [TinyMCE](https://www.tiny.cloud/): l'editor di circolari, verbali, modelli e pagine del sito.
 - [Bootstrap Italia](https://italia.github.io/bootstrap-italia/) e il [modello di sito per le scuole](https://github.com/italia/design-scuole-wordpress-theme) di Designers Italia: aspetto e struttura delle pagine.
+- Loghi istituzionali per la testata dei documenti: [provenienza e condizioni](resources/stampe/loghi/FONTI.md). Restano dei rispettivi titolari e non rientrano nella licenza del programma.
 - [FET](https://lalescu.ro/liviu/fet/): il metodo descritto nella sua documentazione ha ispirato la generazione dell'orario.
 - [Laravel](https://laravel.com/), [Dompdf](https://github.com/dompdf/dompdf), [FPDI](https://github.com/Setasign/FPDI), [PhpSpreadsheet](https://github.com/PHPOffice/PhpSpreadsheet), [BaconQrCode](https://github.com/Bacon/BaconQrCode) e le altre librerie elencate in `composer.json`.
 

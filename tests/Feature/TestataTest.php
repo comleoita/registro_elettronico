@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Support\Testata;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -28,8 +29,8 @@ class TestataTest extends TestCase
             $this->come($chi);
             $this->get(self::URL)->assertOk()->assertSee('Testata documenti');
         }
-        foreach (['segreteria', 'docente', 'studente', 'genitore'] as $chi) {
-            $this->come($chi);
+        foreach (['segreteria', 'docente', 'studente', 'genitore'] as $ruolo) {
+            $this->actingAs(User::where('ruolo', $ruolo)->firstOrFail());
             $this->get(self::URL)->assertForbidden();
             $this->salva($this->testo())->assertForbidden();
             $this->delete(self::URL)->assertForbidden();
