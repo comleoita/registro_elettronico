@@ -72,6 +72,14 @@ trait HaPermessi
         return $this->dirigenza() || $this->segreteria();
     }
 
+    /** Foglio delle sostituzioni del giorno: la dirigenza sempre, docenti e studenti se è stato deciso nelle impostazioni. */
+    public function vedeSostituzioni(): bool
+    {
+        return modulo('sostituzioni') && ($this->dirigenza()
+            || ($this->insegnante() && impostazione('sostituzioni_docenti', '0') === '1')
+            || ($this->alunno && impostazione('sostituzioni_studenti', '0') === '1'));
+    }
+
     /** Lavora nelle classi virtuali: i docenti nei loro corsi, dirigente e vicedirigenti in tutti. */
     public function conduceCorsi(): bool
     {

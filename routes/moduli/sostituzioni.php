@@ -5,6 +5,12 @@ use Illuminate\Support\Facades\Route;
 
 // Pannello delle sostituzioni giornaliere: solo dirigente e vicedirigenti.
 
+// Foglio del giorno per docenti e studenti, se la dirigenza lo ha deciso: lo controlla il controller.
+Route::middleware(['auth', 'utente', 'modulo:sostituzioni'])->controller(SostituzioneController::class)->group(function () {
+    Route::get('sostituzioni-del-giorno', 'giorno')->name('sostituzioni.giorno');
+    Route::get('sostituzioni-del-giorno/pdf', 'giornoPdf')->name('sostituzioni.giorno.pdf');
+});
+
 Route::middleware(['auth', 'utente', 'modulo:sostituzioni', 'can:dirigenza'])->controller(SostituzioneController::class)->prefix('sostituzioni')->name('sostituzioni.')->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('ore', 'store')->name('store');

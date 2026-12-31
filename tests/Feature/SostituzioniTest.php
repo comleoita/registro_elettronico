@@ -8,6 +8,7 @@ use App\Models\Cattedra;
 use App\Models\Classe;
 use App\Models\Disposizione;
 use App\Models\Docente;
+use App\Models\Impostazione;
 use App\Models\Modulo;
 use App\Models\OraLezione;
 use App\Models\OrarioLezione;
@@ -16,6 +17,7 @@ use App\Models\SupplenzaOraria;
 use App\Models\VariazioneOrario;
 use App\Services\AssenzeDocenti;
 use App\Services\Sostituzioni;
+use App\Support\VociMenu;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
@@ -324,5 +326,62 @@ class SostituzioniTest extends TestCase
         $this->delete("/sostituzioni/orario-ridotto/{$v->id}")->assertSessionHasNoErrors();
         $this->assertDatabaseEmpty('variazioni_orario');
         $this->assertDatabaseMissing('eventi_agenda', ['titolo' => $v->testo]);
+    }
+
+    public function test_foglio_del_giorno_per_docenti_e_studenti(): void
+    {
+        Carbon::setTestNow(self::VENERDI.' 07:30');
+        $this->manca('Manzi');
+        $riga = $this->righe()->firstWhere('stato', 'scoperta');
+        $chi = $this->liberi($riga->ora)->first(fn ($d) => $d->id !== $riga->docente_assente_id);
+        $this->post('/sostituzioni/ore', ['data' => self::VENERDI, 'ora' => $riga->ora, 'cattedra_id' => $riga->cattedra_id, 'supplente_id' => $chi->id])->assertSessionHasNoErrors();
+        $chiamano = fn (array $attesi) => collect($attesi)->each(function ($stato, $u) {
+            $this->come($u);
+            $this->assertSame([$stato, $stato], [$this->get('/sostituzioni-del-giorno')->status(), $this->get('/sostituzioni-del-giorno/pdf')->status()], $u);
+            $this->assertSame($stato === 200 && $u !== 'dirigente', str_contains(json_encode(VociMenu::per(auth()->user())), 'sostituzioni-del-giorno'), "menu $u");
+        });
+        // Di partenza lo vede solo la dirigenza.
+        $chiamano(['dirigente' => 200, 'docente.italiano' => 403, 'studente1' => 403, 'genitore1' => 403, 'segreteria' => 403]);
+        Impostazione::scrivi('sostituzioni_docenti', '1');
+        $chiamano(['docente.italiano' => 200, 'studente1' => 403, 'genitore1' => 403]);
+        Impostazione::scrivi('sostituzioni_docenti', '0');
+        Impostazione::scrivi('sostituzioni_studenti', '1');
+        $chiamano(['docente.italiano' => 403, 'studente1' => 200, 'genitore1' => 403, 'segreteria' => 403]);
+
+        $this->come('studente1');
+        $r = $this->get('/sostituzioni-del-giorno')->assertSee($chi->nominativo);
+        $pdf = view('pdf.sostituzioni', $r->original->getData() + ['a4' => true])->render();
+        $this->assertStringContainsString($chi->nominativo, $pdf);
+        foreach (['Manzi', 'alattia', 'agamento', 'ccedente', 'Firma per presa'] as $vietato) {
+            $r->assertDontSee($vietato);
+            $this->assertStringNotContainsString($vietato, $pdf);
+        }
+        // Niente giorni passati né troppo lontani, e niente pannello della dirigenza.
+        foreach (['2026-12-10', '2026-12-19', 'x'] as $d) {
+            $this->getJson("/sostituzioni-del-giorno?data=$d")->assertUnprocessable();
+        }
+        $this->get('/sostituzioni')->assertForbidden();
+        $this->get('/sostituzioni/stampa/esporre')->assertForbidden();
+
+        // Il sostegno e i giorni di sciopero restano fuori.
+        $q = app(Sostituzioni::class)->del(Carbon::parse(self::VENERDI));
+        $this->assertCount(1, $q->pubblico()->righe);
+        $q->righe->firstWhere('supplenza', '!=', null)->supplenza->setRelation('cattedra', Cattedra::whereRelation('materia', 'tipo', 'sostegno')->firstOrFail());
+        $this->assertCount(0, $q->pubblico()->righe);
+        Carbon::setTestNow();
+    }
+
+    public function test_solo_la_dirigenza_sceglie_chi_vede_il_foglio(): void
+    {
+        $this->come('dirigente');
+        $this->get('/impostazioni/istituto')->assertOk()->assertSee('Sostituzioni del giorno');
+        $dati = ['istituto_nome' => 'Esempio', 'istituto_dirigente' => impostazione('istituto_dirigente')];
+        $this->put('/impostazioni/istituto', $dati + ['sostituzioni_docenti' => 1, 'sostituzioni_studenti' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(['1', '1'], [impostazione('sostituzioni_docenti'), impostazione('sostituzioni_studenti')]);
+        $this->put('/impostazioni/istituto', $dati)->assertSessionHasNoErrors();
+        $this->assertSame('0', impostazione('sostituzioni_studenti'));
+        $this->come('segreteria');
+        $this->put('/impostazioni/istituto', ['sostituzioni_studenti' => 1]);
+        $this->assertSame('0', impostazione('sostituzioni_studenti'));
     }
 }

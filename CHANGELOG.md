@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 
 ## In arrivo
 
+- Sostituzioni: la dirigenza può mostrare quelle del giorno a tutti i docenti e agli studenti, con il PDF in A4. Di partenza non le vede nessun altro.
 - Minisiti: chi amministra un minisito può copiarci i contenuti di un altro sito (WordPress, Drupal, Joomla, Prima Visione Web). Tutto resta in quel minisito; in un giornalino le categorie diventano rubriche. [Guida](giornalino.md#importare-un-giornalino-che-esiste-già)
 - Classe virtuale: dirigente e vicedirigenti lavorano in tutti i corsi come i docenti, con il loro nome visibile agli studenti.
 - Gestione scioperi: risposte volontarie del personale, previsione per classe, circolari già pronte, foglio delle firme in A3, presenze ricavate anche dalle firme nel registro e numeri per il SIDI. Le adesioni le vede solo il dirigente e chi sceglie lui. [Guida](scioperi.md)

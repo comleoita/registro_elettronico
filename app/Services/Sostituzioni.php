@@ -409,6 +409,18 @@ class Sostituzioni
     }
 
     /**
+     * Copia da mostrare a docenti e studenti. Senza il sostegno, che direbbe in quale classe c'è un alunno seguito,
+     * e vuota nei giorni di sciopero, quando farebbe capire chi ha aderito.
+     */
+    public function pubblico(): self
+    {
+        $q = clone $this;
+        $q->righe = $this->sciopero || $this->chiusura ? collect() : $this->righe->filter(fn ($r) => $r->supplenza && ! $r->supplenza->cattedra?->sostegno())->values();
+
+        return $q;
+    }
+
+    /**
      * Sostituzioni divise per foglio (A3 verticale) e per ora. Un'ora resta intera su un foglio, se ci sta:
      * la cella dell'ora è unica e nel PDF non può continuare sulla pagina dopo.
      *

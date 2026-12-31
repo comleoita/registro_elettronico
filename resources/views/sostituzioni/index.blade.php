@@ -8,6 +8,7 @@
     <x-slot:azioni>
         <a class="btn btn-primary btn-sm" href="{{ route('sostituzioni.stampa', ['esporre', 'data' => $g]) }}">Foglio da esporre (A3)</a>
         <a class="btn btn-outline-primary btn-sm" href="{{ route('sostituzioni.stampa', ['dirigenza', 'data' => $g]) }}">Report per la dirigenza (A3)</a>
+        @if ($q->data->betweenIncluded(today(), today()->addDays(7)))<a class="btn btn-outline-primary btn-sm" href="{{ route('sostituzioni.giorno', ['data' => $g]) }}">Come la vedono docenti e studenti</a>@endif
         <x-esporta rotta="sostituzioni.esporta" />
     </x-slot:azioni>
     <div class="giorno-scelto"><a class="btn btn-outline-primary btn-sm" href="{{ $vai($q->data->copy()->subDay()) }}" aria-label="Giorno precedente">‹</a>

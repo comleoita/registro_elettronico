@@ -70,7 +70,7 @@ Sono le ore di servizio senza classe. Il registro propone quante assegnarne, in 
 
 ![Ore a disposizione proposte e assegnate a ogni docente](.github/schermate/orario-disposizione.jpg)
 
-Nell'orario del docente compaiono come **DISPOSIZIONE (D)**. Quando un collega è assente, il pannello delle [sostituzioni](SCHERMATE.md#sostituzioni) parte da chi è a disposizione in quell'ora.
+Nell'orario del docente compaiono come **DISPOSIZIONE (D)**. Quando un collega è assente, il pannello delle [sostituzioni](SCHERMATE.md#sostituzioni) parte da chi è a disposizione in quell'ora. In **Impostazioni > Istituto** la dirigenza può mostrare le sostituzioni del giorno anche a tutti i docenti, agli studenti o a entrambi: le trovano in **Orario > Sostituzioni del giorno**, con il PDF in A4. Vedono solo ora, classe, aula e chi sostituisce.
 
 ![Orario di un docente con due ore a disposizione e il mercoledì libero](.github/schermate/orario-docente.jpg)
 

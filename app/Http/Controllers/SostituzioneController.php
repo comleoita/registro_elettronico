@@ -12,7 +12,7 @@ use App\Services\Sostituzioni;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
-/** Sostituzioni giornaliere: riservate alla dirigenza, perché mostrano i motivi delle assenze. */
+/** Sostituzioni giornaliere: riservate alla dirigenza, perché mostrano i motivi delle assenze. Docenti e studenti vedono solo il foglio del giorno. */
 class SostituzioneController extends Controller
 {
     public function __construct(private SostituzioniGiorno $azioni) {}
@@ -67,6 +67,20 @@ class SostituzioneController extends Controller
 
         return Pdf::loadView($quale === 'esporre' ? 'pdf.sostituzioni' : 'pdf.sostituzioni-dirigenza', $dati)->setPaper('a3', $quale === 'esporre' ? 'portrait' : 'landscape')
             ->download('sostituzioni-'.($quale === 'esporre' ? '' : 'dirigenza-').$q->data->format('Y-m-d').'.pdf');
+    }
+
+    /** Foglio del giorno per docenti e studenti. */
+    public function giorno(Request $request)
+    {
+        return view('sostituzioni.giorno', $this->azioni->giorno($request));
+    }
+
+    public function giornoPdf(Request $request)
+    {
+        $dati = $this->azioni->giorno($request);
+        abort_if($dati['q']->sciopero !== null, 404);
+
+        return Pdf::loadView('pdf.sostituzioni', $dati + ['a4' => true])->setPaper('a4')->download('sostituzioni-'.$dati['q']->data->format('Y-m-d').'.pdf');
     }
 
     public function esporta(Request $request, string $formato, EsportaTabella $esporta)

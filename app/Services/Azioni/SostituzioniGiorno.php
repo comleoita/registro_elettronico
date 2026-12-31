@@ -19,6 +19,9 @@ use Illuminate\Validation\Rule;
 /** Sostituzioni giornaliere dei docenti assenti. Vale per le pagine e per le API. */
 class SostituzioniGiorno extends Azione
 {
+    /** Giorni che docenti e studenti possono guardare in avanti; indietro no, per non ricostruire le assenze di un docente. */
+    private const AVANTI = 7;
+
     public function __construct(private Sostituzioni $sostituzioni, private Notifiche $notifiche) {}
 
     public function quadro(Request $request): Sostituzioni
@@ -26,6 +29,17 @@ class SostituzioniGiorno extends Azione
         $data = $request->validate(['data' => 'nullable|date_format:Y-m-d'])['data'] ?? null;
 
         return $this->sostituzioni->del($data ? Carbon::parse($data) : today());
+    }
+
+    /** Solo chi sostituisce, dove e quando: nessun assente, motivo o compenso. */
+    public function giorno(Request $request): array
+    {
+        $this->consenti($request->user()->vedeSostituzioni());
+        $ultimo = today()->addDays(self::AVANTI);
+        $data = $request->validate(['data' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:'.$ultimo->format('Y-m-d')]])['data'] ?? null;
+        $q = $this->sostituzioni->del($data ? Carbon::parse($data) : today())->pubblico();
+
+        return ['q' => $q, 'righe' => $q->righe, 'ore' => OraLezione::get()->keyBy('numero'), 'ultimo' => $ultimo];
     }
 
     /** Sostituzioni di oggi e dei prossimi giorni di un docente. */

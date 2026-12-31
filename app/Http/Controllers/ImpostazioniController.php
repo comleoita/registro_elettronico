@@ -74,6 +74,9 @@ class ImpostazioniController extends Controller
                 Impostazione::scrivi($c, $dati[$c] ?? null);
             }
             Impostazione::scrivi('firma_sostituzione_libera', $request->boolean('firma_sostituzione_libera') ? '1' : '0');
+            foreach (modulo('sostituzioni') ? ['sostituzioni_docenti', 'sostituzioni_studenti'] : [] as $c) {
+                Impostazione::scrivi($c, $request->boolean($c) ? '1' : '0');
+            }
             Impostazione::scrivi('maggiorenni_genitori', $request->boolean('maggiorenni_genitori') ? '1' : '0');
             // Il termine per correggere i voti lo decide solo il dirigente.
             if ($u->dirigente() && isset($dati['voti_giorni_modifica'])) {
