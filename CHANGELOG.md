@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 
 ## In arrivo
 
+- Registro di protocollo e altre pagine lunghe: i pulsanti per cambiare pagina si vedono di nuovo bene.
 - Scrutini: a scrutinio chiuso si vede quali firme mancano al verbale della riunione. Prima compariva un pulsante per protocollarlo che dava errore.
 - Recuperi in corso d'anno: per le insufficienze del primo periodo il docente della materia inserisce prova e voto senza calendario; dirigenza e segreteria vedono tutte le classi, le famiglie l'esito a scrutinio pubblicato.
 - Scrutini: segreteria e dirigenza pubblicano alle famiglie più classi insieme, per esempio solo le quinte.

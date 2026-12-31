@@ -10,6 +10,7 @@ use App\Services\Google\Directory;
 use App\Services\ImmaginiTesto;
 use App\Support\TrasportoGmail;
 use FirmaTessera\Contratti\Archivio;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
@@ -27,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Paginator::defaultView('pagine');
+        Paginator::defaultSimpleView('pagine');
         config(['dompdf.options.enable_font_subsetting' => true]); // PDF leggeri
         foreach (['dirigente', 'dirigenza', 'gestione', 'insegnante', 'personale', 'famiglia'] as $permesso) {
             Gate::define($permesso, fn ($u) => $u->$permesso());
