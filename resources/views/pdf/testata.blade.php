@@ -1,3 +1,10 @@
+{{-- Se la dirigenza ha composto una testata vale quella, uguale per tutti i documenti; altrimenti c'è quella iniziale, qui sotto. --}}
+@php
+    $libera = $testata ?? \App\Support\Testata::leggi();
+@endphp
+@if ($libera)
+{!! \App\Support\Testata::html($libera, ($a3 ?? false) ? 1.41 : 1) !!}
+@else
 {{-- I documenti ufficiali riportano solo emblema e Ministero; con "conLogo", come nelle circolari, c'è anche il logo della scuola. --}}
 @php
     $l = ($conLogo ?? false) ? impostazione('istituto_logo') : null;
@@ -11,3 +18,4 @@
         <span class="cont">{{ implode(' - ', array_filter([impostazione('istituto_indirizzo'), impostazione('istituto_comune')])) }}<br>{{ implode(' - ', $cont) }}</span></td>
     @if ($img)<td class="lato"></td>@endif
 </tr></table>
+@endif

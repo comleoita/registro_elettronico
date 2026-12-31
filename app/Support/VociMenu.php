@@ -204,7 +204,7 @@ class VociMenu
         $voci[] = self::voce('Personale', 'persona', 'Docenti, cattedre e supplenze', ['Docenti' => route('docenti.index'), 'Tempo determinato' => route('docenti.determinato'), 'Cattedre' => route('cattedre.index'), 'Sostituzioni' => $u->dirigenza() && modulo('sostituzioni') ? route('sostituzioni.index') : null, 'Assenze e supplenze' => route('supplenze.index')]);
         $voci[] = self::voce('Impostazioni', 'impostazioni', 'Configurazione della scuola', [
             'Indirizzi di studio' => route('indirizzi.index'), 'Materie' => route('impostazioni.materie'), 'Classi di concorso' => route('impostazioni.concorso'),
-            'Istituto' => $u->dirigenza() ? route('impostazioni.istituto') : null,
+            'Istituto' => $u->dirigenza() ? route('impostazioni.istituto') : null, 'Testata documenti' => $u->dirigenza() ? route('impostazioni.testata') : null,
             'Modelli dei documenti' => $u->dirigente() ? route('modelli.index') : null, 'Tema grafico' => $u->dirigente() ? route('impostazioni.temi') : null, 'Registro delle attività' => $u->dirigenza() ? route('impostazioni.log') : null,
         ]);
 
