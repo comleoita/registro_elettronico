@@ -2,7 +2,8 @@
     $g = $data->format('Y-m-d');
     $u = auth()->user();
     $numeri = $ore->mapWithKeys(fn ($o) => [$o->numero => $o->numero.'ª']);
-    $puoFirmare = $firma && ! $data->isFuture() && ! $chiusura && ! $bloccato;
+    $senzaLezione = $chiusura || $data->isSunday();
+    $puoFirmare = $firma && ! $data->isFuture() && ! $senzaLezione && ! $bloccato;
     $prossima = $ore->first(fn ($o) => ! isset($lezioni[$o->numero]) || ($previste[$o->numero] ?? collect())->contains(fn ($c) => $cattedre->contains($c)))?->numero;
 @endphp
 <x-layout :titolo="'Registro '.$classe->nome" :percorso="['Registro' => route('registro.index')]">

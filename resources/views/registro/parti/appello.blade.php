@@ -1,5 +1,5 @@
 @php
-    $puo = $scrive && ! $data->isFuture() && ! $chiusura && ! $bloccato;
+    $puo = $scrive && ! $data->isFuture() && ! $senzaLezione && ! $bloccato;
     $adesso = now()->format('H:i');
     $oraAttuale = $data->isToday() ? $ore->first(fn ($o) => substr($o->inizio, 0, 5) <= $adesso && $adesso <= substr($o->fine, 0, 5))?->numero : null;
     $base = ['campi' => ['stato' => 'assente', 'ora' => $oraAttuale ?? 1, 'orario' => $data->isToday() ? $adesso : '', 'motivazione' => '', 'giustifica' => false]];
@@ -43,7 +43,9 @@
                         @if ($suoi->isNotEmpty() && ! $e->has('gita') && $suoi->contains(fn ($x) => $x->tipo !== 'breve'))<small @class(['d-block', 'text-secondary' => $suoi->every->giustificata(), 'insufficiente' => ! $suoi->every->giustificata()])>{{ $suoi->every->giustificata() ? 'Giustificato' : 'Da giustificare' }}</small>@endif
                         @if ($esterne->isNotEmpty())<small class="d-block text-secondary">Non a scuola alla {{ $esterne->sort()->map(fn ($o) => $o.'ª')->join(' e ') }} ora, per scelta</small>@endif</td>
                     <td class="text-center">
-                        @if ($via)<span class="text-secondary">Estero</span>@else
+                        @if ($via)<span class="text-secondary">Estero</span>
+                        @elseif ($senzaLezione)<span class="stato-giorno"><span class="lettera p-nl"><b>NL</b>No lezione</span></span>
+                        @else
                         @if ($puo)<button type="button" class="stato-giorno" data-modale="#cambia-presenza" data-dati="{{ json_encode($finestra) }}" aria-label="{{ $a->nominativo }}: {{ $etichetta }}. Cambia">@else<span class="stato-giorno" aria-label="{{ $etichetta }}">@endif
                         @foreach ($stati as $s)<span class="lettera p-{{ $s }}"><b>{{ $tipi[$s][0] }}</b>{{ $tipi[$s][1] }}</span>@endforeach
                         @if ($puo)</button>@else</span>@endif @endif
@@ -55,7 +57,8 @@
                             $s = \App\Services\Frequenza::stato($suoi, $n, $singola);
                         @endphp
                         <td class="text-center">@if ($sue->isEmpty() || $via || $esterne->contains($n))<span class="text-secondary" aria-label="Non ha lezione">-</span>
-                            @elseif (! $chiusura && ! $bloccato && $u->cambiaPresenzaOra($classe, $sue))<button type="button" class="stato-ora p-{{ $s }}" title="{{ $nomiOra[$s] }}" data-modale="#cambia-ora" data-dati="{{ json_encode(['titolo' => $a->nominativo.', '.$n.'ª ora', 'campi' => ['alunno_id' => $a->id, 'ora' => $n, 'stato_ora' => $s === 'gita' ? 'giornata' : $s]]) }}" aria-label="{{ $a->nominativo }}, {{ $n }}ª ora: {{ $nomiOra[$s] }}. Cambia">{{ $lettere[$s] }}</button>
+                            @elseif ($senzaLezione)<span class="stato-ora p-nl" title="No lezione">NL</span>
+                            @elseif (! $bloccato && $u->cambiaPresenzaOra($classe, $sue))<button type="button" class="stato-ora p-{{ $s }}" title="{{ $nomiOra[$s] }}" data-modale="#cambia-ora" data-dati="{{ json_encode(['titolo' => $a->nominativo.', '.$n.'ª ora', 'campi' => ['alunno_id' => $a->id, 'ora' => $n, 'stato_ora' => $s === 'gita' ? 'giornata' : $s]]) }}" aria-label="{{ $a->nominativo }}, {{ $n }}ª ora: {{ $nomiOra[$s] }}. Cambia">{{ $lettere[$s] }}</button>
                             @else<span class="stato-ora p-{{ $s }}" title="{{ $nomiOra[$s] }}">{{ $lettere[$s] }}<span class="visually-hidden">: {{ $nomiOra[$s] }}</span></span>@endif</td>
                     @endforeach
                 </tr>
@@ -67,7 +70,7 @@
             @endforeach
             </tbody>
         </table></div>
-        <p class="small mb-0">@if ($lezioni->isEmpty())Le colonne delle ore compaiono dopo la firma.@else Nelle ore: P presente, A assente, F presente fuori aula, G in gita. Le cambiano il docente di quell'ora, il coordinatore e la dirigenza.@endif</p>
+        <p class="small mb-0">@if ($senzaLezione)NL: in questo giorno non c'è lezione. @elseif ($lezioni->isEmpty())Le colonne delle ore compaiono dopo la firma.@else Nelle ore: P presente, A assente, F presente fuori aula, G in gita. Le cambiano il docente di quell'ora, il coordinatore e la dirigenza.@endif</p>
     </div>
     @endif
 </x-scheda>
@@ -84,7 +87,7 @@
         </div>
     </x-modale>
 @endif
-@if ($lezioni->isNotEmpty() && ! $chiusura && ! $bloccato)
+@if ($lezioni->isNotEmpty() && ! $senzaLezione && ! $bloccato)
     <x-modale id="cambia-ora" titolo="Stato nell'ora" :azione="route('registro.presenzaOra', $classe)" salva="Conferma">
         <div class="col-12">
             <input type="hidden" name="data" value="{{ $g }}"><input type="hidden" name="alunno_id" value="{{ old('alunno_id') }}"><input type="hidden" name="ora" value="{{ old('ora') }}">
