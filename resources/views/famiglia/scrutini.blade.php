@@ -11,6 +11,10 @@
             </div>
         </x-scheda>
     @endforeach
+    @if ($recuperi->isNotEmpty())<x-scheda titolo="Recuperi in corso d'anno"><p>Insufficienze da recuperare e prove già fatte in classe.</p><x-tabella :colonne="['Periodo', 'Materia', 'Voto di scrutinio', 'Prova', 'Voto della prova', 'Esito']">@foreach ($recuperi as $v)
+        @php($r = $v->recuperoInCorso)
+        <tr><td>{{ $v->scrutinio->periodo->nome }}</td><td>{{ $v->materia->nome }}</td><td>{{ \App\Support\Valutazione::finale($v->definitivo, $v->scrutinio->classe->ordine, $v->materia->tipo) }}</td><td>{{ $r ? $r->data->format('d/m/Y').($r->prova ? ', '.mb_strtolower(etichetta('tipi_prova', $r->prova)) : '') : '-' }}</td><td>{{ $r ? \App\Support\Valutazione::finale($r->voto, $v->scrutinio->classe->ordine, $v->materia->tipo) : '-' }}</td><td>{{ ! $r ? 'Da verificare' : ($r->recuperata() ? 'Recuperata' : 'Non recuperata') }}</td></tr>
+    @endforeach</x-tabella></x-scheda>@endif
     @if ($prove->isNotEmpty())<x-scheda titolo="Prove di recupero"><x-tabella :colonne="['Data', 'Ore', 'Materia', 'Prova', 'Aula']">@foreach ($prove as $p)<tr><td>@giorno($p->data)</td><td>{{ $p->inizio }}-{{ $p->fine }}</td><td>{{ $p->materia->nome }}</td><td>{{ etichetta('tipi_prova', $p->tipo) }}</td><td>{{ $p->aula?->nome }}</td></tr>@endforeach</x-tabella></x-scheda>@endif
     @if ($archiviati->isNotEmpty())<x-scheda titolo="Pagelle degli anni passati">@foreach ($archiviati as $r)<p><a href="{{ route('archivio.scarica', $r) }}">Anno {{ $r->annoScolastico->nome }} (PDF)</a></p>@endforeach</x-scheda>@endif
 </x-famiglia>

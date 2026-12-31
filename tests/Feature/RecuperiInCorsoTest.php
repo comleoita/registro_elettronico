@@ -103,4 +103,20 @@ class RecuperiInCorsoTest extends TestCase
         $this->get($this->url)->assertOk()->assertSee('non si possono modificare');
         $this->put($this->url, $this->riga(['voto' => 6]))->assertStatus(422);
     }
+
+    public function test_la_famiglia_vede_l_esito_solo_a_scrutinio_pubblicato(): void
+    {
+        InCorso::create(['scrutinio_voto_id' => $this->voto->id, 'data' => today(), 'prova' => 'orale', 'voto' => 7, 'nota' => 'Appunto riservato']);
+        $this->s->update(['pubblicato_il' => null]);
+        $this->come('genitore13');
+        $this->get('/famiglia/13/scrutini')->assertOk()->assertDontSee('Recuperi in corso d');
+        $this->s->update(['pubblicato_il' => now()]);
+        $this->get('/famiglia/13/scrutini')->assertOk()->assertSee('Recuperi in corso d')->assertSee('Recuperata')->assertDontSee('Appunto riservato');
+        $this->get('/famiglia/14/scrutini')->assertForbidden();
+        InCorso::query()->delete();
+        $this->get('/famiglia/13/scrutini')->assertSee('Da verificare');
+        // Chi non ha insufficienze non trova il riquadro.
+        $this->voto->update(['definitivo' => 7]);
+        $this->get('/famiglia/13/scrutini')->assertOk()->assertDontSee('Recuperi in corso d');
+    }
 }

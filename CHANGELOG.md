@@ -4,7 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 
 ## In arrivo
 
-- Recuperi in corso d'anno: per le insufficienze del primo periodo il docente della materia inserisce prova e voto senza calendario; dirigenza e segreteria vedono tutte le classi.
+- Recuperi in corso d'anno: per le insufficienze del primo periodo il docente della materia inserisce prova e voto senza calendario; dirigenza e segreteria vedono tutte le classi, le famiglie l'esito a scrutinio pubblicato.
 - Scrutini: segreteria e dirigenza pubblicano alle famiglie più classi insieme, per esempio solo le quinte.
 - Registro di classe: nei giorni di sospensione e la domenica le presenze mostrano **NL** (no lezione) e non si modificano.
 - Minisiti: ognuno si può esportare, in un archivio ZIP oppure per WordPress.

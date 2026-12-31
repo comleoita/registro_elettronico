@@ -75,6 +75,7 @@ class Famiglia extends Azione
         return [
             'letture' => app(LettureScrutinio::class)->per($request->user(), $alunno, $classe),
             'prove' => Prova::with(['materia', 'aula'])->whereRelation('studenti', 'alunno_id', $alunno->id)->whereHas('sessione', fn ($q) => $q->whereNotNull('pubblicata_il')->where('anno_scolastico_id', anno_corrente()?->id))->orderBy('data')->orderBy('inizio')->get(),
+            'recuperi' => app(LettureScrutinio::class)->recuperi($alunno, $classe),
             'archiviati' => RegistroArchiviato::visibiliA($request->user())->with('annoScolastico')->where('alunno_id', $alunno->id)->where('anno_scolastico_id', '!=', anno_corrente()->id)->orderByDesc('anno_scolastico_id')->get(),
         ];
     }

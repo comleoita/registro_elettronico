@@ -8,6 +8,7 @@ use App\Models\LetturaScrutinio;
 use App\Models\Pagellina;
 use App\Models\Scrutinio;
 use App\Models\ScrutinioEsito;
+use App\Models\ScrutinioVoto;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -63,6 +64,16 @@ class LettureScrutinio
         }
 
         return $elenco->sortByDesc('versione')->values();
+    }
+
+    /** Insufficienze dei periodi non finali, a scrutinio pubblicato, con l'esito del recupero fatto in classe. */
+    public function recuperi(Alunno $alunno, Classe $classe): Collection
+    {
+        $scrutini = $this->scrutini($alunno, $classe)->filter(fn ($s) => $s->chiuso() && ! $s->periodo->finale);
+
+        return ScrutinioVoto::with(['materia', 'recuperoInCorso', 'scrutinio' => fn ($q) => $q->with(['classe', 'periodo'])])
+            ->whereIn('scrutinio_id', $scrutini->pluck('id'))->where('alunno_id', $alunno->id)->get()
+            ->filter->insufficiente()->sortBy(fn ($v) => $v->scrutinio->periodo->inizio->format('Y-m-d').$v->materia->nome)->values();
     }
 
     private function voce(string $tipo, int $id, string $periodo, Carbon $versione, string $url, ?string $titolo = null): array

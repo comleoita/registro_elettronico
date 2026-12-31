@@ -3,10 +3,10 @@
     $modificabile = $scrivibili !== [];
 @endphp
 <x-layout :titolo="'Recuperi: '.$materia->nome.' '.$scrutinio->classe->nome" :percorso="['Scrutini' => route('scrutini.index'), 'Recuperi in corso d\'anno' => route('recuperi.in-corso')]">
-    <p>{{ $scrutinio->periodo->nome }}.@if ($modificabile) Scrivi il voto della prova; senza data vale quella di oggi. Per togliere una prova svuota tutta la riga.@endif</p>
+    <p>{{ $scrutinio->periodo->nome }}.@if ($modificabile) Scrivi il voto della prova; senza data vale quella di oggi. Per togliere una prova svuota tutta la riga. Genitori e studenti vedono prova, voto ed esito quando lo scrutinio è pubblicato; la nota resta alla scuola.@endif</p>
     @if ($finito)<div class="alert alert-info">Lo scrutinio finale è chiuso: i recuperi non si possono modificare.</div>@endif
     <form method="post" action="{{ route('recuperi.in-corso.materia', [$scrutinio, $materia]) }}">@csrf @method('PUT')
-        <x-tabella :colonne="['Studente', 'Voto di scrutinio', 'Recupero', 'Data', 'Prova', 'Voto della prova', 'Esito', 'Nota']">
+        <x-tabella :colonne="['Studente', 'Voto di scrutinio', 'Recupero', 'Data', 'Prova', 'Voto della prova', 'Esito', 'Nota interna']">
             @foreach ($voti as $v)
                 @php($r = $v->recuperoInCorso)
                 @php($nome = "righe[$v->id]")
