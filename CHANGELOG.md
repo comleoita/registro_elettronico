@@ -4,6 +4,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 
 ## In arrivo
 
+- Sito: moduli di contatto, spenti finché non si accendono. Si sceglie dove metterli, che cosa chiedono e chi riceve i messaggi, nel registro e per email. Non passano dal protocollo.
 - Accesso: pulsanti ufficiali "Entra con SPID" ed "Entra con CIE".
 - Testata documenti: dirigente e vicedirigenti compongono con un editor grafico la testata di tutti i documenti, con testi, dati della scuola, linee, immagini e una raccolta di loghi istituzionali già pronti. Prova in PDF prima di salvare.
 - API: gli scrutini pubblicati si leggono di nuovo.

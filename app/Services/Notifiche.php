@@ -45,6 +45,7 @@ class Notifiche
         'erasmus' => ['Erasmus ed eTwinning', null, 'Novità su un progetto europeo', false],
         'osservazione' => ['Osservazioni dei docenti', 'famiglia', 'Nuova osservazione di un docente', false],
         'corso' => ['Classe virtuale', null, 'Novità nella classe virtuale', false],
+        'contatto' => ['Messaggi dal sito', 'personale', 'Nuovo messaggio dal sito', false],
         'altro' => ['Altri avvisi', null, 'Nuovo avviso', false],
         'accesso' => ['Sicurezza dell\'accesso', null, 'Avviso di sicurezza sul tuo accesso', true],
     ];
@@ -57,10 +58,10 @@ class Notifiche
         return isset(self::EVENTI[$evento]) ? $evento : 'altro';
     }
 
-    /** Voci che l'utente può scegliere: gli avvisi di sicurezza partono sempre e non si disattivano. */
+    /** Voci che l'utente può scegliere: gli avvisi di sicurezza partono sempre; l'email dei messaggi dal sito la decide chi prepara il modulo. */
     public static function scelte(User $u): array
     {
-        return array_map(fn ($e) => $e[0], array_filter(self::EVENTI, fn ($e, $k) => $k !== 'accesso' && match ($e[1]) {
+        return array_map(fn ($e) => $e[0], array_filter(self::EVENTI, fn ($e, $k) => ! in_array($k, ['accesso', 'contatto'], true) && match ($e[1]) {
             'famiglia' => $u->famiglia(), 'personale' => $u->personale(), 'magazzino' => $u->usaMagazzino(), 'mensa' => $u->usaMensa() && ($u->famiglia() || $u->gestisceMensa()), default => true
         }, ARRAY_FILTER_USE_BOTH));
     }
@@ -131,6 +132,9 @@ class Notifiche
     private function destinatari(Collection $ids, string $evento, array $canali): array
     {
         $verificati = User::whereIn('id', $ids)->whereNotNull('email')->whereNotNull('email_verificata_il')->pluck('id')->flip();
+        if ($evento === 'contatto') {
+            return []; // L'email, con il testo del messaggio, la manda InviaContatto.
+        }
         if ($evento === 'accesso') {
             return in_array('email', $canali, true) ? $verificati->map(fn () => ['email'])->all() : [];
         }

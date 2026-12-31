@@ -44,6 +44,20 @@ Per ogni contenuto si scelgono:
 
 Le versioni precedenti del testo si possono recuperare e ciò che si elimina passa dal cestino.
 
+## Moduli di contatto
+
+Da **Sito web > Contatti** si preparano uno o più moduli con cui i visitatori scrivono alla scuola. Ogni modulo nasce **spento**. Si sceglie:
+
+- **se compare**, anche solo in un periodo;
+- **dove**: pagina iniziale, piè di pagina, una o più pagine del sito, oppure solo al proprio indirizzo;
+- **come**: già aperto nella pagina o con un pulsante che lo apre;
+- **che cosa chiede**: nome, email e messaggio sempre; telefono e argomento a scelta;
+- **chi riceve i messaggi**: una o più persone fra dirigenza, segreteria e docenti.
+
+I destinatari ricevono una notifica nel registro e, se la posta è configurata e hanno un indirizzo, un'email con il messaggio: rispondendo scrivono al visitatore. I messaggi li leggono solo loro e il dirigente, **non vengono protocollati** e si eliminano da soli dopo i mesi indicati. L'informativa privacy del sito deve citare questa raccolta di dati.
+
+Contro i messaggi automatici ci sono un campo nascosto e un limite agli invii, senza servizi esterni.
+
 ## Pagina iniziale e menu
 
 La pagina iniziale è fatta di riquadri: si trascinano per cambiare l'ordine, si nascondono o se ne aggiungono altri. Anche il menu si può riordinare.
@@ -179,7 +193,7 @@ La panoramica elenca le cose ancora da completare.
 
 ## Limiti
 
-- Non ci sono un modulo di contatto né pagine in più lingue.
+- Non ci sono pagine in più lingue.
 - Il dominio proprio di un minisito non è ancora stato provato con un dominio e un certificato veri.
 - Seguire il modello nazionale non basta a garantire la conformità alle norme: la scuola deve verificarla.
 

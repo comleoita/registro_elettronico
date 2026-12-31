@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\ImmaginiTesto;
+use App\Services\MessaggiSito;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -23,6 +24,7 @@ Schedule::command('registro:protocollo --posta')->everyTenMinutes()->withoutOver
 Schedule::command('registro:google')->dailyAt('02:30')->withoutOverlapping(60);
 Schedule::command('registro:identita controlla')->weeklyOn(1, '04:10')->withoutOverlapping(60);
 Schedule::call(fn () => app(ImmaginiTesto::class)->pulisci())->dailyAt('03:40');
+Schedule::call(fn () => app(MessaggiSito::class)->pulisci())->dailyAt('03:50');
 Schedule::command('registro:scuola-lavoro')->dailyAt('05:20')->withoutOverlapping(60);
 Schedule::command('registro:accesso-atti')->dailyAt('07:00')->withoutOverlapping(30);
 Schedule::command('registro:erasmus')->dailyAt('06:10')->withoutOverlapping(60);

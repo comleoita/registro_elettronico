@@ -76,6 +76,12 @@
 @media (max-width: 575px) { .sito-griglia, .sito-pulsanti, .sito-sezione .sito-griglia { grid-template-columns: 1fr; } .sito-dati { grid-template-columns: 1fr; gap: 0; } .sito-dati dd { margin-bottom: .75rem; } .sito-area { padding: 2rem 0; } }
 @media print { .non-stampare, .skiplinks { display: none !important; } .sito-carta { box-shadow: none; } }
 .sito { --margine: calc((100vw - 1296px) / 2); } @media (max-width: 1399px) { .sito { --margine: calc((100vw - 1152px) / 2); } } @media (max-width: 1199px) { .sito { --margine: calc((100vw - 936px) / 2); } }
+/* Moduli di contatto. */
+.sito-contatto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1.5rem; max-width: 48rem; } .sito-contatto > p, .sito-contatto .largo { grid-column: 1 / -1; margin: 0; }
+.sito-contatto .campo label { display: block; font-weight: 600; margin-bottom: .3rem; } .sito-contatto .campo input, .sito-contatto select, .sito-contatto textarea { width: 100%; border: 1px solid #5b6f82; border-radius: 4px; background: #fff; padding: .6rem .75rem; font-size: 1rem; color: #17324d; } .sito-contatto .campo input, .sito-contatto select { height: 2.9rem; } .sito-contatto [aria-invalid] { border: 2px solid #b0202e; }
+.sito-contatto .errore { color: #b0202e; font-size: .9rem; margin: .3rem 0 0; } .sito-contatto .consenso { display: flex; gap: .6rem; align-items: flex-start; } .sito-contatto .consenso input { flex: none; width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: #06c; } .sito-contatto .consenso label { margin: 0; }
+.sito-contatto .trappola { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; } .sito-blocco-contatto { border-top: 1px solid var(--bordo); } .sito-blocco-contatto .container > p { max-width: 48rem; }
+@media (max-width: 575px) { .sito-contatto { grid-template-columns: minmax(0, 1fr); } }
 /* Albo online e Amministrazione trasparente. */
 .atti-categorie { margin-bottom: 2rem; } .atti-categorie h2 { font-size: 1.35rem; padding-bottom: .6rem; border-bottom: 2px solid #06c; margin: 0; } .atti-categorie ul { list-style: none; padding: 0; margin: 0; }
 .atti-categorie a, .atti-categorie summary { display: flex; align-items: center; gap: .6rem; padding: .65rem .75rem; border-bottom: 1px solid var(--bordo); color: #17324d; text-decoration: none; cursor: pointer; list-style: none; } .atti-categorie summary::-webkit-details-marker { display: none; }

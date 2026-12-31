@@ -97,6 +97,7 @@
         @foreach ($menu->whereNotNull('chiave') as $v)<div><h2>{{ $v->nome }}</h2><ul>@if ($v->url)<li><a href="{{ $v->destinazione }}">Panoramica<span class="visually-hidden"> di {{ $v->nome }}</span></a></li>@endif @foreach ($v->voci as $x)<li><a href="{{ $x->destinazione }}">{{ $x->nome }}</a></li>@endforeach</ul></div>@endforeach
     </div>
     <ul class="sito-legali">
+        @foreach (\App\Models\Sito\Contatto::visibili()->where('nel_piede', true)->get() as $x)<li><a href="{{ $x->indirizzo() }}">{{ $x->titolo }}</a></li>@endforeach
         @if ($note?->inLinea())<li><a href="{{ $note->url }}" data-element="legal-notes">Note legali</a></li>@endif
         <li><a href="{{ route('sito.trasparenza') }}">Amministrazione trasparente</a></li><li><a href="{{ route('sito.albo') }}">Albo online</a></li>
         @if ($privacy?->inLinea())<li><a href="{{ $privacy->url }}" data-element="privacy-policy-link">Privacy policy</a></li>@endif

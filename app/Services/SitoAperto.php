@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Circolare;
 use App\Models\Protocollo\Pubblicazione;
 use App\Models\Sito\Argomento;
+use App\Models\Sito\Contatto;
 use App\Models\Sito\Contenuto;
 use App\Models\Sito\File;
 use App\Models\Sito\Minisito;
@@ -69,6 +70,7 @@ class SitoAperto
             ->concat($this->sito->attivita()->get()->map(fn ($a) => [route('sito.attivita', $a), $a->updated_at]))
             ->concat($circolari->isEmpty() ? [] : [[route('sito.circolari'), $circolari->max('pubblicata_il')]])
             ->concat($circolari->map(fn ($c) => [route('sito.circolare', $c), $c->pubblicata_il]))
+            ->concat(Contatto::visibili()->get()->map(fn ($c) => [$c->indirizzo(), $c->updated_at]))
             ->concat($this->sito->mostra('numeri') ? [[route('sito.numeri'), null]] : [])
             ->concat(app(DoveSiTrova::class)->pubblico() ? [[route('sito.dove'), null]] : [])
             ->concat(modulo('protocollo') ? [[route('sito.trasparenza'), null]] : [])

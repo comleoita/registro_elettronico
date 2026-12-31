@@ -21,6 +21,7 @@ use App\Models\Protocollo\Attesa;
 use App\Models\Protocollo\Pubblicazione;
 use App\Models\Protocollo\Registrazione;
 use App\Models\Scrutinio;
+use App\Models\Sito\Contatto;
 use App\Models\Sito\Minisito;
 use App\Models\SupplenzaOraria;
 use App\Services\CaselleInArrivo;
@@ -231,6 +232,7 @@ class ModuliRegistro
             ])),
             'sito' => array_values(array_filter([
                 app(Sito::class)->attivo() ? 'Il sito non è più in linea: chi apre questo indirizzo trova la pagina di accesso.' : 'Non si può più preparare il sito.',
+                Contatto::where('attivo', true)->exists() ? 'I moduli di contatto non si vedono più e i messaggi già arrivati non si leggono finché il modulo resta spento.' : null,
                 ($n = Minisito::where('stato', 'pubblicato')->count()) ? $q($n, 'minisito non sarà', 'minisiti non saranno').' più visibili, nemmeno dal proprio dominio.' : null,
                 self::acceso('protocollo') ? 'Albo online e Amministrazione trasparente non saranno più raggiungibili: la scuola deve pubblicarli altrove.' : null,
                 Attivita::where('sul_sito', true)->exists() ? 'Circolari e attività con "Al sito web" conservano la scelta.' : null,

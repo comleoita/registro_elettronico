@@ -57,4 +57,5 @@
         </div>
     </div></div>
     @if ($aree->isNotEmpty())@include('sito.parti.aree')@endif
+    @include('sito.contatti.blocco', ['moduli' => \App\Models\Sito\Contatto::visibili()->whereHas('pagine', fn ($q) => $q->whereKey($c->id))->get()])
 </x-sito.pagina>

@@ -34,6 +34,8 @@ Route::middleware(['utente', 'sito'])->controller(S\SitoController::class)->grou
     Route::get('ricerca', 'ricerca')->middleware('throttle:60,1')->name('sito.ricerca');
     Route::get('minisiti', 'minisiti')->name('sito.minisiti');
     Route::view('accessibilita', 'sito.accessibilita')->name('sito.accessibilita');
+    Route::get('contatti/{slug}', [S\ContattoController::class, 'mostra'])->where('slug', '[a-z0-9-]+')->name('sito.contatto');
+    Route::post('contatti/{slug}', [S\ContattoController::class, 'invia'])->where('slug', '[a-z0-9-]+')->middleware('throttle:10,5')->name('sito.contatto.invia');
 });
 
 // Il sito letto da altri programmi: solo ciò che è già pubblico.
@@ -52,6 +54,14 @@ Route::get('robots.txt', [S\ApertoController::class, 'robots'])->name('robots');
 Route::middleware('utente')->controller(S\SitoController::class)->group(function () {
     Route::get('file/{file}/{nome}', 'file')->whereNumber('file')->name('sito.file');
     Route::get('miniature/{file}', 'miniatura')->whereNumber('file')->name('sito.miniatura');
+});
+
+// Messaggi arrivati dai moduli di contatto: li apre solo chi li riceve, anche senza permesso Web.
+Route::middleware(['auth', 'utente', 'modulo:sito', 'can:personale'])->controller(S\MessaggiController::class)->prefix('messaggi-sito')->name('messaggi-sito.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('{messaggio}', 'mostra')->whereNumber('messaggio')->name('mostra');
+    Route::put('{messaggio}', 'gestito')->whereNumber('messaggio')->name('gestito');
+    Route::delete('{messaggio}', 'elimina')->whereNumber('messaggio')->name('elimina');
 });
 
 // Gestione: permesso Web, oppure cura di singole pagine (lo controlla ogni metodo).
@@ -113,6 +123,14 @@ Route::middleware(['auth', 'utente', 'modulo:sito', 'can:personale'])->prefix('g
         Route::controller(S\EsportaController::class)->prefix('esporta')->group(function () {
             Route::get('/', 'index')->name('esporta');
             Route::post('{formato}', 'scarica')->whereIn('formato', ['zip', 'wordpress'])->middleware('throttle:10,1')->name('esporta.scarica');
+        });
+        Route::controller(S\GestioneContattiController::class)->prefix('contatti')->group(function () {
+            Route::get('/', 'index')->name('contatti');
+            Route::get('nuovo', 'scheda')->name('contatti.nuovo');
+            Route::post('/', 'crea')->name('contatti.crea');
+            Route::get('{contatto}', 'scheda')->whereNumber('contatto')->name('contatti.scheda');
+            Route::put('{contatto}', 'aggiorna')->name('contatti.aggiorna');
+            Route::delete('{contatto}', 'elimina')->name('contatti.elimina');
         });
         Route::get('avvisi', 'avvisi')->name('avvisi');
         Route::post('avvisi', 'creaAvviso')->name('avvisi.crea');
