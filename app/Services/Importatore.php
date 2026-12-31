@@ -385,10 +385,10 @@ class Importatore
         return [$file, $nome];
     }
 
-    /** I collegamenti fra pagine del vecchio sito portano ora a quelle copiate. */
+    /** I collegamenti del vecchio sito portano ora alle pagine copiate e, se ingrandiscono un'immagine, alla sua copia. */
     private function collega(Importazione $i): void
     {
-        $voci = $i->voci()->where('stato', 'copiata')->with('contenuto', 'nelMinisito')->limit(25)->get();
+        $voci = $i->voci()->where('stato', 'copiata')->with('contenuto', 'nelMinisito')->limit(5)->get();
         if ($voci->isEmpty()) {
             $i->update(['stato' => 'finita']);
 
@@ -397,7 +397,8 @@ class Importatore
         foreach ($voci as $v) {
             $c = $v->nuovo();
             if ($c?->testo) {
-                $testo = preg_replace_callback('/(<a\b[^>]*\bhref=")([^"]+)(")/i', function ($m) use ($i) {
+                $note = [];
+                $testo = preg_replace_callback('/(<a\b[^>]*\bhref=")([^"]+)("[^>]*>)(?=(?:\s*<img\b[^>]*\bsrc="([^"]+)")?)/i', function ($m) use ($i, $c, &$note) {
                     $url = html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5);
                     if (! preg_match('#^https?://#i', $url)) {
                         return $m[0];
@@ -407,7 +408,11 @@ class Importatore
                         (bool) $r?->contenuto => '/'.$r->contenuto->tipo('percorso').'/'.$r->contenuto->slug,
                         // L'indirizzo ufficiale vale sia dal sito della scuola sia dal dominio del minisito.
                         (bool) $r?->nelMinisito => $r->nelMinisito->minisito->canonico($r->nelMinisito->percorso),
-                        default => $r?->file?->indirizzo,
+                        (bool) $r?->file => $r->file->indirizzo,
+                        // L'immagine grande che si apre toccando quella piccola. Se non si può copiare si apre quella già copiata.
+                        (bool) preg_match('/\.(jpe?g|png|gif|webp)$/i', (string) parse_url($url, PHP_URL_PATH)) => (Html::stessoSito($url, $i->indirizzo) ? $this->immagine($i, $url, '', $c->titolo, Str::limit('Dal sito '.$i->host, 100, ''), $note)?->indirizzo : null)
+                            ?? (isset($m[4]) ? html_entity_decode($m[4], ENT_QUOTES | ENT_HTML5) : null),
+                        default => null,
                     };
 
                     return $nuovo ? $m[1].e($nuovo).$m[3] : $m[0];
@@ -417,7 +422,8 @@ class Importatore
                     $c::withoutEvents(fn () => $c->update(['testo' => $testo]));
                 }
             }
-            $v->update(['stato' => 'collegata']);
+            $v->update(['stato' => 'collegata'] + (empty($note) ? [] : ['nota' => Str::limit(trim($v->nota.' '.implode(' ', array_unique($note))), 490)]));
+            unset($note);
         }
     }
 

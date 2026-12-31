@@ -47,10 +47,10 @@ class ImportaMinisitoTest extends TestCase
             self::B.'/wp-json/wp/v2/types' => ['post' => ['rest_base' => 'posts'], 'page' => ['rest_base' => 'pages']],
             $elenco('posts') => [$voce(1, 'La finale', 'finale'), $voce(2, 'Un film da vedere', 'film')],
             $elenco('pages') => [$voce(3, 'La redazione', 'redazione')],
-            self::B.'/wp-json/wp/v2/posts/1?_embed=1' => $intero(1, 'La finale', 'finale', '<p>Vittoria! Leggi <a href="'.self::B.'/film/">il film</a>.</p><p><img src="'.self::B.'/foto.png"></p><p><a href="'.self::B.'/tabellino.pdf">Tabellino</a></p><script>alert(1)</script>', ['Sport']),
+            self::B.'/wp-json/wp/v2/posts/1?_embed=1' => $intero(1, 'La finale', 'finale', '<p>Vittoria! Leggi <a href="'.self::B.'/film/">il film</a>.</p><p><a href="'.self::B.'/foto-grande.png"><img src="'.self::B.'/foto.png"></a> <a href="'.self::B.'/persa.png"><img src="'.self::B.'/foto.png"></a></p><p><a href="'.self::B.'/tabellino.pdf">Tabellino</a></p><script>alert(1)</script>', ['Sport']),
             self::B.'/wp-json/wp/v2/posts/2?_embed=1' => $intero(2, 'Un film da vedere', 'film', '<p>Bello.</p>', ['Cinema']),
             self::B.'/wp-json/wp/v2/pages/3?_embed=1' => $intero(3, 'La redazione', 'redazione', '<p>Siamo noi.</p>'),
-            self::B.'/foto.png' => $file($png, 'foto.png'), self::B.'/tabellino.pdf' => $file($pdf, 'tabellino.pdf'),
+            self::B.'/foto.png' => $file($png, 'foto.png'), self::B.'/foto-grande.png' => $file($png, 'foto-grande.png'), self::B.'/tabellino.pdf' => $file($pdf, 'tabellino.pdf'),
         ]);
         $this->app->instance(ScaricaWeb::class, $this->web);
     }
@@ -102,10 +102,14 @@ class ImportaMinisitoTest extends TestCase
         $this->assertSame(['Sport', 'Cinema'], array_column($this->m->refresh()->rubriche, 'nome'));
         $this->assertSame($this->m->rubrica('cinema')['id'], $film->rubrica_id);
         $this->assertStringContainsString('src="/file/', $finale->testo);
+        // L'immagine che si apre toccando quella piccola è copiata; se non c'è più si apre quella piccola.
+        $file = fn ($nome) => File::where('minisito_id', $this->m->id)->where('nome', $nome)->sole()->indirizzo;
+        $this->assertStringContainsString('<a href="'.$file('foto-grande.png').'"', $finale->testo);
+        $this->assertStringContainsString('<a href="'.$file('foto.png').'"', $finale->testo);
         $this->assertStringNotContainsString('alert', $finale->testo);
         $this->assertStringNotContainsString(self::B, $finale->testo);
         $this->assertStringContainsString($this->m->canonico($film->percorso), $finale->testo);
-        $this->assertSame(2, File::where('minisito_id', $this->m->id)->where('created_at', '>=', $i->created_at)->count());
+        $this->assertSame(3, File::where('minisito_id', $this->m->id)->where('created_at', '>=', $i->created_at)->count());
         // Fuori dall'elenco del sito della scuola.
         $this->get(route('gestione-sito.trasferimento'))->assertOk()->assertDontSee('giornalino.example');
         $this->get(route('gestione-minisiti.importa', $this->altro))->assertOk()->assertDontSee('giornalino.example');
