@@ -82,7 +82,7 @@ class Consegne extends Azione
         return $this->fatto('Consegna ritirata: modificala e consegna di nuovo.', 'corsi.elementi.show', $elemento);
     }
 
-    /** Messaggio privato fra studente e docenti del corso. */
+    /** Messaggio privato fra studente e chi conduce il corso. */
     public function messaggio(Request $request, Elemento $elemento, Alunno $alunno): Esito
     {
         $u = $request->user();
@@ -92,10 +92,11 @@ class Consegne extends Azione
         $c = Consegna::firstOrCreate(['elemento_id' => $elemento->id, 'alunno_id' => $alunno->id]);
         $c->messaggi()->create($dati + ['autore_id' => $u->id]);
         if ($docente) {
-            $this->servizio->avvisa([$alunno->user_id], 'Messaggio del docente - '.$elemento->corso->nome, $elemento->titolo, route('corsi.elementi.show', $elemento));
+            $this->servizio->avvisa([$alunno->user_id], ($u->dirigenza() ? 'Messaggio di '.$u->nominativo : 'Messaggio del docente').' - '.$elemento->corso->nome, $elemento->titolo, route('corsi.elementi.show', $elemento));
         } else {
             $docenti = $elemento->corso->docenti()->reject(fn ($d) => $d->sostegno)->map(fn ($d) => $d->user->id);
-            $this->servizio->avvisa($docenti->contains($elemento->autore_id) ? [$elemento->autore_id] : $docenti, 'Messaggio di '.$alunno->nominativo, $elemento->titolo.' - '.$elemento->corso->nome, route('corsi.correggi', [$elemento, $alunno]));
+            $autore = $elemento->autore;
+            $this->servizio->avvisa($docenti->contains($elemento->autore_id) || ($autore?->attivo && $autore->dirigenza()) ? [$elemento->autore_id] : $docenti, 'Messaggio di '.$alunno->nominativo, $elemento->titolo.' - '.$elemento->corso->nome, route('corsi.correggi', [$elemento, $alunno]));
         }
 
         return $this->fatto('Messaggio inviato.');

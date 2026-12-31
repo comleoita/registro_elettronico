@@ -43,6 +43,19 @@ Quiz, coppie, differenze e altri giochi si preparano nella scheda **Giochi** del
 
 Per piegarlo a libretto servono pagine a gruppi di quattro; nella finestra di stampa scegli "Opuscolo".
 
+## Importare un giornalino che esiste già
+
+Dalla scheda **Importa** del minisito si copiano articoli, pagine, immagini e documenti da un altro sito, con gli stessi passi e le stesse fonti dell'[importazione del sito della scuola](sito-web.md#importare-il-vecchio-sito).
+
+- **Dove arrivano:** solo nel minisito aperto. Il sito della scuola e gli altri minisiti non cambiano.
+- **Chi può farlo:** chi amministra il minisito e fa parte del personale. Gli studenti no, perché chi importa conferma che i contenuti sono della scuola.
+- **Rubriche:** da WordPress gli articoli prendono la rubrica con lo stesso nome della loro categoria. Se manca, si può farla creare, fino a 15 in tutto.
+- **Documenti:** quelli che il testo non cita compaiono in fondo alla pagina.
+- **Firme:** il nome di chi ha scritto l'articolo non si copia; si aggiunge a mano.
+- **Vecchi indirizzi:** se il minisito usa lo stesso dominio di prima, portano agli articoli nuovi.
+
+Conviene copiare in bozza, controllare e poi pubblicare tutto insieme. **Annulla l'importazione** toglie ciò che è stato copiato, tranne quello che avete modificato.
+
 ## Prima di pubblicare
 
 - **Foto e nomi di studenti**: serve il consenso raccolto dalla scuola, delle famiglie per i minorenni.

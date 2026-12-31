@@ -440,7 +440,7 @@ Corsi, annunci, lezioni, compiti e consegne. La segreteria non vi accede. Compit
 |---|---|---|
 | `GET corsi` | I propri corsi | tutti |
 | `GET corsi/da-fare` | Compiti e quiz da fare | studenti e genitori |
-| `GET corsi/da-correggere` | Lavori che aspettano il docente | docenti |
+| `GET corsi/da-correggere` | Lavori che aspettano il docente | docenti e dirigenza |
 | `GET corsi/{corso}` | Un corso | tutti |
 | `GET corsi/{corso}/annunci` | Bacheca | tutti |
 | `POST corsi/{corso}/annunci` | Pubblica un annuncio | personale |

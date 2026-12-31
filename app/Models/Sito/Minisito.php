@@ -32,6 +32,10 @@ class Minisito extends Model
 
     public const TEMI = ['standard' => 'Standard', 'giornalino' => 'Giornalino'];
 
+    public const MASSIMO_RUBRICHE = 15;
+
+    public const NOME_RUBRICA = 40;
+
     /** Colori di partenza di un giornalino: testata bianca come la carta. */
     public const CARTA = ['principale' => '#a3123a', 'testata' => '#ffffff', 'piede' => '#1f2328'];
 
@@ -129,6 +133,24 @@ class Minisito extends Model
             : Arr::first($this->rubriche ?? [], fn ($r) => is_int($quale) ? $r['id'] === $quale : Str::slug($r['nome']) === $quale);
     }
 
+    /** Il numero della rubrica con questo nome; se manca si crea, finché c'è posto. */
+    public function rubricaPer(string $nome, bool $crea): ?int
+    {
+        $nome = Str::limit(trim($nome), self::NOME_RUBRICA, '');
+        $slug = Str::slug($nome);
+        if ($slug === '' || ($r = $this->rubrica($slug))) {
+            return $r['id'] ?? null;
+        }
+        $tutte = $this->rubriche ?? [];
+        if (! $crea || ! $this->giornalino() || count($tutte) >= self::MASSIMO_RUBRICHE) {
+            return null;
+        }
+        $id = max([0, ...array_column($tutte, 'id'), (int) $this->contenuti()->withTrashed()->max('rubrica_id')]) + 1;
+        $this->update(['rubriche' => [...$tutte, ['id' => $id, 'nome' => $nome]]]);
+
+        return $id;
+    }
+
     public function urlRubrica(array $rubrica): string
     {
         return $this->url('rubriche/'.Str::slug($rubrica['nome']));
@@ -150,6 +172,12 @@ class Minisito extends Model
     public function amministra(?User $u): bool
     {
         return in_array($this->ruoloDi($u), ['web', 'amministratore'], true);
+    }
+
+    /** Copia qui i contenuti di un altro sito. Gli studenti no: serve chi risponda dei diritti sui contenuti. */
+    public function importa(?User $u): bool
+    {
+        return $this->amministra($u) && $u->personale();
     }
 
     /** Mette in linea i contenuti senza che altri li approvino. */

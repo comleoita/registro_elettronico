@@ -64,6 +64,7 @@ class CorsoController extends Controller
         return view('corsi.persone', [
             'corso' => $corso, 'gestisce' => $gestisce,
             'docenti' => $corso->docenti()->reject(fn ($d) => $d->sostegno && $u->famiglia()),
+            'dirigenti' => $corso->dirigenti()->reject(fn ($d) => $corso->docenti()->contains(fn ($x) => $x->user->id === $d->id)),
             // Ai genitori non serve l'elenco dei compagni.
             'alunni' => $u->genitore ? collect() : $corso->alunni(),
             'gruppi' => $gestisce ? $corso->gruppi()->with('alunni')->get() : collect(),
@@ -102,7 +103,7 @@ class CorsoController extends Controller
     public function crea(Request $request)
     {
         $u = $request->user();
-        $this->consenti($u->insegnante() || $u->dirigenza());
+        $this->consenti($u->conduceCorsi());
 
         return view('corsi.nuovo', ['classi' => $this->classiAmmesse($u), 'attivita' => $this->attivitaAmmesse($u)]);
     }
@@ -110,7 +111,7 @@ class CorsoController extends Controller
     public function salva(Request $request)
     {
         $u = $request->user();
-        $this->consenti(($u->insegnante() || $u->dirigenza()) && anno_corrente() !== null);
+        $this->consenti($u->conduceCorsi() && anno_corrente() !== null);
         $dati = $request->validate(['titolo' => 'required|string|max:120', 'descrizione' => 'nullable|string|max:255', 'classi' => 'nullable|array', 'classi.*' => 'integer', 'attivita_id' => 'nullable|integer']);
         $classi = array_map(intval(...), $dati['classi'] ?? []);
         $this->consenti(! array_diff($classi, $this->classiAmmesse($u)->pluck('id')->all()));

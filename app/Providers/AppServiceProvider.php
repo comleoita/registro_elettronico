@@ -31,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         foreach (['dirigente', 'dirigenza', 'gestione', 'insegnante', 'personale', 'famiglia'] as $permesso) {
             Gate::define($permesso, fn ($u) => $u->$permesso());
         }
+        Gate::define('conduce-corsi', fn ($u) => $u->conduceCorsi());
         Gate::define('sito', fn ($u) => $u->gestisceSito());
         Gate::define('protocollo', fn ($u) => $u->gestisceProtocollo());
         Gate::define('accesso-atti', fn ($u) => $u->gestisceAccessoAtti());

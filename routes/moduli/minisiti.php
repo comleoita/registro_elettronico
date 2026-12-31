@@ -68,6 +68,17 @@ Route::middleware(['auth', 'utente', 'modulo:sito'])->prefix('gestione-minisiti'
         Route::post('{gioco}/duplica', 'duplica')->name('giochi.duplica');
         Route::delete('{gioco}', 'elimina')->name('giochi.elimina');
     });
+    Route::controller(M\ImportaController::class)->prefix('{minisito}/importa')->group(function () {
+        Route::get('/', 'index')->name('importa');
+        Route::post('/', 'crea')->middleware('throttle:10,1')->name('importa.crea');
+        Route::get('{importazione}', 'mostra')->name('importa.mostra');
+        Route::post('{importazione}/avanza', 'avanza')->name('importa.avanza');
+        Route::post('{importazione}/avvia', 'avvia')->name('importa.avvia');
+        Route::post('{importazione}/cerca', 'cerca')->name('importa.cerca');
+        Route::post('{importazione}/ferma', 'ferma')->name('importa.ferma');
+        Route::post('{importazione}/pubblica', 'pubblica')->name('importa.pubblica');
+        Route::delete('{importazione}', 'elimina')->name('importa.elimina');
+    });
     Route::controller(M\ContenutiController::class)->prefix('{minisito}')->group(function () {
         Route::get('/', 'index')->name('show');
         Route::get('nuovo/{tipo}', 'nuovo')->whereIn('tipo', ['pagina', 'notizia', 'numero'])->name('nuovo');

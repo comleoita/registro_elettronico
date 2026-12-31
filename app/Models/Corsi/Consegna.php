@@ -89,10 +89,10 @@ class Consegna extends Model
             return $u->alunniSeguiti()->contains('id', $this->alunno_id) && $this->elemento->assegnatoA($this->alunno);
         }
 
-        return $this->leggibile() && ! $u->segreteria() && ($u->dirigenza() || $this->elemento->corso->insegna($u));
+        return $this->leggibile() && ! $u->segreteria() && $this->elemento->corso->insegna($u);
     }
 
-    /** I messaggi privati sono solo fra lo studente e i docenti del corso. */
+    /** I messaggi privati sono fra lo studente e chi conduce il corso: docenti, dirigente e vicedirigenti. */
     public function vedeMessaggi(User $u): bool
     {
         return $u->alunno?->id === $this->alunno_id || $this->elemento->corso->insegna($u);

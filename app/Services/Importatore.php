@@ -6,6 +6,8 @@ use App\Models\Sito\Argomento;
 use App\Models\Sito\Contenuto;
 use App\Models\Sito\File;
 use App\Models\Sito\Importazione;
+use App\Models\Sito\Minisito;
+use App\Models\Sito\MinisitoContenuto;
 use App\Models\Sito\Reindirizzamento;
 use App\Models\Sito\VoceImportata;
 use App\Models\User;
@@ -17,6 +19,7 @@ use App\Services\Importa\PrimaVisioneWeb;
 use App\Services\Importa\Testo;
 use App\Services\Importa\WordPress;
 use App\Support\TestoFormattato;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -28,7 +31,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Trasferisce nel sito della scuola i contenuti di quello che aveva prima.
+ * Trasferisce nel sito della scuola, oppure in un solo minisito, i contenuti di un altro sito.
+ * Quelli di un minisito restano lì: contenuti, file, vecchi indirizzi e annullamento non toccano altro.
  * Lavora a piccoli passi, così una pagina lenta non blocca il resto e si può riprendere in qualunque momento.
  */
 class Importatore
@@ -46,8 +50,14 @@ class Importatore
         return collect(self::FONTI)->mapWithKeys(fn ($f) => [$f::CHIAVE => $f::NOME])->all();
     }
 
+    /** Che cosa può ricevere il sito della scuola, oppure il minisito. @return array<string, string> tipo => plurale */
+    public static function tipi(?Minisito $m): array
+    {
+        return $m ? ['notizia' => $m->giornalino() ? 'Articoli' : 'Notizie', 'pagina' => 'Pagine'] : array_map(fn ($t) => $t['plurale'] ?? $t['nome'], config('sito.tipi'));
+    }
+
     /** Apre il sito, riconosce con che cosa è fatto e prepara l'analisi. */
-    public function apri(string $indirizzo, ?string $fonte, User $u): Importazione
+    public function apri(string $indirizzo, ?string $fonte, User $u, ?Minisito $m = null): Importazione
     {
         $indirizzo = trim($indirizzo);
         $home = null;
@@ -75,6 +85,9 @@ class Importatore
         if (Html::stessoSito($base, url('/'))) {
             throw ValidationException::withMessages(['indirizzo' => 'Questo è l\'indirizzo del registro: scrivi quello del sito da copiare.']);
         }
+        if ($m?->dominio && Html::stessoSito($base, 'https://'.$m->dominio)) {
+            throw ValidationException::withMessages(['indirizzo' => 'Questo è già l\'indirizzo di questo minisito: scrivi quello del sito da copiare.']);
+        }
         if (! $fonte) {
             $punti = collect(self::FONTI)->mapWithKeys(fn ($f) => [$f::CHIAVE => $f::riconosce($home)])->sortDesc();
             if ($punti->first() < 40) {
@@ -83,7 +96,7 @@ class Importatore
             $fonte = $punti->keys()->first();
         }
 
-        return Importazione::create(['fonte' => $fonte, 'indirizzo' => $base.$cartella, 'stato' => 'analisi', 'cursore' => [], 'autore_id' => $u->id]);
+        return Importazione::create(['fonte' => $fonte, 'indirizzo' => $base.$cartella, 'stato' => 'analisi', 'cursore' => [], 'autore_id' => $u->id, 'minisito_id' => $m?->id]);
     }
 
     public function fonte(Importazione $i): Fonte
@@ -96,6 +109,10 @@ class Importatore
     /** Prosegue per qualche secondo. Se un altro sta già lavorando a questa importazione non fa nulla e risponde no. */
     public function avanza(Importazione $i, int $secondi = 8): bool
     {
+        // Se il minisito è stato eliminato la copia aspetta: riprende se lo si ripristina.
+        if ($i->minisito_id && ! $i->minisito()->exists()) {
+            return false;
+        }
         $chiave = Cache::lock("importazione-{$i->id}", 660);
         if (! $chiave->get()) {
             return false;
@@ -130,8 +147,9 @@ class Importatore
         }
         DB::transaction(function () use ($i, $passo) {
             $tipi = config('sito.tipi');
+            $tipo = fn ($t) => $i->minisito_id ? (in_array($t, ['notizia', 'evento'], true) ? 'notizia' : 'pagina') : (isset($tipi[$t]) ? $t : 'pagina');
             $righe = collect($passo->voci)->unique('origine')->map(fn ($v) => [
-                'importazione_id' => $i->id, 'origine' => mb_substr($v->origine, 0, 300), 'tipo' => isset($tipi[$v->tipo]) ? $v->tipo : 'pagina', 'titolo' => mb_substr($v->titolo ?: 'Senza titolo', 0, 300),
+                'importazione_id' => $i->id, 'origine' => mb_substr($v->origine, 0, 300), 'tipo' => $tipo($v->tipo), 'titolo' => mb_substr($v->titolo ?: 'Senza titolo', 0, 300),
                 'url' => mb_substr($v->url, 0, 1000), 'data' => self::data($v->data), 'dati' => json_encode($v->dati ?: null, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), 'stato' => 'trovata',
             ]);
             foreach ($righe->chunk(100) as $r) {
@@ -225,6 +243,22 @@ class Importatore
         foreach ($campi as $k => $x) {
             $campi[$k] = $tipo['campi'][$k]['tipo'] === 'editor' ? TestoFormattato::pulisci(Html::semplifica((string) $x, $v->url, fn () => null, fn () => null), true) : Str::limit(Html::piano((string) $x), 290);
         }
+        if ($i->minisito_id) {
+            $this->nelMinisito($i, $v, $t, $titolo, $html, $copertina, $copie, $note);
+        } else {
+            $this->nelSito($i, $v, $t, $titolo, $html, $campi, $copertina, $copie, $note);
+        }
+        foreach ($copie as [$file]) {
+            @unlink($file->getPathname());
+        }
+
+        return array_values(array_unique($note));
+    }
+
+    /** @param array<string, array{UploadedFile, string}> $copie */
+    private function nelSito(Importazione $i, VoceImportata $v, Testo $t, string $titolo, string $html, array $campi, ?File $copertina, array $copie, array &$note): void
+    {
+        $tipo = config('sito.tipi')[$v->tipo];
         DB::transaction(function () use ($i, $v, $t, $titolo, $html, $tipo, $campi, $copertina, $copie, &$note) {
             $inizio = ! empty($tipo['periodo']) ? self::data($t->inizio) : null;
             $senzaInizio = $v->tipo === 'evento' && ! $inizio;
@@ -244,16 +278,45 @@ class Importatore
             $n = 0;
             foreach ($copie as $url => [$file, $nome]) {
                 $f = $this->archivio->salva($file, ['contenuto_id' => $c->id, 'uso' => 'allegato', 'ordine' => ++$n, 'descrizione' => Str::limit(pathinfo($nome, PATHINFO_FILENAME), 240), 'autore_id' => $i->autore_id]);
-                Reindirizzamento::segna($url, $i->indirizzo, $i, null, $f);
+                Reindirizzamento::segna($url, $i, null, $f);
             }
-            Reindirizzamento::segna($v->url, $i->indirizzo, $i, $c);
+            Reindirizzamento::segna($v->url, $i, $c);
             $v->update(['contenuto_id' => $c->id]);
         });
-        foreach ($copie as [$file]) {
-            @unlink($file->getPathname());
-        }
+    }
 
-        return array_values(array_unique($note));
+    /** Nei minisiti non ci sono allegati a parte: i file non citati nel testo si elencano in fondo. @param array<string, array{UploadedFile, string}> $copie */
+    private function nelMinisito(Importazione $i, VoceImportata $v, Testo $t, string $titolo, string $html, ?File $copertina, array $copie, array &$note): void
+    {
+        DB::transaction(function () use ($i, $v, $t, $titolo, $html, $copertina, $copie, &$note) {
+            $m = Minisito::lockForUpdate()->findOrFail($i->minisito_id);
+            $elenco = '';
+            foreach ($copie as $url => [$file, $nome]) {
+                $f = $this->archivio->salva($file, ['minisito_id' => $m->id, 'descrizione' => Str::limit(pathinfo($nome, PATHINFO_FILENAME), 240), 'autore_id' => $i->autore_id]);
+                Reindirizzamento::segna($url, $i, null, $f);
+                if (! str_contains($html, 'href="'.e($url).'"')) {
+                    $elenco .= '<li><a href="'.e($f->indirizzo).'">'.e(pathinfo($nome, PATHINFO_FILENAME) ?: $nome).'</a></li>';
+                }
+            }
+            if ($inizio = self::data($t->inizio)) {
+                $note[] = 'Nel vecchio sito era un evento del '.$inizio->format('d/m/Y').': controlla che il giorno si legga nel testo.';
+            }
+            $rubrica = null;
+            if ($m->giornalino() && $v->tipo === 'notizia') {
+                // Prima una rubrica che c'è già; solo se manca se ne crea una, con la prima categoria.
+                foreach ([...$t->categorie, ...$t->argomenti] as $nome) {
+                    $rubrica ??= $m->rubricaPer($nome, false);
+                }
+                $rubrica ??= $t->categorie ? $m->rubricaPer($t->categorie[0], (bool) ($i->scelte['rubriche'] ?? false)) : null;
+            }
+            $c = $m->contenuti()->create([
+                'tipo' => $v->tipo, 'titolo' => $titolo, 'sommario' => ($s = Html::piano($t->sommario)) ? Str::limit($s, 390) : null,
+                'testo' => ($html.($elenco ? "<h2>Documenti</h2><ul>$elenco</ul>" : '')) ?: null, 'copertina_id' => $copertina?->id, 'rubrica_id' => $rubrica,
+                'pubblicato_il' => self::data($t->data) ?? $v->data, 'stato' => $i->scelte['stato'] ?? 'bozza', 'autore_id' => $i->autore_id,
+            ]);
+            Reindirizzamento::segna($v->url, $i, $c);
+            $v->update(['minisito_contenuto_id' => $c->id]);
+        });
     }
 
     /** Pagina che raccoglie quelle di una sezione del vecchio sito: se è già stata copiata si usa quella. */
@@ -269,15 +332,15 @@ class Importatore
 
     private function immagine(Importazione $i, string $url, string $alt, string $titolo, string $cartella, array &$note): ?File
     {
-        if ($gia = Reindirizzamento::where('chiave', Reindirizzamento::chiave($url, $i->indirizzo))->with('file')->first()?->file) {
+        if ($gia = Reindirizzamento::trova($url, $i)?->file) {
             return $gia;
         }
         try {
             [$file, $nome] = $this->scarica($url, null, true);
             $descrizione = $alt !== '' ? $alt : $titolo;
-            $f = $this->archivio->salva($file, ['cartella' => $cartella, 'descrizione' => Str::limit($descrizione, 240), 'autore_id' => $i->autore_id]);
+            $f = $this->archivio->salva($file, ($i->minisito_id ? ['minisito_id' => $i->minisito_id] : ['cartella' => $cartella]) + ['descrizione' => Str::limit($descrizione, 240), 'autore_id' => $i->autore_id]);
             @unlink($file->getPathname());
-            Reindirizzamento::segna($url, $i->indirizzo, $i, null, $f);
+            Reindirizzamento::segna($url, $i, null, $f);
 
             return $f;
         } catch (RuntimeException|ValidationException $e) {
@@ -325,27 +388,33 @@ class Importatore
     /** I collegamenti fra pagine del vecchio sito portano ora a quelle copiate. */
     private function collega(Importazione $i): void
     {
-        $voci = $i->voci()->where('stato', 'copiata')->with('contenuto')->limit(25)->get();
+        $voci = $i->voci()->where('stato', 'copiata')->with('contenuto', 'nelMinisito')->limit(25)->get();
         if ($voci->isEmpty()) {
             $i->update(['stato' => 'finita']);
 
             return;
         }
         foreach ($voci as $v) {
-            if ($v->contenuto?->testo) {
+            $c = $v->nuovo();
+            if ($c?->testo) {
                 $testo = preg_replace_callback('/(<a\b[^>]*\bhref=")([^"]+)(")/i', function ($m) use ($i) {
                     $url = html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5);
                     if (! preg_match('#^https?://#i', $url)) {
                         return $m[0];
                     }
-                    $r = Reindirizzamento::where('chiave', Reindirizzamento::chiave(preg_replace('/#.*$/', '', $url), $i->indirizzo))->first();
-                    $nuovo = $r?->contenuto ? '/'.$r->contenuto->tipo('percorso').'/'.$r->contenuto->slug : $r?->file?->indirizzo;
+                    $r = Reindirizzamento::trova(preg_replace('/#.*$/', '', $url), $i);
+                    $nuovo = match (true) {
+                        (bool) $r?->contenuto => '/'.$r->contenuto->tipo('percorso').'/'.$r->contenuto->slug,
+                        // L'indirizzo ufficiale vale sia dal sito della scuola sia dal dominio del minisito.
+                        (bool) $r?->nelMinisito => $r->nelMinisito->minisito->canonico($r->nelMinisito->percorso),
+                        default => $r?->file?->indirizzo,
+                    };
 
                     return $nuovo ? $m[1].e($nuovo).$m[3] : $m[0];
-                }, $v->contenuto->testo);
-                if ($testo !== $v->contenuto->testo) {
+                }, $c->testo);
+                if ($testo !== $c->testo) {
                     // Non è una modifica di chi scrive: niente versione precedente da conservare.
-                    Contenuto::withoutEvents(fn () => $v->contenuto->update(['testo' => $testo]));
+                    $c::withoutEvents(fn () => $c->update(['testo' => $testo]));
                 }
             }
             $v->update(['stato' => 'collegata']);
@@ -355,7 +424,7 @@ class Importatore
     /** Pubblica le bozze di questa importazione. */
     public function pubblica(Importazione $i): int
     {
-        return $this->contenuti($i)->where('stato', 'bozza')->where(fn ($q) => $q->where('tipo', '!=', 'evento')->orWhereNotNull('inizio'))->get()->each->update(['stato' => 'pubblicato'])->count();
+        return $this->contenuti($i)->where('stato', 'bozza')->when(! $i->minisito_id, fn ($x) => $x->where(fn ($q) => $q->where('tipo', '!=', 'evento')->orWhereNotNull('inizio')))->get()->each->update(['stato' => 'pubblicato'])->count();
     }
 
     /** Toglie quello che è stato copiato, tranne ciò che qualcuno ha poi modificato o pubblicato a mano. @return array{int, int} tolti, tenuti */
@@ -363,24 +432,30 @@ class Importatore
     {
         $tolti = $tenuti = 0;
         foreach ($this->contenuti($i)->withCount('versioni')->get() as $c) {
-            if ($c->versioni_count) {
+            if ($c->versioni_count || $c->proposta) {
                 $tenuti++;
 
                 continue;
             }
-            $c->file()->get()->each(fn ($f) => $this->archivio->elimina($f));
+            if ($c instanceof Contenuto) {
+                $c->file()->get()->each(fn ($f) => $this->archivio->elimina($f));
+            }
             $c->forceDelete();
             $tolti++;
         }
         Reindirizzamento::where('importazione_id', $i->id)->whereNotNull('file_id')->with('file')->get()
-            ->each(fn ($r) => $r->file && $r->file->contenuto_id === null && $this->archivio->usi($r->file)->isEmpty() ? $this->archivio->elimina($r->file) : null);
+            ->each(fn ($r) => $r->file && $r->file->contenuto_id === null && ($i->minisito_id ? ! $i->minisito?->usi($r->file) : $this->archivio->usi($r->file)->isEmpty()) ? $this->archivio->elimina($r->file) : null);
         $i->delete();
 
         return [$tolti, $tenuti];
     }
 
-    private function contenuti(Importazione $i)
+    private function contenuti(Importazione $i): Builder
     {
+        if ($i->minisito_id) {
+            return MinisitoContenuto::where('minisito_id', $i->minisito_id)->whereIn('id', $i->voci()->reorder()->whereNotNull('minisito_contenuto_id')->select('minisito_contenuto_id'));
+        }
+
         return Contenuto::where(fn ($q) => $q->whereIn('id', $i->voci()->reorder()->whereNotNull('contenuto_id')->select('contenuto_id'))->orWhereIn('id', $i->sezioni ?? []));
     }
 

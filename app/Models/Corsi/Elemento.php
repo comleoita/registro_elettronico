@@ -138,7 +138,7 @@ class Elemento extends Model
         return $this->pubblicato() && $this->corso->partecipa($a) && $this->destinatoA($a);
     }
 
-    /** Le bozze le vedono solo i docenti del corso; una consegna individuale solo il suo destinatario. */
+    /** Le bozze le vede solo chi conduce il corso; una consegna individuale solo il suo destinatario. */
     public function vede(User $u): bool
     {
         return match (true) {

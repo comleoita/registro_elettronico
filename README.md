@@ -79,7 +79,7 @@ Guide con le schermate:
 - **Ora di religione**: attività alternativa, studio assistito o libero, uscita o ingresso posticipato, con giudizio in pagella.
 - **Registro di sostegno**: alunni seguiti, firma insieme al docente di materia e diario cifrato e riservato.
 - **Documenti**: piani di lavoro, programmi, relazioni e documento del 15 maggio con consegna e approvazione; osservazioni e appunti personali; certificazione delle competenze (D.M. 14/2024); incarichi, anche con nome libero, con decreto di nomina da inviare e protocollare a scelta.
-- **Classe virtuale**: un corso per ogni cattedra, creato da solo, con bacheca, risposte e persone nominate con @, lezioni, compiti con consegna e griglie, quiz con correzione automatica e domande importabili da un file JSON; compiti in agenda e voti riportati nel registro.
+- **Classe virtuale**: un corso per ogni cattedra, creato da solo, con bacheca, risposte e persone nominate con @, lezioni, compiti con consegna e griglie, quiz con correzione automatica e domande importabili da un file JSON; compiti in agenda e voti riportati nel registro. Dirigente e vicedirigenti lavorano in tutti i corsi, con il loro nome.
 - **Avvisi** nel registro e, a scelta di ogni utente, per email, Telegram o SMS, con riepilogo giornaliero delle circolari. Gli SMS richiedono un contratto con un fornitore e dicono solo che c'è una novità.
 - **Accessi**: password dimenticata, codice temporaneo con codici di recupero, Google Workspace, SPID, CIE ed eIDAS con il Gateway del Ministero oppure installati a scuola, CNS, controllo delle sessioni aperte.
 - **Accesso unico**: con le credenziali del registro si entra in Google Workspace, WordPress e altri siti (OpenID Connect).

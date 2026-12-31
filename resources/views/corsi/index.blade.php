@@ -9,7 +9,7 @@
         @if ($u->famiglia())
             <a class="btn btn-primary btn-sm" href="{{ route('corsi.da-fare', $u->alunno || ! $alunno ? [] : ['alunno' => $alunno->id]) }}">Da fare</a>
         @else
-            @if ($u->insegnante())
+            @if ($u->conduceCorsi())
                 <a class="btn btn-primary btn-sm" href="{{ route('corsi.da-correggere') }}">Da correggere</a>
                 <a class="btn btn-outline-primary btn-sm" href="{{ route('corsi.archivio') }}">Domande</a>
                 <a class="btn btn-outline-primary btn-sm" href="{{ route('corsi.griglie') }}">Griglie</a>
@@ -19,7 +19,7 @@
     </x-slot:azioni>
     @include('corsi.figli')
     @if ($classi ?? null)@if ($classi->isNotEmpty() && ! $passato)
-        <form class="row"><x-scelta nome="classe" etichetta="Consulta i corsi di una classe" :opzioni="$classi->pluck('nome', 'id')" :valore="$classe?->id" vuoto="Scegli" col="col-md-4" data-invia /></form>
+        <form class="row"><x-scelta nome="classe" etichetta="Apri i corsi di una classe" :opzioni="$classi->pluck('nome', 'id')" :valore="$classe?->id" vuoto="Scegli" col="col-md-4" data-invia /></form>
     @endif @endif
     @if ($corsi->isNotEmpty())@include('corsi.riquadri', ['attese' => $attese ?? []])
     @elseif ($u->famiglia())<p>Non ci sono ancora corsi: compaiono appena i docenti hanno le loro cattedre.</p>

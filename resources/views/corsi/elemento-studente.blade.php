@@ -58,5 +58,5 @@
         @endif
     @endif
 
-    @if ($studente && $elemento->valutabile())@include('corsi.messaggi', ['vuoto' => 'Hai un dubbio? Scrivi al docente: i compagni non leggono.', 'scrive' => $corso->scrivibile()])@endif
+    @if ($studente && $elemento->valutabile())@include('corsi.messaggi', ['vuoto' => 'Hai un dubbio? Scrivi al docente: leggono i docenti del corso e la dirigenza, non i compagni.', 'scrive' => $corso->scrivibile()])@endif
 </x-corso>

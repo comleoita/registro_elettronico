@@ -74,7 +74,7 @@ class QuizController extends Controller
     /** Una domanda del quiz si cambia finché nessuno ha iniziato; una dell'archivio la cambia chi l'ha scritta. */
     private function puoModificare(Request $request, Domanda $domanda): void
     {
-        $domanda->elemento ? $this->docente($request, $domanda->elemento) : $this->consenti($request->user()->insegnante() && $domanda->user_id === $request->user()->id);
+        $domanda->elemento ? $this->docente($request, $domanda->elemento) : $this->consenti($request->user()->conduceCorsi() && $domanda->user_id === $request->user()->id);
     }
 
     public function modifica(Request $request, Domanda $domanda)

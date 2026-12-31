@@ -8,7 +8,7 @@ use App\Services\AccessoUnico;
 class OpenApi
 {
     private const PERMESSI = [
-        'tutti' => 'chiunque abbia un\'utenza', 'famiglia' => 'studenti e genitori', 'personale' => 'docenti, segreteria e dirigenza', 'insegnante' => 'docenti', 'gestione' => 'segreteria e dirigenza', 'dirigenza' => 'dirigenza', 'dirigente' => 'dirigente',
+        'tutti' => 'chiunque abbia un\'utenza', 'famiglia' => 'studenti e genitori', 'personale' => 'docenti, segreteria e dirigenza', 'insegnante' => 'docenti', 'conduce-corsi' => 'docenti e dirigenza', 'gestione' => 'segreteria e dirigenza', 'dirigenza' => 'dirigenza', 'dirigente' => 'dirigente',
     ];
 
     public static function permesso(string $p): string

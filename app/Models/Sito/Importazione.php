@@ -4,6 +4,7 @@ namespace App\Models\Sito;
 
 use App\Models\Concerns\Tracciabile;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +16,8 @@ class Importazione extends Model
 
     /** analisi: cerca i contenuti; pronta: si sceglie; copia e collegamenti: in corso; finita. */
     public const STATI = ['analisi' => 'Ricerca dei contenuti', 'pronta' => 'Da avviare', 'copia' => 'Copia in corso', 'collegamenti' => 'Sistemazione dei collegamenti', 'finita' => 'Finita'];
+
+    public const IN_CORSO = ['analisi', 'copia', 'collegamenti'];
 
     protected $table = 'sito_importazioni';
 
@@ -30,6 +33,17 @@ class Importazione extends Model
         return $this->hasMany(VoceImportata::class)->orderBy('id');
     }
 
+    /** Il minisito che riceve i contenuti; nessuno: il sito della scuola. */
+    public function minisito(): BelongsTo
+    {
+        return $this->belongsTo(Minisito::class);
+    }
+
+    public function scopeDel(Builder $q, ?Minisito $m): void
+    {
+        $m ? $q->where('minisito_id', $m->id) : $q->whereNull('minisito_id');
+    }
+
     public function autore(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -37,7 +51,7 @@ class Importazione extends Model
 
     public function inCorso(): bool
     {
-        return in_array($this->stato, ['analisi', 'copia', 'collegamenti'], true);
+        return in_array($this->stato, self::IN_CORSO, true);
     }
 
     public function getHostAttribute(): string

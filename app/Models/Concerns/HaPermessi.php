@@ -72,6 +72,12 @@ trait HaPermessi
         return $this->dirigenza() || $this->segreteria();
     }
 
+    /** Lavora nelle classi virtuali: i docenti nei loro corsi, dirigente e vicedirigenti in tutti. */
+    public function conduceCorsi(): bool
+    {
+        return $this->insegnante() || $this->dirigenza();
+    }
+
     /** Vero per i docenti e per i vicedirigenti che hanno anche una scheda docente in servizio. */
     public function insegnante(): bool
     {

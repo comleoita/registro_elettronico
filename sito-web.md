@@ -138,6 +138,7 @@ Da **Sito web > Importa** si copiano i contenuti del sito che la scuola usa ades
 - **Immagini e documenti** vengono scaricati nell'archivio del sito, dopo gli stessi controlli di quelli caricati a mano. Video e file oltre i 20 MB non si copiano.
 - **Collegamenti:** quelli fra le pagine copiate portano alle pagine nuove. Se il registro prende il dominio del vecchio sito, anche i vecchi indirizzi portano alla pagina giusta.
 - **Annulla l'importazione** elimina ciò che è stato copiato, tranne quello che avete modificato.
+- **Minisiti:** ognuno ha la sua scheda **Importa**, che copia solo lì.
 
 Non si copiano il menu, l'albo online, l'amministrazione trasparente e, da Prima Visione Web, le circolari. Albo e trasparenza nascono dal protocollo: i vecchi atti restano da consultare sul servizio di prima, per il tempo previsto dalla legge.
 

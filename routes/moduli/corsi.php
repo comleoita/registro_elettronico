@@ -8,7 +8,7 @@ Route::middleware(['auth', 'utente', 'modulo:corsi'])->prefix('corsi')->name('co
     Route::controller(C\CorsoController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('da-fare', 'daFare')->name('da-fare');
-        Route::get('da-correggere', 'daCorreggere')->middleware('can:insegnante')->name('da-correggere');
+        Route::get('da-correggere', 'daCorreggere')->middleware('can:conduce-corsi')->name('da-correggere');
         Route::get('cattedra/{cattedra}', 'cattedra')->name('cattedra');
         Route::get('nuovo', 'crea')->name('crea');
         Route::post('/', 'salva')->name('salva');
@@ -85,7 +85,7 @@ Route::middleware(['auth', 'utente', 'modulo:corsi'])->prefix('corsi')->name('co
         Route::delete('domande/{domanda}', 'elimina')->whereNumber('domanda')->name('domande.elimina');
         Route::post('domande/{domanda}/sposta', 'sposta')->name('domande.sposta');
         Route::get('domande/esempio.json', 'esempio')->middleware('can:personale')->name('domande.esempio');
-        Route::middleware('can:insegnante')->group(function () {
+        Route::middleware('can:conduce-corsi')->group(function () {
             Route::get('domande', 'archivio')->name('archivio');
             Route::post('domande/importa', 'importaInArchivio')->middleware('throttle:20,1')->name('archivio.importa');
             Route::get('domande/nuova', 'creaInArchivio')->name('archivio.crea');
@@ -97,7 +97,7 @@ Route::middleware(['auth', 'utente', 'modulo:corsi'])->prefix('corsi')->name('co
         Route::post('tentativi/{tentativo}', 'consegna')->name('tentativi.consegna');
     });
 
-    Route::controller(C\GrigliaController::class)->prefix('griglie')->middleware('can:insegnante')->group(function () {
+    Route::controller(C\GrigliaController::class)->prefix('griglie')->middleware('can:conduce-corsi')->group(function () {
         Route::get('/', 'index')->name('griglie');
         Route::get('nuova', 'crea')->name('griglie.crea');
         Route::post('/', 'salva')->name('griglie.salva');

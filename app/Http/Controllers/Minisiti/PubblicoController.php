@@ -7,6 +7,7 @@ use App\Http\Controllers\ImpostazioniController;
 use App\Models\Sito\File;
 use App\Models\Sito\Minisito;
 use App\Models\Sito\MinisitoContenuto;
+use App\Models\Sito\Reindirizzamento;
 use App\Services\ArchivioSito;
 use App\Services\Giornalino\Gioco;
 use App\Services\Minisiti;
@@ -50,6 +51,10 @@ class PubblicoController extends Controller
 
             return $this->pagina($request, $m, $p, false);
         } catch (NotFoundHttpException) {
+            if ($request->isMethod('GET') && $dove = Reindirizzamento::perMinisito($request, $m)) {
+                return redirect()->away($dove, 301, ['Cache-Control' => 'public, max-age=3600']);
+            }
+
             return response()->view('minisiti.mancante', ['m' => $m], 404);
         }
     }

@@ -161,12 +161,15 @@ class WordPress extends DaPagine
         }
         $allegati = $this->media($modo, (int) $id, $html, $voce->url, $allegati);
 
-        $argomenti = [];
+        $argomenti = $categorie = [];
         foreach ($x['_embedded']['wp:term'] ?? [] as $gruppo) {
             foreach (is_array($gruppo) ? $gruppo : [] as $t) {
                 $n = Html::piano($t['name'] ?? '');
                 if ($n !== '' && ! in_array(mb_strtolower($n), ['uncategorized', 'senza categoria'], true)) {
                     $argomenti[mb_strtolower($n)] = $n;
+                    if (($t['taxonomy'] ?? '') === 'category') {
+                        $categorie[] = $n;
+                    }
                 }
             }
         }
@@ -184,6 +187,7 @@ class WordPress extends DaPagine
             copertina: is_string($copertina) ? Html::assoluto($copertina, $voce->url) : null,
             allegati: $allegati,
             sezione: $nome === 'page' && is_string($madre) ? (Html::piano($madre) ?: null) : null,
+            categorie: $categorie,
         );
     }
 

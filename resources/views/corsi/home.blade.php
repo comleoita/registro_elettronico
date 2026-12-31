@@ -2,7 +2,7 @@
 @php
     $u = auth()->user();
     $servizio = app(\App\Services\ClasseVirtuale::class);
-    $daCorreggere = $u->insegnante() ? $servizio->daCorreggere($u) : collect();
+    $daCorreggere = $u->conduceCorsi() ? $servizio->daCorreggere($u) : collect();
 @endphp
 @if ($u->famiglia())
     @foreach ($u->alunniSeguiti()->filter(fn ($a) => $a->classe) as $a)

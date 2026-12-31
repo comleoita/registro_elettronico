@@ -49,7 +49,7 @@ class ClasseVirtuale
         return Corso::where('chiave', Corso::chiaveDi($c))->firstOrFail();
     }
 
-    /** Corsi del docente nell'anno indicato. */
+    /** Corsi del docente nell'anno indicato; per la dirigenza anche quelli in cui ha pubblicato qualcosa. */
     public function delDocente(User $u, ?AnnoScolastico $anno = null): Collection
     {
         $anno ??= anno_corrente();
@@ -75,7 +75,8 @@ class ClasseVirtuale
         }
 
         return $this->completi(Corso::where('anno_scolastico_id', $anno->id)->where(fn ($q) => $q->whereIn('chiave', $chiavi)
-            ->orWhereIn('id', DB::table('corso_persone')->where('user_id', $u->id)->select('corso_id'))));
+            ->orWhereIn('id', DB::table('corso_persone')->where('user_id', $u->id)->select('corso_id'))
+            ->when($u->dirigenza(), fn ($w) => $w->orWhereHas('elementi', fn ($e) => $e->where('autore_id', $u->id))->orWhereHas('annunci', fn ($a) => $a->where('autore_id', $u->id)))));
     }
 
     /** Corsi di uno studente: quelli rimasti senza docente e senza contenuti non si mostrano. */
@@ -93,7 +94,7 @@ class ClasseVirtuale
         return $this->completi(Corso::dellAlunno($a, $anno)->where(fn ($q) => $q->whereIn('chiave', $chiavi)->orWhere('corsi.tipo', 'libero')->orWhereHas('elementi')->orWhereHas('annunci')));
     }
 
-    /** Corsi di una classe, per la consultazione della dirigenza. */
+    /** Corsi di una classe, per la dirigenza. */
     public function dellaClasse(int $classe): Collection
     {
         $this->allinea(Cattedra::with('materia')->where('classe_id', $classe)->whereRelation('classe', 'anno_scolastico_id', anno_corrente()?->id)->valideIl()->get());
@@ -161,7 +162,9 @@ class ClasseVirtuale
 
         return Elemento::whereIn('corso_id', $corsi->keys())->withCount(['consegne as attesa' => fn ($q) => $q->where('stato', 'consegnata')])
             ->withMin(['consegne as prima' => fn ($q) => $q->where('stato', 'consegnata')], 'consegnata_il')->get()
-            ->filter(fn ($e) => $e->attesa > 0)->each(fn ($e) => $e->setRelation('corso', $corsi[$e->corso_id]))->sortBy('prima')->values();
+            ->filter(fn ($e) => $e->attesa > 0)->each(fn ($e) => $e->setRelation('corso', $corsi[$e->corso_id]))
+            // Nei corsi degli altri la dirigenza corregge ciò che ha assegnato lei.
+            ->filter(fn ($e) => $e->autore_id === $u->id || $e->corso->suoDocente($u))->sortBy('prima')->values();
     }
 
     /** @return array<int, int> consegne da correggere per corso */

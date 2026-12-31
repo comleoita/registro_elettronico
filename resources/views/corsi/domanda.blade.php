@@ -31,6 +31,6 @@
         <x-campo nome="punti" etichetta="Punti" tipo="number" min="0.25" max="100" step="0.25" :valore="$domanda->punti" col="col-md-3" required />
         <x-area nome="spiegazione" etichetta="Spiegazione" :valore="$domanda->spiegazione" righe="2" col="col-md-9" aiuto="Compare insieme alla risposta giusta." />
         @if (! $elemento)<x-scelta nome="materia_id" etichetta="Materia" :opzioni="$materie" :valore="$domanda->materia_id" vuoto="Nessuna" /><x-spunta nome="condivisa" etichetta="Condividi con i colleghi della materia" :valore="$domanda->condivisa" />
-        @elseif ($nuova && auth()->user()->insegnante())<x-spunta nome="in_archivio" etichetta="Salva anche nel mio archivio, per riusarla" col="col-12" />@endif
+        @elseif ($nuova && auth()->user()->conduceCorsi())<x-spunta nome="in_archivio" etichetta="Salva anche nel mio archivio, per riusarla" col="col-12" />@endif
     </div><button class="btn btn-primary btn-sm">Salva</button></form></x-scheda>
 </x-layout>

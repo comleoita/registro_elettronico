@@ -83,7 +83,7 @@ class GestioneController extends BaseController
     public function salvaAspetto(Request $request, Minisito $minisito)
     {
         $this->amministra($request, $minisito);
-        $regole = ['nome' => 'required|string|max:120', 'descrizione' => 'nullable|string|max:400', 'tema' => ['sometimes', Rule::in(array_keys(Minisito::TEMI))], 'rubriche' => 'nullable|array|max:15', 'rubriche.*.id' => 'nullable|integer|min:1', 'rubriche.*.nome' => 'nullable|string|max:40', 'sopra' => 'nullable|string|max:120', 'motto' => 'nullable|string|max:200', 'testo_piede' => 'nullable|string|max:5000', 'colonne' => 'nullable|array|max:3', 'colonne.*.titolo' => 'nullable|string|max:60', 'logo_id' => ['nullable', File::esiste($minisito)], 'copertina_id' => ['nullable', File::esiste($minisito)]];
+        $regole = ['nome' => 'required|string|max:120', 'descrizione' => 'nullable|string|max:400', 'tema' => ['sometimes', Rule::in(array_keys(Minisito::TEMI))], 'rubriche' => 'nullable|array|max:'.Minisito::MASSIMO_RUBRICHE, 'rubriche.*.id' => 'nullable|integer|min:1', 'rubriche.*.nome' => 'nullable|string|max:'.Minisito::NOME_RUBRICA, 'sopra' => 'nullable|string|max:120', 'motto' => 'nullable|string|max:200', 'testo_piede' => 'nullable|string|max:5000', 'colonne' => 'nullable|array|max:3', 'colonne.*.titolo' => 'nullable|string|max:60', 'logo_id' => ['nullable', File::esiste($minisito)], 'copertina_id' => ['nullable', File::esiste($minisito)]];
         foreach (array_keys(Minisito::COLORI) as $k) {
             $regole["colori.$k"] = ['required', 'regex:/^#[0-9a-f]{6}$/i'];
         }

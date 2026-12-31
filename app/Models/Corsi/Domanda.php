@@ -59,7 +59,7 @@ class Domanda extends Model
     public function vede(User $u): bool
     {
         if (! $this->elemento) {
-            return $u->insegnante() && self::archivio($u)->whereKey($this->id)->exists();
+            return $u->conduceCorsi() && self::archivio($u)->whereKey($this->id)->exists();
         }
 
         return $u->famiglia()

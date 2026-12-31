@@ -124,18 +124,34 @@ class ClasseVirtualeTest extends TestCase
                 $this->assertSame($stato, $this->get("/corsi/$id$p")->status(), "$chi $p");
             }
         }
-        // La dirigenza consulta e basta: niente bozze, niente modifiche, niente messaggi privati.
+        // Dirigente e vicedirigenti fanno tutto, con il loro nome.
         $bozza = $this->compito(['pubblicato_il' => null, 'titolo' => 'Ancora in bozza']);
-        Consegna::first()->messaggi()->create(['autore_id' => 1, 'testo' => 'riservatissimo']);
+        foreach (['dirigente', 'vicedirigente'] as $chi) {
+            $u = $this->come($chi);
+            $this->assertTrue($this->corso()->gestisce($u));
+            $this->get("/corsi/$id/compiti")->assertOk()->assertSee('Ancora in bozza');
+            $this->get("/corsi/elementi/$bozza->id")->assertOk();
+            $this->post("/corsi/$id/annunci", ['testo' => "Annuncio di $chi", 'commenti' => 1])->assertSessionHasNoErrors();
+            $this->post("/corsi/$id/elementi", ['titolo' => "Verifica di $chi"] + $this->dati())->assertSessionHasNoErrors();
+            $this->assertSame($u->id, Elemento::firstWhere('titolo', "Verifica di $chi")->autore_id);
+            $this->get('/corsi')->assertOk()->assertSee('Da correggere');
+            foreach (['/corsi/da-correggere', '/corsi/domande', '/corsi/griglie', "/corsi/$id/riusa", "/corsi/$id/aggiungi/quiz"] as $p) {
+                $this->assertSame(200, $this->get($p)->status(), "$chi $p");
+            }
+            $this->come('studente1');
+            $this->get("/corsi/$id")->assertSee("Annuncio di $chi")->assertSee($u->nominativo);
+            $this->get("/corsi/$id/persone")->assertSee($u->nominativo);
+        }
         $c = Consegna::first();
         $this->come('dirigente');
-        $this->get("/corsi/$id/compiti")->assertDontSee('Ancora in bozza');
-        $this->get("/corsi/elementi/$bozza->id")->assertForbidden();
-        $this->get("/corsi/elementi/$c->elemento_id/consegne/$c->alunno_id")->assertOk()->assertSee('nebbia')->assertDontSee('riservatissimo');
-        $this->post("/corsi/$id/annunci", ['testo' => 'x'])->assertForbidden();
-        $this->post("/corsi/$id/elementi", $this->dati())->assertForbidden();
-        $this->delete("/corsi/elementi/$c->elemento_id")->assertForbidden();
-        $this->put("/corsi/elementi/$c->elemento_id/consegne/$c->alunno_id", ['azione' => 'salva', 'voto' => '7'])->assertForbidden();
+        $this->put("/corsi/elementi/$c->elemento_id/consegne/$c->alunno_id", ['azione' => 'salva', 'voto' => '7'])->assertSessionHasNoErrors();
+        $this->assertNotNull($c->refresh()->voto);
+        // I lavori assegnati dai docenti restano nell'elenco dei docenti; quelli suoi arrivano a lui.
+        $servizio = app(ClasseVirtuale::class);
+        $suo = Elemento::firstWhere('titolo', 'Verifica di dirigente');
+        $suo->update(['pubblicato_il' => now()->subHour()]);
+        $suo->consegne()->create(['alunno_id' => 1, 'stato' => 'consegnata', 'consegnata_il' => now()]);
+        $this->assertSame([$suo->id], $servizio->daCorreggere(auth()->user()->fresh())->pluck('id')->all());
         $this->come('studente1');
         $this->get("/corsi/elementi/$bozza->id")->assertForbidden();
         $this->get("/corsi/$id/aggiungi/compito")->assertForbidden();
@@ -510,8 +526,9 @@ class ClasseVirtualeTest extends TestCase
         $this->post($url, ['testo' => 'x'])->assertForbidden();
         $this->actingAs($alunno->genitori()->first()->user)->get("/corsi/elementi/2?alunno=$alunno->id")->assertOk()->assertDontSee('Domanda segreta');
         $this->post($url, ['testo' => 'x'])->assertForbidden();
-        $this->come('dirigente');
-        $this->post($url, ['testo' => 'x'])->assertForbidden();
+        $d = $this->come('dirigente');
+        $this->post($url, ['testo' => 'Rispondo io'])->assertSessionHasNoErrors();
+        $this->actingAs($alunno->user)->get('/corsi/elementi/2')->assertSee('Rispondo io')->assertSee($d->nominativo);
         $this->come('docente.italiano');
         $this->get("/corsi/elementi/2/consegne/$alunno->id")->assertSee('Domanda segreta');
 

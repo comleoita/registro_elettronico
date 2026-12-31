@@ -11,6 +11,8 @@
             @foreach ($corso->persone->where('ruolo', 'partecipante')->load('user') as $p)<li><span>{{ $p->user?->nominativo }} <small>partecipante</small></span>
                 @if ($gestisce)<x-azione :url="route('corsi.persone.togli', $corso)" metodo="delete" :dati="['persona' => $p->id]" conferma="Togliere la persona dal corso?" classe="btn btn-link btn-xs">Togli</x-azione>@endif</li>@endforeach
         </ul></section>
+    @if ($dirigenti->isNotEmpty())<section class="corso-gruppo"><h2 class="h5">Dirigenza</h2><ul class="corso-persone">
+        @foreach ($dirigenti as $d)<li><span>{{ $d->nominativo }} <small>{{ $d->dirigente() ? 'dirigente scolastico' : 'vicedirigente' }}</small></span></li>@endforeach</ul></section>@endif
     @if ($corso->libero() && ($corso->classi->isNotEmpty() || $corso->attivita))
         <section class="corso-gruppo"><h2 class="h5">Classi e attività</h2><ul class="corso-persone">
             @foreach ($corso->classi as $c)<li><span>{{ $c->nome_completo }}</span>@if ($gestisce)<x-azione :url="route('corsi.persone.togli', $corso)" metodo="delete" :dati="['classe' => $c->id]" conferma="Togliere la classe dal corso?" classe="btn btn-link btn-xs">Togli</x-azione>@endif</li>@endforeach

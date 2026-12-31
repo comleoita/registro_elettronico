@@ -2,6 +2,7 @@
 
 namespace App\Models\Corsi;
 
+use App\Enums\Ruolo;
 use App\Models\Alunno;
 use App\Models\AnnoScolastico;
 use App\Models\Attivita;
@@ -212,14 +213,23 @@ class Corso extends Model
             ->sortBy('sostegno')->unique(fn ($d) => $d->user->id)->values()->toBase();
     }
 
-    /** Docente del corso, anche contitolare o supplente nelle date della sostituzione. */
+    /** Dirigente e vicedirigenti: lavorano in tutti i corsi, con il loro nome. */
+    public function dirigenti(): Collection
+    {
+        return once(fn () => User::whereIn('ruolo', [Ruolo::Dirigente, Ruolo::Vicedirigente])->where('attivo', true)->get()->sortBy(fn ($u) => [$u->dirigente() ? 0 : 1, $u->nominativo])->values()->toBase());
+    }
+
+    /** Lavora nel corso come un docente: i suoi docenti, e dirigente e vicedirigenti ovunque. */
     public function insegna(User $u): bool
     {
-        if (! $u->insegnante() && ! $u->dirigenza()) {
-            return false;
-        }
+        return $u->dirigenza() || $this->suoDocente($u);
+    }
+
+    /** Docente del corso, anche contitolare o supplente nelle date della sostituzione. */
+    public function suoDocente(User $u): bool
+    {
         if ($this->libero()) {
-            return $this->persone->contains(fn ($p) => $p->user_id === $u->id && $p->ruolo === 'docente');
+            return $u->conduceCorsi() && $this->persone->contains(fn ($p) => $p->user_id === $u->id && $p->ruolo === 'docente');
         }
         if (! $u->insegnante()) {
             return false;
@@ -236,13 +246,13 @@ class Corso extends Model
         return $this->scrivibile() && $this->insegna($u);
     }
 
-    /** Apre il corso: docenti, dirigenza (sola lettura), studenti e genitori. La segreteria mai. */
+    /** Apre il corso: docenti, dirigenza, studenti e genitori. La segreteria mai. */
     public function vede(User $u): bool
     {
         return match (true) {
             $u->segreteria() || ! modulo('corsi') => false,
             $u->famiglia() => $u->alunniSeguiti()->contains(fn ($a) => $this->partecipa($a)),
-            default => $u->dirigenza() || $this->insegna($u) || ($this->libero() && $this->persone->contains('user_id', $u->id)),
+            default => $this->insegna($u) || ($this->libero() && $this->persone->contains('user_id', $u->id)),
         };
     }
 
@@ -261,6 +271,7 @@ class Corso extends Model
     public function nominabili(User $u): Collection
     {
         return $this->docenti()->reject(fn ($d) => $d->sostegno && $u->famiglia())->pluck('user')
+            ->concat($this->dirigenti())
             ->concat($this->persone()->with('user')->where('ruolo', 'partecipante')->get()->pluck('user')->filter())
             ->map(fn ($p) => (object) ['user' => $p->id, 'nome' => $p->nominativo])
             ->concat($this->alunni()->map(fn ($a) => (object) ['user' => $a->user_id, 'nome' => $a->nominativo]))
