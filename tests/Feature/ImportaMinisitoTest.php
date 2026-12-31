@@ -49,7 +49,7 @@ class ImportaMinisitoTest extends TestCase
             $elenco('pages') => [$voce(3, 'La redazione', 'redazione')],
             self::B.'/wp-json/wp/v2/posts/1?_embed=1' => $intero(1, 'La finale', 'finale', '<p>Vittoria! Leggi <a href="'.self::B.'/film/">il film</a>.</p><p><a href="'.self::B.'/foto-grande.png"><img src="'.self::B.'/foto.png"></a> <a href="'.self::B.'/persa.png"><img src="'.self::B.'/foto.png"></a></p><p><a href="'.self::B.'/tabellino.pdf">Tabellino</a></p><script>alert(1)</script>', ['Sport']),
             self::B.'/wp-json/wp/v2/posts/2?_embed=1' => $intero(2, 'Un film da vedere', 'film', '<p>Bello.</p>', ['Cinema']),
-            self::B.'/wp-json/wp/v2/pages/3?_embed=1' => $intero(3, 'La redazione', 'redazione', '<p>Siamo noi.</p>'),
+            self::B.'/wp-json/wp/v2/pages/3?_embed=1' => $intero(3, 'La redazione', 'redazione', '<p>Siamo noi.</p><figure><video src="/riprese/gita%20a%20Roma.mp4"></video></figure><figure><iframe src="https://www.youtube.com/embed/UFZO70gDQLI?feature=oembed&start=64" title="Il trailer"></iframe></figure>'),
             self::B.'/foto.png' => $file($png, 'foto.png'), self::B.'/foto-grande.png' => $file($png, 'foto-grande.png'), self::B.'/tabellino.pdf' => $file($pdf, 'tabellino.pdf'),
         ]);
         $this->app->instance(ScaricaWeb::class, $this->web);
@@ -110,6 +110,11 @@ class ImportaMinisitoTest extends TestCase
         $this->assertStringNotContainsString(self::B, $finale->testo);
         $this->assertStringContainsString($this->m->canonico($film->percorso), $finale->testo);
         $this->assertSame(3, File::where('minisito_id', $this->m->id)->where('created_at', '>=', $i->created_at)->count());
+        // Il video dell'altro sito si segnala, quello di YouTube ha il suo lettore.
+        $redazione = $this->m->contenuti()->firstWhere('titolo', 'La redazione');
+        $this->assertSame(['La redazione'], $i->voci()->where('nota', 'like', 'Video non copiato: gita a Roma.mp4.%')->pluck('titolo')->all());
+        $this->get($this->rotta('mostra', $i))->assertSee('Video non copiato');
+        $this->get($this->m->url($redazione->percorso))->assertOk()->assertSee('data-video="https://www.youtube-nocookie.com/embed/UFZO70gDQLI?start=64"', false)->assertSee('Il trailer')->assertSee('gita%20a%20Roma.mp4', false);
         // Fuori dall'elenco del sito della scuola.
         $this->get(route('gestione-sito.trasferimento'))->assertOk()->assertDontSee('giornalino.example');
         $this->get(route('gestione-minisiti.importa', $this->altro))->assertOk()->assertDontSee('giornalino.example');

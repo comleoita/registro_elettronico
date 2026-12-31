@@ -68,6 +68,10 @@ Route::middleware(['auth', 'utente', 'modulo:sito'])->prefix('gestione-minisiti'
         Route::post('{gioco}/duplica', 'duplica')->name('giochi.duplica');
         Route::delete('{gioco}', 'elimina')->name('giochi.elimina');
     });
+    Route::controller(M\EsportaController::class)->prefix('{minisito}/esporta')->group(function () {
+        Route::get('/', 'index')->name('esporta');
+        Route::post('{formato}', 'scarica')->whereIn('formato', ['zip', 'wordpress'])->middleware('throttle:10,1')->name('esporta.scarica');
+    });
     Route::controller(M\ImportaController::class)->prefix('{minisito}/importa')->group(function () {
         Route::get('/', 'index')->name('importa');
         Route::post('/', 'crea')->middleware('throttle:10,1')->name('importa.crea');

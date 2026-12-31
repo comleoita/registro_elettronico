@@ -11,6 +11,6 @@
         @if ($apertura)<p class="archivio"><a href="{{ $m->url('notizie') }}">Tutti gli articoli del giornalino</a></p>@endif
         @if ($numeri->isNotEmpty())<section class="blocco"><div class="testatina"><h2>Numeri</h2><a href="{{ $m->url('numeri') }}">Tutti i numeri</a></div><div class="edicola">@foreach ($numeri as $c)<x-sito.numero :c="$c" />@endforeach</div></section>@endif
         @if ($giochi->isNotEmpty())<section class="blocco"><div class="testatina"><h2>Giochi</h2><a href="{{ $m->url('giochi') }}">Tutti i giochi</a></div><div class="scaffale">@foreach ($giochi as $g)<x-sito.carta-gioco :g="$g" />@endforeach</div></section>@endif
-        @if ($home?->testo)<section class="blocco redazione" aria-label="Presentazione"><div class="sito-testo">{!! $home->testo !!}</div></section>@endif
+        @if ($home?->testo)<section class="blocco redazione" aria-label="Presentazione"><div class="sito-testo">{!! \App\Support\VideoEsterno::nelTesto($home->testo) !!}</div></section>@endif
     </div>
 </x-sito.minisito>

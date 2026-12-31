@@ -4,6 +4,9 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 
 ## In arrivo
 
+- Minisiti: ognuno si può esportare, in un archivio ZIP oppure per WordPress.
+- Sito e minisiti: un indirizzo di YouTube o Vimeo da solo su una riga diventa il lettore del video.
+- Importazione da un altro sito: i video non copiati sono elencati in **Da controllare**.
 - Importazione da un altro sito: toccando una foto si apre l'immagine copiata, non più quella del vecchio sito.
 - Sostituzioni: la dirigenza può mostrare quelle del giorno a tutti i docenti e agli studenti, con il PDF in A4. Di partenza non le vede nessun altro.
 - Minisiti: chi amministra un minisito può copiarci i contenuti di un altro sito (WordPress, Drupal, Joomla, Prima Visione Web). Tutto resta in quel minisito; in un giornalino le categorie diventano rubriche. [Guida](giornalino.md#importare-un-giornalino-che-esiste-già)

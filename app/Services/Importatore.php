@@ -231,6 +231,14 @@ class Importatore
         if (strlen($html) > self::MASSIMO_TESTO) {
             throw new RuntimeException('Il testo è troppo lungo: va copiato a mano, diviso in più pagine.');
         }
+        // I video caricati nell'altro sito restano là: chi importa deve saperlo, perché con quel sito spariscono.
+        preg_match_all('/<a\b[^>]*\bhref="([^"]+)"/i', $html, $m);
+        foreach (array_unique($m[1]) as $url) {
+            $url = html_entity_decode($url, ENT_QUOTES | ENT_HTML5);
+            if (preg_match('/\.(mp4|m4v|mov|avi|mkv|webm|wmv|mpe?g|ogv)$/i', $via = (string) parse_url($url, PHP_URL_PATH)) && ! $allegati->contains('url', $url)) {
+                $note[] = 'Video non copiato: '.Str::limit(rawurldecode(basename($via)), 80).'. Si apre ancora dall\'altro sito: caricalo su YouTube o Vimeo e metti qui il nuovo indirizzo.';
+            }
+        }
         // I file si scaricano prima di salvare, così una connessione lenta non tiene occupato il database.
         foreach ($allegati->unique('url') as $a) {
             try {

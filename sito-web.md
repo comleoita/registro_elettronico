@@ -70,6 +70,8 @@ Notizie, circolari ed eventi si aggiornano da soli.
 
 ## Immagini e file
 
+**Video:** l'indirizzo di un video di YouTube o Vimeo, da solo su una riga del testo, diventa il lettore. Il video si carica solo quando il visitatore preme **Guarda il video**: prima, il sito non contatta quei servizi.
+
 Le immagini sono raccolte in riquadri e si cercano per nome o parola chiave. Se ne possono caricare più insieme, oppure trascinarle e incollarle direttamente nel testo. Gli altri file hanno una pagina separata.
 
 ![Raccolta delle immagini del sito](.github/schermate/sito-immagini.jpg)
@@ -135,7 +137,7 @@ Da **Sito web > Importa** si copiano i contenuti del sito che la scuola usa ades
 3. Premi **Inizia la copia**. Un sito grande può richiedere più di mezz'ora. Se chiudi la pagina il lavoro prosegue con le operazioni automatiche del registro, oppure riprende quando la riapri.
 4. Alla fine, sotto **Da controllare**, trovi ciò che non è stato copiato. Poi puoi pubblicare tutte le bozze insieme.
 
-- **Immagini e documenti** vengono scaricati nell'archivio del sito, dopo gli stessi controlli di quelli caricati a mano. Video e file oltre i 20 MB non si copiano.
+- **Immagini e documenti** vengono scaricati nell'archivio del sito, dopo gli stessi controlli di quelli caricati a mano. File oltre i 20 MB e video caricati nel vecchio sito non si copiano: sono elencati in **Da controllare**. Quelli di YouTube e Vimeo continuano a vedersi nella pagina.
 - **Collegamenti:** quelli fra le pagine copiate portano alle pagine nuove. Se il registro prende il dominio del vecchio sito, anche i vecchi indirizzi portano alla pagina giusta.
 - **Annulla l'importazione** elimina ciò che è stato copiato, tranne quello che avete modificato.
 - **Minisiti:** ognuno ha la sua scheda **Importa**, che copia solo lì.
@@ -150,6 +152,8 @@ Da **Sito web > Esporta** chi cura il sito scarica quando vuole:
 
 - **Copia completa:** un archivio ZIP con ogni contenuto in una pagina da aprire nel browser, immagini, documenti, circolari del sito con gli allegati, minisiti, un elenco per il foglio di calcolo e gli stessi dati in JSON;
 - **File per WordPress:** si carica da *Strumenti > Importa > WordPress*. Immagini e allegati li scarica WordPress, quindi il sito deve essere in linea.
+
+Ogni **minisito** si esporta anche da solo, negli stessi due formati, dalla sua scheda **Esporta**: può farlo chi lo amministra. Per WordPress le rubriche del giornalino diventano categorie.
 
 Di norma ci sono solo i contenuti pubblici; una casella aggiunge bozze e contenuti riservati. Albo online e Amministrazione trasparente stanno nel protocollo e non sono compresi.
 

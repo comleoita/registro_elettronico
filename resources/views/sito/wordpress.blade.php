@@ -7,7 +7,7 @@
 {!! '<?xml version="1.0" encoding="UTF-8"?>' !!}
 <rss version="2.0" xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:wp="http://wordpress.org/export/1.2/">
 <channel>
-<title>{{ $x(impostazione('istituto_nome', 'La nostra scuola')) }}</title><link>{{ url('/') }}</link><description></description><language>it-IT</language><wp:wxr_version>1.2</wp:wxr_version><wp:base_site_url>{{ url('/') }}</wp:base_site_url><wp:base_blog_url>{{ url('/') }}</wp:base_blog_url>
+<title>{{ $x($nome) }}</title><link>{{ $indirizzo }}</link><description></description><language>it-IT</language><wp:wxr_version>1.2</wp:wxr_version><wp:base_site_url>{{ $indirizzo }}</wp:base_site_url><wp:base_blog_url>{{ $indirizzo }}</wp:base_blog_url>
 <wp:author><wp:author_id>1</wp:author_id><wp:author_login>scuola</wp:author_login><wp:author_email></wp:author_email><wp:author_display_name>Scuola</wp:author_display_name><wp:author_first_name></wp:author_first_name><wp:author_last_name></wp:author_last_name></wp:author>
 @foreach ($categorie as $n => $c)
 <wp:category><wp:term_id>{{ $n + 1 }}</wp:term_id><wp:category_nicename>{{ $slug($c) }}</wp:category_nicename><wp:category_parent></wp:category_parent><wp:cat_name>{!! $cdata($c) !!}</wp:cat_name></wp:category>

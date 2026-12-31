@@ -8,7 +8,7 @@
         <div class="col-lg-6"><x-scheda titolo="Per WordPress"><p>In WordPress apri Strumenti, Importa, WordPress e carica questo file. Scegli di scaricare gli allegati: il sito deve essere in linea in quel momento.</p>
             <form method="post" action="{{ route('gestione-sito.esporta.scarica', 'wordpress') }}">@csrf<div class="row"><x-spunta nome="tutto" etichetta="Comprendi bozze e contenuti riservati" col="col-12 mb-3" /></div><button class="btn btn-primary btn-sm">Scarica per WordPress</button></form></x-scheda></div>
     </div>
-    <p class="small">Albo online e Amministrazione trasparente non sono compresi: stanno nel protocollo. Da WordPress restano fuori anche i minisiti, che trovi nello ZIP.</p>
+    <p class="small">Albo online e Amministrazione trasparente non sono compresi: stanno nel protocollo. Nel file per WordPress non ci sono i minisiti: ognuno si esporta dalla sua scheda <strong>Esporta</strong>.</p>
     <x-scheda titolo="Lettura automatica">
         <p>Altri siti e programmi possono seguire da soli il sito con questi indirizzi, aggiornati in tempo reale e raccolti nella pagina pubblica <a href="{{ route('sito.dati') }}">Dati aperti</a>. Contengono solo ciò che è già pubblico.</p>
         @unless ($attivo)<div class="alert alert-info">Il sito è spento: gli indirizzi funzioneranno quando lo accendi.</div>@endunless

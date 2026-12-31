@@ -52,8 +52,8 @@
     <div class="container py-4"><div class="row">
         @if (! $libero && count($s) > 2)<nav class="col-lg-3 sito-indice non-stampare" aria-label="Indice della pagina" data-element="page-index"><h2 class="h6">Indice</h2><ul>@foreach (array_keys($s) as $n)<li><a href="#{{ \Illuminate\Support\Str::slug($n) }}">{{ $n }}</a></li>@endforeach</ul></nav>@endif
         <div @class([! $libero && count($s) > 2 ? 'col-lg-9' : 'col-lg-10'])>
-            @if ($libero && $c->testo)<div class="sito-testo" @if ($note) data-element="legal-notes-body" @endif>{!! $c->testo !!}</div>@endif
-            @foreach ($s as $n => [$html, $el])<section class="sito-sezione" id="{{ \Illuminate\Support\Str::slug($n) }}"><h2>{{ $n }}</h2><div class="sito-testo" @if ($el) data-element="{{ $el }}" @endif>{!! $html !!}</div></section>@endforeach
+            @if ($libero && $c->testo)<div class="sito-testo" @if ($note) data-element="legal-notes-body" @endif>{!! \App\Support\VideoEsterno::nelTesto($c->testo) !!}</div>@endif
+            @foreach ($s as $n => [$html, $el])<section class="sito-sezione" id="{{ \Illuminate\Support\Str::slug($n) }}"><h2>{{ $n }}</h2><div class="sito-testo" @if ($el) data-element="{{ $el }}" @endif>{!! \App\Support\VideoEsterno::nelTesto($html) !!}</div></section>@endforeach
         </div>
     </div></div>
     @if ($aree->isNotEmpty())@include('sito.parti.aree')@endif
