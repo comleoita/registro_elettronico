@@ -118,7 +118,7 @@ Sono accettate la **firma digitale** di un certificatore qualificato, la **carta
 | Certificato | Rilasciato da un ente riconosciuto, non scaduto e non revocato. Se il servizio di revoca non risponde, la firma non si accetta |
 | Collegamento | Si chiude alla scadenza, dopo 5 dati sbagliati, se lo annulli o se correggi il testo |
 
-Il formato consigliato è **.p7m (CAdES)**, perché non tocca il PDF. Alcuni programmi modificano il PDF mentre lo firmano, e fra questi c'è **CIE Sign su iPhone**: il registro non può più confermare che il documento sia lo stesso e chiede di rifarlo in .p7m.
+Il formato consigliato è **.p7m (CAdES)**, perché non tocca il PDF. Alcuni programmi modificano il PDF mentre lo firmano, e fra questi ci sono **CIE Sign su iPhone** e l'**app di InfoCamere**: il registro non può più confermare che il documento sia lo stesso e chiede di rifarlo in .p7m.
 
 > [!WARNING]
 > Carta d'identità elettronica e CNS fanno una firma elettronica avanzata, non qualificata. Verso una pubblica amministrazione sono ammesse dall'art. 61 del DPCM 22 febbraio 2013. Prima di usarle per le convenzioni con le aziende fatti confermare dal DSGA o da un legale che bastino per il tuo atto. Con firme vere è stata provata la carta d'identità elettronica (CIE Sign su iPhone, formato .p7m). CNS e firma digitale qualificata non ancora.
