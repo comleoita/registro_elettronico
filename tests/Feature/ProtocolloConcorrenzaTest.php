@@ -26,11 +26,13 @@ class ProtocolloConcorrenzaTest extends TestCase
         DB::beginTransaction();
         file_put_contents("$dir/operatore.php", <<<'PHP'
             <?php
-            [, $radice, $chi, $quante] = $argv;
+            [, $radice, $chi, $quante, $giorno] = $argv;
             require "$radice/vendor/autoload.php";
             $app = require "$radice/bootstrap/app.php";
             $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
             config(['filesystems.disks.local.root' => __DIR__.'/file']);
+            // Stesso giorno del test, con l'ora che scorre: i numeri ripartono da 1 a ogni anno.
+            Illuminate\Support\Carbon::setTestNow(fn ($ora) => $ora->setDateFrom($giorno));
             Illuminate\Support\Facades\DB::statement('PRAGMA busy_timeout = 20000');
             for ($i = 0; $i < $quante; $i++) {
                 $chiave = $i === 0 ? ['chiave' => 'stesso-documento'] : [];
@@ -40,7 +42,7 @@ class ProtocolloConcorrenzaTest extends TestCase
             PHP);
         $env = ['APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $db, 'CACHE_STORE' => 'database', 'QUEUE_CONNECTION' => 'sync', 'TEST_TOKEN' => false];
         $processi = array_map(function ($n) use ($dir, $env) {
-            $p = new Process([PHP_BINARY, "$dir/operatore.php", base_path(), (string) $n, '8'], base_path(), $env, null, 90);
+            $p = new Process([PHP_BINARY, "$dir/operatore.php", base_path(), (string) $n, '8', today()->format('Y-m-d')], base_path(), $env, null, 90);
             $p->start();
 
             return $p;
