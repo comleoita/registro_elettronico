@@ -23,8 +23,17 @@
             <p class="small text-secondary mt-3 mb-0" data-aiuto-condividi hidden>Con "Apri in un'altra app" puoi passare il PDF direttamente a CIE Sign.</p>
         </x-scheda>
         <x-scheda titolo="2. Firma il file">
-            <p>Usa uno di questi modi, sul telefono o sul computer:</p>
-            <ul><li><strong>Firma digitale</strong>, con il programma del tuo gestore.</li><li><strong>Carta d'identità elettronica</strong>, con l'app CIE Sign: scegli il formato <strong>.p7m</strong>, non PDF.</li><li><strong>CNS</strong>, per esempio la Tessera Sanitaria attivata, con un lettore e un programma di firma.</li></ul>
+            <h3 class="h6">Firme elettroniche accettate:</h3>
+            <ul class="firme-accettate list-unstyled mb-3">
+                @foreach ([
+                    'cie' => ['Carta d\'identità elettronica', 'Con l\'app CIE Sign, sul telefono. Scegli il formato .p7m, non PDF.'],
+                    'cns' => ['CNS', 'Per esempio la Tessera Sanitaria attivata, con un lettore e un programma di firma.'],
+                    'digitale' => ['Firma digitale', 'Quella aziendale o personale, con il programma del tuo gestore.'],
+                ] as $tipo => [$nome, $come])
+                    <li><img src="{{ asset("svg/firme/$tipo.svg") }}" alt="" width="342" height="216"><div><strong>{{ $nome }}</strong><span class="d-block small">{{ $come }}</span></div></li>
+                @endforeach
+            </ul>
+            <p>Qualunque firma usi, deve essere quella del <strong>legale rappresentante</strong>: {{ $l->rappresentante }}.</p>
             <p class="mb-0">Anche con gli altri programmi è meglio il formato <strong>.p7m (CAdES)</strong>, che lascia intatto il documento. Un PDF modificato dal programma di firma non viene accettato. Non aprirlo e salvarlo con altri programmi.</p>
         </x-scheda>
         <x-scheda titolo="3. Carica il file firmato">

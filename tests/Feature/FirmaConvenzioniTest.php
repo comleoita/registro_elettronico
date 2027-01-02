@@ -143,7 +143,7 @@ class FirmaConvenzioniTest extends TestCase
         auth()->logout();
 
         $pdf = $this->entra($l);
-        $this->get("/firma-convenzione/{$l->token}")->assertOk()->assertSee('CIE Sign')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->get("/firma-convenzione/{$l->token}")->assertOk()->assertSee(['CIE Sign', 'Firme elettroniche accettate', 'svg/firme/cns.svg'])->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         // Lo stesso file, sempre: altrimenti non si potrebbe confrontare.
         $this->assertSame($pdf, $this->get("/firma-convenzione/{$l->token}/pdf")->getContent());
         $firmato = $this->cms($pdf, $this->persona('accesso', ca: $this->cie));
