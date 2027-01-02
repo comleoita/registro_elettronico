@@ -240,18 +240,25 @@ class FirmaConvenzioniTest extends TestCase
         $this->assertSame('qualificata', $l->convenzione->fresh()->dall_azienda->verifica['modo']);
     }
 
-    public function test_cns(): void
+    /** Il certificato CNS di una tessera, che non è un certificato di firma. */
+    private function cns(string $cf): array
     {
-        $l = $this->collegamento();
-        $pdf = $this->entra($l);
         $conf = tempnam(sys_get_temp_dir(), 'cnf');
         file_put_contents($conf, "[req]\ndistinguished_name=dn\n[dn]\n[cns]\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=clientAuth\ncertificatePolicies=1.3.76.16.2.1\n");
         $o = ['config' => $conf, 'private_key_bits' => 2048, 'digest_alg' => 'sha256'];
         $k = openssl_pkey_new($o);
-        openssl_x509_export(openssl_csr_sign(openssl_csr_new(['CN' => self::CF.'/1234567890123456.abcDEF', 'GN' => 'Mario', 'SN' => 'Rossi'], $k, $o), $this->ca[0], $this->ca[1], 30, $o + ['x509_extensions' => 'cns'], 77), $pem);
+        openssl_x509_export(openssl_csr_sign(openssl_csr_new(['CN' => $cf.'/1234567890123456.abcDEF', 'GN' => 'Mario', 'SN' => 'Rossi'], $k, $o), $this->ca[0], $this->ca[1], 30, $o + ['x509_extensions' => 'cns'], 77), $pem);
         unlink($conf);
+
+        return [$pem, $k];
+    }
+
+    public function test_cns(): void
+    {
+        $l = $this->collegamento();
+        $pdf = $this->entra($l);
         // L'ente della carta non è fra i certificatori di firma: vale perché è una CNS.
-        $this->carica($l, $this->cms($pdf, [$pem, $k]))->assertSessionHasNoErrors();
+        $this->carica($l, $this->cms($pdf, $this->cns(self::CF)))->assertSessionHasNoErrors();
         $this->assertSame('cns', $l->convenzione->fresh()->dall_azienda->verifica['modo']);
     }
 
@@ -289,6 +296,25 @@ class FirmaConvenzioniTest extends TestCase
         $this->carica($l, $this->pades($coda($stream), $this->persona()))->assertSessionHasErrors();
         $this->carica($l, $uno)->assertSessionHasNoErrors();
         $this->assertSame('pades', $l->convenzione->fresh()->dall_azienda->verifica['formato']);
+    }
+
+    /** Senza protocollo non c'è il modulo Firma digitale: il dirigente firma con un suo programma, anche con la CNS. */
+    public function test_due_firme_a_protocollo_spento(): void
+    {
+        ModuliRegistro::imposta('protocollo', false);
+        $this->assertFalse(modulo('protocollo') || modulo('firma'));
+        $l = $this->collegamento();
+        $azienda = $this->cms($this->entra($l), $this->persona('accesso', ca: $this->cie));
+        $this->carica($l, $azienda)->assertSessionHasNoErrors();
+        $c = $l->convenzione->fresh();
+        $this->entra_come('segreteria')->get("/scuola-lavoro/convenzioni/{$c->id}")->assertOk()->assertSee('Ora firma il dirigente')->assertDontSee('Chiedi la firma al dirigente');
+        $this->assertSame($azienda, $this->get("/scuola-lavoro/documenti/{$c->dall_azienda->id}")->assertOk()->streamedContent());
+        $completa = $this->cms($azienda, $this->cns('VRDLGI75B02F205O'));
+        $this->post("/scuola-lavoro/convenzioni/{$c->id}/documenti", ['tipo' => 'firmato', 'firma' => 'digitale', 'file' => UploadedFile::fake()->createWithContent('completa.p7m', $completa)])->assertSessionHasNoErrors();
+        $c = $c->fresh();
+        $this->assertSame('attiva', $c->stato);
+        $this->assertSame(['cie', 'cns'], [$c->firmata->verifica['azienda']['modo'], $c->firmata->verifica['scuola']['modo']]);
+        $this->get("/scuola-lavoro/convenzioni/{$c->id}")->assertOk();
     }
 
     public function test_firma_del_dirigente_dal_registro(): void

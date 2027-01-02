@@ -107,6 +107,8 @@ Il legale rappresentante può firmare senza stampare e senza avere un account. D
 3. Chi firma apre la pagina, scrive la partita IVA della struttura e il proprio codice fiscale, scarica il PDF, lo firma e lo ricarica.
 4. Il dirigente firma lo **stesso file**: con il modulo Firma digitale, oppure con un altro programma e poi **Carica un file**. Solo ora la convenzione è attiva.
 
+Tutto funziona anche con il **protocollo spento**. In quel caso il modulo Firma digitale non c'è: il dirigente scarica il file dell'azienda, lo firma con un suo programma e lo carica.
+
 Sono accettate la **firma digitale** di un certificatore qualificato, la **carta d'identità elettronica** (app CIE Sign) e la **CNS**.
 
 | Il registro controlla | Come |
