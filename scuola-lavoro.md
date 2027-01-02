@@ -98,6 +98,29 @@ I file sono cifrati. A ogni apertura il registro controlla che non siano cambiat
 
 **La scansione non sostituisce l'originale.** La dichiarazione della segreteria è interna e la carta va conservata. Per poterla eliminare serve l'attestazione firmata digitalmente prevista dall'art. 22 del Codice dell'amministrazione digitale.
 
+### Firma online dell'azienda
+
+Il legale rappresentante può firmare senza stampare e senza avere un account. Dirigente e vicedirigenti la attivano in fondo a **Strutture e convenzioni**; di partenza è spenta.
+
+1. Nella convenzione pronta per la firma, **Crea il collegamento**: nome, codice fiscale di chi firma e scadenza, da 7 a 60 giorni.
+2. **Invia per email** oppure **Copia** e mandalo come preferisci. Se la posta del registro non è configurata resta la copia.
+3. Chi firma apre la pagina, scrive la partita IVA della struttura e il proprio codice fiscale, scarica il PDF, lo firma e lo ricarica.
+4. Il dirigente firma lo **stesso file**: con il modulo Firma digitale, oppure con un altro programma e poi **Carica un file**. Solo ora la convenzione è attiva.
+
+Sono accettate la **firma digitale** di un certificatore qualificato, la **carta d'identità elettronica** (app CIE Sign) e la **CNS**.
+
+| Il registro controlla | Come |
+|---|---|
+| Documento | Deve essere, byte per byte, quello consegnato. In un PDF firmato si accettano solo le aggiunte della firma |
+| Persona | Il codice fiscale del certificato deve essere quello indicato dalla scuola |
+| Certificato | Rilasciato da un ente riconosciuto, non scaduto e non revocato. Se il servizio di revoca non risponde, la firma non si accetta |
+| Collegamento | Si chiude alla scadenza, dopo 5 dati sbagliati, se lo annulli o se correggi il testo |
+
+Il formato consigliato è **.p7m (CAdES)**, perché non tocca il PDF. Alcuni programmi riscrivono il PDF mentre lo firmano: in quel caso il registro chiede di rifarlo in .p7m.
+
+> [!WARNING]
+> Carta d'identità elettronica e CNS fanno una firma elettronica avanzata, non qualificata. Verso una pubblica amministrazione sono ammesse dall'art. 61 del DPCM 22 febbraio 2013. Prima di usarle per le convenzioni con le aziende fatti confermare dal DSGA o da un legale che bastino per il tuo atto. Questa funzione non è ancora stata provata con firme vere.
+
 ## Percorsi in azienda
 
 1. Dalla pagina della classe, **Nuovo percorso**: studenti, convenzione, tutor, periodo e ore previste.
@@ -119,7 +142,9 @@ Le attività della classe entrano anche nel documento del 15 maggio, senza nomi.
 
 ## Limiti
 
-- Il registro non fa firmare digitalmente e non controlla se una firma digitale è valida.
+- Il registro controlla le firme digitali solo quando l'azienda firma online. Per gli altri file serve un programma di verifica.
+- Il registro non apre da solo l'app CIE Sign. Sui telefoni che lo permettono, **Apri in un'altra app** le passa il PDF.
+- Il servizio che dice se una carta d'identità è revocata ha il certificato https scaduto dal 16 dicembre 2026. Il registro lo interroga lo stesso e accetta solo risposte recenti firmate dall'autorità della carta.
 - Non invia dati alla piattaforma del Ministero: **Tutte le attività (Excel)** prepara un file da cui copiarli.
 - Non decide sull'ammissione all'esame: mostra le ore, la decisione è del consiglio di classe.
 - I modelli di convenzione e patto vanno letti e approvati dalla scuola prima dell'uso.
