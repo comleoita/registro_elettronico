@@ -21,8 +21,10 @@ use FirmaTessera\Modelli\Firma;
 use FirmaTessera\Servizi\FirmeDigitali;
 use FirmaTessera\Servizi\Revoca;
 use FirmaTessera\Supporto\CertificatiDiProva;
+use FirmaTessera\Supporto\Der;
 use FirmaTessera\Supporto\PdfFirma;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -332,6 +334,27 @@ class FirmaConvenzioniTest extends TestCase
         $this->get("/scuola-lavoro/convenzioni/{$c->id}")->assertOk()->assertDontSee('Oppure senza collegamento');
         $this->get("/firma-convenzione/{$l->token}")->assertNotFound();
         $this->assertTrue($l->fresh()->aperto());
+    }
+
+    /** Il servizio della CIE risponde senza scadenza: conta quando ha prodotto la risposta. */
+    public function test_risposta_sulla_revoca_senza_scadenza(): void
+    {
+        $this->forgetMock(Revoca::class);
+        [$pem] = $this->persona('accesso', ca: $this->cie);
+        $c = Der::certificato(Der::daPem($pem));
+        $e = Der::certificato(Der::daPem($this->cie[0]));
+        $risposta = function (int $quando) use ($c, $e) {
+            $ora = Der::crea(0x18, gmdate('YmdHis', $quando).'Z');
+            $id = Der::crea(0x30, Der::crea(0x30, "\x06\x05\x2b\x0e\x03\x02\x1a", "\x05\x00"), Der::crea(4, sha1($e['nome'], true)), Der::crea(4, sha1($e['chiave'], true)), $c['seriale']);
+            $dati = Der::crea(0x30, Der::crea(0xA2, Der::crea(4, sha1($e['chiave'], true))), $ora, Der::crea(0x30, Der::crea(0x30, $id, "\x80\x00", $ora)));
+            openssl_sign($dati, $firma, $this->cie[1], 'sha256');
+            $base = Der::crea(0x30, $dati, Der::crea(0x30, "\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x0b", "\x05\x00"), Der::crea(3, "\0", $firma));
+
+            return Der::crea(0x30, "\x0a\x01\x00", Der::crea(0xA0, Der::crea(0x30, "\x06\x09\x2b\x06\x01\x05\x05\x07\x30\x01\x01", Der::crea(4, $base))));
+        };
+        Http::fakeSequence()->push($risposta(time()))->push($risposta(time() - 3 * 86400));
+        $stato = fn () => app(Revoca::class)->stato($pem, $this->cie[0], 'https://ocsp.example.test', false);
+        $this->assertSame(['valido', 'ignoto'], [$stato(), $stato()]);
     }
 
     public function test_revoca_cns_sconosciuta(): void

@@ -14,9 +14,10 @@ class Revoca
 
     /**
      * @param  ?string  $servizio  indirizzo da usare al posto di quello scritto nel certificato
+     * @param  bool  $tls  controlla anche il certificato https del servizio; la risposta è comunque firmata dall'ente e si controlla sempre
      * @return string valido, revocato oppure ignoto (servizio non raggiungibile)
      */
-    public function stato(string $pem, string $emittente, ?string $servizio = null): string
+    public function stato(string $pem, string $emittente, ?string $servizio = null, bool $tls = true): string
     {
         $accesso = openssl_x509_parse($pem)['extensions']['authorityInfoAccess'] ?? '';
         $servizio ??= preg_match('/OCSP - URI:(https?:\/\/\S+)/', $accesso, $m) ? $m[1] : null;
@@ -28,7 +29,7 @@ class Revoca
             $e = Der::certificato(Der::daPem($emittente));
             $id = Der::crea(0x30, Der::crea(0x30, "\x06\x05\x2b\x0e\x03\x02\x1a", "\x05\x00"), Der::crea(4, sha1($e['nome'], true)), Der::crea(4, sha1($e['chiave'], true)), $c['seriale']);
             $domanda = Der::crea(0x30, Der::crea(0x30, Der::crea(0x30, Der::crea(0x30, $id))));
-            $r = Http::timeout(15)->withOptions(['allow_redirects' => false])->withBody($domanda, 'application/ocsp-request')->post($servizio)->throw()->body();
+            $r = Http::timeout(15)->withOptions(['allow_redirects' => false] + ($tls ? [] : ['verify' => false]))->withBody($domanda, 'application/ocsp-request')->post($servizio)->throw()->body();
 
             return $this->leggi($r, $c['seriale'], $e, $emittente);
         } catch (Throwable $x) {
@@ -71,7 +72,8 @@ class Revoca
                     continue;
                 }
                 $scade = isset($v[3]) && $v[3]->tipo === 0xA0 ? strtotime(Der::leggi($v[3]->valore)->valore) : null;
-                if ($scade && $scade < now()->subMinutes(5)->timestamp) {
+                // Senza scadenza la risposta vale solo se è appena stata prodotta: altrimenti se ne potrebbe riusare una vecchia.
+                if ($scade ? $scade < now()->subMinutes(5)->timestamp : strtotime($v[2]->valore) < now()->subDay()->timestamp) {
                     throw new RuntimeException('La risposta sulla revoca è vecchia.');
                 }
 

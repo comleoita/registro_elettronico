@@ -142,7 +142,7 @@ class FirmaEsterna
             throw new RuntimeException('Il certificato usato per firmare è scaduto.');
         }
         if ($ca = $this->cie($pem)) {
-            [$modo, $revoca] = ['cie', $this->revoca->stato($pem, $ca, config('firma_esterna.cie_revoca'))];
+            [$modo, $revoca] = ['cie', $this->revoca->stato($pem, $ca, config('firma_esterna.cie_revoca'), config('firma_esterna.cie_revoca_tls'))];
         } elseif ($ca = $this->certificatori->emittente($pem)) {
             $der = Der::daPem($pem);
             // Le due dichiarazioni del certificatore: certificato qualificato e chiave dentro un dispositivo sicuro.
