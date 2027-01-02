@@ -14,6 +14,8 @@ class LettorePdf
 
     private const LIMITE = 64 * 1024 * 1024; // dati compressi, una volta aperti
 
+    private const OGGETTI = 500000;
+
     /** @var array<int, array{0: string, 1: int, 2: int}> oggetto => [n, posizione, generazione] | [s, contenitore, indice] | [f, 0, 0] */
     private array $indice = [];
 
@@ -117,6 +119,9 @@ class LettorePdf
         $q = 0;
         foreach (array_chunk($gruppi, 2) as [$n, $quanti]) {
             for (; $quanti-- > 0 && $q + $riga <= strlen($dati); $n++, $q += $riga) {
+                if (count($this->indice) >= self::OGGETTI) {
+                    throw new RuntimeException('Il PDF ha troppi oggetti.');
+                }
                 $c = [];
                 for ($i = 0, $x = $q; $i < 3; $x += $w[$i++]) {
                     $c[] = $w[$i] ? (int) hexdec(bin2hex(substr($dati, $x, $w[$i]))) : null;

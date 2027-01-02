@@ -23,9 +23,10 @@ class FirmaController extends Controller
         return $this->fatto($n ? ($n === 1 ? 'Firma richiesta.' : "$n firme richieste.") : 'Queste persone hanno già il documento.');
     }
 
-    public function togli(Firma $firma, FirmeDigitali $firme)
+    public function togli(Request $request, Firma $firma, FirmeDigitali $firme)
     {
-        abort_unless(FirmeProtocollo::registrazione($firma), 404);
+        $r = FirmeProtocollo::registrazione($firma) ?? abort(404);
+        $this->consenti($r->apre($request->user()));
         try {
             $firme->togli($firma);
         } catch (RuntimeException $e) {

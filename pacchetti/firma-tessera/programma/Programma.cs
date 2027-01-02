@@ -16,7 +16,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle(FirmaTessera.Marchio.Nome)]
 [assembly: AssemblyProduct(FirmaTessera.Marchio.Nome)]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 
 namespace FirmaTessera
 {
@@ -102,7 +102,8 @@ namespace FirmaTessera
         public string Servizio, Persona, Fiscale;
         public List<Voce> Documenti = new List<Voce>();
 
-        public string Sito { get { return indirizzo.GetLeftPart(UriPartial.Authority); } }
+        /// <summary>Sito a cui ci si collega davvero. I nomi con lettere di altri alfabeti si mostrano in codice (xn--), così non si confondono.</summary>
+        public string Sito { get { return indirizzo.Scheme + "://" + (indirizzo.HostNameType == UriHostNameType.Dns ? indirizzo.IdnHost : indirizzo.Host) + (indirizzo.IsDefaultPort ? "" : ":" + indirizzo.Port); } }
 
         public Server(string collegamento)
         {
@@ -116,6 +117,7 @@ namespace FirmaTessera
             }
             if (!q.ContainsKey("u") || !q.ContainsKey("c") || !Uri.TryCreate(q["u"], UriKind.Absolute, out indirizzo)) throw new Exception("Collegamento non riconosciuto: riparti dal sito.");
             if (indirizzo.Scheme != "https" && !(indirizzo.Scheme == "http" && indirizzo.IsLoopback)) throw new Exception("Il sito deve usare un collegamento protetto (https).");
+            if (indirizzo.UserInfo != "" || indirizzo.Host == "") throw new Exception("Collegamento non riconosciuto: riparti dal sito.");
             codice = q["c"];
         }
 
@@ -139,27 +141,35 @@ namespace FirmaTessera
                 {
                     if (x.StatusCode != HttpStatusCode.OK) throw new Exception("Il sito ha risposto in modo inatteso.");
                     formato = x.Headers["X-Formato"];
-                    return Leggi(x);
+                    return Leggi(x, dove == "" ? 2 : 200);
                 }
             }
             catch (WebException e)
             {
                 if (e.Response == null) throw new Exception("Non riesco a collegarmi al sito.");
-                string t = Encoding.UTF8.GetString(Leggi(e.Response));
+                string t;
                 try
                 {
+                    t = Encoding.UTF8.GetString(Leggi(e.Response, 1));
                     Dictionary<string, object> d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(t);
                     object m;
                     if (d.TryGetValue("messaggio", out m) || d.TryGetValue("message", out m)) t = Convert.ToString(m);
                 }
                 catch (Exception) { t = "Il sito ha risposto con un errore."; }
-                throw new Exception(t);
+                throw new Exception(t.Length > 500 ? t.Substring(0, 500) : t);
             }
         }
 
-        static byte[] Leggi(WebResponse r)
+        /// <summary>Oltre la misura massima, in MB, la risposta si rifiuta senza riempire la memoria.</summary>
+        static byte[] Leggi(WebResponse r, int massimo)
         {
-            using (Stream s = r.GetResponseStream()) using (MemoryStream m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); }
+            using (Stream s = r.GetResponseStream()) using (MemoryStream m = new MemoryStream())
+            {
+                byte[] b = new byte[81920];
+                for (int n; (n = s.Read(b, 0, b.Length)) > 0; m.Write(b, 0, n))
+                    if (m.Length + n > massimo * 1048576L) throw new Exception("Il sito ha mandato troppi dati.");
+                return m.ToArray();
+            }
         }
 
         public void Elenco()
@@ -182,6 +192,7 @@ namespace FirmaTessera
             // Il server aggiunge in fondo il campo firma con il nome del certificato: il documento deve restare quello che si può aprire.
             byte[] pronto = Chiama("/" + v.Id + "/prepara", t.Certificato.RawData, out f);
             bool pdf = f == "pades";
+            if (pdf && !(v.File.Length > 4 && Encoding.ASCII.GetString(v.File, 0, 4) == "%PDF")) throw new Exception("Il documento non è un PDF: riparti dal sito.");
             if (pronto.Length < v.File.Length || (!pdf && pronto.Length != v.File.Length) || !v.File.SequenceEqual(pronto.Take(v.File.Length))) throw new Exception("Il documento è cambiato: riparti dal sito.");
             Chiama("/" + v.Id, Cms.Firma(pdf ? Cms.DaFirmare(pronto) : pronto, t, !pdf), out f);
             v.Firmato = true;

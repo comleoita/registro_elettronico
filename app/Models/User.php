@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\Giorno;
 use App\Enums\Ruolo;
+use App\Http\Middleware\ControllaUtente;
 use App\Models\Concerns\ConAnagrafica;
 use App\Models\Concerns\HaPermessi;
 use App\Models\Concerns\Tracciabile;
@@ -78,7 +79,7 @@ class User extends Authenticatable implements Firmatario
 
     public function puoFirmare(): bool
     {
-        return $this->attivo && $this->personale();
+        return $this->personale() && ControllaUtente::bloccato($this) === null;
     }
 
     /** Altre utenze attive della stessa persona, per esempio docente e genitore: hanno lo stesso codice fiscale. */
