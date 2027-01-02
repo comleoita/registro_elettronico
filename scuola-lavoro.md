@@ -121,7 +121,7 @@ Sono accettate la **firma digitale** di un certificatore qualificato, la **carta
 Il formato consigliato è **.p7m (CAdES)**, perché non tocca il PDF. Alcuni programmi modificano il PDF mentre lo firmano, e fra questi ci sono **CIE Sign su iPhone** e il **programma di InfoCamere**, anche senza firma grafica: il registro non può più confermare che il documento sia lo stesso e chiede di rifarlo in .p7m.
 
 > [!WARNING]
-> Carta d'identità elettronica e CNS fanno una firma elettronica avanzata, non qualificata. Verso una pubblica amministrazione sono ammesse dall'art. 61 del DPCM 22 febbraio 2013. Prima di usarle per le convenzioni con le aziende fatti confermare dal DSGA o da un legale che bastino per il tuo atto. Con firme vere sono state provate la carta d'identità elettronica (CIE Sign su iPhone, formato .p7m) e la CNS della Tessera Sanitaria (Aruba Sign, formato PDF senza firma grafica). La firma digitale qualificata non ancora in .p7m.
+> Carta d'identità elettronica e CNS fanno una firma elettronica avanzata, non qualificata. Verso una pubblica amministrazione sono ammesse dall'art. 61 del DPCM 22 febbraio 2013. Prima di usarle per le convenzioni con le aziende fatti confermare dal DSGA o da un legale che bastino per il tuo atto. Con firme vere sono state provate la carta d'identità elettronica (CIE Sign su iPhone, formato .p7m), la CNS della Tessera Sanitaria (Aruba Sign, formato PDF senza firma grafica) e la firma digitale qualificata (InfoCamere, formato .p7m, come firma della scuola).
 
 ## Percorsi in azienda
 
