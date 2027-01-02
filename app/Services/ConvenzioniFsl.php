@@ -201,6 +201,7 @@ class ConvenzioniFsl
         $errore = match (true) {
             ! $mime => 'Carica un PDF, un\'immagine JPG o PNG oppure un file .p7m.',
             $firma === 'carta' && $di instanceof Convenzione && $di->struttura->soloDigitale() => 'Con una pubblica amministrazione la firma su carta non è valida: serve il file firmato digitalmente da entrambe le parti (art. 15, comma 2-bis, L. 241/1990).',
+            $firma === 'carta' && $di instanceof Convenzione && $di->dall_azienda !== null => 'L\'azienda ha firmato online: serve il suo file firmato digitalmente anche dal dirigente, non una scansione. Per firmare su carta riporta prima la convenzione in bozza.',
             $firma === 'carta' && $mime === 'application/pkcs7-mime' => 'Un file .p7m è firmato digitalmente: scegli "Firmata digitalmente".',
             $firma === 'digitale' && $mime !== 'application/pkcs7-mime' && ! ($mime === 'application/pdf' && self::pdfFirmato($contenuto)) => 'In questo file non c\'è una firma digitale. Se è una scansione scegli "Firmata su carta".',
             default => null,

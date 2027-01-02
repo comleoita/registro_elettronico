@@ -159,9 +159,27 @@ class FirmaConvenzioniTest extends TestCase
         // La scuola carica la copia completa: deve contenere quella dell'azienda.
         $this->entra_come('segreteria');
         $carica = fn (string $f) => $this->post("/scuola-lavoro/convenzioni/{$c->id}/documenti", ['tipo' => 'firmato', 'firma' => 'digitale', 'file' => UploadedFile::fake()->createWithContent('completa.p7m', $f)]);
+        $d = $this->utente();
+        $d->forceFill(['codice_fiscale' => 'VRDLGI75B02F205O'])->save();
         $preside = $this->persona(cf: 'VRDLGI75B02F205O');
         $carica($this->cms($pdf, $preside))->assertSessionHasErrors('file');
         $carica($firmato)->assertSessionHasErrors('file');
+        // Una firma valida ma di un'altra persona, anche se è quella dell'azienda, non basta.
+        foreach (['BNCLRA80A41F205X', self::CF] as $altro) {
+            $carica($this->cms($firmato, $this->persona(cf: $altro)))->assertSessionHasErrors(['file' => 'La firma non è del dirigente scolastico: il codice fiscale del certificato è diverso da quello nella sua scheda.']);
+        }
+        // Né una scansione, che salterebbe il controllo.
+        $this->post("/scuola-lavoro/convenzioni/{$c->id}/documenti", ['tipo' => 'firmato', 'firma' => 'carta', 'originale' => 'Archivio', 'file' => UploadedFile::fake()->createWithContent('scansione.pdf', $pdf)])->assertSessionHasErrors('file');
+        // Un dirigente appena registrato conta dal primo accesso, e chi non è più in servizio non conta più.
+        $nuovo = $this->altroDirigente();
+        Impostazione::scrivi('cambio_dirigente', json_encode(['nuovo' => $nuovo->id, 'autore' => $d->id, 'il' => '', 'atto' => '']));
+        $carica($this->cms($firmato, $this->persona(cf: 'BNCLRA80A41F205X')))->assertSessionHasErrors('file');
+        Impostazione::scrivi('cambio_dirigente', null);
+        $d->update(['attivo' => false]);
+        $carica($this->cms($firmato, $preside))->assertSessionHasErrors('file');
+        $d->update(['attivo' => true]);
+        $nuovo->update(['attivo' => false]);
+        $this->assertSame('da_firmare', $c->fresh()->stato);
         $carica($this->cms($firmato, $preside))->assertSessionHasNoErrors();
         $c = $c->fresh();
         $this->assertSame('attiva', $c->stato);
@@ -309,6 +327,7 @@ class FirmaConvenzioniTest extends TestCase
         $c = $l->convenzione->fresh();
         $this->entra_come('segreteria')->get("/scuola-lavoro/convenzioni/{$c->id}")->assertOk()->assertSee('Ora firma il dirigente')->assertDontSee('Chiedi la firma al dirigente');
         $this->assertSame($azienda, $this->get("/scuola-lavoro/documenti/{$c->dall_azienda->id}")->assertOk()->streamedContent());
+        $this->utente()->forceFill(['codice_fiscale' => 'VRDLGI75B02F205O'])->save();
         $completa = $this->cms($azienda, $this->cns('VRDLGI75B02F205O'));
         $this->post("/scuola-lavoro/convenzioni/{$c->id}/documenti", ['tipo' => 'firmato', 'firma' => 'digitale', 'file' => UploadedFile::fake()->createWithContent('completa.p7m', $completa)])->assertSessionHasNoErrors();
         $c = $c->fresh();
@@ -336,6 +355,29 @@ class FirmaConvenzioniTest extends TestCase
         $c = $c->fresh();
         $this->assertSame('attiva', $c->stato);
         $this->assertCount(2, $c->firmata->firmeVerificate());
+    }
+
+    private function altroDirigente(): User
+    {
+        return User::create(['cognome' => 'Bianchi', 'nome' => 'Laura', 'username' => 'laura.bianchi.prova', 'ruolo' => 'dirigente', 'attivo' => true, 'password' => 'Prova-1234-prova', 'codice_fiscale' => 'BNCLRA80A41F205X']);
+    }
+
+    /** La richiesta può restare aperta mentre cambia il dirigente: la firma di chi non lo è più non attiva la convenzione. */
+    public function test_firma_di_chi_non_e_piu_dirigente(): void
+    {
+        ModuliRegistro::imposta('firma', true);
+        $l = $this->collegamento();
+        $this->carica($l, $this->pades($this->entra($l), $this->persona()))->assertSessionHasNoErrors();
+        $d = $this->utente();
+        $d->forceFill(['codice_fiscale' => 'VRDLGI75B02F205O'])->save();
+        $c = $l->convenzione->fresh();
+        app(FirmaConvenzioni::class)->chiediAlDirigente($c, $d);
+        $f = Firma::where('firmatario_id', $d->id)->where('stato', 'da_firmare')->latest('id')->first();
+        $this->altroDirigente();
+        $d->forceFill(['ruolo' => 'docente'])->save();
+        app(FirmeDigitali::class)->accetta($f, $this->pades($f->documento->contenuto(), $this->persona(cf: 'VRDLGI75B02F205O')));
+        $this->assertSame('da_firmare', $c->fresh()->stato);
+        $this->assertTrue(Avviso::where('titolo', 'Firma della convenzione non valida per la scuola')->exists());
     }
 
     public function test_email_permessi_e_spento_di_partenza(): void

@@ -105,7 +105,7 @@ Il legale rappresentante può firmare senza stampare e senza avere un account. D
 1. Nella convenzione pronta per la firma, **Crea il collegamento**: nome, codice fiscale di chi firma e scadenza, da 7 a 60 giorni.
 2. **Invia per email** oppure **Copia** e mandalo come preferisci. Se la posta del registro non è configurata resta la copia.
 3. Chi firma apre la pagina, scrive la partita IVA della struttura e il proprio codice fiscale, scarica il PDF, lo firma e lo ricarica.
-4. Il dirigente firma lo **stesso file**: con il modulo Firma digitale, oppure con un altro programma e poi **Carica un file**. Solo ora la convenzione è attiva.
+4. Il dirigente firma lo **stesso file**: con il modulo Firma digitale, oppure con un altro programma e poi **Carica un file**. Il registro confronta il codice fiscale del certificato con quello nella scheda del dirigente e rifiuta la firma di altre persone. Solo ora la convenzione è attiva.
 
 Tutto funziona anche con il **protocollo spento**. Il dirigente può firmare dal registro se è acceso il modulo [Firma digitale](firma.md), ancora in sviluppo; altrimenti scarica il file dell'azienda, lo firma con un suo programma e lo carica.
 

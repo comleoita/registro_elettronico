@@ -9,7 +9,7 @@
         @else
             <div class="d-flex flex-wrap gap-2">@if (modulo('firma'))<x-azione :url="route('scuola-lavoro.convenzioni.firma-dirigente', $c)" classe="btn btn-primary btn-sm">Chiedi la firma al dirigente</x-azione>@endif
                 <a class="btn btn-outline-primary btn-sm" href="{{ route('scuola-lavoro.documento', $azienda) }}">Scarica il file dell'azienda</a></div>
-            <p class="small text-secondary mt-3 mb-0">Si può anche firmare con un altro programma: scarica il file dell'azienda, fallo firmare al dirigente e caricalo qui con "Carica un file". Il registro controlla che contenga la firma dell'azienda.</p>
+            <p class="small text-secondary mt-3 mb-0">Si può anche firmare con un altro programma: scarica il file dell'azienda, fallo firmare al dirigente e caricalo qui con "Carica un file". Il registro controlla che contenga la firma dell'azienda e che l'altra sia proprio del dirigente.</p>
         @endif
     @elseif ($l?->aperto())
         <p>Collegamento per <strong>{{ $l->rappresentante }}</strong>, valido fino al {{ $l->scade_il->format('d/m/Y') }}. {{ $l->situazione }}.@if ($l->inviato_il) Inviato a {{ $l->inviato_a }} il {{ $l->inviato_il->format('d/m/Y \a\l\l\e H:i') }}.@endif</p>

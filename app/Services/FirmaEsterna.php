@@ -34,10 +34,11 @@ class FirmaEsterna
 
     /**
      * @param  string  $atteso  il documento consegnato, che deve essere intatto
-     * @param  ?string  $fiscale  di chi deve firmare; null se basta una firma valida di chiunque
+     * @param  non-empty-list<string>  $fiscali  codici fiscali fra cui deve esserci quello di chi ha firmato
+     * @param  string  $altri  messaggio se ha firmato qualcun altro
      * @return array{formato: string, modo: string, nome: string, fiscale: ?string, certificatore: string, scade: int}
      */
-    public function controlla(string $file, string $atteso, ?string $fiscale): array
+    public function controlla(string $file, string $atteso, array $fiscali, string $altri = 'La firma è di un\'altra persona: il codice fiscale del certificato non è quello indicato.'): array
     {
         if ($file === '' || strlen($file) > config('firma_esterna.massimo')) {
             throw new RuntimeException('Il file è vuoto oppure supera 10 MB.');
@@ -46,10 +47,10 @@ class FirmaEsterna
             throw new RuntimeException('Questo è il documento senza firma: firmalo e carica il file firmato.');
         }
         [$formato, $firmatari] = str_starts_with($file, '%PDF') ? ['pades', $this->pdf($file, $atteso)] : ['cades', $this->p7m($file, $atteso)];
+        $ammessi = array_filter(array_map(CodiceFiscale::pulito(...), $fiscali));
         $errore = null;
         foreach ($firmatari as $pem) {
-            $chi = self::fiscali($pem);
-            if ($fiscale !== null && ! in_array(CodiceFiscale::pulito($fiscale), $chi, true)) {
+            if (! array_intersect($ammessi, self::fiscali($pem))) {
                 continue;
             }
             try {
@@ -58,7 +59,7 @@ class FirmaEsterna
                 $errore = $e;
             }
         }
-        throw $errore ?? new RuntimeException('La firma è di un\'altra persona: il codice fiscale del certificato non è quello indicato.');
+        throw $errore ?? new RuntimeException($altri);
     }
 
     /** @return list<string> certificati di chi ha firmato */

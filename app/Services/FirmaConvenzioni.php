@@ -138,7 +138,7 @@ class FirmaConvenzioni
             if (! $l->aperto() || $c->stato !== 'da_firmare') {
                 throw new RuntimeException('Questo collegamento non è più valido.');
             }
-            $esito = $this->controllo->controlla($file, $this->documento($l), $l->codice_fiscale);
+            $esito = $this->controllo->controlla($file, $this->documento($l), [$l->codice_fiscale]);
             $d = $this->convenzioni->archivia($c, 'azienda', $file, $c->codice.'-firmata-azienda.pdf'.($esito['formato'] === 'cades' ? '.p7m' : ''), 'digitale', null, null, $esito);
             $l->update(['firmato_il' => now()]);
             $this->avvisa($c, 'Convenzione firmata dall\'azienda', 'ora manca la firma del dirigente.');
@@ -155,6 +155,19 @@ class FirmaConvenzioni
         return DaFirmare::whereMorphedTo('modello', $c)->with('firme')->get();
     }
 
+    /** Dirigenti in servizio. Chi è appena stato registrato conta dal primo accesso: fino ad allora resta chi c'era prima. @return Collection<int, User> */
+    private function dirigenti(): Collection
+    {
+        return User::where('ruolo', Ruolo::Dirigente)->where('attivo', true)->whereKeyNot(app(CambioDirigente::class)->inCorso()['nuovo']->id ?? 0)->orderBy('id')->get();
+    }
+
+    /** @return non-empty-list<string> */
+    private function fiscaliDirigente(): array
+    {
+        return $this->dirigenti()->pluck('codice_fiscale')->filter()->values()->all()
+            ?: throw new RuntimeException('Nella scheda del dirigente manca il codice fiscale: serve per riconoscere la sua firma.');
+    }
+
     /** Il dirigente ha questa convenzione fra i documenti da firmare. */
     public function chiesta(Convenzione $c): bool
     {
@@ -164,7 +177,7 @@ class FirmaConvenzioni
     public function chiediAlDirigente(Convenzione $c, User $da): void
     {
         $d = $c->dall_azienda ?? throw new RuntimeException('Manca la firma dell\'azienda.');
-        $dirigente = User::where('ruolo', Ruolo::Dirigente)->where('attivo', true)->orderBy('id')->first() ?? throw new RuntimeException('Non c\'è un dirigente con un account attivo.');
+        $dirigente = $this->dirigenti()->first() ?? throw new RuntimeException('Non c\'è un dirigente con un account attivo.');
         if ($this->chiesta($c)) {
             throw new RuntimeException('La firma è già stata chiesta.');
         }
@@ -180,15 +193,21 @@ class FirmaConvenzioni
             return;
         }
         $x = $f->certificato;
+        if (! in_array(CodiceFiscale::pulito($x['fiscale']), array_map(CodiceFiscale::pulito(...), $this->fiscaliDirigente()), true)) {
+            $this->avvisa($c, 'Firma della convenzione non valida per la scuola', 'chi ha firmato non è più il dirigente. Chiedi la firma a quello in servizio.');
+
+            return;
+        }
         $esito = ['formato' => $f->formato, 'modo' => 'qualificata', 'nome' => $x['nome'], 'fiscale' => $x['fiscale'], 'certificatore' => $x['certificatore'], 'scade' => $x['al']];
         $this->convenzioni->archivia($c, 'firmato', $f->contenuto(), $f->nome, 'digitale', null, $f->firmatario_id, ['azienda' => $azienda->verifica, 'scuola' => $esito]);
         LogAttivita::scrivi('firma_digitale', $c, ['codice' => $c->codice]);
     }
 
-    /** La copia finale deve contenere quella già firmata dall'azienda, intatta, e almeno un'altra firma valida. */
+    /** La copia finale deve contenere quella già firmata dall'azienda, intatta, e la firma del dirigente. */
     public function controllaCompleta(Convenzione $c, string $file): array
     {
-        return ['azienda' => $c->dall_azienda->verifica, 'scuola' => $this->controllo->controlla($file, $this->convenzioni->leggi($c->dall_azienda), null)];
+        return ['azienda' => $c->dall_azienda->verifica, 'scuola' => $this->controllo->controlla($file, $this->convenzioni->leggi($c->dall_azienda), $this->fiscaliDirigente(),
+            'La firma non è del dirigente scolastico: il codice fiscale del certificato è diverso da quello nella sua scheda.')];
     }
 
     /** Chi segue le convenzioni: chi ha creato il collegamento, il referente di istituto e il dirigente. */
