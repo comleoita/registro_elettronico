@@ -14,12 +14,12 @@ firma-tessera:?u=https%3A%2F%2Fesempio.it%2Ffirme%2Fprogramma&c=CODICE
 
 | Parametro | Contenuto |
 |---|---|
-| `u` | Indirizzo di base del servizio, codificato. Deve essere `https`; `http` solo verso il computer stesso (`localhost`, `127.0.0.1`) |
+| `u` | Indirizzo di base del servizio, codificato. Deve essere `https`; `http` solo verso il computer stesso (`localhost`, `127.0.0.1`). Non può contenere nome utente o password |
 | `c` | Codice temporaneo e casuale, creato per una persona e per i documenti che ha scelto |
 
-La prima volta il programma chiede alla persona se riconosce il sito.
+La prima volta il programma chiede alla persona se riconosce il sito. I nomi con lettere di altri alfabeti si mostrano in codice (`xn--`).
 
-Il codice vale quanto una password: fallo casuale (almeno 128 bit), con una scadenza breve (il pacchetto usa 20 minuti), e sul server conserva solo la sua impronta.
+Il codice vale quanto una password: fallo casuale (almeno 128 bit), con una scadenza breve (il pacchetto usa 20 minuti), e sul server conserva solo la sua impronta. Deve smettere di valere quando la persona esce dal sito, cambia la password o viene disattivata.
 
 ## 2. Regole per tutte le richieste
 
@@ -34,6 +34,7 @@ Accept: application/json
 - Non segue i rinvii: una risposta diversa da `200` è un errore.
 - In caso di errore mostra alla persona il testo di `{"messaggio": "..."}` (accetta anche `message`).
 - Aspetta al massimo 2 minuti per ogni risposta.
+- Accetta al massimo 200 MB per un documento, 2 MB per l'elenco e 1 MB per un errore.
 - Codici consigliati: `401` codice scaduto, `404` documento non disponibile, `422` firma non accettata, `426` programma troppo vecchio.
 
 ## 3. Elenco: `GET {u}`
@@ -67,7 +68,7 @@ Il corpo è il certificato di firma della tessera, in DER. Il server risponde co
 | `pades` | Il documento del punto 4 **seguito** da un aggiornamento incrementale con il campo firma. `/ByteRange [0 a b c]` deve coprire tutto il file tranne `/Contents <000...0>`, che deve essere pieno di zeri | I byte indicati da `/ByteRange` |
 | `cades` | Il documento del punto 4, identico | Tutto il file |
 
-Il programma si ferma se il file non comincia con gli stessi byte del punto 4. Il certificato serve al server per scrivere sul documento il nome giusto: quello del certificato, non quello dell'account.
+Il programma si ferma se il file non comincia con gli stessi byte del punto 4, oppure se con `pades` il documento non è un PDF. Il certificato serve al server per scrivere sul documento il nome giusto: quello del certificato, non quello dell'account.
 
 Il file preparato deve potersi rifare uguale al punto 6, quindi data e ora vanno fissate all'apertura del codice.
 
@@ -88,7 +89,8 @@ Prima di rispondere `200` il server deve controllare almeno:
 1. che la firma sia valida e copra proprio quel documento;
 2. che il certificato sia di firma (*non ripudio*), qualificato e rilasciato da un certificatore dell'elenco di fiducia;
 3. che non sia scaduto o revocato;
-4. che il codice fiscale sia quello della persona a cui è stato dato il codice.
+4. che il codice fiscale sia quello della persona a cui è stato dato il codice;
+5. che in un PDF sia stata aggiunta solo la firma, e che la richiesta sia ancora aperta quando la si conserva.
 
 ## Versioni
 

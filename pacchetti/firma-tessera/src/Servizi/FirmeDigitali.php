@@ -8,7 +8,9 @@ use FirmaTessera\Eventi;
 use FirmaTessera\Modelli\Documento;
 use FirmaTessera\Modelli\Firma;
 use FirmaTessera\Supporto\Der;
+use FirmaTessera\Supporto\PdfAggiunte;
 use FirmaTessera\Supporto\PdfFirma;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -169,6 +171,11 @@ class FirmeDigitali
                     throw new RuntimeException('Non è il documento da firmare, oppure il programma di firma lo ha riscritto. Scaricalo di nuovo da qui e firmalo senza altre modifiche.');
                 }
                 $firme = $this->verifica->pdf($file);
+                try {
+                    PdfAggiunte::controlla($prima, $file);
+                } catch (Throwable) {
+                    throw new RuntimeException('Nel PDF c\'è qualcosa in più della firma, quindi non si può confermare che si legga lo stesso documento. Firmalo di nuovo scegliendo il formato .p7m (CAdES).');
+                }
                 $formato = 'pades';
             } else {
                 $firme = [];
@@ -190,11 +197,15 @@ class FirmeDigitali
             if ($nomeScritto !== null && $c['nome'] !== $nomeScritto) {
                 throw new RuntimeException('Il nome scritto sul documento non è quello del certificato.');
             }
-            $percorso = $this->archivio->scrivi($file);
-            DB::connection($f->getConnectionName())->transaction(fn () => $f->update([
-                'stato' => 'firmata', 'ordine' => (int) $f->documento->firme()->max('ordine') + 1, 'formato' => $formato, 'modo' => $modo, 'nome' => mb_substr($nome, -200),
-                'percorso' => $percorso, 'sha256' => hash('sha256', $file), 'dimensione' => strlen($file), 'certificato' => $c, 'firmata_il' => now(),
-            ]));
+            DB::connection($f->getConnectionName())->transaction(function () use ($f, $file, $formato, $modo, $nome, $c) {
+                // I controlli possono durare molti secondi: nel frattempo la richiesta può essere stata tolta.
+                $f->setAttribute('stato', $f->newQuery()->whereKey($f->getKey())->lockForUpdate()->value('stato'))->syncOriginalAttribute('stato');
+                $this->ancora($f);
+                $f->update([
+                    'stato' => 'firmata', 'ordine' => (int) $f->documento->firme()->max('ordine') + 1, 'formato' => $formato, 'modo' => $modo, 'nome' => mb_substr($nome, -200),
+                    'percorso' => $this->archivio->scrivi($file), 'sha256' => hash('sha256', $file), 'dimensione' => strlen($file), 'certificato' => $c, 'firmata_il' => now(),
+                ]);
+            });
         });
         Eventi\DocumentoFirmato::dispatch($f);
     }
@@ -260,7 +271,10 @@ class FirmeDigitali
             throw new RuntimeException('Questi documenti non sono più da firmare.');
         }
         $codice = Str::random(48);
-        Cache::put(self::chiave($codice), ['tipo' => $persona->getMorphClass(), 'persona' => $persona->getKey(), 'firme' => $id, 'quando' => now()->timestamp], now()->addMinutes((int) config('firma-tessera.programma.minuti')));
+        $scade = now()->addMinutes((int) config('firma-tessera.programma.minuti'));
+        // Il segno dell'ultima uscita deve durare almeno quanto i codici nati dopo.
+        ($uscita = Cache::get(self::uscita($persona))) && Cache::put(self::uscita($persona), $uscita, $scade->copy()->addMinute());
+        Cache::put(self::chiave($codice), ['accesso' => self::accesso($persona), 'tipo' => $persona->getMorphClass(), 'persona' => $persona->getKey(), 'firme' => $id, 'quando' => now()->timestamp], $scade);
 
         return config('firma-tessera.programma.schema').':?'.http_build_query(['u' => route('firma-tessera.programma'), 'c' => $codice]);
     }
@@ -274,7 +288,24 @@ class FirmeDigitali
         }
         $p = (Relation::getMorphedModel($s['tipo']) ?? $s['tipo'])::find($s['persona']);
 
-        return $p instanceof Firmatario && $p->puoFirmare() ? ['persona' => $p, 'firme' => $s['firme'], 'quando' => $s['quando']] : null;
+        return $p instanceof Firmatario && $p->puoFirmare() && hash_equals(self::accesso($p), $s['accesso'] ?? '') ? ['persona' => $p, 'firme' => $s['firme'], 'quando' => $s['quando']] : null;
+    }
+
+    /** I codici già dati a questa persona non valgono più: succede da sé quando esce dal sito. */
+    public function chiudiCollegamenti(Firmatario&Model $persona): void
+    {
+        Cache::put(self::uscita($persona), Str::random(16), now()->addMinutes((int) config('firma-tessera.programma.minuti') + 1));
+    }
+
+    private static function uscita(Model $p): string
+    {
+        return 'firma-tessera:uscita:'.$p->getMorphClass().':'.$p->getKey();
+    }
+
+    /** Cambia quando la persona esce o cambia la password. */
+    private static function accesso(Model $p): string
+    {
+        return hash('sha256', ($p instanceof Authenticatable ? $p->getAuthPassword() : '').'|'.Cache::get(self::uscita($p)));
     }
 
     private static function chiave(string $codice): string

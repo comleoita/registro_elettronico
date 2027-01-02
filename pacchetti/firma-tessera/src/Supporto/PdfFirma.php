@@ -83,12 +83,13 @@ class PdfFirma
      * @param  array<string, string>  $eredita  misure scritte sui gruppi di pagine che la contengono
      * @return array{0: int, 1: array<string, string>, 2: array<string, string>}|null numero, dizionario, misure della pagina
      */
-    private static function ultimaPagina(LettorePdf $f, string $dove, array $eredita = [], int $livello = 0): ?array
+    private static function ultimaPagina(LettorePdf $f, string $dove, array $eredita = [], array &$viste = []): ?array
     {
         $n = LettorePdf::riferimento($dove);
-        if ($n === null || $livello > 50) {
+        if ($n === null || isset($viste[$n])) {
             throw new RuntimeException('Pagine del PDF non riconosciute.');
         }
+        $viste[$n] = true;
         $d = LettorePdf::dizionario($f->oggetto($n));
         foreach (['MediaBox', 'CropBox', 'Rotate'] as $voce) {
             isset($d[$voce]) && $eredita[$voce] = $f->risolvi($d[$voce]);
@@ -97,7 +98,7 @@ class PdfFirma
             return [$n, $d, $eredita];
         }
         foreach (array_reverse(LettorePdf::elenco($f->risolvi($d['Kids']))) as $figlio) {
-            if ($r = self::ultimaPagina($f, $figlio, $eredita, $livello + 1)) {
+            if ($r = self::ultimaPagina($f, $figlio, $eredita, $viste)) {
                 return $r;
             }
         }
