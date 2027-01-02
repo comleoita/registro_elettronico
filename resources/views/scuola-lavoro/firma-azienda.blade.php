@@ -24,8 +24,8 @@
         </x-scheda>
         <x-scheda titolo="2. Firma il file">
             <p>Usa uno di questi modi, sul telefono o sul computer:</p>
-            <ul><li><strong>Firma digitale</strong>, con il programma del tuo gestore.</li><li><strong>Carta d'identità elettronica</strong>, con l'app CIE Sign.</li><li><strong>CNS</strong>, per esempio la Tessera Sanitaria attivata, con un lettore e un programma di firma.</li></ul>
-            <p class="mb-0">Se il programma lo chiede, scegli il formato <strong>.p7m (CAdES)</strong>: lascia intatto il documento. Non aprirlo e salvarlo con altri programmi.</p>
+            <ul><li><strong>Firma digitale</strong>, con il programma del tuo gestore.</li><li><strong>Carta d'identità elettronica</strong>, con l'app CIE Sign: scegli il formato <strong>.p7m</strong>, non PDF.</li><li><strong>CNS</strong>, per esempio la Tessera Sanitaria attivata, con un lettore e un programma di firma.</li></ul>
+            <p class="mb-0">Anche con gli altri programmi è meglio il formato <strong>.p7m (CAdES)</strong>, che lascia intatto il documento. Un PDF modificato dal programma di firma non viene accettato. Non aprirlo e salvarlo con altri programmi.</p>
         </x-scheda>
         <x-scheda titolo="3. Carica il file firmato">
             <form method="post" action="{{ route('convenzione.firma.carica', $token) }}" enctype="multipart/form-data">@csrf
