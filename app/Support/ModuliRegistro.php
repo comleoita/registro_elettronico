@@ -44,7 +44,7 @@ class ModuliRegistro
         'aule' => ['CAD e disposizione aule', 'aule', 'Disegno della scuola, ricerca delle aule, planimetrie, disposizione delle classi e aule per materia (DADA).'],
         'protocollo' => ['Protocollo e gestione documentale', 'protocollo', 'Numeri di protocollo, fascicoli, posta in arrivo, albo online e amministrazione trasparente.'],
         'sidi' => ['Scambio con il SIDI', 'accessi', 'File da scaricare e caricare sul portale del Ministero: anagrafe, frequenze, scrutini ed esiti.'],
-        'firma' => ['Firma digitale', 'firma', 'Documenti del protocollo firmati con la tessera o con un altro programma, anche molti insieme.'],
+        'firma' => ['Firma digitale', 'firma', 'Firma con la tessera o con un altro programma, anche di molti documenti insieme: documenti protocollati, se c\'è il protocollo, e convenzioni della scuola-lavoro.'],
         'corsi' => ['Classe virtuale', 'aula-virtuale', 'Corsi delle classi con lezioni, compiti, quiz e commenti.'],
         'libri' => ['Libri di testo', 'libri', 'Adozioni, tetti di spesa ed elenchi per le famiglie, i verbali e il sito.'],
         'fsl' => ['Scuola-lavoro (ex PCTO)', 'scuola-lavoro', 'Ore degli studenti, percorsi in azienda, strutture e convenzioni.'],
@@ -71,7 +71,7 @@ class ModuliRegistro
     ];
 
     /** Moduli che funzionano solo insieme a un altro. */
-    public const RICHIEDE = ['sostituzioni' => 'orario', 'corsi' => 'registro', 'firma' => 'protocollo'];
+    public const RICHIEDE = ['sostituzioni' => 'orario', 'corsi' => 'registro'];
 
     /** Moduli che servono solo ad alcuni ordini di scuola: dove non ci sono, non si possono attivare. */
     public const ORDINI = ['fsl' => ['secondo_grado']];
@@ -201,7 +201,8 @@ class ModuliRegistro
             'protocollo' => array_values(array_filter([
                 'La scuola deve comunque avere un protocollo informatico (D.P.R. 445/2000): disattiva questo solo se ne usate un altro.',
                 'Circolari, pagelle, verbali e gli altri documenti nuovi non prendono più il numero né il timbro.',
-                self::acceso('firma') ? 'Si disattiva anche la Firma digitale, che lavora sui documenti protocollati.' : null,
+                self::acceso('firma') ? 'Ai documenti della scuola non si chiede più la firma digitale. Il modulo resta acceso per le convenzioni della scuola-lavoro e per le firme già chieste.' : null,
+                CircolariDaFirmare::attiva() ? 'Le circolari nuove si pubblicano subito, senza passare dalla firma del dirigente.' : null,
                 ($n = Registrazione::count()) ? 'I documenti già protocollati ('.$n.') restano nell\'archivio, con numero e timbro. Per consultare il registro va riacceso il modulo.' : null,
                 ($n = Attesa::aperte()->count()) ? $q($n, 'documento aspetta', 'documenti aspettano').' ancora il numero: conviene darlo prima.' : null,
                 array_filter(array_keys(Posta::CASELLE), app(CaselleInArrivo::class)->attiva(...)) ? 'Il registro smette di leggere le caselle di posta. Riattivandolo recupera i messaggi arrivati nel frattempo.' : null,
@@ -217,7 +218,7 @@ class ModuliRegistro
                 'I codici SIDI già salvati restano.',
             ],
             'firma' => array_values(array_filter([
-                'Non si chiedono né si fanno più firme digitali. I documenti già firmati restano validi e si scaricano dal protocollo.',
+                'Non si chiedono né si fanno più firme digitali. I documenti già firmati restano validi e si scaricano da dove sono conservati.',
                 ($n = Firma::daFirmare()->count()) ? $q($n, 'documento aspetta', 'documenti aspettano').' ancora la firma: si ritrovano riattivando il modulo.' : null,
                 CircolariDaFirmare::attiva() ? 'Le circolari nuove si pubblicano subito, senza passare dalla firma del dirigente.' : null,
                 ($n = Circolare::whereNotNull('firma_richiesta_il')->whereNull('pubblicata_il')->count()) ? $q($n, 'circolare è', 'circolari sono').' in coda per la firma: per pubblicarle vanno prima tolte dalla coda.' : null,

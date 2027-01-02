@@ -261,7 +261,7 @@ Nel registro di classe la lettera di ogni studente apre una finestra con lo stat
 > [!CAUTION]
 > **In sviluppo: potrebbe avere seri problemi di sicurezza.** Non usarla per documenti veri. Leggi prima i [rischi conosciuti](firma.md#rischi-conosciuti).
 
-I documenti protocollati si possono firmare con la firma elettronica qualificata. È un modulo spento di partenza: si attiva in **Impostazioni > Moduli del registro**, dopo un avviso, e ha bisogno del Protocollo.
+I documenti protocollati e le convenzioni della scuola-lavoro si possono firmare con la firma elettronica qualificata. È un modulo spento di partenza: si attiva in **Impostazioni > Moduli del registro**, dopo un avviso. Senza il Protocollo firma solo le convenzioni.
 
 1. Dalla pagina del protocollo premi **Chiedi la firma digitale** e scegli chi firma. In **Protocollo > Impostazioni > Documenti del registro** la richiesta può partire da sola, per esempio per i verbali.
 2. Chi firma trova tutto in **Firma digitale**. Con **Firma con la tessera** si apre un piccolo programma per Windows, che mostra i documenti scelti e li firma insieme. Con la firma remota o un altro programma si scarica il file, si firma e si preme **Carica firmato**.

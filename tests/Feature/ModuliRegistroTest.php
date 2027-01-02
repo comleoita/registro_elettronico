@@ -125,12 +125,16 @@ class ModuliRegistroTest extends TestCase
     {
         User::query()->where('ruolo', Ruolo::Dirigente)->update(['ruolo' => Ruolo::Vicedirigente]);
         $dati = ['--scuola' => 'Scuola Nuova', '--cognome' => 'Verdi', '--nome' => 'Anna', '--codice-fiscale' => $this->fiscale('Verdi', 'Anna', '1970-05-01', 'F')];
-        $this->artisan('registro:installa', $dati + ['--moduli' => 'registro,firma'])->expectsOutputToContain('non è a norma')->assertSuccessful();
+        $this->artisan('registro:installa', $dati + ['--moduli' => 'registro,protocollo'])->expectsOutputToContain('non è a norma')->assertSuccessful();
         $this->assertTrue(ModuliRegistro::acceso('protocollo'));
         User::query()->where('ruolo', Ruolo::Dirigente)->update(['ruolo' => Ruolo::Vicedirigente]);
         $this->artisan('registro:installa', ['--codice-fiscale' => $this->fiscale('Neri', 'Ugo', '1970-05-01')] + $dati)->doesntExpectOutputToContain('non è a norma')->assertSuccessful();
         $this->assertFalse(ModuliRegistro::acceso('protocollo'));
         $this->assertTrue(ModuliRegistro::acceso('registro'));
+        // La firma digitale da sola non porta con sé il protocollo.
+        User::query()->where('ruolo', Ruolo::Dirigente)->update(['ruolo' => Ruolo::Vicedirigente]);
+        $this->artisan('registro:installa', ['--codice-fiscale' => $this->fiscale('Blu', 'Ada', '1970-05-01', 'F')] + $dati + ['--moduli' => 'firma'])->doesntExpectOutputToContain('non è a norma')->assertSuccessful();
+        $this->assertSame([true, false], [ModuliRegistro::acceso('firma'), ModuliRegistro::acceso('protocollo')]);
     }
 
     public function test_senza_superiori_la_scuola_lavoro_non_si_puo_attivare(): void

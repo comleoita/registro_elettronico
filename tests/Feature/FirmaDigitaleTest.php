@@ -304,7 +304,7 @@ class FirmaDigitaleTest extends TestCase
         $this->assertFalse(modulo('firma'));
         $this->get('/firme')->assertNotFound();
         $this->getJson('/firme/programma')->assertNotFound();
-        $this->get('/impostazioni/circolari')->assertOk()->assertSee('è disattivo');
+        $this->get('/impostazioni/circolari')->assertOk()->assertSee('la firma è disattiva');
         $this->put('/impostazioni/circolari', ['circolari_firma' => 1])->assertSessionHasErrors();
         // La copia firmata resta quella che si scarica dal protocollo.
         $this->get("/protocollo/{$r->id}")->assertOk()->assertSee('Certificatore di prova')->assertDontSee('Chiedi la firma digitale');
@@ -316,10 +316,24 @@ class FirmaDigitaleTest extends TestCase
         $this->put('/protocollo/impostazioni/documenti/circolare', ['modo' => 'automatico'])->assertSessionHasNoErrors();
         $this->assertSame('dirigente', Regola::per('circolare')->firma);
 
-        // Senza protocollo la firma non funziona, anche se è attiva.
-        ModuliRegistro::imposta('firma', true);
-        $this->get('/firme')->assertOk();
+    }
+
+    /** Senza protocollo il modulo resta acceso: si chiudono le firme già chieste, ma circolari e documenti nuovi non ci passano. */
+    public function test_protocollo_disattivo(): void
+    {
+        $this->come('dirigente');
+        $this->put('/impostazioni/circolari', ['circolari_firma' => 1])->assertSessionHasNoErrors();
+        $f = $this->chiedi($r = $this->registra());
+        $this->get('/impostazioni/moduli')->assertOk()->assertSee('Le circolari nuove si pubblicano subito');
         ModuliRegistro::imposta('protocollo', false);
-        $this->assertFalse(modulo('firma'));
+        $this->assertTrue(modulo('firma'));
+        $this->get('/firme')->assertOk()->assertSee($r->numero_completo);
+        $this->post("/firme/documenti/{$r->documenti()->first()->id}", ['persone' => [auth()->id()]])->assertNotFound();
+        $this->get('/impostazioni/circolari')->assertOk()->assertSee('il protocollo è disattivo');
+        $this->put('/impostazioni/circolari', ['circolari_firma' => 1])->assertSessionHasErrors();
+        $this->post('/circolari', ['tipo' => 'circolare', 'titolo' => 'Subito', 'testo' => '<p>Testo</p>', 'destinatari' => ['docenti'], 'azione' => 'pubblica'])->assertSessionHasNoErrors();
+        $this->assertNotNull(Circolare::latest('id')->first()->pubblicata_il);
+        $this->carica($f, $this->firmaPdf($f->documento->originale(), $this->persona()))->assertSessionHasNoErrors();
+        $this->assertSame('firmata', $f->fresh()->stato);
     }
 }

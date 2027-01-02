@@ -5,6 +5,7 @@ Il progetto segue il [versionamento semantico](https://semver.org/lang/it/). I c
 ## In arrivo
 
 - Scuola-lavoro: il legale rappresentante dell'azienda può firmare la convenzione online, da un collegamento a scadenza inviato per email o copiato. Valgono firma digitale, carta d'identità elettronica e CNS. Di partenza è spento. [Guida](scuola-lavoro.md#firma-online-dellazienda)
+- Firma digitale: il modulo si attiva anche senza il Protocollo, per le convenzioni della scuola-lavoro.
 - Scuola-lavoro: i file .p7m che contengono un PDF si caricano di nuovo.
 
 ## 1.1.0 - 2026-12-31

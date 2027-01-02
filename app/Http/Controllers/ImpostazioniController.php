@@ -39,14 +39,14 @@ class ImpostazioniController extends Controller
 
     public function circolari()
     {
-        return view('impostazioni.circolari', ['modulo' => modulo('firma'), 'dirigente' => CircolariDaFirmare::dirigente(), 'inFirma' => Circolare::whereNotNull('firma_richiesta_il')->whereNull('pubblicata_il')->count()]);
+        return view('impostazioni.circolari', ['possibile' => CircolariDaFirmare::possibile(), 'dirigente' => CircolariDaFirmare::dirigente(), 'inFirma' => Circolare::whereNotNull('firma_richiesta_il')->whereNull('pubblicata_il')->count()]);
     }
 
     public function salvaCircolari(Request $request)
     {
         $firma = $request->boolean('circolari_firma');
-        if ($firma && ! modulo('firma')) {
-            return back()->withErrors('Prima attiva il modulo Firma digitale.');
+        if ($firma && ! CircolariDaFirmare::possibile()) {
+            return back()->withErrors('Prima attiva i moduli Firma digitale e Protocollo.');
         }
         if ($firma && ! CircolariDaFirmare::dirigente()?->fiscale()) {
             return back()->withErrors('Prima aggiungi il codice fiscale del dirigente in Utenze e credenziali: serve per riconoscere la sua firma.');

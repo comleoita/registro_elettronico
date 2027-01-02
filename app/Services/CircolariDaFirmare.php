@@ -19,9 +19,15 @@ use RuntimeException;
  */
 class CircolariDaFirmare
 {
+    /** La circolare prende il numero di protocollo prima della firma: servono tutti e due i moduli. */
+    public static function possibile(): bool
+    {
+        return modulo('firma') && modulo('protocollo');
+    }
+
     public static function attiva(): bool
     {
-        return modulo('firma') && impostazione('circolari_firma') === '1';
+        return self::possibile() && impostazione('circolari_firma') === '1';
     }
 
     public static function dirigente(): ?User

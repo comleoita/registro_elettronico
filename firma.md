@@ -27,7 +27,9 @@ Hai trovato un problema? Non aprire una segnalazione pubblica: segui le istruzio
 
 ## Come funziona
 
-La firma digitale è un modulo: la dirigenza lo attiva in **Impostazioni > Moduli del registro**. Ha bisogno del Protocollo.
+La firma digitale è un modulo: la dirigenza lo attiva in **Impostazioni > Moduli del registro**.
+
+Funziona anche senza il Protocollo, ma solo per le [convenzioni della scuola-lavoro](scuola-lavoro.md#firma-online-dellazienda) già firmate online dall'azienda. Per verbali, circolari e altri documenti serve il Protocollo, perché la firma si fa sulla copia con numero e timbro.
 
 ### 1. Si chiede la firma
 

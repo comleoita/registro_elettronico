@@ -146,7 +146,7 @@ class FirmeProtocollo
     private function avvisa(Firma $f, Registrazione $r, string $titolo, string $testo = ''): void
     {
         if ($f->richiedente_id && $f->richiedente_id !== $f->firmatario_id) {
-            $this->notifiche->invia([$f->richiedente_id], 'protocollo', $titolo, "Protocollo {$r->numero_completo}$testo", route('protocollo.show', $r));
+            $this->notifiche->invia([$f->richiedente_id], 'protocollo', $titolo, "Protocollo {$r->numero_completo}$testo", modulo('protocollo') ? route('protocollo.show', $r) : route('firma-tessera.elenco'));
         }
     }
 }

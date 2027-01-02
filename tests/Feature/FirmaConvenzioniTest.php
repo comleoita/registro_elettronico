@@ -298,7 +298,7 @@ class FirmaConvenzioniTest extends TestCase
         $this->assertSame('pades', $l->convenzione->fresh()->dall_azienda->verifica['formato']);
     }
 
-    /** Senza protocollo non c'è il modulo Firma digitale: il dirigente firma con un suo programma, anche con la CNS. */
+    /** Senza protocollo e senza il modulo Firma digitale il dirigente firma con un suo programma, anche con la CNS. */
     public function test_due_firme_a_protocollo_spento(): void
     {
         ModuliRegistro::imposta('protocollo', false);
@@ -319,6 +319,8 @@ class FirmaConvenzioniTest extends TestCase
 
     public function test_firma_del_dirigente_dal_registro(): void
     {
+        // Il modulo Firma digitale non ha bisogno del protocollo.
+        ModuliRegistro::imposta('protocollo', false);
         ModuliRegistro::imposta('firma', true);
         $l = $this->collegamento();
         $this->carica($l, $this->pades($this->entra($l), $this->persona()))->assertSessionHasNoErrors();

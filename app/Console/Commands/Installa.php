@@ -60,7 +60,7 @@ class Installa extends Command
         if (in_array('protocollo', $moduli, true)) {
             $this->warn($nomi['protocollo'].'. '.implode(' ', ModuliRegistro::AVVISO_PROTOCOLLO));
             if ($chiedi && ! $this->confirm('Attivare comunque il protocollo?', false)) {
-                $moduli = array_values(array_filter($moduli, fn ($m) => $m !== 'protocollo' && (ModuliRegistro::RICHIEDE[$m] ?? null) !== 'protocollo'));
+                $moduli = array_values(array_filter($moduli, fn ($m) => $m !== 'protocollo'));
             }
         }
         $sito = $this->option('sito') || ($chiedi && in_array('sito', $moduli, true) && $this->confirm('Vuoi attivare anche il sito pubblico della scuola? Si può fare anche dopo, dalle Impostazioni', false));
