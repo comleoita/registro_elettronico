@@ -12,11 +12,15 @@ class Revoca
 {
     private const FIRME = ['2a864886f70d01010b' => 'sha256', '2a864886f70d01010c' => 'sha384', '2a864886f70d01010d' => 'sha512', '2a8648ce3d040302' => 'sha256', '2a8648ce3d040303' => 'sha384', '2a864886f70d010105' => 'sha1'];
 
-    /** @return string valido, revocato oppure ignoto (servizio non raggiungibile) */
-    public function stato(string $pem, string $emittente): string
+    /**
+     * @param  ?string  $servizio  indirizzo da usare al posto di quello scritto nel certificato
+     * @return string valido, revocato oppure ignoto (servizio non raggiungibile)
+     */
+    public function stato(string $pem, string $emittente, ?string $servizio = null): string
     {
         $accesso = openssl_x509_parse($pem)['extensions']['authorityInfoAccess'] ?? '';
-        if (! preg_match('/OCSP - URI:(https?:\/\/\S+)/', $accesso, $m)) {
+        $servizio ??= preg_match('/OCSP - URI:(https?:\/\/\S+)/', $accesso, $m) ? $m[1] : null;
+        if (! $servizio) {
             return 'ignoto';
         }
         try {
@@ -24,7 +28,7 @@ class Revoca
             $e = Der::certificato(Der::daPem($emittente));
             $id = Der::crea(0x30, Der::crea(0x30, "\x06\x05\x2b\x0e\x03\x02\x1a", "\x05\x00"), Der::crea(4, sha1($e['nome'], true)), Der::crea(4, sha1($e['chiave'], true)), $c['seriale']);
             $domanda = Der::crea(0x30, Der::crea(0x30, Der::crea(0x30, Der::crea(0x30, $id))));
-            $r = Http::timeout(15)->withOptions(['allow_redirects' => false])->withBody($domanda, 'application/ocsp-request')->post($m[1])->throw()->body();
+            $r = Http::timeout(15)->withOptions(['allow_redirects' => false])->withBody($domanda, 'application/ocsp-request')->post($servizio)->throw()->body();
 
             return $this->leggi($r, $c['seriale'], $e, $emittente);
         } catch (Throwable $x) {

@@ -14,7 +14,7 @@
                 "symlink": false,
                 "reference": "config",
                 "versions": {
-                    "comleoita/firma-tessera": "1.0.0"
+                    "comleoita/firma-tessera": "1.0.1"
                 }
             }
         }

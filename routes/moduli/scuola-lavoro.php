@@ -1,9 +1,18 @@
 <?php
 
 use App\Http\Controllers\ConvenzioneFslController;
+use App\Http\Controllers\FirmaConvenzioneController;
 use App\Http\Controllers\PercorsoFslController;
 use App\Http\Controllers\ScuolaLavoroController;
 use Illuminate\Support\Facades\Route;
+
+// Firma del legale rappresentante di un'azienda: senza account, con un indirizzo riservato e a scadenza.
+Route::controller(FirmaConvenzioneController::class)->prefix('firma-convenzione/{token}')->where(['token' => '[A-Za-z0-9]{48}'])->name('convenzione.firma')->middleware(['modulo:fsl', 'throttle:30,1'])->group(function () {
+    Route::get('/', 'show');
+    Route::post('/', 'conferma')->name('.conferma');
+    Route::get('pdf', 'pdf')->name('.pdf');
+    Route::post('file', 'carica')->name('.carica');
+});
 
 // Formazione scuola-lavoro (ex PCTO). Referenti, coordinatori, tutor e famiglie si riconoscono dentro i controller.
 Route::middleware(['auth', 'utente', 'modulo:fsl'])->prefix('scuola-lavoro')->name('scuola-lavoro.')->group(function () {
@@ -55,6 +64,11 @@ Route::middleware(['auth', 'utente', 'modulo:fsl'])->prefix('scuola-lavoro')->na
         Route::post('convenzioni/{convenzione}/bozza', 'bozza')->name('convenzioni.bozza');
         Route::post('convenzioni/{convenzione}/documenti', 'carica')->name('convenzioni.documenti');
         Route::post('convenzioni/{convenzione}/chiudi', 'chiudi')->name('convenzioni.chiudi');
+        Route::put('firma-online', 'firmaOnline')->name('firma-online')->middleware('can:dirigenza');
+        Route::post('convenzioni/{convenzione}/collegamento', 'collegamento')->name('convenzioni.collegamento');
+        Route::delete('convenzioni/{convenzione}/collegamento', 'annullaCollegamento')->name('convenzioni.collegamento.annulla');
+        Route::post('convenzioni/{convenzione}/collegamento/email', 'inviaCollegamento')->name('convenzioni.collegamento.email')->middleware('throttle:10,1');
+        Route::post('convenzioni/{convenzione}/firma-dirigente', 'chiediFirma')->name('convenzioni.firma-dirigente');
         Route::post('documenti/{documento}/conforme', 'conforme')->name('documento.conforme');
     });
 });

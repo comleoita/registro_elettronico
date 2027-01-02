@@ -1347,3 +1347,25 @@ document.addEventListener('submit', async (e) => {
 document.querySelectorAll('[data-mensa-scelta]').forEach((modulo) => {
     modulo.querySelector('[data-mensa-tutti]')?.addEventListener('change', (e) => modulo.querySelectorAll('input[name="alunni[]"]').forEach((s) => { s.checked = e.target.checked; }));
 });
+
+/* ---------- Copia di un indirizzo e passaggio di un file a un'altra app ---------- */
+document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copia]');
+    if (!b) return;
+    const campo = document.querySelector(b.dataset.copia);
+    campo.select();
+    // Senza https il browser non dà gli appunti: resta il comando di una volta.
+    const fatto = await navigator.clipboard?.writeText(campo.value).then(() => true, () => false) || document.execCommand('copy');
+    b.textContent = fatto ? 'Copiato' : 'Premi Ctrl+C';
+});
+document.querySelectorAll('[data-condividi]').forEach(async (b) => {
+    const prova = new File([''], b.dataset.nome, { type: 'application/pdf' });
+    if (!navigator.canShare?.({ files: [prova] })) return;
+    // Il file si prepara prima: la condivisione deve partire subito dopo il tocco.
+    const r = await fetch(b.dataset.condividi).catch(() => null);
+    if (!r?.ok || r.redirected) return;
+    const file = new File([await r.blob()], b.dataset.nome, { type: 'application/pdf' });
+    b.hidden = false;
+    document.querySelector('[data-aiuto-condividi]').hidden = false;
+    b.addEventListener('click', () => navigator.share({ files: [file] }).catch(() => {}));
+});

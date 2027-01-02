@@ -2,18 +2,32 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Fsl\Collegamento;
 use App\Models\Fsl\Convenzione;
 use App\Models\Fsl\Documento;
 use App\Models\Fsl\Struttura;
+use App\Models\Impostazione;
 use App\Models\Modello;
+use App\Services\ArchivioProtocollo;
 use App\Services\ConvenzioniFsl;
+use App\Services\FirmaConvenzioni;
+use App\Services\Posta;
+use App\Support\CodiceFiscale;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use RuntimeException;
+use Throwable;
 
 /** Strutture ospitanti e convenzioni: referenti di istituto, dirigenza e segreteria. */
 class ConvenzioneFslController extends Controller
 {
-    public function __construct(private ConvenzioniFsl $servizio) {}
+    public function __construct(private ConvenzioniFsl $servizio, private FirmaConvenzioni $firma) {}
+
+    private static function fiscale(): Closure
+    {
+        return fn ($campo, $v, $errore) => strlen((string) CodiceFiscale::pulito($v)) === 16 && CodiceFiscale::valido($v) ?: $errore('Il codice fiscale del legale rappresentante non è corretto.');
+    }
 
     private function gestore(Request $request): void
     {
@@ -36,9 +50,10 @@ class ConvenzioneFslController extends Controller
     public function salva(Request $request, ?Struttura $struttura = null)
     {
         $this->gestore($request);
-        $dati = $request->validate(['nome' => 'required|string|max:160', 'tipo' => ['required', Rule::in(array_keys(Struttura::TIPI))], 'codice_fiscale' => ['nullable', 'regex:/^([0-9]{11}|[A-Za-z0-9]{16})$/'], 'sede' => 'nullable|string|max:200', 'settore' => 'nullable|string|max:120', 'rappresentante' => 'nullable|string|max:120',
+        $dati = $request->validate(['nome' => 'required|string|max:160', 'tipo' => ['required', Rule::in(array_keys(Struttura::TIPI))], 'codice_fiscale' => ['nullable', 'regex:/^([0-9]{11}|[A-Za-z0-9]{16})$/'], 'sede' => 'nullable|string|max:200', 'settore' => 'nullable|string|max:120', 'rappresentante' => 'nullable|string|max:120', 'rappresentante_cf' => ['nullable', 'string', self::fiscale()],
             'referente' => 'nullable|string|max:120', 'email' => 'nullable|email|max:160', 'telefono' => 'nullable|string|max:40', 'posti' => 'nullable|integer|between:0,500', 'rischio' => ['nullable', Rule::in(array_keys(Struttura::RISCHI))], 'note' => 'nullable|string|max:500'],
             ['codice_fiscale.regex' => 'Il codice fiscale ha 16 caratteri, la partita IVA 11 cifre.']);
+        $dati['rappresentante_cf'] = CodiceFiscale::pulito($dati['rappresentante_cf'] ?? null);
         $s = $struttura ?? new Struttura;
         $s->fill($dati + ['attiva' => $struttura === null || $request->boolean('attiva')])->save();
 
@@ -78,7 +93,81 @@ class ConvenzioneFslController extends Controller
     {
         $this->gestore($request);
 
-        return view('scuola-lavoro.convenzioni.show', ['c' => $convenzione->load(['struttura', 'documenti.autore', 'documenti.confrontatore', 'protocolli']), 'percorsi' => $convenzione->percorsi()->count(), 'dichiara' => $request->user()->gestione()]);
+        return view('scuola-lavoro.convenzioni.show', ['c' => $convenzione->load(['struttura', 'documenti.autore', 'documenti.confrontatore', 'protocolli', 'collegamenti']), 'percorsi' => $convenzione->percorsi()->count(), 'dichiara' => $request->user()->gestione(),
+            'online' => FirmaConvenzioni::attiva(), 'posta' => app(Posta::class)->attiva(), 'chiesta' => $convenzione->dall_azienda && $this->firma->chiesta($convenzione)]);
+    }
+
+    // --- Firma online del legale rappresentante
+
+    public function firmaOnline(Request $request)
+    {
+        $this->consenti($request->user()->dirigenza());
+        Impostazione::scrivi('fsl_firma_online', $request->boolean('attiva') ? '1' : '0');
+
+        return $this->fatto($request->boolean('attiva') ? 'Firma online attivata.' : 'Firma online disattivata: i collegamenti già creati non si aprono più.');
+    }
+
+    public function collegamento(Request $request, Convenzione $convenzione)
+    {
+        $this->gestore($request);
+        abort_unless(FirmaConvenzioni::attiva() && $convenzione->stato === 'da_firmare' && $convenzione->testo !== null && ! $convenzione->dall_azienda, 422, 'Per questa convenzione non si può creare un collegamento.');
+        $dati = $request->validate(['rappresentante' => 'required|string|max:120', 'rappresentante_cf' => ['required', 'string', self::fiscale()], 'giorni' => ['required', Rule::in(array_keys(Collegamento::DURATE))]]);
+        try {
+            $this->firma->crea($convenzione, $dati['rappresentante'], $dati['rappresentante_cf'], (int) $dati['giorni'], $request->user());
+        } catch (RuntimeException $e) {
+            return back()->withErrors($e->getMessage());
+        }
+        $convenzione->struttura->update(['rappresentante_cf' => CodiceFiscale::pulito($dati['rappresentante_cf'])]);
+
+        return $this->fatto('Collegamento creato: copialo o invialo per email.');
+    }
+
+    private function aperto(Convenzione $c): Collegamento
+    {
+        $l = $c->collegamenti()->first();
+        abort_unless(FirmaConvenzioni::attiva() && $l?->aperto(), 422, 'Il collegamento non è più valido.');
+
+        return $l;
+    }
+
+    public function inviaCollegamento(Request $request, Convenzione $convenzione)
+    {
+        $this->gestore($request);
+        $l = $this->aperto($convenzione);
+        $email = $request->validate(['email' => 'required|email|max:160'])['email'];
+        if (! app(Posta::class)->attiva()) {
+            return back()->withErrors('La posta del registro non è configurata: copia il collegamento e invialo tu.');
+        }
+        try {
+            $this->firma->invia($l, $email);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors('L\'email non è partita: copia il collegamento e invialo tu.');
+        }
+
+        return $this->fatto("Email inviata a $email.");
+    }
+
+    public function annullaCollegamento(Request $request, Convenzione $convenzione)
+    {
+        $this->gestore($request);
+        $this->firma->chiudi($convenzione, 'annullato');
+
+        return $this->fatto('Collegamento annullato: non si apre più.');
+    }
+
+    public function chiediFirma(Request $request, Convenzione $convenzione)
+    {
+        $this->gestore($request);
+        abort_unless(modulo('firma') && $convenzione->stato === 'da_firmare', 422);
+        try {
+            $this->firma->chiediAlDirigente($convenzione, $request->user());
+        } catch (RuntimeException $e) {
+            return back()->withErrors($e->getMessage());
+        }
+
+        return $this->fatto('Firma chiesta al dirigente: trova la convenzione fra i documenti da firmare.');
     }
 
     private function inBozza(Convenzione $c): void
@@ -116,6 +205,7 @@ class ConvenzioneFslController extends Controller
         $this->gestore($request);
         abort_unless($convenzione->stato === 'da_firmare' && $convenzione->testo !== null, 422);
         $convenzione->update(['preparata_il' => null, 'impronta' => null]);
+        $this->firma->azzera($convenzione);
 
         return $this->fatto('La convenzione è di nuovo una bozza: le copie già stampate non valgono più.');
     }
@@ -151,6 +241,7 @@ class ConvenzioneFslController extends Controller
             return $this->fatto('Convenzione riaperta.');
         }
         $convenzione->update($request->validate(['motivo' => 'required|string|max:200']) + ['chiusa_il' => now()]);
+        $this->firma->chiudi($convenzione, 'annullato');
 
         return $this->fatto('Convenzione chiusa.');
     }
@@ -162,7 +253,9 @@ class ConvenzioneFslController extends Controller
             return back()->withErrors('La convenzione ha documenti o percorsi: si può solo chiudere.');
         }
         $s = $convenzione->struttura_id;
+        $pdf = $convenzione->collegamenti()->pluck('percorso')->all();
         $convenzione->delete();
+        app(ArchivioProtocollo::class)->scarta($pdf);
 
         return $this->fatto('Convenzione eliminata.', 'scuola-lavoro.strutture.show', $s);
     }

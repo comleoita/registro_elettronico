@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c514b1e9a8536b88275dbdd93cd691a5",
+    "content-hash": "07f7ebd7647cda6af0e2db8917d866c4",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -274,11 +274,11 @@
         },
         {
             "name": "comleoita/firma-tessera",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "dist": {
                 "type": "path",
                 "url": "pacchetti/firma-tessera",
-                "reference": "f5d690ce7931435bb92cdf6940dda466db21e781"
+                "reference": "1c82db40b5e73bf0e9b56127d3402de3e43f3a46"
             },
             "require": {
                 "ext-mbstring": "*",

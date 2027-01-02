@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Services\ArchivioProtocollo;
 use App\Services\EducazioneCivica;
+use App\Services\FirmaConvenzioni;
 use App\Services\FirmeProtocollo;
 use App\Services\GestoreTemi;
 use App\Services\Google\Directory;
@@ -53,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         ImmaginiTesto::osserva();
         EducazioneCivica::osserva();
         FirmeProtocollo::osserva();
+        FirmaConvenzioni::osserva();
         $this->app->make(GestoreTemi::class)->registra(GestoreTemi::PREDEFINITO);
         View::share('temi', $this->app->make(GestoreTemi::class));
         Blade::directive('giorno', fn ($e) => "<?php echo e(($e)?->format('d/m/Y')); ?>");

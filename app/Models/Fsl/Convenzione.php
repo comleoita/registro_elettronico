@@ -52,6 +52,17 @@ class Convenzione extends Model
         return $this->morphMany(Documento::class, 'soggetto')->latest('id');
     }
 
+    public function collegamenti(): HasMany
+    {
+        return $this->hasMany(Collegamento::class)->latest('id');
+    }
+
+    /** Il file firmato online dall'azienda, in attesa della firma del dirigente. */
+    public function getDallAziendaAttribute(): ?Documento
+    {
+        return $this->documenti->first(fn ($d) => $d->tipo === 'azienda' && ! $d->sostituito_il);
+    }
+
     /** La copia firmata in vigore; le precedenti restano in archivio. */
     public function getFirmataAttribute(): ?Documento
     {

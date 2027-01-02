@@ -8,6 +8,7 @@ Prima versione, nata dal [registro elettronico](https://github.com/comleoita/reg
 
 ### Aggiunto
 
+- Controllo della revoca a un indirizzo diverso da quello scritto nel certificato.
 - Programma per Windows generico, con nome e schema dell'indirizzo da scegliere alla compilazione, scelta fra più certificati, comando per disinstallarlo.
 - Dialogo fra programma e server documentato, versione 1.
 - Pacchetto Laravel: richieste di firma su qualunque modello, più persone sullo stesso documento, più documenti insieme, eventi, viste sostituibili, archivio cifrato.

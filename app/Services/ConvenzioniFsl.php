@@ -27,7 +27,7 @@ use Throwable;
  * Convenzioni e patti formativi della scuola-lavoro, a metà fra carta e digitale.
  *
  * Il registro prepara il testo e lo stampa con un codice su ogni pagina; la firma avviene fuori, su carta o con un dispositivo di firma digitale.
- * La copia firmata torna qui: cifrata, con impronta SHA-256, protocollo e fascicolo. Il registro non firma e non verifica firme.
+ * La copia firmata torna qui: cifrata, con impronta SHA-256, protocollo e fascicolo. Le firme si controllano solo quando l'azienda ha firmato online (FirmaConvenzioni).
  */
 class ConvenzioniFsl
 {
@@ -155,15 +155,30 @@ class ConvenzioniFsl
         } elseif (! $mime || $mime === 'application/pkcs7-mime') {
             throw ValidationException::withMessages(['file' => 'Carica un PDF o un\'immagine JPG o PNG.']);
         }
+        $verifica = null;
+        if ($tipo === 'firmato' && $firma === 'digitale' && $di instanceof Convenzione && $di->dall_azienda) {
+            try {
+                $verifica = app(FirmaConvenzioni::class)->controllaCompleta($di, $contenuto);
+            } catch (RuntimeException $e) {
+                throw ValidationException::withMessages(['file' => $e->getMessage()]);
+            }
+        }
+
+        return $this->archivia($di, $tipo, $contenuto, mb_substr($file->getClientOriginalName(), 0, 200), $firma, $originale, $u->id, $verifica);
+    }
+
+    /** Conserva un file già controllato. @param ?array $verifica esito del controllo delle firme, se l'ha fatto il registro */
+    public function archivia(Convenzione|Percorso $di, string $tipo, string $contenuto, string $nome, ?string $firma, ?string $originale, ?int $autore, ?array $verifica = null): Documento
+    {
         $percorso = $this->archivio->scrivi($contenuto);
         try {
-            $d = DB::transaction(function () use ($di, $tipo, $file, $firma, $originale, $u, $contenuto, $mime, $percorso) {
-                if (in_array($tipo, ['firmato', 'rischi'], true)) {
+            $d = DB::transaction(function () use ($di, $tipo, $contenuto, $nome, $firma, $originale, $autore, $verifica, $percorso) {
+                if (in_array($tipo, ['firmato', 'rischi', 'azienda'], true)) {
                     $di->documenti()->where('tipo', $tipo)->whereNull('sostituito_il')->get()->each->update(['sostituito_il' => now()]);
                 }
 
-                return $di->documenti()->create(['tipo' => $tipo, 'nome' => mb_substr($file->getClientOriginalName(), 0, 200), 'mime' => $mime, 'dimensione' => strlen($contenuto), 'percorso' => $percorso, 'sha256' => hash('sha256', $contenuto),
-                    'firma' => $tipo === 'firmato' ? $firma : null, 'originale' => $firma === 'digitale' ? null : $originale, 'autore_id' => $u->id]);
+                return $di->documenti()->create(['tipo' => $tipo, 'nome' => $nome, 'mime' => self::riconosci($contenuto), 'dimensione' => strlen($contenuto), 'percorso' => $percorso, 'sha256' => hash('sha256', $contenuto),
+                    'firma' => in_array($tipo, ['firmato', 'azienda'], true) ? $firma : null, 'verifica' => $verifica, 'originale' => $firma === 'digitale' ? null : $originale, 'autore_id' => $autore]);
             });
         } catch (Throwable $e) {
             $this->archivio->scarta([$percorso]);
@@ -173,6 +188,7 @@ class ConvenzioniFsl
         if ($tipo === 'firmato') {
             if ($di instanceof Convenzione) {
                 $di->update(['avvisata' => null]);
+                app(FirmaConvenzioni::class)->completata($di);
             }
             $this->protocollo->evento($di instanceof Convenzione ? 'convenzione_fsl' : 'patto_fsl', $di);
         }
@@ -198,10 +214,11 @@ class ConvenzioniFsl
     public static function riconosci(string $c): ?string
     {
         return match (true) {
+            // Prima la busta: il PDF che contiene comincia dopo pochi byte.
+            self::busta($c) => 'application/pkcs7-mime',
             str_contains(substr($c, 0, 1024), '%PDF-') => 'application/pdf',
             str_starts_with($c, "\xFF\xD8\xFF") => 'image/jpeg',
             str_starts_with($c, "\x89PNG\r\n\x1A\n") => 'image/png',
-            self::busta($c) => 'application/pkcs7-mime',
             default => null,
         };
     }

@@ -34,7 +34,8 @@ class RevocaCarta
         return $stato === 'ignoto' ? $this->elenco($pem, $ente) : $stato;
     }
 
-    private function emittente(string $pem): ?string
+    /** Ente riconosciuto da AgID che ha rilasciato la carta. */
+    public function emittente(string $pem): ?string
     {
         preg_match_all('/-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----/s', (string) Storage::get(Cns::AUTORITA), $m);
         foreach ($m[0] as $ca) {
